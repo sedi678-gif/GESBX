@@ -8,6 +8,7 @@ import styles from '@/app/components/social/social.module.css';
 interface ChatMessageRowProps {
   message: StoredMessage;
   myId: string;
+  avatar?: string;
   selected: boolean;
   selectionMode: boolean;
   children: React.ReactNode;
@@ -20,6 +21,7 @@ interface ChatMessageRowProps {
 export default function ChatMessageRow({
   message,
   myId,
+  avatar,
   selected,
   selectionMode,
   children,
@@ -63,6 +65,7 @@ export default function ChatMessageRow({
           </span>
         )}
       </div>
+      {message.type !== 'call' ? <img src={avatar || "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='50' fill='%23334155'/%3E%3Ccircle cx='50' cy='37' r='18' fill='%2394a3b8'/%3E%3Cpath d='M18 91c3-20 15-30 32-30s29 10 32 30' fill='%2394a3b8'/%3E%3C/svg%3E"} alt="" className={styles.messageRowAvatar} onError={(event) => { event.currentTarget.onerror = null; event.currentTarget.src = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='50' fill='%23334155'/%3E%3Ccircle cx='50' cy='37' r='18' fill='%2394a3b8'/%3E%3Cpath d='M18 91c3-20 15-30 32-30s29 10 32 30' fill='%2394a3b8'/%3E%3C/svg%3E"; }} /> : null}
       <div ref={bubbleRef} className={styles.messageBubbleCol} {...bubblePress}>
         {children}
       </div>
