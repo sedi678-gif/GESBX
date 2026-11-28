@@ -2184,7 +2184,8 @@ export default function MessagesPageClient() {
       {showAttach && (
         <AttachSheet
           onGallery={openGalleryPicker}
-          onCamera={openCameraPicker}
+          onCameraPhoto={openCameraPhotoPicker}
+          onCameraVideo={openCameraVideoPicker}
           onDocument={openFilePicker}
           onLocation={() => void handleSendLocation()}
           onClose={() => setShowAttach(false)}
