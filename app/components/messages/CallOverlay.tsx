@@ -214,6 +214,7 @@ export default function CallOverlay({
           <IconCallMinimize />
         </button>
         <div className={styles.encryptWrap}>
+          {mode === 'active' ? <p className={styles.timer}>{formatTimer(elapsed)}</p> : null}
           <p className={styles.encrypt}>
             <IconCallLock /> {t.messages.callEncrypt}
           </p>
@@ -227,7 +228,6 @@ export default function CallOverlay({
         {!showVideo && !(cameraOn && localStream) ? <img src={avatar} alt="" className={styles.avatar} /> : null}
         <h2 className={styles.peerName}>{peerName}</h2>
         <p className={styles.status}>{statusText}</p>
-        {mode === 'active' ? <p className={styles.timer}>{formatTimer(elapsed)}</p> : null}
         {errorMessage ? <p className={styles.hint}>{errorMessage}</p> : null}
       </main>
 
