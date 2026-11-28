@@ -382,7 +382,8 @@ export default function MessagesPageClient() {
   const recordingVisualFrameRef = useRef<number | null>(null);
   const recordingSamplesRef = useRef<number[]>([]);
   const mediaInputRef = useRef<HTMLInputElement>(null);
-  const cameraInputRef = useRef<HTMLInputElement>(null);
+  const cameraPhotoInputRef = useRef<HTMLInputElement>(null);
+  const cameraVideoInputRef = useRef<HTMLInputElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -1682,8 +1683,12 @@ export default function MessagesPageClient() {
     triggerFileInput(mediaInputRef.current);
   };
 
-  const openCameraPicker = () => {
-    triggerFileInput(cameraInputRef.current);
+  const openCameraPhotoPicker = () => {
+    triggerFileInput(cameraPhotoInputRef.current);
+  };
+
+  const openCameraVideoPicker = () => {
+    triggerFileInput(cameraVideoInputRef.current);
   };
 
   const openFilePicker = () => {
@@ -2038,9 +2043,17 @@ export default function MessagesPageClient() {
               onChange={(e) => void handleMediaSelect(e)}
             />
             <input
-              ref={cameraInputRef}
+              ref={cameraPhotoInputRef}
               type="file"
               accept="image/*"
+              capture="environment"
+              className={styles.hiddenFileInput}
+              onChange={(e) => void handleMediaSelect(e)}
+            />
+            <input
+              ref={cameraVideoInputRef}
+              type="file"
+              accept="video/*"
               capture="environment"
               className={styles.hiddenFileInput}
               onChange={(e) => void handleMediaSelect(e)}
