@@ -661,9 +661,11 @@ function mediaRoomConfig(
 ) {
   return {
     container: getOrCreateZegoStage(),
-    maxUsers: 2,
+    maxUsers: 12,
     scenario: {
-      mode: ZegoUIKitPrebuilt.OneONoneCall,
+      // Conference room: the default one-to-one mode silently rejects
+      // the third participant even when ZIM's callingInvite succeeds.
+      mode: ZegoUIKitPrebuilt.GroupCall,
       config: { role: ZegoUIKitPrebuilt.Host },
     },
     turnOnMicrophoneWhenJoining: true,
@@ -1236,7 +1238,12 @@ export function getActiveCallSessionId(): string {
   return pendingSessionId;
 }
 
-export async function inviteUserToActiveCall(appUserId: string, displayName: string): Promise<void> {
+export async function inviteUserToActiveCall(
+  appUserId: string,
+  displayName: string,
+  userAvatar?: string,
+  callerAvatar?: string,
+): Promise<void> {
   const zim = getZim();
   if (!zim) throw new Error('Zəng siqnalı hazır deyil.');
   const ui = getCallUiState();
@@ -1254,11 +1261,15 @@ export async function inviteUserToActiveCall(appUserId: string, displayName: str
   if (zegoId === toZegoUserId(activeUserId || '')) {
     throw new Error('Özünüzü zəngə əlavə edə bilməzsiniz.');
   }
+  // Newly invited users must be registered with ZIM before callingInvite;
+  // direct calls already perform this warm-up, conference invites did not.
+  await ensureZegoInviteeRegistered(appUserId, displayName, userAvatar);
   const payload: InvitePayload = {
     roomId,
     sessionId: pendingSessionId || undefined,
     callType: pendingCallType,
     peerName: activeUserName || displayName,
+    peerAvatar: callerAvatar || undefined,
   };
   const result = await zim.callingInvite([zegoId], callId, { extendedData: JSON.stringify(payload) });
   if (result?.errorUserList?.length) {
