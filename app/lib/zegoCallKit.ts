@@ -274,6 +274,7 @@ function parseInvitePayload(raw: unknown): InvitePayload | null {
       callType: data.callType === 'video' ? 'video' : 'voice',
       peerName: data.peerName,
       peerAvatar: data.peerAvatar,
+      conferenceInvite: data.conferenceInvite === true,
     };
   } catch {
     return null;
