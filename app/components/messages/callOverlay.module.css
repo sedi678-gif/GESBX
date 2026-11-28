@@ -160,10 +160,12 @@
 }
 
 .timer {
-  margin: 0.2rem 0 0;
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
   letter-spacing: 0.08em;
-  color: rgba(226, 232, 240, 0.85);
+  color: rgba(255, 255, 255, 0.96);
 }
 
 .hint {
