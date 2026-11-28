@@ -582,7 +582,13 @@ function bindZimListeners(zim: ZimLike) {
           // Media engine-i qəbul siqnalından əvvəl başladırıq. Beləliklə,
           // qarşı tərəf "accepted" hadisəsini alanadək bu cihazda ZEGO
           // joinRoom hazırlığı artıq başlamış olur.
-          await joinMediaRoom(acceptedRoomId, acceptedCallType);
+          // Send acceptance immediately; both phones join media in parallel.
+          // Waiting for this device's SDK startup here serializes the two joins
+          // and adds several seconds before the caller can start connecting.
+          void joinMediaRoom(acceptedRoomId, acceptedCallType).catch((err) => {
+            console.error('[ZIM] media room startup after accept failed:', err);
+            patchCallUiState({ hint: 'Səs bağlantısı qurulur. Bir an gözləyin.' });
+          });
           await zim.callAccept(callID, { extendedData: '' });
         })().catch((err) => {
           console.error('[ZIM] callAccept', err);
