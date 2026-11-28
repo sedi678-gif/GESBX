@@ -3960,3 +3960,17 @@
   72% { opacity: 1; scale: 1; }
   100% { opacity: 0; scale: 1.06; }
 }
+
+
+.explorePostCaption {
+  display: block;
+  margin: 5px 0 0;
+  max-width: min(72vw, 560px);
+  color: #fff;
+  font-size: 13px;
+  line-height: 1.4;
+  font-weight: 500;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  text-shadow: 0 1px 4px rgba(0,0,0,.9);
+}
