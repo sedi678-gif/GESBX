@@ -68,11 +68,34 @@
 }
 
 .iconWrap {
+  position: relative;
   display: grid;
   place-items: center;
   width: 34px;
   height: 31px;
   border-radius: 12px;
+}
+
+
+.messageBadge {
+  position: absolute;
+  top: -5px;
+  right: -7px;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  border: 1.5px solid #080d1b;
+  border-radius: 999px;
+  background: linear-gradient(145deg, #ff4d6d, #e11d48);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 850;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  box-shadow: 0 2px 8px rgba(225, 29, 72, 0.45);
 }
 
 .navIcon {
