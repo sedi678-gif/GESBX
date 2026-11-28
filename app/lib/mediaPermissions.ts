@@ -126,21 +126,30 @@ export function fileExtension(file: File): string {
 }
 
 export async function getCurrentLocation(): Promise<{ lat: number; lng: number; label: string }> {
-  return new Promise((resolve, reject) => {
-    if (!navigator.geolocation) {
-      reject(new Error('GPS mövcud deyil'));
-      return;
-    }
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        resolve({
-          lat: pos.coords.latitude,
-          lng: pos.coords.longitude,
-          label: `${pos.coords.latitude.toFixed(5)}, ${pos.coords.longitude.toFixed(5)}`,
-        });
-      },
-      () => reject(new Error('Konum icazəsi verilmədi')),
-      { enableHighAccuracy: true, timeout: 15000 }
-    );
+  if (typeof navigator === 'undefined' || !navigator.geolocation) {
+    throw new Error('Bu cihazda konum xidməti mövcud deyil.');
+  }
+
+  const locate = (options: PositionOptions) => new Promise<GeolocationPosition>((resolve, reject) => {
+    navigator.geolocation.getCurrentPosition(resolve, reject, options);
   });
+
+  let position: GeolocationPosition;
+  try {
+    position = await locate({ enableHighAccuracy: true, timeout: 20000, maximumAge: 10000 });
+  } catch (firstError) {
+    // GPS indoors may not resolve; retry using the network location provider.
+    try {
+      position = await locate({ enableHighAccuracy: false, timeout: 25000, maximumAge: 60000 });
+    } catch {
+      const code = firstError instanceof GeolocationPositionError ? firstError.code : 0;
+      if (code === 1) throw new Error('Konum icazəsi bağlıdır. Telefon ayarlarından GESBX üçün konum icazəsini aktiv edin.');
+      if (code === 2) throw new Error('Hazırda konum müəyyən edilə bilmir. GPS və interneti yoxlayın.');
+      throw new Error('Konum alınmadı. GPS və interneti yoxlayıb yenidən cəhd edin.');
+    }
+  }
+
+  const lat = position.coords.latitude;
+  const lng = position.coords.longitude;
+  return { lat, lng, label: `${lat.toFixed(5)}, ${lng.toFixed(5)}` };
 }
