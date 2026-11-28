@@ -148,7 +148,7 @@ export function getAppSocket(): Socket | null {
 
       autoConnect: false,
 
-      transports: ['polling', 'websocket'],
+      transports: ['websocket', 'polling'],
 
       reconnection: true,
 
