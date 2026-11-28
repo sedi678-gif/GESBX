@@ -1957,12 +1957,13 @@ function ProfilePageContent() {
             </div>
             <form onSubmit={handleCreatePost}>
               <label style={{ fontSize: 11, fontWeight: 700, color: '#94a3b8', display: 'block', marginBottom: 6 }}>Başlıq</label>
-              <input
-                type="text"
-                placeholder="Paylaşım başlığı..."
+              <textarea
+                placeholder="Paylaşım haqqında ətraflı məlumat yazın..."
                 value={newPostTitle}
                 onChange={(e) => setNewPostTitle(e.target.value)}
                 className={socialStyles.input}
+                rows={5}
+                style={{ minHeight: 120, resize: 'vertical', lineHeight: 1.5 }}
                 required
               />
               <label style={{ fontSize: 11, fontWeight: 700, color: '#94a3b8', display: 'block', marginBottom: 6 }}>Media</label>
