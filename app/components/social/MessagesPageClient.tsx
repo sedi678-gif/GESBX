@@ -42,7 +42,7 @@ import {
   MessageContact,
 } from '@/app/lib/messageRequestService';
 import { listenCallHistory, CallHistoryItem } from '@/app/lib/callHistoryService';
-import { getFollowerProfiles } from '@/app/lib/suggestedProfiles';
+import { getFollowerProfiles, getFollowingProfiles } from '@/app/lib/suggestedProfiles';
 import { TEEN_SAFETY_RULES, getCallSettings } from '@/app/lib/callSettings';
 import {
   isBlocked,
@@ -431,7 +431,25 @@ export default function MessagesPageClient() {
 
   useEffect(() => {
     let active = true;
-    if (myId && myId !== 'guest') void getFollowerProfiles(myId).then(rows => { if (active) setCallFriends(rows); }).catch(err => console.error('[Calls] dost siyahısı yüklənmədi:', err));
+    if (!myId || myId === 'guest') {
+      setCallFriends([]);
+      return () => { active = false; };
+    }
+    void Promise.all([getFollowerProfiles(myId), getFollowingProfiles(myId)])
+      .then(([followers, following]) => {
+        if (!active) return;
+        const unique = new Map<string, AppUserProfile>();
+        [...followers, ...following].forEach((profile) => {
+          const previous = unique.get(profile.id);
+          unique.set(profile.id, {
+            ...previous,
+            ...profile,
+            avatar: profile.avatar || previous?.avatar,
+          });
+        });
+        setCallFriends([...unique.values()]);
+      })
+      .catch(err => console.error('[Calls] əlaqə siyahısı yüklənmədi:', err));
     return () => { active = false; };
   }, [myId]);
 
@@ -1800,12 +1818,14 @@ export default function MessagesPageClient() {
               </button>
             ))}
           </div>
-          <input
-            className={styles.msgSearchInput}
-            placeholder="Axtar..."
-            value={listSearch}
-            onChange={(e) => setListSearch(e.target.value)}
-          />
+          {inboxTab !== 'calls' ? (
+            <input
+              className={styles.msgSearchInput}
+              placeholder="Axtar..."
+              value={listSearch}
+              onChange={(e) => setListSearch(e.target.value)}
+            />
+          ) : null}
         </>
       )}
 
@@ -1906,10 +1926,10 @@ export default function MessagesPageClient() {
           {inboxTab === 'calls' && (
             <div className={styles.msgCallsPane}>
               <div style={{ padding: '10px 12px 14px' }}>
-                <h3 style={{ margin: '0 0 10px', fontWeight: 800 }}>Səni izləyənlər — zəng et</h3>
-                {callFriends.filter(friend => !isBlocked(blockedIds, friend.id) && (!listSearch.trim() || `${friend.name} ${friend.surname || ''} ${friend.handle}`.toLowerCase().includes(listSearch.toLowerCase()))).length === 0 ? (
-                  <p style={{ color: '#94a3b8', fontSize: 13 }}>Sənin izləyicilərin burada görünəcək.</p>
-                ) : callFriends.filter(friend => !isBlocked(blockedIds, friend.id) && (!listSearch.trim() || `${friend.name} ${friend.surname || ''} ${friend.handle}`.toLowerCase().includes(listSearch.toLowerCase()))).map(friend => {
+                <h3 style={{ margin: '0 0 10px', fontWeight: 800 }}>İzləyicilər və izlədiklərin — zəng et</h3>
+                {callFriends.filter(friend => !isBlocked(blockedIds, friend.id)).length === 0 ? (
+                  <p style={{ color: '#94a3b8', fontSize: 13 }}>İzləyicilərin və izlədiyin profillər burada görünəcək.</p>
+                ) : callFriends.filter(friend => !isBlocked(blockedIds, friend.id)).map(friend => {
                   const chat = chats.find(item => item.id === friend.id) || {
                     chatId: buildChatId(myId, friend.id), id: friend.id,
                     name: [friend.name, friend.surname].filter(Boolean).join(' ') || friend.handle || 'İstifadəçi',
@@ -1921,7 +1941,7 @@ export default function MessagesPageClient() {
                       <img src={chat.avatar || DEFAULT_AVATAR} alt="" className={styles.avatar} />
                       <div className={styles.msgChatBody}>
                         <span className={styles.msgChatName}>{chat.name}</span>
-                        <p className={styles.msgChatPreview}>Səni izləyir</p>
+                        <p className={styles.msgChatPreview}>GESBX əlaqəsi</p>
                       </div>
                       <button type="button" className={`${styles.msgHubIconBtn} ${styles.msgHubIconBtnAccent}`} onClick={() => { setSelectedChat(chat); void handleStartCall('voice', chat); }} aria-label="Səsli zəng et"><IconPhone /></button>
                       <button type="button" className={styles.msgHubIconBtn} onClick={() => { setSelectedChat(chat); void handleStartCall('video', chat); }} aria-label="Video zəng et">📹</button>
