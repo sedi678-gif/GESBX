@@ -1128,6 +1128,17 @@
   touch-action: none;
 }
 
+.messageRowAvatar {
+  width: 28px;
+  height: 28px;
+  flex: 0 0 28px;
+  align-self: flex-end;
+  border-radius: 50%;
+  object-fit: cover;
+  background: #334155;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
 .selectionBar {
   display: flex;
   align-items: center;
