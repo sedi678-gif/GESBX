@@ -130,7 +130,7 @@ function chatSummaryToItem(chat: ChatSummary): ChatItem {
     id: chat.otherUserId,
     name: chat.otherUserName,
     username: chat.otherUserHandle,
-    avatar: chat.otherUserAvatar || DEFAULT_AVATAR,
+    avatar: chat.otherUserAvatar || '',
     isOnline: false,
     lastMsg: chat.lastMessage || 'Söhbət',
     time: formatTime(chat.lastMessageAt),
@@ -317,6 +317,10 @@ export default function MessagesPageClient() {
 
   const [chats, setChats] = useState<ChatItem[]>([]);
   const [selectedChat, setSelectedChat] = useState<ChatItem | null>(null);
+  const [myAvatar, setMyAvatar] = useState(() => getMyProfileMeta().avatar);
+  const avatarLookupRef = useRef(new Set<string>());
+  const avatarCacheRef = useRef(new Map<string, string>());
+  const resolvedAvatarRef = useRef(new Set<string>());
   const [messages, setMessages] = useState<StoredMessage[]>([]);
   const [messageText, setMessageText] = useState('');
   const [showEmojiPicker, setShowEmojiPicker] = useState(false);
@@ -400,6 +404,16 @@ export default function MessagesPageClient() {
   }, [selectedChat?.id, selectedChat?.name, selectedChat?.avatar, myId]);
 
   useEffect(() => {
+    let active = true;
+    if (myId && myId !== 'guest') {
+      void getUserProfile(String(myId)).then((profile) => {
+        if (active && profile?.avatar) setMyAvatar(profile.avatar);
+      }).catch(() => undefined);
+    }
+    return () => { active = false; };
+  }, [myId]);
+
+  useEffect(() => {
     if (!myId || myId === 'guest') return;
     return listenBlockedMessageUsers(myId, setBlockedIds, (error) => console.error('[Message] blok siyahısı yüklənmədi:', error));
   }, [myId]);
@@ -423,7 +437,27 @@ export default function MessagesPageClient() {
   useEffect(() => {
     if (!myId || myId === 'guest') return;
     return listenUserChats(myId, (summaries) => {
-      setChats(summaries.map(chatSummaryToItem));
+      const mapped = summaries.map((summary) => {
+        const item = chatSummaryToItem(summary);
+        return item.avatar ? item : { ...item, avatar: avatarCacheRef.current.get(item.id) || '' };
+      });
+      setChats(mapped);
+      mapped.forEach((item) => {
+        if (item.avatar || resolvedAvatarRef.current.has(item.id) || avatarLookupRef.current.has(item.id)) return;
+        avatarLookupRef.current.add(item.id);
+        void getUserProfile(item.id).then((profile) => {
+          resolvedAvatarRef.current.add(item.id);
+          const avatar = profile?.avatar || '';
+          if (!avatar) return;
+          avatarCacheRef.current.set(item.id, avatar);
+          setChats((prev) => prev.map((chat) => chat.id === item.id ? { ...chat, avatar } : chat));
+          setSelectedChat((prev) => prev?.id === item.id ? { ...prev, avatar } : prev);
+        }).catch(() => {
+          resolvedAvatarRef.current.add(item.id);
+        }).finally(() => {
+          avatarLookupRef.current.delete(item.id);
+        });
+      });
     }, (error) => {
       console.error('[Message] söhbət siyahısı yüklənmədi:', error);
       alert('Söhbət siyahısı serverdən yüklənmədi: ' + error.message);
@@ -473,6 +507,12 @@ export default function MessagesPageClient() {
           time,
           unreadCount: message.recipientId === String(myId) && selectedChatRef.current?.chatId !== message.chatId ? 1 : 0,
         };
+        void getUserProfile(otherId).then((profile) => {
+          if (!profile?.avatar) return;
+          avatarCacheRef.current.set(otherId, profile.avatar);
+          setChats((rows) => rows.map((row) => row.id === otherId ? { ...row, avatar: profile.avatar! } : row));
+          setSelectedChat((current) => current?.id === otherId ? { ...current, avatar: profile.avatar! } : current);
+        }).catch(() => undefined);
         return [chat, ...prev];
       }
       const next = [...prev];
@@ -1162,6 +1202,7 @@ export default function MessagesPageClient() {
     }
     ensureAppSocket();
     void unlockCallAudio();
+    const avatarPromise = targetChat.avatar ? Promise.resolve(null) : getUserProfile(String(targetChat.id)).catch(() => null);
     setCallUiState({
       mode: 'outgoing',
       callType,
@@ -1201,10 +1242,17 @@ export default function MessagesPageClient() {
         previewStream = null;
         setCallLocalStream(null);
       }
+      const resolvedPeer = await avatarPromise;
+      const callAvatar = targetChat.avatar || resolvedPeer?.avatar || '';
+      if (callAvatar) {
+        setChats((rows) => rows.map((row) => row.id === targetChat.id ? { ...row, avatar: callAvatar } : row));
+        setSelectedChat((current) => current?.id === targetChat.id ? { ...current, avatar: callAvatar } : current);
+        setCallUiState({ mode: 'outgoing', callType, peerName: targetChat.name, peerAvatar: callAvatar, cancel: () => zegoHangUp() });
+      }
       await startCall({
         calleeId: String(targetChat.id),
         calleeName: targetChat.name,
-        calleeAvatar: targetChat.avatar,
+        calleeAvatar: callAvatar,
         chatId: targetChat.chatId,
         callType,
         joinCamera: callType === 'video' && media.video,
@@ -1941,6 +1989,7 @@ export default function MessagesPageClient() {
                 key={m.id}
                 message={m}
                 myId={myId}
+                avatar={m.senderId === String(myId) ? myAvatar : selectedChat.avatar}
                 selected={selectedIds.includes(m.id)}
                 selectionMode={selectionMode}
                 onBubbleLongPress={(msg, anchor) => setContextMenu({ message: msg, anchor })}
