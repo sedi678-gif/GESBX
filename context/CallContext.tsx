@@ -90,7 +90,7 @@ interface CallContextType {
   setShowInvite: (v: boolean) => void;
   inviteFollowers: AppUserProfile[];
   inviteFollowing: AppUserProfile[];
-  inviteUser: (userId: string, userName: string) => Promise<void>;
+  inviteUser: (userId: string, userName: string, userAvatar?: string) => Promise<void>;
   clearCallError: () => void;
 }
 
@@ -356,9 +356,10 @@ export function CallProvider({ children }: { children: React.ReactNode }) {
     activeCallRef.current = null;
   }, []);
 
-  const inviteUser = useCallback(async (userId: string, userName: string) => {
+  const inviteUser = useCallback(async (userId: string, userName: string, userAvatar?: string) => {
     try {
-      await inviteUserToActiveCall(userId, userName);
+      const caller = getMyProfileMeta();
+      await inviteUserToActiveCall(userId, userName, userAvatar, caller.avatar);
       const sessionId = activeCallRef.current?.callId || getActiveCallSessionId();
       if (sessionId) {
         void inviteParticipantToCall(sessionId, userId).catch((error) => {
@@ -419,7 +420,7 @@ export function CallProvider({ children }: { children: React.ReactNode }) {
                         <strong style={{ display: 'block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{[u.name, u.surname].filter(Boolean).join(' ') || u.handle || 'İstifadəçi'}</strong>
                         <small style={{ color: '#94a3b8' }}>{u.handle ? '@' + u.handle : 'Səni izləyir'}</small>
                       </div>
-                      <button type="button" className={styles.primaryBtn} style={{ flexShrink: 0 }} onClick={() => void inviteUser(u.id, [u.name, u.surname].filter(Boolean).join(' ') || u.handle || u.id)}>Qoş</button>
+                      <button type="button" className={styles.primaryBtn} style={{ flexShrink: 0 }} onClick={() => void inviteUser(u.id, [u.name, u.surname].filter(Boolean).join(' ') || u.handle || u.id, u.avatar)}>Qoş</button>
                     </div>
                   )) : <p style={{ color: '#94a3b8', fontSize: 13 }}>Hələ səni izləyən yoxdur.</p>}
                   <h3 style={{ color: '#e2e8f0', fontSize: 14, fontWeight: 700, margin: '16px 0 8px' }}>Sənin izlədiklərin</h3>
@@ -430,7 +431,7 @@ export function CallProvider({ children }: { children: React.ReactNode }) {
                         <strong style={{ display: 'block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{[u.name, u.surname].filter(Boolean).join(' ') || u.handle || 'İstifadəçi'}</strong>
                         <small style={{ color: '#94a3b8' }}>{u.handle ? '@' + u.handle : 'Sənin izlədiyin'}</small>
                       </div>
-                      <button type="button" className={styles.primaryBtn} style={{ flexShrink: 0 }} onClick={() => void inviteUser(u.id, [u.name, u.surname].filter(Boolean).join(' ') || u.handle || u.id)}>Qoş</button>
+                      <button type="button" className={styles.primaryBtn} style={{ flexShrink: 0 }} onClick={() => void inviteUser(u.id, [u.name, u.surname].filter(Boolean).join(' ') || u.handle || u.id, u.avatar)}>Qoş</button>
                     </div>
                   )) : <p style={{ color: '#94a3b8', fontSize: 13 }}>Sənin izlədiyin profil yoxdur.</p>}
                 </div>
