@@ -32,6 +32,8 @@ import { DEFAULT_BANNER } from '@/app/components/shop/cosmeticsConfig';
 import FollowListSheet from '@/app/components/social/FollowListSheet';
 import PostCommentsSheet from '@/app/components/social/PostCommentsSheet';
 import { SocialPost } from '@/app/lib/socialTypes';
+import { useCall } from '@/context/CallContext';
+import { buildChatId } from '@/app/lib/messageService';
 import styles from './social.module.css';
 import profileStyles from '@/app/components/profile/profile.module.css';
 
@@ -43,6 +45,7 @@ interface OtherUserProfileProps {
 }
 
 export default function OtherUserProfile({ targetUserId, myId }: OtherUserProfileProps) {
+  const { activeCall, startCall, inviteUser } = useCall();
   const [profile, setProfile] = useState<{
     name: string;
     surname: string;
@@ -235,6 +238,25 @@ export default function OtherUserProfile({ targetUserId, myId }: OtherUserProfil
     }
   };
 
+  const handleProfileCall = async (callType: 'voice' | 'video') => {
+    if (!myId || myId === 'anonim_user_id' || myId === 'guest' || myId === targetUserId) {
+      alert('Zəng etmək üçün hesabınıza daxil olun.');
+      return;
+    }
+    const displayName = [profile?.name, profile?.surname].filter(Boolean).join(' ') || profile?.handle || 'İstifadəçi';
+    if (activeCall) {
+      await inviteUser(targetUserId, displayName, profile?.avatar);
+      return;
+    }
+    await startCall({
+      calleeId: targetUserId,
+      calleeName: displayName,
+      calleeAvatar: profile?.avatar || '',
+      chatId: buildChatId(String(myId), targetUserId),
+      callType,
+    });
+  };
+
   const handleReport = async () => {
     if (!reportReason.trim()) return;
     try {
@@ -319,6 +341,20 @@ export default function OtherUserProfile({ targetUserId, myId }: OtherUserProfil
           <Link href={`/messages?user=${targetUserId}`} className={styles.profileActionBtn}>
             💬 Mesaj yaz
           </Link>
+          {activeCall ? (
+            <button type="button" className={styles.profileActionBtn} onClick={() => void handleProfileCall('voice')} disabled={!myId || myId === 'anonim_user_id' || myId === 'guest'}>
+              ➕ Zəngə əlavə et
+            </button>
+          ) : (
+            <>
+              <button type="button" className={styles.profileActionBtn} onClick={() => void handleProfileCall('voice')} disabled={!myId || myId === 'anonim_user_id' || myId === 'guest'}>
+                📞 Səsli zəng
+              </button>
+              <button type="button" className={styles.profileActionBtn} onClick={() => void handleProfileCall('video')} disabled={!myId || myId === 'anonim_user_id' || myId === 'guest'}>
+                📹 Video zəng
+              </button>
+            </>
+          )}
           <button type="button" className={styles.profileActionBtn} onClick={handleFollow} disabled={followBusy || !myId || myId === "anonim_user_id" || myId === "guest"}>
             {followBusy ? 'Gözləyin…' : isFollowing ? '✓ Takib edilir' : '➕ Takip et'}
           </button>
