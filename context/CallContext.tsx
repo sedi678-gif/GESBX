@@ -166,16 +166,16 @@ export function CallProvider({ children }: { children: React.ReactNode }) {
     return () => { alive = false; };
   }, [myId]);
 
-  const canReceiveFrom = useCallback((callerId: string, callType: CallType) => {
+  const canReceiveFrom = useCallback((callerId: string, callType: CallType, conferenceInvite = false) => {
     const settings = getCallSettings();
     if (settings.allowCallsFrom === 'nobody') return false;
-    if (
-      settings.allowCallsFrom === 'following' &&
-      !followingIdsRef.current.includes(normalizeUserId(callerId))
-    ) {
+    if (callType === 'video' && !settings.videoCallsEnabled) return false;
+    // A conference invitation comes from someone already in the live call;
+    // do not silently reject it just because the invitee does not follow them.
+    if (!conferenceInvite && settings.allowCallsFrom === 'following'
+      && !followingIdsRef.current.includes(normalizeUserId(callerId))) {
       return false;
     }
-    if (callType === 'video' && !settings.videoCallsEnabled) return false;
     return true;
   }, []);
 
