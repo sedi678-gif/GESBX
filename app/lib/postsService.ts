@@ -256,6 +256,7 @@ async function uploadMedia(
         index,
         chunkCount,
         contentType,
+        byteLength: bytes.length,
         data: encodeBase64(bytes),
       }));
     }
@@ -332,6 +333,7 @@ async function createPostInternal(
       index: 0,
       chunkCount: 1,
       contentType: uploadFile.type || 'image/jpeg',
+      byteLength: bytes.length,
       data: encodeBase64(bytes),
     });
     
