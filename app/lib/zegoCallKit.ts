@@ -30,7 +30,7 @@ type ZegoUIKitModule = typeof import('@zegocloud/zego-uikit-prebuilt');
 type ZegoInstance = ReturnType<ZegoUIKitModule['ZegoUIKitPrebuilt']['create']>;
 
 export interface ZegoCallKitOptions {
-  canReceiveFrom?: (callerId: string, callType: CallType) => boolean;
+  canReceiveFrom?: (callerId: string, callType: CallType, conferenceInvite?: boolean) => boolean;
   onCallInvitationEnded?: (reason: string) => void;
   onOutgoingAccepted?: (calleeId: string) => void;
 }
@@ -127,6 +127,7 @@ type InvitePayload = {
   callType: CallType;
   peerName?: string;
   peerAvatar?: string;
+  conferenceInvite?: boolean;
 };
 
 /**
@@ -546,7 +547,9 @@ function bindZimListeners(zim: ZimLike) {
     const callID = String(info.callID || '');
     const payload = parseInvitePayload(info.extendedData);
     const callType = payload?.callType || 'voice';
-    if (optionsRef.current.canReceiveFrom && !optionsRef.current.canReceiveFrom(inviter.userID, callType)) {
+    const isConferenceInvite = payload?.conferenceInvite === true;
+    if (optionsRef.current.canReceiveFrom
+      && !optionsRef.current.canReceiveFrom(inviter.userID, callType, isConferenceInvite)) {
       void zim.callReject(callID, { extendedData: '' });
       return;
     }
@@ -1270,6 +1273,7 @@ export async function inviteUserToActiveCall(
     callType: pendingCallType,
     peerName: activeUserName || displayName,
     peerAvatar: callerAvatar || undefined,
+    conferenceInvite: true,
   };
   const result = await zim.callingInvite([zegoId], callId, { extendedData: JSON.stringify(payload) });
   if (result?.errorUserList?.length) {
