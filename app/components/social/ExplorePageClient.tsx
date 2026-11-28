@@ -554,9 +554,11 @@ playsInline
                   {current.userName}
                 </p>
                 <p className={styles.userChipMeta}>
-                  {current.userHandle} · {media.title}
-                  {current.userRegion ? ` · ${current.userRegion}` : ''}
+                  {current.userHandle}{current.userRegion ? ` · ${current.userRegion}` : ''}
                 </p>
+                {media.title?.trim() ? (
+                  <p className={styles.explorePostCaption}>{media.title}</p>
+                ) : null}
               </AppLink>
             </div>
             <div className={styles.sideActionsPremium}>
