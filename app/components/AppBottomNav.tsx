@@ -3,6 +3,10 @@
 import { useAppStrings } from '@/app/lib/useAppStrings';
 import AppLink from '@/app/components/AppLink';
 import styles from './AppBottomNav.module.css';
+import { useEffect, useState } from 'react';
+import { useUser } from '@/context/UserContext';
+import { getAppUserId } from '@/app/lib/userId';
+import { listenUserChats } from '@/app/lib/messageService';
 
 export type AppNavTab = 'profile' | 'shop' | 'explore' | 'messages' | 'alliance';
 
@@ -51,6 +55,22 @@ interface AppBottomNavProps {
 
 export default function AppBottomNav({ activeTab }: AppBottomNavProps) {
   const t = useAppStrings();
+  const { userId } = useUser();
+  const myId = getAppUserId(userId);
+  const [unreadMessages, setUnreadMessages] = useState(0);
+
+  useEffect(() => {
+    if (!myId) {
+      setUnreadMessages(0);
+      return;
+    }
+    return listenUserChats(myId, (chats) => {
+      const total = chats.reduce((sum, chat) => sum + Math.max(0, Number(chat.unreadCount) || 0), 0);
+      setUnreadMessages(total);
+    }, (error) => {
+      console.warn('[Message badge] Oxunmamış mesaj sayı yüklənmədi:', error);
+    });
+  }, [myId]);
 
   return (
     <nav className={styles.bottomNav} aria-label={t.nav.main}>
@@ -67,7 +87,7 @@ export default function AppBottomNav({ activeTab }: AppBottomNavProps) {
         <span className={styles.navLabel}>{t.nav.explore}</span>
       </AppLink>
       <AppLink href="/messages" className={`${styles.navItem} ${activeTab === 'messages' ? styles.navItemActive : ''}`} title={t.nav.messages} aria-current={activeTab === 'messages' ? 'page' : undefined}>
-        <span className={styles.iconWrap}><Icons.Messages active={activeTab === 'messages'} /></span>
+        <span className={styles.iconWrap}><Icons.Messages active={activeTab === 'messages'} />{unreadMessages > 0 && <span className={styles.messageBadge} aria-label="Oxunmamış mesajlar">{unreadMessages > 99 ? '99+' : unreadMessages}</span>}</span>
         <span className={styles.navLabel}>{t.nav.messages}</span>
       </AppLink>
       <AppLink href="/alliance" className={`${styles.navItem} ${activeTab === 'alliance' ? styles.navItemActive : ''}`} title={t.nav.alliance} aria-current={activeTab === 'alliance' ? 'page' : undefined}>
