@@ -10,6 +10,7 @@ import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
 import { db, storage } from '@/firebase';
 import { ensureFirebaseAuth, blobToDataUrl, compressImage } from './firebaseAuth';
 import type { AppUserProfile } from './socialTypes';
+import { isAppSocketConnected } from './appSocketHub';
 
 export type MessageType = 'text' | 'audio' | 'call' | 'image' | 'video' | 'file' | 'location';
 
@@ -688,7 +689,11 @@ export function listenChatMessages(
   // Socket hadisəsi itərsə tarixçəni yeniləmək üçün ehtiyat sinxronizasiya.
   // Socket.IO çatdırılma siqnalı əsas yoldur; bu qısa interval yalnız
   // mobil şəbəkədə socket kəsiləndə ehtiyat sinxronizasiya üçündür.
-  const interval = window.setInterval(() => { void load(); }, 2_500);
+  // Socket.IO is the instant delivery path. Poll only as a quick fallback
+  // while the realtime socket is disconnected (e.g. mobile network handoff).
+  const interval = window.setInterval(() => {
+    if (!isAppSocketConnected()) void load();
+  }, 1_000);
   const refresh = () => { void load(); };
   window.addEventListener('focus', refresh);
   window.addEventListener('online', refresh);
