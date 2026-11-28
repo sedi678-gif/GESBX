@@ -325,7 +325,9 @@ export function CallProvider({ children }: { children: React.ReactNode }) {
           return;
         }
 
-        await sessionPromise.catch((err) => console.warn('[Call] Firebase session unavailable; continuing with ZEGO invitation:', err));
+        // The ZIM invitation is the real-time call signal. Persist the optional
+        // history/session document in parallel so Firestore latency cannot delay ringing.
+        void sessionPromise.catch((err) => console.warn('[Call] Firebase session unavailable; continuing with ZEGO invitation:', err));
         const invitation = await sendZegoCallInvitation(zp, {
           calleeId,
           calleeName: params.calleeName,
