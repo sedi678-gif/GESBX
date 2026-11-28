@@ -3914,3 +3914,38 @@
   background: rgba(255,255,255,.06); color: #fff; font-size: 23px; cursor: pointer;
 }
 .msgHubPage .messageEmojiPicker button:active { background: rgba(34,211,238,.25); transform: scale(.94); }
+
+
+/* Centered playback feedback: overlays the video without replacing or hiding it. */
+.videoPlaybackFeedback {
+  position: absolute;
+  z-index: 13;
+  left: 50%;
+  top: 50%;
+  width: 76px;
+  height: 76px;
+  display: grid;
+  place-items: center;
+  transform: translate(-50%, -50%);
+  border: 1px solid rgba(255, 255, 255, .42);
+  border-radius: 50%;
+  color: #fff;
+  background: rgba(5, 10, 24, .58);
+  box-shadow: 0 8px 28px rgba(0, 0, 0, .32);
+  backdrop-filter: blur(7px);
+  -webkit-backdrop-filter: blur(7px);
+  pointer-events: none;
+  animation: videoPlaybackFeedbackIn .75s ease-out both;
+}
+
+.videoPlaybackFeedback svg {
+  display: block;
+  filter: drop-shadow(0 2px 5px rgba(0, 0, 0, .35));
+}
+
+@keyframes videoPlaybackFeedbackIn {
+  0% { opacity: 0; scale: .78; }
+  18% { opacity: 1; scale: 1; }
+  72% { opacity: 1; scale: 1; }
+  100% { opacity: 0; scale: 1.06; }
+}
