@@ -199,6 +199,61 @@ async function decidePost(db, postId, decision) {
   });
 }
 
+function validateUploadedMediaMetadata(post, metadataDocs, firstChunkSnapshot) {
+  if (!Array.isArray(metadataDocs) || !metadataDocs.length || metadataDocs.length > MAX_CHUNKS
+    || !firstChunkSnapshot?.exists) {
+    throw new ApiError(409, 'MEDIA_INCOMPLETE');
+  }
+
+  const first = firstChunkSnapshot.data() || {};
+  const chunkCount = Number(first.chunkCount);
+  const contentType = String(first.contentType || '');
+  if (!Number.isInteger(chunkCount) || chunkCount < 1 || chunkCount > MAX_CHUNKS
+    || chunkCount !== metadataDocs.length || !ALLOWED_CONTENT_TYPES.has(contentType)) {
+    throw new ApiError(409, 'MEDIA_INCOMPLETE');
+  }
+
+  const expectedMediaType = contentType.startsWith('image/') ? 'image' : 'video';
+  if (post.mediaType !== expectedMediaType) throw new ApiError(409, 'MEDIA_INVALID');
+
+  let totalBytes = 0;
+  for (let index = 0; index < metadataDocs.length; index += 1) {
+    const snapshot = metadataDocs[index];
+    const chunk = snapshot.data() || {};
+    const byteLength = Number(chunk.byteLength);
+    if (snapshot.id !== String(index).padStart(3, '0')
+      || Number(chunk.index) !== index
+      || Number(chunk.chunkCount) !== chunkCount
+      || chunk.contentType !== contentType
+      || chunk.ownerId !== post.userId
+      || !Number.isInteger(byteLength) || byteLength < 1 || byteLength > 700 * 1024) {
+      throw new ApiError(409, 'MEDIA_INVALID');
+    }
+    totalBytes += byteLength;
+  }
+
+  const maxBytes = expectedMediaType === 'image' ? MAX_IMAGE_BYTES : MAX_VIDEO_BYTES;
+  if (totalBytes <= 0 || totalBytes > maxBytes) throw new ApiError(409, 'MEDIA_TOO_LARGE');
+
+  const firstBytes = base64Bytes(first.data);
+  if (firstBytes.length !== Number(first.byteLength)) throw new ApiError(409, 'MEDIA_INVALID');
+  const header = firstBytes.subarray(0, 12);
+  const isJpeg = contentType === 'image/jpeg' && header.length >= 3
+    && header[0] === 0xff && header[1] === 0xd8 && header[2] === 0xff;
+  const isPng = contentType === 'image/png' && header.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]));
+  const isWebp = contentType === 'image/webp' && header.toString('ascii', 0, 4) === 'RIFF'
+    && header.toString('ascii', 8, 12) === 'WEBP';
+  const isMp4 = ['video/mp4', 'video/quicktime'].includes(contentType)
+    && header.toString('ascii', 4, 8) === 'ftyp';
+  const isWebm = contentType === 'video/webm' && header.length >= 4
+    && header[0] === 0x1a && header[1] === 0x45 && header[2] === 0xdf && header[3] === 0xa3;
+  if (!(isJpeg || isPng || isWebp || isMp4 || isWebm)) {
+    throw new ApiError(409, 'MEDIA_INVALID');
+  }
+
+  return { chunkCount, contentType, totalBytes };
+}
+
 async function publishOwnedPost(db, identity, postId, userId, thumbnailUrl) {
   const userSnap = await db.doc(`users/${userId}`).get();
   if (!userSnap.exists || userSnap.data()?.firebaseUid !== identity.uid) {
@@ -207,10 +262,15 @@ async function publishOwnedPost(db, identity, postId, userId, thumbnailUrl) {
 
   const postRef = db.doc(`posts/${postId}`);
   const mediaQuery = db.collection(`posts/${postId}/media`).orderBy('index', 'asc');
+  const metadataQuery = db.collection(`posts/${postId}/media`)
+    .orderBy('index', 'asc')
+    .select('ownerId', 'index', 'chunkCount', 'contentType', 'byteLength');
+  const firstChunkRef = db.doc(`posts/${postId}/media/000`);
   return db.runTransaction(async (transaction) => {
-    const [postSnap, chunksSnap] = await Promise.all([
+    const [postSnap, chunksSnap, firstChunkSnap] = await Promise.all([
       transaction.get(postRef),
-      transaction.get(mediaQuery),
+      transaction.get(metadataQuery),
+      transaction.get(firstChunkRef),
     ]);
     if (!postSnap.exists) throw new ApiError(404, 'POST_NOT_FOUND');
     const post = postSnap.data() || {};
@@ -218,7 +278,18 @@ async function publishOwnedPost(db, identity, postId, userId, thumbnailUrl) {
     if (post.moderationStatus === 'approved') return { id: postId, status: 'approved' };
     if (post.moderationStatus !== 'pending') throw new ApiError(409, 'POST_NOT_PENDING');
 
-    const media = validateCompleteMedia(post, chunksSnap.docs);
+    // New uploads carry byteLength metadata, so publishing reads only tiny
+    // metadata documents plus the first media chunk instead of downloading
+    // up to 40 MB of base64 data inside a transaction. Legacy posts retain
+    // the original full validation path.
+    const hasByteLengths = chunksSnap.docs.every((chunk) => Number.isInteger(Number(chunk.data()?.byteLength)));
+    let media;
+    if (hasByteLengths) {
+      media = validateUploadedMediaMetadata(post, chunksSnap.docs, firstChunkSnap);
+    } else {
+      const legacyChunks = await transaction.get(mediaQuery);
+      media = validateCompleteMedia(post, legacyChunks.docs);
+    }
     transaction.update(postRef, {
       ...(thumbnailUrl ? { thumbnailUrl } : {}),
       moderationStatus: 'approved',
