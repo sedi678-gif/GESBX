@@ -5,7 +5,8 @@ import styles from '../social/social.module.css';
 
 interface AttachSheetProps {
   onGallery: () => void;
-  onCamera: () => void;
+  onCameraPhoto: () => void;
+  onCameraVideo: () => void;
   onDocument: () => void;
   onLocation: () => void;
   onClose: () => void;
@@ -13,15 +14,17 @@ interface AttachSheetProps {
 
 const OPTIONS = [
   { key: 'gallery', icon: '🖼️', label: 'Qalereya', color: '#8b5cf6' },
-  { key: 'camera', icon: '📷', label: 'Kamera', color: '#ec4899' },
+  { key: 'cameraPhoto', icon: '📷', label: 'Foto çək', color: '#ec4899' },
+  { key: 'cameraVideo', icon: '🎥', label: 'Video çək', color: '#db2777' },
   { key: 'document', icon: '📄', label: 'Sənəd', color: '#6366f1' },
   { key: 'location', icon: '📍', label: 'Konum', color: '#22c55e' },
 ] as const;
 
-export default function AttachSheet({ onGallery, onCamera, onDocument, onLocation, onClose }: AttachSheetProps) {
+export default function AttachSheet({ onGallery, onCameraPhoto, onCameraVideo, onDocument, onLocation, onClose }: AttachSheetProps) {
   const handlers: Record<string, () => void> = {
     gallery: onGallery,
-    camera: onCamera,
+    cameraPhoto: onCameraPhoto,
+    cameraVideo: onCameraVideo,
     document: onDocument,
     location: onLocation,
   };
