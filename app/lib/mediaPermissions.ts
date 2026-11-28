@@ -142,7 +142,7 @@ export async function getCurrentLocation(): Promise<{ lat: number; lng: number; 
     try {
       position = await locate({ enableHighAccuracy: false, timeout: 25000, maximumAge: 60000 });
     } catch {
-      const code = firstError instanceof GeolocationPositionError ? firstError.code : 0;
+      const code = typeof GeolocationPositionError !== 'undefined' && firstError instanceof GeolocationPositionError ? firstError.code : 0;
       if (code === 1) throw new Error('Konum icazəsi bağlıdır. Telefon ayarlarından GESBX üçün konum icazəsini aktiv edin.');
       if (code === 2) throw new Error('Hazırda konum müəyyən edilə bilmir. GPS və interneti yoxlayın.');
       throw new Error('Konum alınmadı. GPS və interneti yoxlayıb yenidən cəhd edin.');
