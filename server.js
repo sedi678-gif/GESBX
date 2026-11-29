@@ -62,6 +62,12 @@ app.use(express.json());
 
 app.get('/health', (_req, res) => res.status(200).json({ status: 'ok' }));
 
+// ZEGO token and user registration endpoints are hosted on Render, not Vercel.
+const { zegoTokenHandler, zegoRegisterUserHandler } = require('./services/zegoApi');
+app.post('/zego/token', zegoTokenHandler);
+app.post('/zego/register-user', zegoRegisterUserHandler);
+
+
 // Public profile-avatar lookup lives on this standalone Node server (Render),
 // not in a Vercel Function. Only the avatar URL is returned.
 app.get('/profile-avatar/:profileId', async (req, res) => {
