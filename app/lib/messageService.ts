@@ -523,13 +523,19 @@ export function listenUserChats(userId: string, callback: (chats: ChatSummary[])
     } finally { loading = false; }
   };
   void load();
-  const interval = window.setInterval(() => { void load(); }, 2500);
-  const refresh = () => { void load(); };
+  // Chat list is a fallback sync, not a realtime transport. Avoid hammering
+  // Firestore every 2.5s (the bottom navigation may also mount this listener).
+  const interval = window.setInterval(() => {
+    if (document.visibilityState === 'visible') void load();
+  }, 10_000);
+  const refresh = () => { if (document.visibilityState === 'visible') void load(); };
   window.addEventListener('focus', refresh);
   window.addEventListener('online', refresh);
+  document.addEventListener('visibilitychange', refresh);
   return () => {
     cancelled = true; window.clearInterval(interval);
     window.removeEventListener('focus', refresh); window.removeEventListener('online', refresh);
+    document.removeEventListener('visibilitychange', refresh);
   };
 }
 
