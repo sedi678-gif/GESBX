@@ -77,6 +77,7 @@ const mediaTokenCache = new Map<string, { promise: Promise<string>; expiresAt: n
 // ZEGO ZIM user registration is persistent. Cache successful registrations so
 // every call does not wait for another Firebase -> Vercel -> ZEGO round trip.
 const inviteeRegistrationPromises = new Map<string, Promise<void>>();
+const REALTIME_API_BASE = 'https://gesbx-realtime-vmhn.onrender.com';
 
 function inviteeRegistrationCacheKey(appUserId: string): string {
   return `gesbx_zego_registered_v1:${getZegoAppId()}:${toZegoUserId(appUserId)}`;
@@ -201,7 +202,7 @@ function prefetchZegoToken(input: {
   return promise;
 }
 
-/** Vercel API-dən Firebase Auth ilə təsdiqlənmiş Zego tokeni. */
+/** Render API-dən Firebase Auth ilə təsdiqlənmiş Zego tokeni. */
 async function fetchZegoTokenFromServer(input: {
   roomId: string;
   userId: string;
@@ -211,7 +212,7 @@ async function fetchZegoTokenFromServer(input: {
     const user = auth.currentUser;
     if (!user) throw new Error('Firebase istifadəçi sessiyası tapılmadı.');
     const idToken = await user.getIdToken();
-    const response = await fetch('/api/paypal?handler=zego-token', {
+    const response = await fetch(`${REALTIME_API_BASE}/zego/token`, {
       method: 'POST',
       headers: {
         Authorization: `Bearer ${idToken}`,
@@ -228,7 +229,7 @@ async function fetchZegoTokenFromServer(input: {
     const token = String(data?.token ?? '').trim();
     return token || null;
   } catch (error) {
-    const message = error instanceof Error ? error.message : 'Vercel token API əlçatan deyil.';
+    const message = error instanceof Error ? error.message : 'Render token API əlçatan deyil.';
     throw new Error(`Zego tokeni alına bilmədi: ${message}`);
   }
 }
@@ -244,8 +245,13 @@ let tokenServiceState: boolean | null = null;
 
 async function isZegoTokenServiceAvailable(): Promise<boolean> {
   if (tokenServiceState != null) return tokenServiceState;
-  // Vercel API verifies the Firebase ID token before signing a ZEGO token.
-  tokenServiceState = getZegoAppId() > 0;
+  // Check the Render endpoint instead of assuming that an App ID means the token API is live.
+  try {
+    const response = await fetch(`${REALTIME_API_BASE}/health`, { cache: 'no-store' });
+    tokenServiceState = response.ok && getZegoAppId() > 0;
+  } catch {
+    tokenServiceState = false;
+  }
   return tokenServiceState;
 }
 
@@ -959,7 +965,7 @@ async function ensureZegoInviteeRegistered(
     const user = auth.currentUser;
     if (!user) throw new Error('Firebase istifadəçi sessiyası tapılmadı.');
     const idToken = await user.getIdToken();
-    const response = await fetch('/api/paypal?handler=zego-register-user', {
+    const response = await fetch(`${REALTIME_API_BASE}/zego/register-user`, {
       method: 'POST',
       headers: {
         Authorization: `Bearer ${idToken}`,
