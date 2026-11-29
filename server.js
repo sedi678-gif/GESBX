@@ -282,7 +282,7 @@ io.on('connection', (socket) => {
       if (saved.chatId !== context.chatId || saved.senderId !== context.senderId) return;
       const text = String(saved.text || '');
       const editedAt = Number(saved.editedAt) || 0;
-      if (!editedAt || text !== String(payload.text || '') || editedAt !== Number(payload.editedAt)) return;
+      if (!editedAt || text !== String(payload.text || '')) return;
       io.to(context.recipientId).emit('chat:edit', {
         chatId: context.chatId, messageId, text, editedAt,
       });
