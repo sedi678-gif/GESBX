@@ -60,6 +60,9 @@ jobs:
         run: |
           node --check server.js
           node --check api/post-media.js
+          node --check api/admin-moderate-post.js
+          node --check api/mint-mobile-app-check-token.js
+          node --check services/apiSecurity.js
           node --check services/privateMessages.js
 
       - name: TypeScript check
