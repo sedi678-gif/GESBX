@@ -18,17 +18,19 @@ async function verifyFirebaseToken(token) {
   return identity.uid;
 }
 
-async function getProfileForToken(profileId, token, uid) {
-  if (!FIREBASE_PROJECT_ID) return null;
-  const path = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(FIREBASE_PROJECT_ID)}/databases/(default)/documents/users/${encodeURIComponent(profileId)}`;
-  const response = await fetch(path, { headers: { Authorization: `Bearer ${token}` } });
-  if (!response.ok) return null;
-  const document = await response.json();
-  const fields = document.fields || {};
-  if (fields.firebaseUid?.stringValue !== uid) return null;
-  return {
-    displayName: fields.displayName?.stringValue || [fields.name?.stringValue, fields.surname?.stringValue].filter(Boolean).join(' '),
-  };
+async function getProfileForToken(profileId, _token, uid) {
+  try {
+    const snapshot = await getAdminFirestore().doc(`users/${profileId}`).get();
+    if (!snapshot.exists) return null;
+    const profile = snapshot.data() || {};
+    if (String(profile.firebaseUid || '') !== String(uid || '')) return null;
+    return {
+      displayName: profile.displayName || [profile.name, profile.surname].filter(Boolean).join(' '),
+    };
+  } catch (error) {
+    console.error('[Socket] profile lookup failed:', error?.message || error);
+    return null;
+  }
 }
 
 const app = express();
@@ -144,6 +146,44 @@ io.use(async (socket, next) => {
 // REAL-TIME SOCKET.IO — presence/alliance hub transport; application data stays in Firebase.
 const allianceHubUsers = new Map(); // socketId -> { userId, userName }
 const onlineUsers = new Map(); // socketId -> userId
+const userSockets = new Map(); // userId -> Set<socketId>
+
+function registerOnlineSocket(socket, userId) {
+  const previousUserId = onlineUsers.get(socket.id);
+  if (previousUserId && previousUserId !== userId) {
+    const previousSockets = userSockets.get(previousUserId);
+    previousSockets?.delete(socket.id);
+    if (previousSockets?.size === 0) {
+      userSockets.delete(previousUserId);
+      io.emit('user_status_change', { userId: previousUserId, isOnline: false });
+    }
+    socket.leave(String(previousUserId));
+  }
+
+  let sockets = userSockets.get(userId);
+  const wasOffline = !sockets || sockets.size === 0;
+  if (!sockets) {
+    sockets = new Set();
+    userSockets.set(userId, sockets);
+  }
+  sockets.add(socket.id);
+  onlineUsers.set(socket.id, userId);
+  socket.join(String(userId));
+  if (wasOffline) io.emit('user_status_change', { userId, isOnline: true });
+}
+
+function unregisterOnlineSocket(socket) {
+  const userId = onlineUsers.get(socket.id);
+  if (!userId) return;
+  onlineUsers.delete(socket.id);
+  socket.leave(String(userId));
+  const sockets = userSockets.get(userId);
+  sockets?.delete(socket.id);
+  if (!sockets || sockets.size === 0) {
+    userSockets.delete(userId);
+    io.emit('user_status_change', { userId, isOnline: false });
+  }
+}
 
 io.on('connection', (socket) => {
   console.log('🔌 Yeni istifadəçi qoşuldu:', socket.id);
@@ -154,9 +194,7 @@ io.on('connection', (socket) => {
     const profileId = String(userId || '').trim();
     if (!profileId) return;
     if (!await getProfileForToken(profileId, socket.data.firebaseIdToken, socket.data.authUserId)) return;
-    onlineUsers.set(socket.id, profileId);
-    socket.join(profileId);
-    io.emit('user_status_change', { userId: profileId, isOnline: true });
+    registerOnlineSocket(socket, profileId);
   });
 
   // Authenticated private-message relay. The client persists messages through
@@ -237,12 +275,7 @@ io.on('connection', (socket) => {
     allianceHubUsers.delete(socket.id);
     io.to('alliance_hub').emit('hub_online_count', { count: allianceHubUsers.size });
 
-    const userId = onlineUsers.get(socket.id);
-    if (userId) {
-      socket.leave(String(userId));
-      io.emit('user_status_change', { userId, isOnline: false });
-      onlineUsers.delete(socket.id);
-    }
+    unregisterOnlineSocket(socket);
     console.log('❌ İstifadəçi ayrıldı:', socket.id);
   });
 });
