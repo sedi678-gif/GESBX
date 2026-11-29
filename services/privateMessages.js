@@ -10,6 +10,34 @@ const {
 const MESSAGE_TYPES = new Set(['text', 'audio', 'call', 'image', 'video', 'file', 'location']);
 const ID_PATTERN = /^[A-Za-z0-9_-]{1,180}$/;
 
+// Warm server instances reuse legacy chat profile metadata for five minutes.
+const chatProfileCache = new Map();
+const CHAT_PROFILE_CACHE_TTL_MS = 5 * 60 * 1000;
+
+async function getChatProfile(db, profileId) {
+  const now = Date.now();
+  const cached = chatProfileCache.get(profileId);
+  if (cached && cached.expiresAt > now) return cached.value;
+
+  const refs = [db.doc(`users/${profileId}`), db.doc(`players/${profileId}`)];
+  const [userSnap, playerSnap] = await db.getAll(...refs);
+  const user = userSnap?.data() || {};
+  const player = playerSnap?.data() || {};
+  const value = {
+    name: text(user.name || player.name, 100),
+    handle: text(user.handle || player.handle, 80),
+    avatar: profileAvatar(user) || profileAvatar(player),
+  };
+
+  if (chatProfileCache.size >= 500) {
+    for (const [key, entry] of chatProfileCache) {
+      if (entry.expiresAt <= now || chatProfileCache.size >= 400) chatProfileCache.delete(key);
+    }
+  }
+  chatProfileCache.set(profileId, { value, expiresAt: now + CHAT_PROFILE_CACHE_TTL_MS });
+  return value;
+}
+
 function text(value, max = 2000) {
   return typeof value === 'string' ? value.trim().slice(0, max) : '';
 }
@@ -148,26 +176,18 @@ async function listChats(db, profileId) {
   });
   result.sort((a, b) => b.lastMessageAt - a.lastMessageAt);
 
-  // Köhnə söhbətlərdə participantMeta avatar saxlamaya bilər.
-  // Profil fotosunu users və legacy players kolleksiyasından bərpa et.
+  // Legacy chat metadata is recovered once per profile per warm instance,
+  // rather than issuing up to 200 profile reads on every chat-list refresh.
   const visible = result;
   const needsLookup = visible.filter((chat) => chat.otherUserName === 'İstifadəçi' || !chat.otherUserAvatar);
-  const refs = needsLookup.flatMap((chat) => [
-    db.doc(`users/${chat.otherUserId}`),
-    db.doc(`players/${chat.otherUserId}`),
-  ]);
-  if (refs.length) {
-    const profiles = await db.getAll(...refs);
-    needsLookup.forEach((chat, index) => {
-      const user = profiles[index * 2]?.data() || {};
-      const player = profiles[index * 2 + 1]?.data() || {};
-      chat.otherUserName = chat.otherUserName !== 'İstifadəçi'
-        ? chat.otherUserName
-        : text(user.name || player.name, 100) || 'İstifadəçi';
-      chat.otherUserHandle = chat.otherUserHandle || text(user.handle || player.handle, 80);
-      chat.otherUserAvatar = chat.otherUserAvatar || profileAvatar(user) || profileAvatar(player);
-    });
-  }
+  await Promise.all(needsLookup.map(async (chat) => {
+    const profile = await getChatProfile(db, chat.otherUserId);
+    chat.otherUserName = chat.otherUserName !== 'İstifadəçi'
+      ? chat.otherUserName
+      : profile.name || 'İstifadəçi';
+    chat.otherUserHandle = chat.otherUserHandle || profile.handle;
+    chat.otherUserAvatar = chat.otherUserAvatar || profile.avatar;
+  }));
   return visible;
 }
 
