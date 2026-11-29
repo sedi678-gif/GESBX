@@ -60,8 +60,10 @@ export default function AppBottomNav({ activeTab }: AppBottomNavProps) {
   const [unreadMessages, setUnreadMessages] = useState(0);
 
   useEffect(() => {
-    if (!myId) {
-      setUnreadMessages(0);
+    // MessagesPageClient already owns the chat-list subscription on /messages.
+    // Do not create a second identical polling loop from its bottom navigation.
+    if (!myId || activeTab === 'messages') {
+      if (!myId) setUnreadMessages(0);
       return;
     }
     return listenUserChats(myId, (chats) => {
