@@ -113,7 +113,7 @@ async function ensureChatParticipantUids(db, chat, profileId, identity) {
   const current = Array.isArray(chat.data.participantUids)
     ? chat.data.participantUids.filter((uid) => typeof uid === 'string' && uid.trim())
     : [];
-  if (identity?.uid && current.includes(identity.uid)) return;
+  if (identity?.uid && current.includes(identity.uid) && current.length >= 2) return;
   const otherId = chat.participants.find((id) => id !== profileId);
   if (!otherId || !identity?.uid) return;
   const otherProfile = await db.doc(`users/${otherId}`).get();
