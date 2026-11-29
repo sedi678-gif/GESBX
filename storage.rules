@@ -17,12 +17,11 @@ service firebase.storage {
 
     function isChatParticipant(chatId) {
       let chatPath = /databases/(default)/documents/private_chats/$(chatId);
+      let chat = firestore.get(chatPath).data;
       return request.auth != null
         && firestore.exists(chatPath)
-        && firestore.get(chatPath).data.participants is list
-        && firestore.get(chatPath).data.participants.size() == 2
-        && (ownsProfile(firestore.get(chatPath).data.participants[0])
-          || ownsProfile(firestore.get(chatPath).data.participants[1]));
+        && chat.participantUids is list
+        && request.auth.uid in chat.participantUids;
     }
 
     function isAllianceLeader(allianceId) {
