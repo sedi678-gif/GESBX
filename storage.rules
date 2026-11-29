@@ -15,13 +15,17 @@ service firebase.storage {
         && request.resource.contentType.matches('image/(jpeg|png|webp)');
     }
 
+    function chatContainsUid(chatPath) {
+      let chat = firestore.get(chatPath).data;
+      return chat.participantUids is list
+        && request.auth.uid in chat.participantUids;
+    }
+
     function isChatParticipant(chatId) {
       let chatPath = /databases/(default)/documents/private_chats/$(chatId);
-      let chat = firestore.get(chatPath).data;
       return request.auth != null
         && firestore.exists(chatPath)
-        && chat.participantUids is list
-        && request.auth.uid in chat.participantUids;
+        && chatContainsUid(chatPath);
     }
 
     function isAllianceLeader(allianceId) {
