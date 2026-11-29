@@ -4,6 +4,7 @@ import { getFirestore } from "firebase/firestore";
 import { getStorage } from "firebase/storage";
 import { getId, getInstallations } from "firebase/installations";
 import { getAnalytics, isSupported } from "firebase/analytics";
+import { getPerformance, isSupported as isPerformanceSupported } from "firebase/performance";
 import { getFunctions } from "firebase/functions";
 import { Capacitor, registerPlugin } from "@capacitor/core";
 import {
@@ -210,7 +211,7 @@ export const functions = getFunctions(app, "us-central1");
 // Analitika yalnız brauzerdə başladılır
 export let analytics = null;
 
-if (typeof window !== "undefined") {
+if (typeof window !== "undefined" && !Capacitor.isNativePlatform()) {
   isSupported()
     .then((supported) => {
       if (supported) {
@@ -219,5 +220,21 @@ if (typeof window !== "undefined") {
     })
     .catch((error) => {
       console.error("Firebase Analytics başladılmadı:", error);
+    });
+}
+
+// Web Performance Monitoring: səhifə yüklənməsi və HTTP(S) sorğuları.
+// SSR və Capacitor WebView mühitində başladılmır; Android native SDK ayrıca işləyir.
+export let performanceMonitoring = null;
+
+if (typeof window !== "undefined" && !Capacitor.isNativePlatform()) {
+  isPerformanceSupported(app)
+    .then((supported) => {
+      if (supported) {
+        performanceMonitoring = getPerformance(app);
+      }
+    })
+    .catch((error) => {
+      console.error("Firebase Performance Monitoring başladılmadı:", error);
     });
 }
