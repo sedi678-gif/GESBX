@@ -109,6 +109,22 @@ async function requireChat(db, chatId, profileId) {
   return { ref, data, participants };
 }
 
+async function ensureChatParticipantUids(db, chat, profileId, identity) {
+  const current = Array.isArray(chat.data.participantUids)
+    ? chat.data.participantUids.filter((uid) => typeof uid === 'string' && uid.trim())
+    : [];
+  if (identity?.uid && current.includes(identity.uid)) return;
+  const otherId = chat.participants.find((id) => id !== profileId);
+  if (!otherId || !identity?.uid) return;
+  const otherProfile = await db.doc(`users/${otherId}`).get();
+  const participantUids = [...new Set([
+    identity.uid,
+    otherProfile.data()?.firebaseUid,
+  ].filter((uid) => typeof uid === 'string' && uid.trim()))];
+  if (!participantUids.length) return;
+  await chat.ref.set({ participantUids }, { merge: true });
+}
+
 async function updateChat(db, senderId, recipientId, meta, preview, at, existingData = {}) {
   const chatId = chatIdFor(senderId, recipientId);
   const participants = [String(senderId), String(recipientId)].sort();
@@ -217,14 +233,14 @@ async function listMessages(db, chatId) {
   }
 }
 
-async function handleGet(req, res, db, profileId, action) {
-  await authenticate(req, db, profileId);
+async function handleGet(req, res, db, profileId, action, identity) {
   if (action === 'chats') {
     return sendJson(res, 200, { chats: await listChats(db, profileId) });
   }
   if (action === 'messages') {
     const chatId = text(req.query?.chatId, 180);
-    await requireChat(db, chatId, profileId);
+    const chat = await requireChat(db, chatId, profileId);
+    await ensureChatParticipantUids(db, chat, profileId, identity);
     return sendJson(res, 200, { messages: await listMessages(db, chatId) });
   }
   if (action === 'blocked') {
@@ -697,7 +713,10 @@ module.exports = async function privateMessages(req, res) {
   const profileId = text(req.method === 'GET' ? req.query?.profileId : req.body?.profileId, 20);
   try {
     const db = getAdminFirestore();
-    if (req.method === 'GET') return await handleGet(req, res, db, profileId, action);
+    if (req.method === 'GET') {
+      const identity = await authenticate(req, db, profileId);
+      return await handleGet(req, res, db, profileId, action, identity);
+    }
     if (req.method === 'POST') {
       const identity = await authenticate(req, db, profileId);
       return await handlePost(req, res, db, profileId, action, identity);
