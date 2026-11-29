@@ -211,7 +211,7 @@ export const functions = getFunctions(app, "us-central1");
 // Analitika yalnız brauzerdə başladılır
 export let analytics = null;
 
-if (typeof window !== "undefined" && !Capacitor.isNativePlatform()) {
+if (typeof window !== "undefined") {
   isSupported()
     .then((supported) => {
       if (supported) {
@@ -227,7 +227,7 @@ if (typeof window !== "undefined" && !Capacitor.isNativePlatform()) {
 // SSR və Capacitor WebView mühitində başladılmır; Android native SDK ayrıca işləyir.
 export let performanceMonitoring = null;
 
-if (typeof window !== "undefined" && !Capacitor.isNativePlatform()) {
+if (typeof window !== "undefined") {
   isPerformanceSupported(app)
     .then((supported) => {
       if (supported) {
