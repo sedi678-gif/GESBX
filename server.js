@@ -8,17 +8,14 @@ const FIREBASE_PROJECT_ID = process.env.FIREBASE_PROJECT_ID || process.env.NEXT_
 const FIREBASE_API_KEY = process.env.FIREBASE_API_KEY || process.env.NEXT_PUBLIC_FIREBASE_API_KEY;
 
 async function verifyFirebaseToken(token) {
-  if (!FIREBASE_API_KEY) throw new Error('Firebase API key serverdə konfiqurasiya edilməyib.');
-  const response = await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${encodeURIComponent(FIREBASE_API_KEY)}`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ idToken: token }),
-  });
-  if (!response.ok) throw new Error('Firebase token etibarsızdır.');
-  const data = await response.json();
-  const uid = data.users?.[0]?.localId;
-  if (!uid) throw new Error('Firebase istifadəçisi tapılmadı.');
-  return uid;
+  if (typeof token !== 'string' || !token) {
+    throw new Error('Firebase token təqdim edilməyib.');
+  }
+  // Firebase Admin SDK verifies the JWT signature, issuer, audience and expiry
+  // using cached Google signing keys; no Identity Toolkit HTTP request per socket.
+  const identity = await getAdminAuth().verifyIdToken(token);
+  if (!identity?.uid) throw new Error('Firebase istifadəçisi tapılmadı.');
+  return identity.uid;
 }
 
 async function getProfileForToken(profileId, token, uid) {
