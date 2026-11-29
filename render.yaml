@@ -6,6 +6,13 @@ services:
     buildCommand: npm install --omit=dev --no-audit --no-fund
     startCommand: node server.js
     healthCheckPath: /health
+    buildFilter:
+      paths:
+        - server.js
+        - services/**
+        - package.json
+        - package-lock.json
+        - render.yaml
     envVars:
       - key: NODE_ENV
         value: production
