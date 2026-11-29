@@ -245,13 +245,9 @@ let tokenServiceState: boolean | null = null;
 
 async function isZegoTokenServiceAvailable(): Promise<boolean> {
   if (tokenServiceState != null) return tokenServiceState;
-  // Check the Render endpoint instead of assuming that an App ID means the token API is live.
-  try {
-    const response = await fetch(`${REALTIME_API_BASE}/health`, { cache: 'no-store' });
-    tokenServiceState = response.ok && getZegoAppId() > 0;
-  } catch {
-    tokenServiceState = false;
-  }
+  // Avoid a separate health request on every call; the authenticated token request
+  // itself is the authoritative check and avoids adding a network round trip.
+  tokenServiceState = getZegoAppId() > 0;
   return tokenServiceState;
 }
 
