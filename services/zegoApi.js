@@ -31,7 +31,7 @@ function configured(res) {
 
 async function authenticate(req, res) {
   const authorization = String(req.headers.authorization || '');
-  const match = authorization.match(/^Bearer\\s+(.+)$/i);
+  const match = authorization.match(/^Bearer\s+(.+)$/i);
   if (!match) {
     res.status(401).json({ error: 'unauthorized' });
     return null;
