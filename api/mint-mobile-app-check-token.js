@@ -1,6 +1,7 @@
 const crypto = require('node:crypto');
 const {
   ApiError,
+  FieldValue,
   Timestamp,
   appCheckRequestHash,
   applyCors,
@@ -78,7 +79,7 @@ module.exports = async function mintMobileAppCheckTokenHandler(req, res) {
         authUid: decoded.uid,
         challengeHash,
         expiresAt: Timestamp.fromMillis(now + 24 * 60 * 60 * 1000),
-        createdAt: Timestamp.fromMillis(now),
+        createdAt: FieldValue.serverTimestamp(),
       },
     });
 
