@@ -31,8 +31,6 @@ export function emitChatMessage(recipientId: string, message: StoredMessage): vo
 
   s.emit('chat:message', { recipientId: String(recipientId), message });
 
-  s.emit('send_message', { recipientId: String(recipientId), message });
-
 }
 
 
