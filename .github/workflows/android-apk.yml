@@ -10,6 +10,10 @@ on:
       - feat/low-latency-zego-calls
   workflow_dispatch:
 
+concurrency:
+  group: gesbx-android-apk-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: write
 
@@ -46,6 +50,8 @@ jobs:
           git add package-lock.json
           git commit -m "chore: synchronize npm lockfile"
           TARGET_BRANCH="${GITHUB_HEAD_REF:-${GITHUB_REF_NAME}}"
+          git fetch origin "${TARGET_BRANCH}"
+          git rebase "origin/${TARGET_BRANCH}"
           git push origin "HEAD:${TARGET_BRANCH}"
       - name: Install dependencies
         run: npm ci
