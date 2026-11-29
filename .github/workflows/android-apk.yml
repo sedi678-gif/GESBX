@@ -3,6 +3,7 @@ name: Build GESBX Android APK
 on:
   push:
     branches:
+      - main
       - feat/low-latency-zego-calls
   workflow_dispatch:
 
@@ -30,6 +31,15 @@ jobs:
 
       - name: Install dependencies
         run: npm ci
+
+      - name: TypeScript check
+        run: npx tsc --noEmit
+
+      - name: Core regression tests
+        run: |
+          npm run test:battle-security
+          npm run test:alliance-battle-access
+          npm run test:arena-match
 
       - name: Build web app
         run: npm run build
