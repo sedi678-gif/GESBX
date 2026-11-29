@@ -284,3 +284,27 @@ const PORT = process.env.PORT || 4000;
 server.listen(PORT, () => {
   console.log(`🚀 Birləşdirilmiş Vahid Server ${PORT} portunda aktivdir...`);
 });
+
+// Render sends SIGTERM during deploys and instance shutdowns. Stop accepting
+// new Socket.IO connections and let active connections close before exit.
+let shutdownStarted = false;
+function gracefulShutdown(signal) {
+  if (shutdownStarted) return;
+  shutdownStarted = true;
+  console.log(`[Server] ${signal} received; graceful shutdown started`);
+
+  const forceExit = setTimeout(() => {
+    console.error('[Server] graceful shutdown timed out');
+    process.exit(1);
+  }, 25000);
+  forceExit.unref();
+
+  io.close(() => {
+    clearTimeout(forceExit);
+    console.log('[Server] graceful shutdown complete');
+    process.exit(0);
+  });
+}
+
+process.on('SIGTERM', () => gracefulShutdown('SIGTERM'));
+process.on('SIGINT', () => gracefulShutdown('SIGINT'));
