@@ -70,6 +70,9 @@ jobs:
           npm run test:battle-security
           npm run test:alliance-battle-access
           npm run test:arena-match
+          npm run test:battle-e2e
+          npm run test:firestore-rules
+          node --test services/apiSecurity.test.js services/verifiedAdminRecovery.test.js
 
       - name: Build web app
         run: npm run build
