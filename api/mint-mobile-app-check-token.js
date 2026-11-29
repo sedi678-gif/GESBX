@@ -86,9 +86,23 @@ module.exports = async function mintMobileAppCheckTokenHandler(req, res) {
     const created = await getAdminAppCheck().createToken(androidAppId, { ttlMillis: 60 * 60 * 1000 });
     return sendJson(res, 200, { token: created.token, expireTimeMillis: Date.now() + created.ttlMillis });
   } catch (error) {
-    const status = error instanceof ApiError
-      ? error.status
-      : (String(error.code || '').startsWith('auth/') ? 401 : 403);
-    return sendJson(res, status, { error: status === 429 ? 'rate_limited' : 'integrity_rejected' });
+    const authFailure = String(error?.code || '').startsWith('auth/');
+    const status = error instanceof ApiError ? error.status : (authFailure ? 401 : 503);
+    const responseCode = status === 429
+      ? 'rate_limited'
+      : status === 409
+        ? 'nonce_reused'
+        : status === 401
+          ? 'auth_required'
+          : status >= 500
+            ? 'app_check_unavailable'
+            : 'integrity_rejected';
+    if (status >= 500) {
+      console.error('[App Check token mint failed]', {
+        code: String(error?.code || 'unknown'),
+        message: error instanceof Error ? error.message : String(error),
+      });
+    }
+    return sendJson(res, status, { error: responseCode });
   }
 };
