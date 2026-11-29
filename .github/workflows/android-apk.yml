@@ -32,6 +32,17 @@ jobs:
           distribution: temurin
           java-version: 21
 
+      - name: Regenerate and validate npm lockfile
+        run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+
+      - name: Upload regenerated lockfile
+        uses: actions/upload-artifact@v4
+        with:
+          name: GESBX-regenerated-package-lock
+          path: package-lock.json
+          if-no-files-found: error
+          retention-days: 3
+
       - name: Install dependencies
         run: npm ci
 
