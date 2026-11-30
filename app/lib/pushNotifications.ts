@@ -53,16 +53,27 @@ export async function sendPushNotification(input: {
   const user = await ensureFirebaseAuth();
   if (!user || user.isAnonymous) return;
   const requestBody = JSON.stringify({ ...input, senderName: input.senderName || user.displayName || 'GESBX istifadəçisi' });
-  for (let attempt = 0; attempt < (input.type === 'call' ? 3 : 1); attempt += 1) {
-    const response = await fetch(PUSH_API + '?handler=push-send', {
-      method: 'POST',
-      headers: { Authorization: 'Bearer ' + await user.getIdToken(), 'Content-Type': 'application/json' },
-      body: requestBody,
-    });
+  const maxAttempts = input.type === 'call' ? 3 : 2;
+  for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
+    let response: Response;
+    try {
+      response = await fetch(PUSH_API + '?handler=push-send', {
+        method: 'POST',
+        headers: { Authorization: 'Bearer ' + await user.getIdToken(), 'Content-Type': 'application/json' },
+        body: requestBody,
+      });
+    } catch (error) {
+      if (attempt + 1 < maxAttempts) {
+        await new Promise((resolve) => window.setTimeout(resolve, 500 * (attempt + 1)));
+        continue;
+      }
+      throw error;
+    }
     if (response.ok) return;
     const payload = await response.json().catch(() => ({}));
-    if (input.type === 'call' && payload.error === 'CALL_EVENT_NOT_FOUND' && attempt < 2) {
-      await new Promise((resolve) => window.setTimeout(resolve, 500));
+    const retryCallSession = input.type === 'call' && payload.error === 'CALL_EVENT_NOT_FOUND';
+    if ((retryCallSession || response.status >= 500) && attempt + 1 < maxAttempts) {
+      await new Promise((resolve) => window.setTimeout(resolve, 500 * (attempt + 1)));
       continue;
     }
     throw new Error(String(payload.error || ('PUSH_SEND_FAILED_' + response.status)));
