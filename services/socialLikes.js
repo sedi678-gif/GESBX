@@ -289,7 +289,7 @@ module.exports = async function socialLikes(req, res) {
           likesReceived: ownerLikes + 1,
           likesReceivedUpdatedAt: Date.now(),
         }, { merge: true });
-        return { liked: true, likes: likes + 1, alreadyLiked: false };
+        return { liked: true, likes: likes + 1, alreadyLiked: false, ownerId };
       });
       return sendJson(res, 200, result);
     }
