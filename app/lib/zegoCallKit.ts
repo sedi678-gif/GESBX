@@ -575,6 +575,7 @@ function bindZimListeners(zim: ZimLike) {
       peerName: payload?.peerName || inviter.userName || inviter.userID || 'İstifadəçi',
       peerAvatar: payload?.peerAvatar || inviter.userAvatar || inviter.avatar,
       accept: () => {
+        dismissIncomingCallNotification(callID);
         void (async () => {
           // Prepare camera BEFORE accepting: ZIM may emit the accepted event
           // immediately, and its listener can join the room before this promise resolves.
