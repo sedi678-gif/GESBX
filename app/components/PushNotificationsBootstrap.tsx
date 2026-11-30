@@ -10,7 +10,7 @@ export default function PushNotificationsBootstrap() {
   const profileId = getAppUserId(userId);
 
   useEffect(() => {
-    if (!user || user.isAnonymous || !/^\\d{1,20}$/.test(String(profileId || ''))) return;
+    if (!user || user.isAnonymous || !/^[0-9]{1,20}$/.test(String(profileId || ''))) return;
     let active = true;
     let retryTimer: number | undefined;
     let attempt = 0;
