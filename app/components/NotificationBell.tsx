@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { collection, limit, onSnapshot, orderBy, query, where } from 'firebase/firestore';
+import { collection, limit, onSnapshot, orderBy, query } from 'firebase/firestore';
 import { db } from '@/firebase';
 import { useUser } from '@/context/UserContext';
 import { getAppUserId } from '@/app/lib/userId';
@@ -19,11 +19,10 @@ export default function NotificationBell() {
     }
     const q = query(
       collection(db, 'user_notifications', profileId, 'items'),
-      where('read', '==', false),
       orderBy('createdAt', 'desc'),
       limit(50)
     );
-    return onSnapshot(q, (snapshot) => setUnread(snapshot.size), (error) => {
+    return onSnapshot(q, (snapshot) => setUnread(snapshot.docs.filter((item) => item.data().read !== true).length), (error) => {
       console.warn('[Notifications] unread badge unavailable:', error);
     });
   }, [profileId]);
