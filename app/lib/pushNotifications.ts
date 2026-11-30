@@ -9,6 +9,7 @@ interface PushBridgeApi {
   requestPermission(): Promise<{ granted: boolean }>;
   getToken(): Promise<{ token: string }>;
   requestFullScreenPermission(): Promise<{ granted: boolean; openedSettings?: boolean }>;
+  cancelCallNotification(options: { eventId: string }): Promise<void>;
 }
 
 const PushBridge = registerPlugin<PushBridgeApi>('PushBridge');
@@ -106,4 +107,11 @@ export async function markNotificationsRead(profileId: string, notificationIds: 
     const payload = await response.json().catch(() => ({}));
     throw new Error(String(payload.error || 'PUSH_MARK_READ_FAILED'));
   }
+}
+
+export function dismissIncomingCallNotification(callId: string): void {
+  if (!Capacitor.isNativePlatform() || !callId) return;
+  void PushBridge.cancelCallNotification({ eventId: 'call_' + callId }).catch((error) => {
+    console.warn('[GESBX Push] incoming call notification could not be dismissed:', error);
+  });
 }
