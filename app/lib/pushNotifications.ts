@@ -47,19 +47,19 @@ export async function sendPushNotification(input: {
   if (!input.senderId || !input.targetProfileId || input.senderId === input.targetProfileId) return;
   const user = await ensureFirebaseAuth();
   if (!user || user.isAnonymous) return;
-  const response = await fetch(`${PUSH_SERVER}/push/send`, {
-    method: 'POST',
-    headers: {
-      Authorization: `Bearer ${await user.getIdToken()}`,
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({
-      ...input,
-      senderName: input.senderName || user.displayName || 'GESBX istifadəçisi',
-    }),
-  });
-  if (!response.ok) {
+  const requestBody = JSON.stringify({ ...input, senderName: input.senderName || user.displayName || 'GESBX istifadəçisi' });
+  for (let attempt = 0; attempt < (input.type === 'call' ? 3 : 1); attempt += 1) {
+    const response = await fetch(PUSH_SERVER + '/push/send', {
+      method: 'POST',
+      headers: { Authorization: 'Bearer ' + await user.getIdToken(), 'Content-Type': 'application/json' },
+      body: requestBody,
+    });
+    if (response.ok) return;
     const payload = await response.json().catch(() => ({}));
-    throw new Error(String(payload.error || `PUSH_SEND_FAILED_${response.status}`));
+    if (input.type === 'call' && payload.error === 'CALL_EVENT_NOT_FOUND' && attempt < 2) {
+      await new Promise((resolve) => window.setTimeout(resolve, 500));
+      continue;
+    }
+    throw new Error(String(payload.error || ('PUSH_SEND_FAILED_' + response.status)));
   }
 }
