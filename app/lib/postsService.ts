@@ -1121,7 +1121,7 @@ export async function addPostComment(
   if (notificationTarget && notificationTarget !== user.id) {
     void sendPushNotification({
       senderId: user.id, targetProfileId: notificationTarget, type: 'comment',
-      targetId: postId, eventId: `comment_${payload.commentId || postId}_${user.id}`,
+      targetId: String(payload.commentId || ''), postId, eventId: `comment_${payload.commentId || postId}_${user.id}`,
       body: `${user.name || 'İstifadəçi'} paylaşımına rəy yazdı.`,
     }).catch((error) => console.warn('[Push] comment notification failed:', error));
   }
