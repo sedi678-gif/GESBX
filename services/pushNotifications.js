@@ -105,13 +105,21 @@ async function send(req, res) {
         return res.status(403).json({ error: 'MESSAGE_EVENT_NOT_FOUND' });
       }
     } else if (type === 'call') {
+      if (!targetRef || targetRef.length > 180) {
+        return res.status(400).json({ error: 'CALL_EVENT_INVALID' });
+      }
+      // The ZIM invitation is the authoritative real-time call signal. The
+      // optional Firestore session is best-effort and must not block FCM if
+      // its write is still pending or temporarily unavailable.
       const session = await db.doc(`call_sessions/${targetRef}`).get();
-      const participants = session.exists && Array.isArray(session.data()?.participants)
-        ? session.data().participants.map(String) : [];
-      if (!session.exists || String(session.data()?.callerId || '') !== senderId
-        || String(session.data()?.calleeId || '') !== targetId
-        || !participants.includes(senderId) || !participants.includes(targetId)) {
-        return res.status(403).json({ error: 'CALL_EVENT_NOT_FOUND' });
+      if (session.exists) {
+        const participants = Array.isArray(session.data()?.participants)
+          ? session.data().participants.map(String) : [];
+        if (String(session.data()?.callerId || '') !== senderId
+          || String(session.data()?.calleeId || '') !== targetId
+          || !participants.includes(senderId) || !participants.includes(targetId)) {
+          return res.status(403).json({ error: 'CALL_EVENT_NOT_FOUND' });
+        }
       }
     }
     const senderName = clean(body.senderName || senderSnap.data()?.name, 100) || 'İstifadəçi';
