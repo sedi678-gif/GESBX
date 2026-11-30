@@ -1110,6 +1110,19 @@ export async function addPostComment(
     };
     throw new Error(messages[String(payload.error || '')]
       || `Şərh göndərilmədi (${String(payload.error || response.status)}). Bir az sonra yenidən yoxlayın.`);
+  const postSnap = await getDoc(doc(db, 'posts', postId)).catch(() => null);
+  const postOwnerId = postSnap?.exists() ? String(postSnap.data()?.userId || '') : '';
+  let notificationTarget = postOwnerId;
+  if (parentCommentId) {
+    const parentSnap = await getDoc(doc(db, 'post_comments', parentCommentId)).catch(() => null);
+    if (parentSnap?.exists()) notificationTarget = String(parentSnap.data()?.userId || postOwnerId);
+  }
+  if (notificationTarget && notificationTarget !== user.id) {
+    void sendPushNotification({
+      senderId: user.id, targetProfileId: notificationTarget, type: 'comment',
+      targetId: postId, eventId: `comment_${payload.commentId || postId}_${user.id}`,
+      body: `${user.name || 'İstifadəçi'} paylaşımına rəy yazdı.`,
+    }).catch((error) => console.warn('[Push] comment notification failed:', error));
   }
 }
 
