@@ -148,7 +148,7 @@ async function persistPrivateMessage(
       : result.message.type === 'file' ? 'Fayl göndərdi'
       : result.message.type === 'location' ? 'Məkan göndərdi'
       : (result.message.text || 'Yeni mesaj').slice(0, 140);
-    void sendPushNotification({ senderId: payload.senderId, targetProfileId: payload.recipientId, type: 'message', eventId: `message_${result.message.id}`, body: preview })
+    void sendPushNotification({ senderId: payload.senderId, targetProfileId: payload.recipientId, type: 'message', targetId: result.message.id, eventId: `message_${result.message.id}`, body: preview })
       .catch((error) => console.warn('[Push] message notification failed:', error));
   }
   return result.message;
