@@ -106,8 +106,8 @@ export async function getUserProfile(userId: string): Promise<AppUserProfile | n
 
 export async function followUser(followerId: string, followingId: string): Promise<void> {
   if (followerId === followingId) return;
-  const existing = await getDoc(doc(db, 'follows', `${followerId}_${followingId}`));
   await ensureFirebaseAuth();
+  const existing = await getDoc(doc(db, 'follows', `${followerId}_${followingId}`));
   await setDoc(doc(db, 'follows', `${followerId}_${followingId}`), {
     followerId,
     followingId,
