@@ -2,8 +2,9 @@
 
 import { Capacitor, registerPlugin } from '@capacitor/core';
 import { ensureFirebaseAuth } from './firebaseAuth';
+import { apiBaseUrl } from '@/firebase';
 
-const PUSH_SERVER = 'https://gesbx-realtime-vmhn.onrender.com';
+const PUSH_API = apiBaseUrl + '/api/paypal';
 
 interface PushBridgeApi {
   requestPermission(): Promise<{ granted: boolean }>;
@@ -23,7 +24,7 @@ export async function registerNativePushDevice(profileId: string): Promise<boole
   if (!token) return false;
   const user = await ensureFirebaseAuth();
   if (!user || user.isAnonymous) return false;
-  const response = await fetch(`${PUSH_SERVER}/push/register`, {
+  const response = await fetch(PUSH_API + '?handler=push-register', {
     method: 'POST',
     headers: {
       Authorization: `Bearer ${await user.getIdToken()}`,
@@ -52,7 +53,7 @@ export async function sendPushNotification(input: {
   if (!user || user.isAnonymous) return;
   const requestBody = JSON.stringify({ ...input, senderName: input.senderName || user.displayName || 'GESBX istifadəçisi' });
   for (let attempt = 0; attempt < (input.type === 'call' ? 3 : 1); attempt += 1) {
-    const response = await fetch(PUSH_SERVER + '/push/send', {
+    const response = await fetch(PUSH_API + '?handler=push-send', {
       method: 'POST',
       headers: { Authorization: 'Bearer ' + await user.getIdToken(), 'Content-Type': 'application/json' },
       body: requestBody,
@@ -82,9 +83,7 @@ export interface AppNotification {
 async function authenticatedPushRequest(path: string, profileId: string, method: 'GET' | 'POST', body?: Record<string, unknown>) {
   const user = await ensureFirebaseAuth();
   if (!user || user.isAnonymous) throw new Error('Bildirişləri görmək üçün hesaba daxil olun.');
-  const url = method === 'GET'
-    ? PUSH_SERVER + path + '?profileId=' + encodeURIComponent(profileId)
-    : PUSH_SERVER + path;
+  const url = PUSH_API + '?handler=' + encodeURIComponent(path) + (method === 'GET' ? '&profileId=' + encodeURIComponent(profileId) : '');
   return fetch(url, {
     method,
     headers: { Authorization: 'Bearer ' + await user.getIdToken(), 'Content-Type': 'application/json' },
@@ -94,7 +93,7 @@ async function authenticatedPushRequest(path: string, profileId: string, method:
 }
 
 export async function fetchNotificationInbox(profileId: string): Promise<AppNotification[]> {
-  const response = await authenticatedPushRequest('/push/inbox', profileId, 'GET');
+  const response = await authenticatedPushRequest('push-inbox', profileId, 'GET');
   const payload = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(String(payload.error || 'PUSH_INBOX_FAILED'));
   return Array.isArray(payload.notifications) ? payload.notifications as AppNotification[] : [];
@@ -102,7 +101,7 @@ export async function fetchNotificationInbox(profileId: string): Promise<AppNoti
 
 export async function markNotificationsRead(profileId: string, notificationIds: string[]): Promise<void> {
   if (!notificationIds.length) return;
-  const response = await authenticatedPushRequest('/push/read', profileId, 'POST', { notificationIds });
+  const response = await authenticatedPushRequest('push-read', profileId, 'POST', { notificationIds });
   if (!response.ok) {
     const payload = await response.json().catch(() => ({}));
     throw new Error(String(payload.error || 'PUSH_MARK_READ_FAILED'));
