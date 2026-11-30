@@ -11,6 +11,7 @@ interface PushBridgeApi {
   getToken(): Promise<{ token: string }>;
   requestFullScreenPermission(): Promise<{ granted: boolean; openedSettings?: boolean }>;
   cancelCallNotification(options: { eventId: string }): Promise<void>;
+  clearCallWindow(): Promise<void>;
 }
 
 const PushBridge = registerPlugin<PushBridgeApi>('PushBridge');
@@ -113,4 +114,9 @@ export function dismissIncomingCallNotification(callId: string): void {
   void PushBridge.cancelCallNotification({ eventId: 'call_' + callId }).catch((error) => {
     console.warn('[GESBX Push] incoming call notification could not be dismissed:', error);
   });
+}
+
+export function clearIncomingCallWindow(): void {
+  if (!Capacitor.isNativePlatform()) return;
+  void PushBridge.clearCallWindow().catch((error) => console.warn('[GESBX Push] could not clear lock-screen flags:', error));
 }
