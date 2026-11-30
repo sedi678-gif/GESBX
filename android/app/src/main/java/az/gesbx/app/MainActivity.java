@@ -59,7 +59,8 @@ public class MainActivity extends BridgeActivity {
     }
 
     private void applyIncomingCallWindow(Intent intent) {
-        if (intent != null && intent.getBooleanExtra("gesbx_incoming_call", false)) {
+        boolean incomingCall = intent != null && intent.getBooleanExtra("gesbx_incoming_call", false);
+        if (incomingCall) {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
                 setShowWhenLocked(true);
                 setTurnScreenOn(true);
@@ -67,6 +68,14 @@ public class MainActivity extends BridgeActivity {
                 getWindow().addFlags(WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED | WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON);
             }
             getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        } else {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
+                setShowWhenLocked(false);
+                setTurnScreenOn(false);
+            }
+            getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
+                | WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED
+                | WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON);
         }
     }
 
