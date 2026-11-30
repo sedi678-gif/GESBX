@@ -59,9 +59,10 @@ export default function NotificationsPage() {
   };
 
   return (
-    <main style={{ minHeight: '100dvh', padding: 'calc(env(safe-area-inset-top, 0px) + 68px) 14px 100px', color: 'var(--foreground, #f8fafc)', background: 'var(--background, #020617)' }}>
+    <main style={{ minHeight: '100dvh', padding: 'calc(env(safe-area-inset-top, 0px) + 18px) 14px 100px', color: 'var(--foreground, #f8fafc)', background: 'var(--background, #020617)' }}>
       <header style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginBottom: 18 }}>
-        <div>
+        <button type="button" aria-label="Profilə qayıt" onClick={() => router.push('/profile')} style={{ flex: '0 0 40px', width: 40, height: 40, borderRadius: 12, border: '1px solid rgba(148,163,184,.25)', background: 'rgba(148,163,184,.1)', color: 'inherit', fontSize: 22 }}>←</button>
+        <div style={{ flex: 1, minWidth: 0 }}>
           <h1 style={{ fontSize: 24, fontWeight: 800, margin: 0 }}>Bildirişlər</h1>
           <p style={{ opacity: .65, fontSize: 13, margin: '5px 0 0' }}>İzləyicilər, bəyənmələr, rəylər, mesajlar və zənglər</p>
         </div>

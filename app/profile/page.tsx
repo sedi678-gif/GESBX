@@ -33,6 +33,7 @@ import {
 import { SocialPost } from '@/app/lib/socialTypes';
 import { listenFollowCounts, reportContent } from '@/app/lib/socialService';
 import AppBottomNav from '@/app/components/AppBottomNav';
+import NotificationBell from '@/app/components/NotificationBell';
 import AdminPanel from '@/app/components/admin/AdminPanel';
 import { isSuperAdmin } from '@/app/lib/adminConfig';
 import {
@@ -1334,6 +1335,7 @@ function ProfilePageContent() {
           <AppLink href="/settings" className={profileStyles.settingsBtn} title="Ayarlar">
             ⚙️
           </AppLink>
+          <NotificationBell />
         </div>
       </header>
 
