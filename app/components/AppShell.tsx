@@ -8,7 +8,6 @@ import AccountAccessGate from '@/app/components/AccountAccessGate';
 import AllianceNotifyToast from '@/app/components/alliance/AllianceNotifyToast';
 import PushNotificationsBootstrap from '@/app/components/PushNotificationsBootstrap';
 import ZegoBootstrap from '@/app/components/ZegoBootstrap';
-import NotificationBell from '@/app/components/NotificationBell';
 
 function resolveTheme(theme: 'dark' | 'light' | 'system'): 'dark' | 'light' {
   if (theme === 'system' && typeof window !== 'undefined') {
@@ -115,7 +114,6 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
       <AllianceNotifyToast />
       <PushNotificationsBootstrap />
       <ZegoBootstrap />
-      <NotificationBell />
       <AccountAccessGate />
     </div>
   );
