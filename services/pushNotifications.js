@@ -142,10 +142,9 @@ async function send(req, res) {
     };
     if (!existing.exists) await notificationRef.create(data);
 
-    const devices = await db.collection('push_devices')
-      .where('profileId', '==', targetId).where('enabled', '==', true).get();
-    const tokens = devices.docs.map((doc) => ({ ref: doc.ref, token: doc.data().token }))
-      .filter((item) => typeof item.token === 'string' && item.token.length > 40);
+    const devices = await db.collection('push_devices').where('profileId', '==', targetId).get();
+    const tokens = devices.docs.map((doc) => ({ ref: doc.ref, token: doc.data().token, enabled: doc.data().enabled }))
+      .filter((item) => item.enabled === true && typeof item.token === 'string' && item.token.length > 40);
     if (!tokens.length) return res.status(200).json({ sent: false, saved: true, reason: 'NO_REGISTERED_DEVICE' });
 
     const messaging = getMessaging(getAdminApp());
