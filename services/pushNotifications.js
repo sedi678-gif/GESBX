@@ -89,9 +89,13 @@ async function send(req, res) {
     } else if (type === 'comment') {
       const comment = await db.doc(`post_comments/${targetRef}`).get();
       const post = await db.doc(`posts/${clean(body.postId, 180)}`).get();
+      const parentId = comment.exists ? clean(comment.data()?.parentCommentId, 180) : '';
+      const parent = parentId ? await db.doc(`post_comments/${parentId}`).get() : null;
+      const recipientOwnsThread = post.exists && String(post.data()?.userId || '') === targetId;
+      const recipientOwnsParent = Boolean(parent?.exists && String(parent.data()?.userId || '') === targetId);
       if (!comment.exists || !post.exists || String(comment.data()?.userId || '') !== senderId
         || String(comment.data()?.postId || '') !== clean(body.postId, 180)
-        || String(post.data()?.userId || '') !== targetId) {
+        || (!recipientOwnsThread && !recipientOwnsParent)) {
         return res.status(403).json({ error: 'COMMENT_EVENT_NOT_FOUND' });
       }
     } else if (type === 'message') {
