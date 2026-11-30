@@ -65,3 +65,45 @@ export async function sendPushNotification(input: {
     throw new Error(String(payload.error || ('PUSH_SEND_FAILED_' + response.status)));
   }
 }
+
+
+export interface AppNotification {
+  id: string;
+  type: string;
+  title: string;
+  body: string;
+  senderName?: string;
+  route?: string;
+  createdAt: number;
+  read: boolean;
+}
+
+async function authenticatedPushRequest(path: string, profileId: string, method: 'GET' | 'POST', body?: Record<string, unknown>) {
+  const user = await ensureFirebaseAuth();
+  if (!user || user.isAnonymous) throw new Error('Bildirişləri görmək üçün hesaba daxil olun.');
+  const url = method === 'GET'
+    ? PUSH_SERVER + path + '?profileId=' + encodeURIComponent(profileId)
+    : PUSH_SERVER + path;
+  return fetch(url, {
+    method,
+    headers: { Authorization: 'Bearer ' + await user.getIdToken(), 'Content-Type': 'application/json' },
+    ...(method === 'POST' ? { body: JSON.stringify({ profileId, ...body }) } : {}),
+    cache: 'no-store',
+  });
+}
+
+export async function fetchNotificationInbox(profileId: string): Promise<AppNotification[]> {
+  const response = await authenticatedPushRequest('/push/inbox', profileId, 'GET');
+  const payload = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(String(payload.error || 'PUSH_INBOX_FAILED'));
+  return Array.isArray(payload.notifications) ? payload.notifications as AppNotification[] : [];
+}
+
+export async function markNotificationsRead(profileId: string, notificationIds: string[]): Promise<void> {
+  if (!notificationIds.length) return;
+  const response = await authenticatedPushRequest('/push/read', profileId, 'POST', { notificationIds });
+  if (!response.ok) {
+    const payload = await response.json().catch(() => ({}));
+    throw new Error(String(payload.error || 'PUSH_MARK_READ_FAILED'));
+  }
+}
