@@ -3228,7 +3228,11 @@ service cloud.firestore {
           && request.resource.data.data is string
           && request.resource.data.data.size() > 0
           && request.resource.data.data.size() <= 980000
-          && request.resource.data.keys().hasOnly(['ownerId', 'index', 'chunkCount', 'contentType', 'data']);
+          && (!('byteLength' in request.resource.data)
+            || (request.resource.data.byteLength is int
+              && request.resource.data.byteLength > 0
+              && request.resource.data.byteLength <= 716800))
+          && request.resource.data.keys().hasOnly(['ownerId', 'index', 'chunkCount', 'contentType', 'byteLength', 'data']);
         allow update: if false;
         allow delete: if isSignedIn()
           && exists(/databases/$(database)/documents/posts/$(postId))
