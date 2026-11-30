@@ -82,6 +82,23 @@ public class PushBridgePlugin extends Plugin {
         call.resolve();
     }
 
+
+    @PluginMethod
+    public void clearCallWindow(PluginCall call) {
+        getActivity().runOnUiThread(() -> {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
+                getActivity().setShowWhenLocked(false);
+                getActivity().setTurnScreenOn(false);
+            }
+            getActivity().getWindow().clearFlags(
+                android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
+                    | android.view.WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED
+                    | android.view.WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON
+            );
+        });
+        call.resolve();
+    }
+
     @PluginMethod
     public void getToken(PluginCall call) {
         FirebaseMessaging.getInstance().getToken()
