@@ -23,6 +23,7 @@ import { SocialPost, UserFeedItem, AppUserProfile, PostComment } from './socialT
 import { isDiscoverBoostActive, listenDiscoverBoostMap } from '@/app/lib/discoverBoost';
 import { callSecureApi } from './secureFunctions';
 import { getUserProfile } from './socialService';
+import { sendPushNotification } from './pushNotifications';
 
 const POST_TTL_MS = 24 * 60 * 60 * 1000;
 const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
@@ -810,7 +811,7 @@ async function sendSocialLikeRequest(
   kind: 'post' | 'comment',
   targetId: string,
   userId: string,
-): Promise<{ liked: boolean; likes?: number; alreadyLiked?: boolean }> {
+): Promise<{ liked: boolean; likes?: number; alreadyLiked?: boolean; ownerId?: string }> {
   const firebaseUser = await ensureFirebaseAuth();
   if (!firebaseUser || firebaseUser.isAnonymous) {
     throw new Error('Bəyənmək üçün qeydiyyatdan keçmiş hesaba daxil olun.');
@@ -843,10 +844,15 @@ export async function toggleLikePost(
 ): Promise<{ liked: boolean; likes: number; alreadyLiked: boolean }> {
   if (!postId || !userId) throw new Error('Bəyənmək üçün profil tələb olunur.');
   const result = await sendSocialLikeRequest('post', postId, userId);
+  if (result.liked && !result.alreadyLiked && result.ownerId) {
+    void sendPushNotification({ senderId: userId, targetProfileId: result.ownerId, type: 'like', targetId: postId, eventId: `post_like_${postId}_${userId}` })
+      .catch((error) => console.warn('[Push] post-like notification failed:', error));
+  }
   return {
     liked: Boolean(result.liked),
     likes: Number(result.likes) || 0,
     alreadyLiked: Boolean(result.alreadyLiked),
+    ownerId: result.ownerId,
   };
 }
 
