@@ -57,7 +57,7 @@ public class GesbxMessagingService extends FirebaseMessagingService {
         );
 
         NotificationCompat.Builder builder = new NotificationCompat.Builder(this, call ? CALL_CHANNEL : SOCIAL_CHANNEL)
-            .setSmallIcon(getApplicationInfo().icon)
+            .setSmallIcon(R.drawable.ic_stat_gesbx)
             .setContentTitle(title)
             .setContentText(body)
             .setStyle(new NotificationCompat.BigTextStyle().bigText(body))
@@ -75,7 +75,11 @@ public class GesbxMessagingService extends FirebaseMessagingService {
                 .setTimeoutAfter(65_000);
         }
 
-        NotificationManagerCompat.from(this).notify(requestCode, builder.build());
+        try {
+            NotificationManagerCompat.from(this).notify(requestCode, builder.build());
+        } catch (SecurityException denied) {
+            android.util.Log.w("GESBX Push", "Notification permission is not granted", denied);
+        }
     }
 
     private void createChannels() {
