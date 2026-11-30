@@ -841,7 +841,7 @@ async function sendSocialLikeRequest(
 export async function toggleLikePost(
   postId: string,
   userId: string
-): Promise<{ liked: boolean; likes: number; alreadyLiked: boolean }> {
+): Promise<{ liked: boolean; likes: number; alreadyLiked: boolean; ownerId?: string }> {
   if (!postId || !userId) throw new Error('Bəyənmək üçün profil tələb olunur.');
   const result = await sendSocialLikeRequest('post', postId, userId);
   if (result.liked && !result.alreadyLiked && result.ownerId) {
