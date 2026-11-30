@@ -2,21 +2,9 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { collection, limit, onSnapshot, orderBy, query, updateDoc, doc, writeBatch } from 'firebase/firestore';
-import { db } from '@/firebase';
 import { useUser } from '@/context/UserContext';
 import { getAppUserId } from '@/app/lib/userId';
-
-type NotificationItem = {
-  id: string;
-  type: string;
-  title: string;
-  body: string;
-  senderName?: string;
-  route?: string;
-  createdAt: number;
-  read: boolean;
-};
+import { AppNotification, fetchNotificationInbox, markNotificationsRead } from '@/app/lib/pushNotifications';
 
 const iconFor = (type: string) => ({
   follow: '👤', like: '❤️', comment: '💬', message: '✉️', call: '📞',
@@ -26,7 +14,7 @@ export default function NotificationsPage() {
   const router = useRouter();
   const { userId } = useUser();
   const profileId = getAppUserId(userId);
-  const [items, setItems] = useState<NotificationItem[]>([]);
+  const [items, setItems] = useState<AppNotification[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -35,28 +23,36 @@ export default function NotificationsPage() {
       setLoading(false);
       return;
     }
-    const q = query(collection(db, 'user_notifications', profileId, 'items'), orderBy('createdAt', 'desc'), limit(75));
-    return onSnapshot(q, (snapshot) => {
-      setItems(snapshot.docs.map((item) => ({ id: item.id, ...(item.data() as Omit<NotificationItem, 'id'>) })));
-      setLoading(false);
-    }, (error) => {
-      console.error('[Notifications] list failed:', error);
-      setLoading(false);
-    });
+    let active = true;
+    const refresh = async () => {
+      try {
+        const notifications = await fetchNotificationInbox(profileId);
+        if (active) setItems(notifications);
+      } catch (error) {
+        if (active) console.error('[Notifications] list failed:', error);
+      } finally {
+        if (active) setLoading(false);
+      }
+    };
+    void refresh();
+    const timer = window.setInterval(() => void refresh(), 15000);
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+    };
   }, [profileId]);
 
   const markAllRead = async () => {
     if (!profileId) return;
-    const batch = writeBatch(db);
-    items.filter((item) => !item.read).forEach((item) => {
-      batch.update(doc(db, 'user_notifications', profileId, 'items', item.id), { read: true });
-    });
-    await batch.commit();
+    const unreadIds = items.filter((item) => !item.read).map((item) => item.id);
+    await markNotificationsRead(profileId, unreadIds);
+    setItems((current) => current.map((item) => ({ ...item, read: true })));
   };
 
-  const openItem = async (item: NotificationItem) => {
+  const openItem = async (item: AppNotification) => {
     if (profileId && !item.read) {
-      await updateDoc(doc(db, 'user_notifications', profileId, 'items', item.id), { read: true });
+      await markNotificationsRead(profileId, [item.id]);
+      setItems((current) => current.map((entry) => entry.id === item.id ? { ...entry, read: true } : entry));
     }
     const route = typeof item.route === 'string' && item.route.startsWith('/') ? item.route : '/notifications';
     router.push(route);
