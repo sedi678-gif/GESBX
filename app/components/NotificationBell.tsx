@@ -2,10 +2,9 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { collection, limit, onSnapshot, orderBy, query } from 'firebase/firestore';
-import { db } from '@/firebase';
 import { useUser } from '@/context/UserContext';
 import { getAppUserId } from '@/app/lib/userId';
+import { fetchNotificationInbox } from '@/app/lib/pushNotifications';
 
 export default function NotificationBell() {
   const { userId } = useUser();
@@ -17,14 +16,21 @@ export default function NotificationBell() {
       setUnread(0);
       return;
     }
-    const q = query(
-      collection(db, 'user_notifications', profileId, 'items'),
-      orderBy('createdAt', 'desc'),
-      limit(50)
-    );
-    return onSnapshot(q, (snapshot) => setUnread(snapshot.docs.filter((item) => item.data().read !== true).length), (error) => {
-      console.warn('[Notifications] unread badge unavailable:', error);
-    });
+    let active = true;
+    const refresh = async () => {
+      try {
+        const notifications = await fetchNotificationInbox(profileId);
+        if (active) setUnread(notifications.filter((item) => item.read !== true).length);
+      } catch (error) {
+        if (active) console.warn('[Notifications] unread badge unavailable:', error);
+      }
+    };
+    void refresh();
+    const timer = window.setInterval(() => void refresh(), 15000);
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+    };
   }, [profileId]);
 
   if (!profileId || !/^\d{1,20}$/.test(profileId)) return null;
