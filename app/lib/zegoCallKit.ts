@@ -25,6 +25,7 @@ import {
 } from '@/app/lib/callMediaBridge';
 import { stopRingtone } from '@/app/lib/callRingtone';
 import { getCallUiState, patchCallUiState, setCallUiState } from '@/app/lib/callUiBridge';
+import { sendPushNotification } from '@/app/lib/pushNotifications';
 
 type ZegoUIKitModule = typeof import('@zegocloud/zego-uikit-prebuilt');
 type ZegoInstance = ReturnType<ZegoUIKitModule['ZegoUIKitPrebuilt']['create']>;
@@ -1127,6 +1128,15 @@ export async function sendZegoCallInvitation(
         ? 'Qarşı tərəfin ZEGO qeydiyyatı yenilənmədi. Bir az sonra yenidən yoxlayın.'
         : 'Qarşı tərəf hazırda cavab vermir. Gözləyin və ya zəngi bitirin.',
     });
+  } else if (activeUserId) {
+    void sendPushNotification({
+      senderId: activeUserId,
+      targetProfileId: params.calleeId,
+      type: 'call',
+      callType: params.callType,
+      eventId: `call_${result.callID}`,
+      body: `${activeUserName || 'İstifadəçi'} sizə ${params.callType === 'video' ? 'video' : 'səsli'} zəng edir.`,
+    }).catch((error) => console.warn('[Push] incoming call notification failed:', error));
   }
   return { errorInvitees: errors.map((u) => ({ userID: u.userID })) };
 }
