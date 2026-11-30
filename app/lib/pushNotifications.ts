@@ -41,6 +41,7 @@ export async function sendPushNotification(input: {
   senderName?: string;
   eventId?: string;
   targetId?: string;
+  postId?: string;
   callType?: 'voice' | 'video';
 }): Promise<void> {
   if (!input.senderId || !input.targetProfileId || input.senderId === input.targetProfileId) return;
