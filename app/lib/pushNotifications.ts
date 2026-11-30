@@ -52,7 +52,7 @@ export async function sendPushNotification(input: {
   if (!input.senderId || !input.targetProfileId || input.senderId === input.targetProfileId) return;
   const user = await ensureFirebaseAuth();
   if (!user || user.isAnonymous) return;
-  const requestBody = JSON.stringify({ ...input, senderName: input.senderName || user.displayName || 'GESBX istifadəçisi' });
+  const requestBody = JSON.stringify(input);
   const maxAttempts = input.type === 'call' ? 3 : 2;
   for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
     let response: Response;
