@@ -77,6 +77,39 @@ async function send(req, res) {
     }
 
     const body = req.body || {};
+    const targetRef = clean(body.targetId, 180);
+    if (type === 'follow') {
+      const follow = await db.doc(`follows/${senderId}_${targetId}`).get();
+      if (!follow.exists) return res.status(403).json({ error: 'FOLLOW_EVENT_NOT_FOUND' });
+    } else if (type === 'like') {
+      const like = await db.doc(`post_likes/${targetRef}_${senderId}`).get();
+      if (!like.exists || String(like.data()?.ownerId || '') !== targetId) {
+        return res.status(403).json({ error: 'LIKE_EVENT_NOT_FOUND' });
+      }
+    } else if (type === 'comment') {
+      const comment = await db.doc(`post_comments/${targetRef}`).get();
+      const post = await db.doc(`posts/${clean(body.postId, 180)}`).get();
+      if (!comment.exists || !post.exists || String(comment.data()?.userId || '') !== senderId
+        || String(comment.data()?.postId || '') !== clean(body.postId, 180)
+        || String(post.data()?.userId || '') !== targetId) {
+        return res.status(403).json({ error: 'COMMENT_EVENT_NOT_FOUND' });
+      }
+    } else if (type === 'message') {
+      const message = await db.doc(`private_messages/${targetRef}`).get();
+      if (!message.exists || String(message.data()?.senderId || '') !== senderId
+        || String(message.data()?.recipientId || '') !== targetId) {
+        return res.status(403).json({ error: 'MESSAGE_EVENT_NOT_FOUND' });
+      }
+    } else if (type === 'call') {
+      const session = await db.doc(`call_sessions/${targetRef}`).get();
+      const participants = session.exists && Array.isArray(session.data()?.participants)
+        ? session.data().participants.map(String) : [];
+      if (!session.exists || String(session.data()?.callerId || '') !== senderId
+        || String(session.data()?.calleeId || '') !== targetId
+        || !participants.includes(senderId) || !participants.includes(targetId)) {
+        return res.status(403).json({ error: 'CALL_EVENT_NOT_FOUND' });
+      }
+    }
     const senderName = clean(body.senderName || senderSnap.data()?.name, 100) || 'İstifadəçi';
     const title = clean(body.title, 120) || ({
       follow: 'Yeni izləyici', like: 'Yeni bəyənmə', comment: 'Yeni rəy',
