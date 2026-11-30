@@ -41,21 +41,18 @@ export default function ZegoBootstrap() {
       return true;
     };
 
-    let idleHandle: number | undefined;
-    let fallbackTimer: ReturnType<typeof globalThis.setTimeout> | undefined;
-    const idleWindow = window as Window & {
-      requestIdleCallback?: (callback: IdleRequestCallback, options?: IdleRequestOptions) => number;
-      cancelIdleCallback?: (handle: number) => void;
-    };
     const startCalls = async () => {
       const ready = await ensureZegoConfig();
       if (!ready || cancelled) return;
 
       // Load the comparatively heavy calling SDK after the first screen is interactive.
-      const { initZegoCallKit } = await import('@/app/lib/zegoCallKit');
+      const { initZegoCallKit, getZegoLastInitError } = await import('@/app/lib/zegoCallKit');
       if (cancelled) return;
       const name = getLocalProfileDisplayName();
-      await initZegoCallKit(myId, name, { canReceiveFrom });
+      const instance = await initZegoCallKit(myId, name, { canReceiveFrom });
+      if (!instance && !cancelled) {
+        console.error('[GESBX Calls] Gələn zəng xidməti başlamadı:', getZegoLastInitError() || 'ZEGO SDK hazır deyil.');
+      }
     };
 
     const runWhenIdle = () => {
@@ -64,18 +61,12 @@ export default function ZegoBootstrap() {
       });
     };
 
-    if (typeof idleWindow.requestIdleCallback === 'function') {
-      idleHandle = idleWindow.requestIdleCallback(runWhenIdle, { timeout: 5000 });
-    } else {
-      fallbackTimer = globalThis.setTimeout(runWhenIdle, 1800);
-    }
+    // Incoming-call listeners must be ready immediately; deferring this to
+    // requestIdleCallback can leave the app unable to receive calls while busy.
+    runWhenIdle();
 
     return () => {
       cancelled = true;
-      if (idleHandle !== undefined && typeof idleWindow.cancelIdleCallback === 'function') {
-        idleWindow.cancelIdleCallback(idleHandle);
-      }
-      if (fallbackTimer !== undefined) globalThis.clearTimeout(fallbackTimer);
     };
   }, [myId]);
 

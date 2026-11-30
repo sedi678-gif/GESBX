@@ -80,6 +80,7 @@ test('profile owner can create a post with a numeric userAge field', async () =>
     index: 0,
     chunkCount: 1,
     contentType: 'image/jpeg',
+    byteLength: 16,
     data: 'ZmFrZS1pbWFnZS1ieXRlcw==',
   }));
   const atomicPostRef = doc(db, 'posts/post-with-atomic-media');
@@ -93,6 +94,7 @@ test('profile owner can create a post with a numeric userAge field', async () =>
     index: 0,
     chunkCount: 1,
     contentType: 'image/jpeg',
+    byteLength: 16,
     data: 'ZmFrZS1pbWFnZS1ieXRlcw==',
   });
   await assertSucceeds(atomicBatch.commit());
@@ -102,6 +104,7 @@ test('profile owner can create a post with a numeric userAge field', async () =>
     index: 1,
     chunkCount: 2,
     contentType: 'image/jpeg',
+    byteLength: 16,
     data: 'ZmFrZS1pbWFnZS1ieXRlcw==',
   }));
 });
