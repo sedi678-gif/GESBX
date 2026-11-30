@@ -64,6 +64,8 @@ app.use(express.json());
 app.get('/health', (_req, res) => res.status(200).json({ status: 'ok' }));
 app.post('/push/register', pushNotifications.register);
 app.post('/push/send', pushNotifications.send);
+app.get('/push/inbox', pushNotifications.inbox);
+app.post('/push/read', pushNotifications.markRead);
 
 // ZEGO token and user registration endpoints are hosted on Render, not Vercel.
 const { zegoTokenHandler, zegoRegisterUserHandler } = require('./services/zegoApi');
