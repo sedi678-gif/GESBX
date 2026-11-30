@@ -2,6 +2,10 @@ package az.gesbx.app;
 
 import android.Manifest;
 import android.os.Build;
+import android.app.NotificationManager;
+import android.content.Intent;
+import android.net.Uri;
+import android.provider.Settings;
 import androidx.core.content.ContextCompat;
 import android.content.pm.PackageManager;
 import com.getcapacitor.JSObject;
@@ -38,6 +42,31 @@ public class PushBridgePlugin extends Plugin {
             getPermissionState("notifications") == com.getcapacitor.PermissionState.GRANTED;
         JSObject result = new JSObject();
         result.put("granted", granted);
+        call.resolve(result);
+    }
+
+
+    @PluginMethod
+    public void requestFullScreenPermission(PluginCall call) {
+        if (Build.VERSION.SDK_INT < 34) {
+            JSObject result = new JSObject();
+            result.put("granted", true);
+            call.resolve(result);
+            return;
+        }
+        NotificationManager manager = (NotificationManager) getContext().getSystemService(Context.NOTIFICATION_SERVICE);
+        if (manager != null && manager.canUseFullScreenIntent()) {
+            JSObject result = new JSObject();
+            result.put("granted", true);
+            call.resolve(result);
+            return;
+        }
+        Intent settings = new Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT);
+        settings.setData(Uri.parse("package:" + getContext().getPackageName()));
+        getActivity().startActivity(settings);
+        JSObject result = new JSObject();
+        result.put("granted", false);
+        result.put("openedSettings", true);
         call.resolve(result);
     }
 
