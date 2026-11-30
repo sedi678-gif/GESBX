@@ -1,0 +1,240 @@
+const crypto = require('node:crypto');
+const { getMessaging } = require('firebase-admin/messaging');
+const { getAdminApp, getAdminAuth, getAdminFirestore } = require('./firebaseAdmin');
+
+const EVENT_TYPES = new Set(['follow', 'like', 'comment', 'message', 'call']);
+const ROUTES = {
+  follow: '/notifications',
+  like: '/notifications',
+  comment: '/notifications',
+  message: '/messages',
+  call: '/messages',
+};
+const clean = (value, max = 180) => String(value || '').trim().slice(0, max);
+const tokenId = (token) => crypto.createHash('sha256').update(token).digest('hex');
+
+async function authenticate(req) {
+  const match = String(req.headers.authorization || '').match(/^Bearer\s+(.+)$/i);
+  if (!match) return null;
+  try { return await getAdminAuth().verifyIdToken(match[1], true); }
+  catch { return null; }
+}
+
+async function register(req, res) {
+  if (req.method !== 'POST') return res.status(405).json({ error: 'METHOD_NOT_ALLOWED' });
+  try {
+    const identity = await authenticate(req);
+    if (!identity?.uid || identity.firebase?.sign_in_provider === 'anonymous') {
+      return res.status(401).json({ error: 'AUTH_REQUIRED' });
+    }
+    const profileId = clean(req.body?.profileId, 20);
+    const token = clean(req.body?.token, 4096);
+    const platform = clean(req.body?.platform, 20) || 'android';
+    if (!/^\d{1,20}$/.test(profileId) || token.length < 40 || !['android', 'ios'].includes(platform)) {
+      return res.status(400).json({ error: 'PUSH_REGISTRATION_INVALID' });
+    }
+    const db = getAdminFirestore();
+    const profile = await db.doc(`users/${profileId}`).get();
+    if (!profile.exists || String(profile.data()?.firebaseUid || '') !== identity.uid) {
+      return res.status(403).json({ error: 'PROFILE_ACCOUNT_MISMATCH' });
+    }
+    await db.doc(`push_devices/${tokenId(token)}`).set({
+      profileId, firebaseUid: identity.uid, token, platform, enabled: true, updatedAt: Date.now(),
+    }, { merge: true });
+    return res.status(200).json({ registered: true });
+  } catch (error) {
+    console.error('[Push] token registration failed:', error?.message || error);
+    return res.status(500).json({ error: 'PUSH_REGISTRATION_FAILED' });
+  }
+}
+
+async function send(req, res) {
+  if (req.method !== 'POST') return res.status(405).json({ error: 'METHOD_NOT_ALLOWED' });
+  try {
+    const identity = await authenticate(req);
+    if (!identity?.uid || identity.firebase?.sign_in_provider === 'anonymous') {
+      return res.status(401).json({ error: 'AUTH_REQUIRED' });
+    }
+    const senderId = clean(req.body?.senderId, 20);
+    const targetId = clean(req.body?.targetProfileId, 20);
+    const type = clean(req.body?.type, 20);
+    const eventId = clean(req.body?.eventId, 160) || crypto.randomUUID();
+    if (!/^\d{1,20}$/.test(senderId) || !/^\d{1,20}$/.test(targetId)
+      || senderId === targetId || !EVENT_TYPES.has(type)) {
+      return res.status(400).json({ error: 'PUSH_EVENT_INVALID' });
+    }
+
+    const db = getAdminFirestore();
+    const [senderSnap, targetSnap] = await Promise.all([
+      db.doc(`users/${senderId}`).get(),
+      db.doc(`users/${targetId}`).get(),
+    ]);
+    if (!senderSnap.exists || String(senderSnap.data()?.firebaseUid || '') !== identity.uid) {
+      return res.status(403).json({ error: 'SENDER_PROFILE_MISMATCH' });
+    }
+    if (!targetSnap.exists || targetSnap.data()?.banned === true || targetSnap.data()?.frozen === true) {
+      return res.status(404).json({ error: 'RECIPIENT_NOT_AVAILABLE' });
+    }
+
+    const body = req.body || {};
+    const targetRef = clean(body.targetId, 180);
+    if (type === 'follow') {
+      const follow = await db.doc(`follows/${senderId}_${targetId}`).get();
+      if (!follow.exists) return res.status(403).json({ error: 'FOLLOW_EVENT_NOT_FOUND' });
+    } else if (type === 'like') {
+      const like = await db.doc(`post_likes/${targetRef}_${senderId}`).get();
+      if (!like.exists || String(like.data()?.ownerId || '') !== targetId) {
+        return res.status(403).json({ error: 'LIKE_EVENT_NOT_FOUND' });
+      }
+    } else if (type === 'comment') {
+      const comment = await db.doc(`post_comments/${targetRef}`).get();
+      const post = await db.doc(`posts/${clean(body.postId, 180)}`).get();
+      const parentId = comment.exists ? clean(comment.data()?.parentCommentId, 180) : '';
+      const parent = parentId ? await db.doc(`post_comments/${parentId}`).get() : null;
+      const recipientOwnsThread = post.exists && String(post.data()?.userId || '') === targetId;
+      const recipientOwnsParent = Boolean(parent?.exists && String(parent.data()?.userId || '') === targetId);
+      if (!comment.exists || !post.exists || String(comment.data()?.userId || '') !== senderId
+        || String(comment.data()?.postId || '') !== clean(body.postId, 180)
+        || (!recipientOwnsThread && !recipientOwnsParent)) {
+        return res.status(403).json({ error: 'COMMENT_EVENT_NOT_FOUND' });
+      }
+    } else if (type === 'message') {
+      const message = await db.doc(`private_messages/${targetRef}`).get();
+      if (!message.exists || String(message.data()?.senderId || '') !== senderId
+        || String(message.data()?.recipientId || '') !== targetId) {
+        return res.status(403).json({ error: 'MESSAGE_EVENT_NOT_FOUND' });
+      }
+    } else if (type === 'call') {
+      if (!targetRef || targetRef.length > 180) {
+        return res.status(400).json({ error: 'CALL_EVENT_INVALID' });
+      }
+      // The ZIM invitation is the authoritative real-time call signal. The
+      // optional Firestore session is best-effort and must not block FCM if
+      // its write is still pending or temporarily unavailable.
+      const session = await db.doc(`call_sessions/${targetRef}`).get();
+      if (session.exists) {
+        const participants = Array.isArray(session.data()?.participants)
+          ? session.data().participants.map(String) : [];
+        if (String(session.data()?.callerId || '') !== senderId
+          || String(session.data()?.calleeId || '') !== targetId
+          || !participants.includes(senderId) || !participants.includes(targetId)) {
+          return res.status(403).json({ error: 'CALL_EVENT_NOT_FOUND' });
+        }
+      }
+    }
+    const senderName = clean(body.senderName || senderSnap.data()?.name, 100) || 'İstifadəçi';
+    const title = clean(body.title, 120) || ({
+      follow: 'Yeni izləyici', like: 'Yeni bəyənmə', comment: 'Yeni rəy',
+      message: 'Yeni mesaj', call: body.callType === 'video' ? 'Gələn video zəng' : 'Gələn səsli zəng',
+    })[type];
+    const message = clean(body.body, 240) || ({
+      follow: `${senderName} səni izləməyə başladı.`,
+      like: `${senderName} paylaşımını bəyəndi.`,
+      comment: `${senderName} paylaşımına rəy yazdı.`,
+      message: `${senderName} sənə mesaj göndərdi.`,
+      call: `${senderName} sənə zəng edir.`,
+    })[type];
+    const route = type === 'message' || type === 'call' ? '/messages' : ROUTES[type];
+    const notificationId = crypto.createHash('sha256').update(`${eventId}:${senderId}:${targetId}:${type}`).digest('hex').slice(0, 40);
+    const notificationRef = db.doc(`user_notifications/${targetId}/items/${notificationId}`);
+    const existing = await notificationRef.get();
+    if (existing.exists && existing.data()?.pushSentAt === true) {
+      return res.status(200).json({ sent: false, duplicate: true });
+    }
+
+    const data = {
+      type, title, body: message, senderId, senderName,
+      route, eventId, createdAt: Date.now(), read: false, pushSentAt: false,
+      ...(clean(body.targetId, 180) ? { targetId: clean(body.targetId, 180) } : {}),
+      ...(clean(body.callType, 12) ? { callType: clean(body.callType, 12) } : {}),
+    };
+    if (!existing.exists) await notificationRef.create(data);
+
+    const devices = await db.collection('push_devices').where('profileId', '==', targetId).get();
+    const tokens = devices.docs.map((doc) => ({ ref: doc.ref, token: doc.data().token, enabled: doc.data().enabled }))
+      .filter((item) => item.enabled === true && typeof item.token === 'string' && item.token.length > 40);
+    if (!tokens.length) return res.status(200).json({ sent: false, saved: true, reason: 'NO_REGISTERED_DEVICE' });
+
+    const messaging = getMessaging(getAdminApp());
+    const response = await messaging.sendEachForMulticast({
+      tokens: tokens.map((item) => item.token),
+      data: Object.fromEntries(Object.entries(data).map(([key, value]) => [key, String(value)])),
+      android: {
+        priority: 'high',
+        ttl: type === 'call' ? 60_000 : 24 * 60 * 60 * 1000,
+        collapseKey: type === 'call' ? 'gesbx-incoming-call' : undefined,
+      },
+    });
+    const stale = [];
+    response.responses.forEach((result, index) => {
+      if (!result.success && ['messaging/registration-token-not-registered', 'messaging/invalid-registration-token'].includes(result.error?.code)) {
+        stale.push(tokens[index].ref.delete());
+      }
+    });
+    if (stale.length) await Promise.allSettled(stale);
+    if (response.successCount > 0) {
+      await notificationRef.set({ pushSentAt: true, pushSentAtAt: Date.now() }, { merge: true });
+    }
+    return res.status(200).json({ sent: response.successCount > 0, saved: true, devices: tokens.length, successCount: response.successCount });
+  } catch (error) {
+    console.error('[Push] send failed:', error?.message || error);
+    return res.status(500).json({ error: 'PUSH_SEND_FAILED' });
+  }
+}
+
+
+async function inbox(req, res) {
+  if (req.method !== 'GET') return res.status(405).json({ error: 'METHOD_NOT_ALLOWED' });
+  try {
+    const identity = await authenticate(req);
+    if (!identity?.uid || identity.firebase?.sign_in_provider === 'anonymous') {
+      return res.status(401).json({ error: 'AUTH_REQUIRED' });
+    }
+    const profileId = clean(req.query?.profileId, 20);
+    if (!/^\d{1,20}$/.test(profileId)) return res.status(400).json({ error: 'PROFILE_ID_INVALID' });
+    const db = getAdminFirestore();
+    const profile = await db.doc(`users/${profileId}`).get();
+    if (!profile.exists || String(profile.data()?.firebaseUid || '') !== identity.uid) {
+      return res.status(403).json({ error: 'PROFILE_ACCOUNT_MISMATCH' });
+    }
+    const snapshot = await db.collection(`user_notifications/${profileId}/items`)
+      .orderBy('createdAt', 'desc').limit(75).get();
+    return res.status(200).json({
+      notifications: snapshot.docs.map((item) => ({ id: item.id, ...item.data() })),
+    });
+  } catch (error) {
+    console.error('[Push] inbox load failed:', error?.message || error);
+    return res.status(500).json({ error: 'PUSH_INBOX_FAILED' });
+  }
+}
+
+async function markRead(req, res) {
+  if (req.method !== 'POST') return res.status(405).json({ error: 'METHOD_NOT_ALLOWED' });
+  try {
+    const identity = await authenticate(req);
+    if (!identity?.uid || identity.firebase?.sign_in_provider === 'anonymous') {
+      return res.status(401).json({ error: 'AUTH_REQUIRED' });
+    }
+    const profileId = clean(req.body?.profileId, 20);
+    const ids = Array.isArray(req.body?.notificationIds)
+      ? [...new Set(req.body.notificationIds.map((id) => clean(id, 64)).filter(Boolean))].slice(0, 75)
+      : [];
+    if (!/^\d{1,20}$/.test(profileId) || !ids.length) {
+      return res.status(400).json({ error: 'NOTIFICATION_IDS_INVALID' });
+    }
+    const db = getAdminFirestore();
+    const profile = await db.doc(`users/${profileId}`).get();
+    if (!profile.exists || String(profile.data()?.firebaseUid || '') !== identity.uid) {
+      return res.status(403).json({ error: 'PROFILE_ACCOUNT_MISMATCH' });
+    }
+    const batch = db.batch();
+    ids.forEach((id) => batch.update(db.doc(`user_notifications/${profileId}/items/${id}`), { read: true }));
+    await batch.commit();
+    return res.status(200).json({ updated: ids.length });
+  } catch (error) {
+    console.error('[Push] mark-read failed:', error?.message || error);
+    return res.status(500).json({ error: 'PUSH_MARK_READ_FAILED' });
+  }
+}
+
+module.exports = { register, send, inbox, markRead };

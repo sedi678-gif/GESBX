@@ -240,14 +240,16 @@ module.exports = async function socialLikes(req, res) {
       const postRef = db.doc(`posts/${postId}`);
       const parentRef = parentCommentId ? db.doc(`post_comments/${parentCommentId}`) : null;
       const commentRef = db.collection('post_comments').doc();
-      await db.runTransaction(async (tx) => {
+      const targetProfileId = await db.runTransaction(async (tx) => {
         const postSnap = await tx.get(postRef);
         if (!postSnap.exists) throw new ApiError(404, 'POST_NOT_FOUND');
+        let notificationTarget = String(postSnap.data()?.userId || '');
         if (parentRef) {
           const parentSnap = await tx.get(parentRef);
           if (!parentSnap.exists || String(parentSnap.data().postId || '') !== postId) {
             throw new ApiError(404, 'PARENT_COMMENT_NOT_FOUND');
           }
+          notificationTarget = String(parentSnap.data()?.userId || notificationTarget);
         }
         tx.create(commentRef, {
           postId,
@@ -258,8 +260,9 @@ module.exports = async function socialLikes(req, res) {
           ...(parentCommentId ? { parentCommentId } : {}),
           createdAt: Date.now(),
         });
+        return notificationTarget;
       });
-      return sendJson(res, 200, { success: true, commentId: commentRef.id });
+      return sendJson(res, 200, { success: true, commentId: commentRef.id, targetProfileId });
     }
 
     if (kind === 'post') {
@@ -289,7 +292,7 @@ module.exports = async function socialLikes(req, res) {
           likesReceived: ownerLikes + 1,
           likesReceivedUpdatedAt: Date.now(),
         }, { merge: true });
-        return { liked: true, likes: likes + 1, alreadyLiked: false };
+        return { liked: true, likes: likes + 1, alreadyLiked: false, ownerId };
       });
       return sendJson(res, 200, result);
     }

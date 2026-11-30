@@ -23,6 +23,7 @@ import { SocialPost, UserFeedItem, AppUserProfile, PostComment } from './socialT
 import { isDiscoverBoostActive, listenDiscoverBoostMap } from '@/app/lib/discoverBoost';
 import { callSecureApi } from './secureFunctions';
 import { getUserProfile } from './socialService';
+import { sendPushNotification } from './pushNotifications';
 
 const POST_TTL_MS = 24 * 60 * 60 * 1000;
 const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
@@ -810,7 +811,7 @@ async function sendSocialLikeRequest(
   kind: 'post' | 'comment',
   targetId: string,
   userId: string,
-): Promise<{ liked: boolean; likes?: number; alreadyLiked?: boolean }> {
+): Promise<{ liked: boolean; likes?: number; alreadyLiked?: boolean; ownerId?: string }> {
   const firebaseUser = await ensureFirebaseAuth();
   if (!firebaseUser || firebaseUser.isAnonymous) {
     throw new Error('Bəyənmək üçün qeydiyyatdan keçmiş hesaba daxil olun.');
@@ -840,13 +841,18 @@ async function sendSocialLikeRequest(
 export async function toggleLikePost(
   postId: string,
   userId: string
-): Promise<{ liked: boolean; likes: number; alreadyLiked: boolean }> {
+): Promise<{ liked: boolean; likes: number; alreadyLiked: boolean; ownerId?: string }> {
   if (!postId || !userId) throw new Error('Bəyənmək üçün profil tələb olunur.');
   const result = await sendSocialLikeRequest('post', postId, userId);
+  if (result.liked && !result.alreadyLiked && result.ownerId) {
+    void sendPushNotification({ senderId: userId, targetProfileId: result.ownerId, type: 'like', targetId: postId, eventId: `post_like_${postId}_${userId}_${Date.now()}` })
+      .catch((error) => console.warn('[Push] post-like notification failed:', error));
+  }
   return {
     liked: Boolean(result.liked),
     likes: Number(result.likes) || 0,
     alreadyLiked: Boolean(result.alreadyLiked),
+    ownerId: result.ownerId,
   };
 }
 
@@ -1104,6 +1110,15 @@ export async function addPostComment(
     };
     throw new Error(messages[String(payload.error || '')]
       || `Şərh göndərilmədi (${String(payload.error || response.status)}). Bir az sonra yenidən yoxlayın.`);
+  }
+  const notificationTarget = String(payload.targetProfileId || '');
+  if (notificationTarget && notificationTarget !== user.id) {
+    void sendPushNotification({
+      senderId: user.id, targetProfileId: notificationTarget, type: 'comment',
+      targetId: String(payload.commentId || ''), postId,
+      eventId: `comment_${payload.commentId || postId}_${user.id}`,
+      body: `${user.name || 'İstifadəçi'} paylaşımına rəy yazdı.`,
+    }).catch((error) => console.warn('[Push] comment notification failed:', error));
   }
 }
 

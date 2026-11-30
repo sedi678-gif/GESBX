@@ -3,6 +3,7 @@ const http = require('http');
 const cors = require('cors');
 const { Server } = require('socket.io');
 const { getAdminAuth, getAdminFirestore } = require('./services/firebaseAdmin');
+const pushNotifications = require('./services/pushNotifications');
 
 const FIREBASE_PROJECT_ID = process.env.FIREBASE_PROJECT_ID || process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID;
 const FIREBASE_API_KEY = process.env.FIREBASE_API_KEY || process.env.NEXT_PUBLIC_FIREBASE_API_KEY;
@@ -61,6 +62,10 @@ app.use(cors({
 app.use(express.json());
 
 app.get('/health', (_req, res) => res.status(200).json({ status: 'ok' }));
+app.post('/push/register', pushNotifications.register);
+app.post('/push/send', pushNotifications.send);
+app.get('/push/inbox', pushNotifications.inbox);
+app.post('/push/read', pushNotifications.markRead);
 
 // ZEGO token and user registration endpoints are hosted on Render, not Vercel.
 const { zegoTokenHandler, zegoRegisterUserHandler } = require('./services/zegoApi');

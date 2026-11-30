@@ -1,6 +1,7 @@
 const { cert, getApps, initializeApp } = require('firebase-admin/app');
 const { getAppCheck } = require('firebase-admin/app-check');
 const { getAuth } = require('firebase-admin/auth');
+const { getMessaging } = require('firebase-admin/messaging');
 const {
   FieldValue,
   getFirestore,
@@ -143,6 +144,10 @@ function getAdminFirestore() {
   return getFirestore(getAdminApp());
 }
 
+function getAdminMessaging() {
+  return getMessaging(getAdminApp());
+}
+
 module.exports = {
   PROJECT_ID,
   FieldValue,
@@ -152,4 +157,5 @@ module.exports = {
   getAdminAuth,
   getAdminAppCheck,
   getAdminFirestore,
+  getAdminMessaging,
 };

@@ -2,6 +2,7 @@ const crypto = require('node:crypto');
 const { paypalPayoutRequest, paypalWebhook } = require('../services/paypalPayout');
 const socialLikes = require('../services/socialLikes');
 const privateMessages = require('../services/privateMessages');
+const pushNotifications = require('../services/pushNotifications');
 const { getAdminAuth, getAdminFirestore, FieldValue } = require('../services/firebaseAdmin');
 
 const ZEGO_APP_ID = Number(process.env.ZEGO_APP_ID || process.env.NEXT_PUBLIC_ZEGO_APP_ID || 0);
@@ -201,6 +202,10 @@ module.exports = async function paypalApi(req, res) {
   if (handler === 'zego-register-user') return zegoRegisterUserApi(req, res);
   if (handler === 'social-likes') return socialLikes(req, res);
   if (handler === 'messages') return privateMessages(req, res);
+  if (handler === 'push-register') return pushNotifications.register(req, res);
+  if (handler === 'push-send') return pushNotifications.send(req, res);
+  if (handler === 'push-inbox') return pushNotifications.inbox(req, res);
+  if (handler === 'push-read') return pushNotifications.markRead(req, res);
   if (handler === 'webhook') return paypalWebhook(req, res);
   return paypalPayoutRequest(req, res);
 };

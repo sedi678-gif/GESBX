@@ -2,6 +2,7 @@ package az.gesbx.app;
 
 import android.Manifest;
 import android.content.pm.PackageManager;
+import android.content.Intent;
 import android.graphics.Color;
 import android.os.Build;
 import android.os.Bundle;
@@ -36,14 +37,57 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(PlayIntegrityPlugin.class);
         registerPlugin(NativeSharePlugin.class);
         registerPlugin(CallAudioPlugin.class);
+        registerPlugin(PushBridgePlugin.class);
         super.onCreate(savedInstanceState);
         getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
+        applyIncomingCallWindow(getIntent());
+        loadNotificationRoute(getIntent());
         getWindow().setStatusBarColor(Color.parseColor("#020617"));
         getWindow().setNavigationBarColor(Color.parseColor("#020617"));
         WindowCompat.setDecorFitsSystemWindows(getWindow(), true);
         WindowInsetsControllerCompat insets = WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());
         insets.setAppearanceLightStatusBars(false);
         insets.setAppearanceLightNavigationBars(false);
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        applyIncomingCallWindow(intent);
+        loadNotificationRoute(intent);
+    }
+
+    private void applyIncomingCallWindow(Intent intent) {
+        boolean incomingCall = intent != null && intent.getBooleanExtra("gesbx_incoming_call", false);
+        if (incomingCall) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
+                setShowWhenLocked(true);
+                setTurnScreenOn(true);
+            } else {
+                getWindow().addFlags(WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED | WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON);
+            }
+            getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        } else {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
+                setShowWhenLocked(false);
+                setTurnScreenOn(false);
+            }
+            getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
+                | WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED
+                | WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON);
+        }
+    }
+
+    private void loadNotificationRoute(Intent intent) {
+        if (intent == null || intent.getData() == null) return;
+        String host = intent.getData().getHost();
+        if (!"gesbx.vercel.app".equals(host)) return;
+        String url = intent.getData().toString();
+        getWindow().getDecorView().post(() -> {
+            Bridge bridge = getBridge();
+            if (bridge != null && bridge.getWebView() != null) bridge.getWebView().loadUrl(url);
+        });
     }
 
     @Override

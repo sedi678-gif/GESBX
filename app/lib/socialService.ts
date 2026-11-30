@@ -14,6 +14,7 @@ import {
 import { db } from '@/firebase';
 import { ensureFirebaseAuth } from './firebaseAuth';
 import { AppUserProfile } from './socialTypes';
+import { sendPushNotification } from './pushNotifications';
 
 export async function searchUsers(searchQuery: string, currentUserId?: string): Promise<AppUserProfile[]> {
   const q = searchQuery.trim().toLowerCase();
@@ -106,11 +107,16 @@ export async function getUserProfile(userId: string): Promise<AppUserProfile | n
 export async function followUser(followerId: string, followingId: string): Promise<void> {
   if (followerId === followingId) return;
   await ensureFirebaseAuth();
+  const existing = await getDoc(doc(db, 'follows', `${followerId}_${followingId}`));
   await setDoc(doc(db, 'follows', `${followerId}_${followingId}`), {
     followerId,
     followingId,
     createdAt: Date.now(),
   });
+  if (!existing.exists()) {
+    void sendPushNotification({ senderId: followerId, targetProfileId: followingId, type: 'follow', eventId: `follow_${followerId}_${followingId}_${Date.now()}` })
+      .catch((error) => console.warn('[Push] follow notification failed:', error));
+  }
 }
 
 export async function unfollowUser(followerId: string, followingId: string): Promise<void> {

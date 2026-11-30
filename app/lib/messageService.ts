@@ -11,6 +11,7 @@ import { db, storage } from '@/firebase';
 import { ensureFirebaseAuth, blobToDataUrl, compressImage } from './firebaseAuth';
 import type { AppUserProfile } from './socialTypes';
 import { isAppSocketConnected, subscribeAppSocketStatus } from './appSocketHub';
+import { sendPushNotification } from './pushNotifications';
 
 export type MessageType = 'text' | 'audio' | 'call' | 'image' | 'video' | 'file' | 'location';
 
@@ -140,6 +141,16 @@ async function persistPrivateMessage(
       message,
     }
   );
+  if (result.message && result.message.type !== 'call') {
+    const preview = result.message.type === 'audio' ? 'Səs mesajı göndərdi'
+      : result.message.type === 'image' ? 'Şəkil göndərdi'
+      : result.message.type === 'video' ? 'Video göndərdi'
+      : result.message.type === 'file' ? 'Fayl göndərdi'
+      : result.message.type === 'location' ? 'Məkan göndərdi'
+      : (result.message.text || 'Yeni mesaj').slice(0, 140);
+    void sendPushNotification({ senderId: payload.senderId, targetProfileId: payload.recipientId, type: 'message', targetId: result.message.id, eventId: `message_${result.message.id}`, body: preview })
+      .catch((error) => console.warn('[Push] message notification failed:', error));
+  }
   return result.message;
 }
 

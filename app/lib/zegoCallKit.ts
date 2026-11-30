@@ -25,6 +25,7 @@ import {
 } from '@/app/lib/callMediaBridge';
 import { stopRingtone } from '@/app/lib/callRingtone';
 import { getCallUiState, patchCallUiState, setCallUiState } from '@/app/lib/callUiBridge';
+import { sendPushNotification, dismissIncomingCallNotification, clearIncomingCallWindow } from '@/app/lib/pushNotifications';
 
 type ZegoUIKitModule = typeof import('@zegocloud/zego-uikit-prebuilt');
 type ZegoInstance = ReturnType<ZegoUIKitModule['ZegoUIKitPrebuilt']['create']>;
@@ -527,6 +528,8 @@ function stopCallUi(reason: string) {
   if (hangupInFlight) return;
   hangupInFlight = true;
   markSessionEnded();
+  if (pendingZimCallId) dismissIncomingCallNotification(pendingZimCallId);
+  clearIncomingCallWindow();
   pendingZimCallId = '';
   pendingCalleeZegoId = '';
   pendingRoomId = '';
@@ -573,6 +576,7 @@ function bindZimListeners(zim: ZimLike) {
       peerName: payload?.peerName || inviter.userName || inviter.userID || 'İstifadəçi',
       peerAvatar: payload?.peerAvatar || inviter.userAvatar || inviter.avatar,
       accept: () => {
+        dismissIncomingCallNotification(callID);
         void (async () => {
           // Prepare camera BEFORE accepting: ZIM may emit the accepted event
           // immediately, and its listener can join the room before this promise resolves.
@@ -1127,6 +1131,16 @@ export async function sendZegoCallInvitation(
         ? 'Qarşı tərəfin ZEGO qeydiyyatı yenilənmədi. Bir az sonra yenidən yoxlayın.'
         : 'Qarşı tərəf hazırda cavab vermir. Gözləyin və ya zəngi bitirin.',
     });
+  } else if (activeUserId) {
+    void sendPushNotification({
+      senderId: activeUserId,
+      targetProfileId: params.calleeId,
+      type: 'call',
+      callType: params.callType,
+      targetId: pendingSessionId,
+      eventId: `call_${result.callID}`,
+      body: `${activeUserName || 'İstifadəçi'} sizə ${params.callType === 'video' ? 'video' : 'səsli'} zəng edir.`,
+    }).catch((error) => console.warn('[Push] incoming call notification failed:', error));
   }
   return { errorInvitees: errors.map((u) => ({ userID: u.userID })) };
 }
