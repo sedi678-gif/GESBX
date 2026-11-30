@@ -37,7 +37,7 @@ async function assertSuperAdmin(db, uid) {
   const adminSnap = await db.doc(`users/${ADMIN_PROFILE_ID}`).get();
   const admin = adminSnap.data() || {};
   if (!adminSnap.exists || admin.firebaseUid !== uid
-    || (admin.role !== 'super_admin' && admin.isAdmin !== true)) {
+    || admin.role !== 'super_admin' || admin.isAdmin !== true) {
     throw new ApiError(403, 'ADMIN_REVIEW_FORBIDDEN');
   }
 }
@@ -380,7 +380,8 @@ async function bootstrapOrRecordAdmin(db, identity, displayName) {
       throw new ApiError(403, 'ADMIN_PROFILE_NOT_BOUND');
     }
     const user = userSnap.data() || {};
-    const alreadyAdmin = user.role === 'super_admin' || user.isAdmin === true;
+    const alreadyAdmin = user.role === 'super_admin' && user.isAdmin === true;
+    const hasPartialAdminRole = user.role === 'super_admin' || user.isAdmin === true;
     const player = playerSnap.data() || {};
     if (playerSnap.exists && player.firebaseUid && player.firebaseUid !== identity.uid) {
       throw new ApiError(403, 'ADMIN_PROFILE_NOT_BOUND');
@@ -389,7 +390,8 @@ async function bootstrapOrRecordAdmin(db, identity, displayName) {
       && playerSnap.exists
       && player.firebaseUid === identity.uid
       && Boolean(player.identityVerifiedAt);
-    if (!alreadyAdmin && !isConfiguredAdminUid(identity.uid) && !ownsVerifiedProfile) {
+    if (!alreadyAdmin && !hasPartialAdminRole
+      && !isConfiguredAdminUid(identity.uid) && !ownsVerifiedProfile) {
       throw new ApiError(403, 'ADMIN_PROFILE_NOT_BOUND');
     }
 

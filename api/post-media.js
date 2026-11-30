@@ -7,6 +7,43 @@ const {
 const POST_ID_PATTERN = /^[A-Za-z0-9_-]{1,150}$/;
 const MAX_MEDIA_CHUNKS = 64;
 const MEDIA_CHUNK_BYTES = 700 * 1024;
+
+const MEDIA_CACHE_TTL_MS = 20_000;
+const MEDIA_CACHE_MAX_BYTES = 8 * 1024 * 1024;
+const mediaCache = new Map();
+let mediaCacheBytes = 0;
+
+function getMediaCache(key) {
+  const entry = mediaCache.get(key);
+  if (!entry || entry.expiresAt <= Date.now()) {
+    if (entry) {
+      mediaCache.delete(key);
+      mediaCacheBytes -= entry.sizeBytes;
+    }
+    return null;
+  }
+  mediaCache.delete(key);
+  mediaCache.set(key, entry);
+  return entry.value;
+}
+
+function setMediaCache(key, value, sizeBytes) {
+  const size = Math.max(1, Number(sizeBytes) || 1);
+  if (size > MEDIA_CACHE_MAX_BYTES) return;
+  const previous = mediaCache.get(key);
+  if (previous) {
+    mediaCache.delete(key);
+    mediaCacheBytes -= previous.sizeBytes;
+  }
+  while (mediaCacheBytes + size > MEDIA_CACHE_MAX_BYTES && mediaCache.size) {
+    const oldestKey = mediaCache.keys().next().value;
+    const oldest = mediaCache.get(oldestKey);
+    mediaCache.delete(oldestKey);
+    mediaCacheBytes -= oldest?.sizeBytes || 0;
+  }
+  mediaCache.set(key, { value, sizeBytes: size, expiresAt: Date.now() + MEDIA_CACHE_TTL_MS });
+  mediaCacheBytes += size;
+}
 const CONTENT_TYPES = new Set([
   'image/jpeg', 'image/png', 'image/webp',
   'video/mp4', 'video/webm', 'video/quicktime',
@@ -43,34 +80,47 @@ module.exports = async function postMediaHandler(req, res) {
     const chunksQuery = db.collection(`posts/${postId}/media`)
       .orderBy('index', 'asc')
       .select('index', 'chunkCount', 'contentType', 'ownerId');
-    const metadataSnap = await chunksQuery.get();
-    if (metadataSnap.empty || metadataSnap.size > MAX_MEDIA_CHUNKS) {
+    const metadataKey = `meta:${postId}`;
+    let metadata = getMediaCache(metadataKey);
+    if (!metadata) {
+      const metadataSnap = await chunksQuery.get();
+      metadata = metadataSnap.docs.map((snapshot) => snapshot.data());
+      setMediaCache(metadataKey, metadata, Math.max(512, metadata.length * 256));
+    }
+    if (!metadata.length || metadata.length > MAX_MEDIA_CHUNKS) {
       return sendJson(res, 404, { error: 'MEDIA_NOT_FOUND' });
     }
 
-    const firstMeta = metadataSnap.docs[0].data();
+    const firstMeta = metadata[0];
     const contentType = String(firstMeta.contentType || '');
     const chunkCount = Number(firstMeta.chunkCount);
     if (!CONTENT_TYPES.has(contentType)
       || !Number.isInteger(chunkCount)
-      || chunkCount !== metadataSnap.size
+      || chunkCount !== metadata.length
       || chunkCount < 1
       || chunkCount > MAX_MEDIA_CHUNKS) {
       return sendJson(res, 500, { error: 'MEDIA_INVALID' });
     }
 
-    for (let index = 0; index < metadataSnap.docs.length; index++) {
-      const meta = metadataSnap.docs[index].data();
+    for (let index = 0; index < metadata.length; index++) {
+      const meta = metadata[index];
       if (!isValidChunk({ ...meta, data: 'metadata' }, index, chunkCount, ownerId, contentType)) {
         return sendJson(res, 500, { error: 'MEDIA_INVALID' });
       }
     }
 
-    // Only the final chunk is needed to calculate the exact resource length.
+    // Cache the final chunk and requested range chunks briefly per warm
+    // function instance. Browsers issue several Range requests per video;
+    // re-reading the same Firestore documents for every segment wastes reads.
     const chunkCollection = db.collection(`posts/${postId}/media`);
-    const lastSnap = await chunkCollection.doc(String(chunkCount - 1).padStart(3, '0')).get();
-    if (!lastSnap.exists) return sendJson(res, 500, { error: 'MEDIA_INVALID' });
-    const lastChunk = lastSnap.data();
+    const lastChunkKey = `chunk:${postId}:${chunkCount - 1}`;
+    let lastChunk = getMediaCache(lastChunkKey);
+    if (!lastChunk) {
+      const lastSnap = await chunkCollection.doc(String(chunkCount - 1).padStart(3, '0')).get();
+      if (!lastSnap.exists) return sendJson(res, 500, { error: 'MEDIA_INVALID' });
+      lastChunk = lastSnap.data();
+      setMediaCache(lastChunkKey, lastChunk, Buffer.byteLength(String(lastChunk.data || ''), 'utf8'));
+    }
     if (!isValidChunk(lastChunk, chunkCount - 1, chunkCount, ownerId, contentType)) {
       return sendJson(res, 500, { error: 'MEDIA_INVALID' });
     }
@@ -84,7 +134,11 @@ module.exports = async function postMediaHandler(req, res) {
     res.setHeader('Content-Disposition', 'inline');
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('Accept-Ranges', 'bytes');
-    res.setHeader('Cache-Control', 'public, max-age=86400, stale-while-revalidate=604800');
+    // Approved post media is public. Cache small/full responses at the edge;
+    // 206 Range responses are not edge-cacheable on Vercel, so warm-instance
+    // chunk caching above reduces repeated Firestore reads for those requests.
+    res.setHeader('Cache-Control', 'public, max-age=60, stale-while-revalidate=300');
+    res.setHeader('Vercel-CDN-Cache-Control', 'public, s-maxage=300, stale-while-revalidate=600');
 
     const rangeHeader = String(req.headers.range || '');
     const rangeMatch = rangeHeader.match(/^bytes=(\d*)-(\d*)$/);
@@ -111,11 +165,14 @@ module.exports = async function postMediaHandler(req, res) {
     const lastChunkIndex = Math.floor(end / MEDIA_CHUNK_BYTES);
     const buffers = [];
     for (let index = firstChunkIndex; index <= lastChunkIndex; index++) {
-      const chunkSnap = index === chunkCount - 1
-        ? lastSnap
-        : await chunkCollection.doc(String(index).padStart(3, '0')).get();
-      if (!chunkSnap.exists) return sendJson(res, 500, { error: 'MEDIA_INVALID' });
-      const chunk = chunkSnap.data();
+      const cacheKey = `chunk:${postId}:${index}`;
+      let chunk = index === chunkCount - 1 ? lastChunk : getMediaCache(cacheKey);
+      if (!chunk) {
+        const chunkSnap = await chunkCollection.doc(String(index).padStart(3, '0')).get();
+        if (!chunkSnap.exists) return sendJson(res, 500, { error: 'MEDIA_INVALID' });
+        chunk = chunkSnap.data();
+        setMediaCache(cacheKey, chunk, Buffer.byteLength(String(chunk.data || ''), 'utf8'));
+      }
       if (!isValidChunk(chunk, index, chunkCount, ownerId, contentType)) {
         return sendJson(res, 500, { error: 'MEDIA_INVALID' });
       }

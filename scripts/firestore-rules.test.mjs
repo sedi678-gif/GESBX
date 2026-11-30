@@ -398,7 +398,7 @@ test('chat participants can upload chat media once but cannot overwrite an exist
   await env.withSecurityRulesDisabled(async (context) => {
     const db = context.firestore();
     await setDoc(doc(db, 'users/user-1'), { id: 'user-1', firebaseUid: 'user-uid' });
-    await setDoc(doc(db, 'private_chats/chat-1'), { participants: ['user-1', 'user-2'] });
+    await setDoc(doc(db, 'private_chats/chat-1'), { participants: ['user-1', 'user-2'], participantUids: ['user-uid', 'other-uid'] });
   });
   const storage = env.authenticatedContext('user-uid').storage();
   const file = ref(storage, 'chat_media/chat-1/image.png');

@@ -109,6 +109,22 @@ async function requireChat(db, chatId, profileId) {
   return { ref, data, participants };
 }
 
+async function ensureChatParticipantUids(db, chat, profileId, identity) {
+  const current = Array.isArray(chat.data.participantUids)
+    ? chat.data.participantUids.filter((uid) => typeof uid === 'string' && uid.trim())
+    : [];
+  if (identity?.uid && current.includes(identity.uid) && current.length >= 2) return;
+  const otherId = chat.participants.find((id) => id !== profileId);
+  if (!otherId || !identity?.uid) return;
+  const otherProfile = await db.doc(`users/${otherId}`).get();
+  const participantUids = [...new Set([
+    identity.uid,
+    otherProfile.data()?.firebaseUid,
+  ].filter((uid) => typeof uid === 'string' && uid.trim()))];
+  if (!participantUids.length) return;
+  await chat.ref.set({ participantUids }, { merge: true });
+}
+
 async function updateChat(db, senderId, recipientId, meta, preview, at, existingData = {}) {
   const chatId = chatIdFor(senderId, recipientId);
   const participants = [String(senderId), String(recipientId)].sort();
@@ -124,9 +140,15 @@ async function updateChat(db, senderId, recipientId, meta, preview, at, existing
     handle: meta.recipientHandle || oldMeta[recipientId]?.handle,
     avatar: meta.recipientAvatar || oldMeta[recipientId]?.avatar,
   });
+  const participantUids = [...new Set([
+    ...(Array.isArray(existingData.participantUids) ? existingData.participantUids : []),
+    meta.senderUid,
+    meta.recipientUid,
+  ].filter((uid) => typeof uid === 'string' && uid.trim()))];
   const data = {
     chatId,
     participants,
+    ...(participantUids.length ? { participantUids } : {}),
     participantMeta: { ...oldMeta, [senderId]: sender, [recipientId]: recipient },
     hiddenBy: [],
     lastMessage: preview,
@@ -211,14 +233,14 @@ async function listMessages(db, chatId) {
   }
 }
 
-async function handleGet(req, res, db, profileId, action) {
-  await authenticate(req, db, profileId);
+async function handleGet(req, res, db, profileId, action, identity) {
   if (action === 'chats') {
     return sendJson(res, 200, { chats: await listChats(db, profileId) });
   }
   if (action === 'messages') {
     const chatId = text(req.query?.chatId, 180);
-    await requireChat(db, chatId, profileId);
+    const chat = await requireChat(db, chatId, profileId);
+    await ensureChatParticipantUids(db, chat, profileId, identity);
     return sendJson(res, 200, { messages: await listMessages(db, chatId) });
   }
   if (action === 'blocked') {
@@ -254,7 +276,7 @@ async function handleGet(req, res, db, profileId, action) {
   throw new ApiError(400, 'MESSAGE_ACTION_INVALID');
 }
 
-async function handlePost(req, res, db, profileId, action) {
+async function handlePost(req, res, db, profileId, action, identity) {
   const body = req.body && typeof req.body === 'object' ? req.body : {};
   if (action === 'ensure-chat' || action === 'send') {
     const senderId = text(body.senderId, 20);
@@ -288,6 +310,8 @@ async function handlePost(req, res, db, profileId, action) {
       recipientName: text(body.recipientName, 100),
       recipientHandle: text(body.recipientHandle, 80),
       recipientAvatar: text(body.recipientAvatar, 1500),
+      senderUid: String(identity?.uid || ''),
+      recipientUid: String(recipientSnap.data()?.firebaseUid || ''),
     };
     if (action === 'ensure-chat') {
       const previous = existing.exists ? existing.data() : {};
@@ -364,6 +388,8 @@ async function handlePost(req, res, db, profileId, action) {
       unreadCounts[recipientId] = Math.max(0, Number(unreadCounts[recipientId]) || 0) + 1;
       transaction.set(chatRef, {
         chatId, participants: [senderId, recipientId].sort(),
+        participantUids: [...new Set([identity?.uid, recipientSnap.data()?.firebaseUid]
+          .filter((uid) => typeof uid === 'string' && uid.trim()))],
         participantMeta: {
           ...previousMeta,
           [senderId]: profileMeta({ name: meta.senderName || senderMeta.name, handle: meta.senderHandle || senderMeta.handle, avatar: meta.senderAvatar || senderMeta.avatar }),
@@ -687,10 +713,13 @@ module.exports = async function privateMessages(req, res) {
   const profileId = text(req.method === 'GET' ? req.query?.profileId : req.body?.profileId, 20);
   try {
     const db = getAdminFirestore();
-    if (req.method === 'GET') return await handleGet(req, res, db, profileId, action);
+    if (req.method === 'GET') {
+      const identity = await authenticate(req, db, profileId);
+      return await handleGet(req, res, db, profileId, action, identity);
+    }
     if (req.method === 'POST') {
-      await authenticate(req, db, profileId);
-      return await handlePost(req, res, db, profileId, action);
+      const identity = await authenticate(req, db, profileId);
+      return await handlePost(req, res, db, profileId, action, identity);
     }
     res.setHeader('Allow', 'GET, POST, OPTIONS');
     return sendJson(res, 405, { error: 'METHOD_NOT_ALLOWED' });

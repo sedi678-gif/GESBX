@@ -10,7 +10,7 @@ import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
 import { db, storage } from '@/firebase';
 import { ensureFirebaseAuth, blobToDataUrl, compressImage } from './firebaseAuth';
 import type { AppUserProfile } from './socialTypes';
-import { isAppSocketConnected } from './appSocketHub';
+import { isAppSocketConnected, subscribeAppSocketStatus } from './appSocketHub';
 
 export type MessageType = 'text' | 'audio' | 'call' | 'image' | 'video' | 'file' | 'location';
 
@@ -692,21 +692,53 @@ export function listenChatMessages(
   };
 
   void load();
-  // Socket hadisəsi itərsə tarixçəni yeniləmək üçün ehtiyat sinxronizasiya.
-  // Socket.IO çatdırılma siqnalı əsas yoldur; bu qısa interval yalnız
-  // mobil şəbəkədə socket kəsiləndə ehtiyat sinxronizasiya üçündür.
-  // Socket.IO is the instant delivery path. Poll only as a quick fallback
-  // while the realtime socket is disconnected (e.g. mobile network handoff).
-  const interval = window.setInterval(() => {
-    if (!isAppSocketConnected()) void load();
-  }, 1_000);
-  const refresh = () => { void load(); };
+  // Socket.IO əsas çatdırılma yoludur. Socket kəsiləndə 1 saniyəlik
+  // Firestore polling hər açıq söhbətdə çoxlu oxu yaradır. Ehtiyat yoxlamanı
+  // 5s-dən başlayıb 15s-ə qədər artırırıq; socket qayıdanda dərhal yeniləyirik.
+  let pollTimer: number | null = null;
+  let pollDelay = 5_000;
+  const schedulePoll = () => {
+    if (cancelled || pollTimer !== null || isAppSocketConnected()) return;
+    pollTimer = window.setTimeout(async () => {
+      pollTimer = null;
+      if (cancelled) return;
+      if (document.visibilityState === 'visible' && !isAppSocketConnected()) {
+        await load();
+      }
+      pollDelay = Math.min(15_000, pollDelay + 5_000);
+      schedulePoll();
+    }, pollDelay);
+  };
+  const unsubscribeSocketStatus = subscribeAppSocketStatus((connected) => {
+    if (connected) {
+      if (pollTimer !== null) window.clearTimeout(pollTimer);
+      pollTimer = null;
+      pollDelay = 5_000;
+      void load();
+    } else {
+      pollDelay = 5_000;
+      schedulePoll();
+    }
+  });
+  const refresh = () => {
+    if (document.visibilityState !== 'visible') return;
+    void load();
+    if (!isAppSocketConnected()) {
+      if (pollTimer !== null) window.clearTimeout(pollTimer);
+      pollTimer = null;
+      pollDelay = 5_000;
+      schedulePoll();
+    }
+  };
   window.addEventListener('focus', refresh);
   window.addEventListener('online', refresh);
   document.addEventListener('visibilitychange', refresh);
   return () => {
-    cancelled = true; window.clearInterval(interval);
-    window.removeEventListener('focus', refresh); window.removeEventListener('online', refresh);
+    cancelled = true;
+    if (pollTimer !== null) window.clearTimeout(pollTimer);
+    unsubscribeSocketStatus();
+    window.removeEventListener('focus', refresh);
+    window.removeEventListener('online', refresh);
     document.removeEventListener('visibilitychange', refresh);
   };
 }

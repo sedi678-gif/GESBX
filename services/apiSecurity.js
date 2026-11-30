@@ -137,7 +137,7 @@ function rateLimitRef(key) {
   return getAdminFirestore().doc(`security_rate_limits/${sha256(key).slice(0, 40)}`);
 }
 
-async function enforceClientRateLimits(uid, installationId, ip, action, uidLimit = { max: 10, windowMs: 60_000 }) {
+async function enforceClientRateLimits(uid, installationId, ip, action, uidLimit = { max: 10, windowMs: 60_000 }, uniqueDocument = null) {
   const installHash = hmacRiskHash(installationId, 'installation');
   const refs = [
     { ref: rateLimitRef(`${action}:${installHash}`), max: 120 },
@@ -146,11 +146,16 @@ async function enforceClientRateLimits(uid, installationId, ip, action, uidLimit
   if (ipHash) refs.push({ ref: rateLimitRef(`${action}:${ipHash}`), max: 600 });
   const uidRef = rateLimitRef(`${uid}:${action}`);
   refs.push({ ref: uidRef, max: uidLimit.max, windowMs: uidLimit.windowMs });
+  if (uniqueDocument?.ref) refs.push({ ref: uniqueDocument.ref, unique: true });
   const now = Date.now();
   const db = getAdminFirestore();
   await db.runTransaction(async (tx) => {
     const snapshots = await Promise.all(refs.map(({ ref }) => tx.get(ref)));
     const updates = refs.map((item, index) => {
+      if (item.unique) {
+        if (snapshots[index].exists) throw new ApiError(409, uniqueDocument.conflictCode || 'REQUEST_ALREADY_PROCESSED');
+        return { ref: item.ref, data: uniqueDocument.data, create: true };
+      }
       const previous = snapshots[index].exists ? snapshots[index].data() : {};
       const windowMs = item.windowMs || 60_000;
       const sameWindow = Number(previous.windowStartedAt) > now - windowMs;
@@ -165,7 +170,10 @@ async function enforceClientRateLimits(uid, installationId, ip, action, uidLimit
         },
       };
     });
-    updates.forEach(({ ref, data }) => tx.set(ref, data));
+    updates.forEach(({ ref, data, create }) => {
+      if (create) tx.create(ref, data);
+      else tx.set(ref, data);
+    });
   });
 }
 

@@ -251,6 +251,77 @@ io.on('connection', (socket) => {
     }
   });
 
+  // Mutations are persisted by the authenticated REST API first. These
+  // relays only notify the other participant after checking the committed
+  // Firestore state, so clients cannot forge message edits/deletions.
+  async function getAuthorizedChatRelay(recipientId, chatId) {
+    const senderId = onlineUsers.get(socket.id);
+    const recipient = String(recipientId || '').trim();
+    const normalizedChatId = String(chatId || '').trim();
+    if (!senderId || !/^\\d{1,20}$/.test(recipient) || recipient === senderId
+      || normalizedChatId !== [senderId, recipient].sort().join('__')) return null;
+    const chatSnap = await getAdminFirestore().doc(`private_chats/${normalizedChatId}`).get();
+    if (!chatSnap.exists) return null;
+    const participants = Array.isArray(chatSnap.data()?.participants)
+      ? chatSnap.data().participants.map(String)
+      : [];
+    if (participants.length !== 2 || !participants.includes(senderId) || !participants.includes(recipient)) return null;
+    return { senderId, recipientId: recipient, chatId: normalizedChatId };
+  }
+
+  socket.on('chat:edit', async (payload = {}) => {
+    try {
+      const context = await getAuthorizedChatRelay(payload.recipientId, payload.chatId);
+      if (!context) return;
+      const messageId = String(payload.messageId || '');
+      if (!/^[A-Za-z0-9_-]{1,180}$/.test(messageId)) return;
+      const messageRef = getAdminFirestore().doc(`private_messages/${messageId}`);
+      const messageSnap = await messageRef.get();
+      if (!messageSnap.exists) return;
+      const saved = messageSnap.data() || {};
+      if (saved.chatId !== context.chatId || saved.senderId !== context.senderId) return;
+      const text = String(saved.text || '');
+      const editedAt = Number(saved.editedAt) || 0;
+      if (!editedAt || text !== String(payload.text || '')) return;
+      io.to(context.recipientId).emit('chat:edit', {
+        chatId: context.chatId, messageId, text, editedAt,
+      });
+    } catch (error) {
+      console.error('[Socket] chat edit relay failed:', error?.message || error);
+    }
+  });
+
+  socket.on('chat:delete', async (payload = {}) => {
+    try {
+      const context = await getAuthorizedChatRelay(payload.recipientId, payload.chatId);
+      if (!context) return;
+      const messageId = String(payload.messageId || '');
+      if (!/^[A-Za-z0-9_-]{1,180}$/.test(messageId)) return;
+      const remaining = await getAdminFirestore().doc(`private_messages/${messageId}`).get();
+      // The REST delete must have committed before this notification is accepted.
+      if (remaining.exists) return;
+      io.to(context.recipientId).emit('chat:delete', {
+        chatId: context.chatId, messageId,
+      });
+    } catch (error) {
+      console.error('[Socket] chat delete relay failed:', error?.message || error);
+    }
+  });
+
+  socket.on('chat:clear', async (payload = {}) => {
+    try {
+      const context = await getAuthorizedChatRelay(payload.recipientId, payload.chatId);
+      if (!context) return;
+      const remaining = await getAdminFirestore().collection('private_messages')
+        .where('chatId', '==', context.chatId).limit(1).get();
+      // Clear notifications are sent only after the server confirms the chat is empty.
+      if (!remaining.empty) return;
+      io.to(context.recipientId).emit('chat:clear', { chatId: context.chatId });
+    } catch (error) {
+      console.error('[Socket] chat clear relay failed:', error?.message || error);
+    }
+  });
+
   socket.on('join_alliance_hub', async ({ userId } = {}) => {
     if (!userId) return;
     // ✅ FIXED: auth olunmadan hub-a qoşulmaq olmaz
