@@ -17,6 +17,7 @@ import com.getcapacitor.annotation.CapacitorPlugin;
 import com.getcapacitor.annotation.Permission;
 import com.getcapacitor.annotation.PermissionCallback;
 import com.google.firebase.messaging.FirebaseMessaging;
+import androidx.core.app.NotificationManagerCompat;
 
 @CapacitorPlugin(
     name = "PushBridge",
@@ -69,6 +70,16 @@ public class PushBridgePlugin extends Plugin {
         result.put("granted", false);
         result.put("openedSettings", true);
         call.resolve(result);
+    }
+
+
+    @PluginMethod
+    public void cancelCallNotification(PluginCall call) {
+        String eventId = call.getString("eventId", "");
+        if (eventId != null && !eventId.isEmpty()) {
+            NotificationManagerCompat.from(getContext()).cancel(Math.abs(eventId.hashCode()));
+        }
+        call.resolve();
     }
 
     @PluginMethod
