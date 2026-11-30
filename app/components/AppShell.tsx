@@ -6,6 +6,8 @@ import { titleForPath } from '@/app/lib/appI18n';
 import { ensureFirebaseAuth } from '@/app/lib/firebaseAuth';
 import AccountAccessGate from '@/app/components/AccountAccessGate';
 import AllianceNotifyToast from '@/app/components/alliance/AllianceNotifyToast';
+import PushNotificationsBootstrap from '@/app/components/PushNotificationsBootstrap';
+import NotificationBell from '@/app/components/NotificationBell';
 
 function resolveTheme(theme: 'dark' | 'light' | 'system'): 'dark' | 'light' {
   if (theme === 'system' && typeof window !== 'undefined') {
@@ -110,6 +112,8 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
     <div className="appViewport">
       {children}
       <AllianceNotifyToast />
+      <PushNotificationsBootstrap />
+      <NotificationBell />
       <AccountAccessGate />
     </div>
   );
