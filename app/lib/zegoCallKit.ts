@@ -25,7 +25,7 @@ import {
 } from '@/app/lib/callMediaBridge';
 import { stopRingtone } from '@/app/lib/callRingtone';
 import { getCallUiState, patchCallUiState, setCallUiState } from '@/app/lib/callUiBridge';
-import { sendPushNotification } from '@/app/lib/pushNotifications';
+import { sendPushNotification, dismissIncomingCallNotification } from '@/app/lib/pushNotifications';
 
 type ZegoUIKitModule = typeof import('@zegocloud/zego-uikit-prebuilt');
 type ZegoInstance = ReturnType<ZegoUIKitModule['ZegoUIKitPrebuilt']['create']>;
@@ -528,6 +528,7 @@ function stopCallUi(reason: string) {
   if (hangupInFlight) return;
   hangupInFlight = true;
   markSessionEnded();
+  if (pendingZimCallId) dismissIncomingCallNotification(pendingZimCallId);
   pendingZimCallId = '';
   pendingCalleeZegoId = '';
   pendingRoomId = '';
