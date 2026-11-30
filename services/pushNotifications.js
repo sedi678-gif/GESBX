@@ -170,4 +170,59 @@ async function send(req, res) {
   }
 }
 
-module.exports = { register, send };
+
+async function inbox(req, res) {
+  if (req.method !== 'GET') return res.status(405).json({ error: 'METHOD_NOT_ALLOWED' });
+  try {
+    const identity = await authenticate(req);
+    if (!identity?.uid || identity.firebase?.sign_in_provider === 'anonymous') {
+      return res.status(401).json({ error: 'AUTH_REQUIRED' });
+    }
+    const profileId = clean(req.query?.profileId, 20);
+    if (!/^\d{1,20}$/.test(profileId)) return res.status(400).json({ error: 'PROFILE_ID_INVALID' });
+    const db = getAdminFirestore();
+    const profile = await db.doc(`users/${profileId}`).get();
+    if (!profile.exists || String(profile.data()?.firebaseUid || '') !== identity.uid) {
+      return res.status(403).json({ error: 'PROFILE_ACCOUNT_MISMATCH' });
+    }
+    const snapshot = await db.collection(`user_notifications/${profileId}/items`)
+      .orderBy('createdAt', 'desc').limit(75).get();
+    return res.status(200).json({
+      notifications: snapshot.docs.map((item) => ({ id: item.id, ...item.data() })),
+    });
+  } catch (error) {
+    console.error('[Push] inbox load failed:', error?.message || error);
+    return res.status(500).json({ error: 'PUSH_INBOX_FAILED' });
+  }
+}
+
+async function markRead(req, res) {
+  if (req.method !== 'POST') return res.status(405).json({ error: 'METHOD_NOT_ALLOWED' });
+  try {
+    const identity = await authenticate(req);
+    if (!identity?.uid || identity.firebase?.sign_in_provider === 'anonymous') {
+      return res.status(401).json({ error: 'AUTH_REQUIRED' });
+    }
+    const profileId = clean(req.body?.profileId, 20);
+    const ids = Array.isArray(req.body?.notificationIds)
+      ? [...new Set(req.body.notificationIds.map((id) => clean(id, 64)).filter(Boolean))].slice(0, 75)
+      : [];
+    if (!/^\d{1,20}$/.test(profileId) || !ids.length) {
+      return res.status(400).json({ error: 'NOTIFICATION_IDS_INVALID' });
+    }
+    const db = getAdminFirestore();
+    const profile = await db.doc(`users/${profileId}`).get();
+    if (!profile.exists || String(profile.data()?.firebaseUid || '') !== identity.uid) {
+      return res.status(403).json({ error: 'PROFILE_ACCOUNT_MISMATCH' });
+    }
+    const batch = db.batch();
+    ids.forEach((id) => batch.update(db.doc(`user_notifications/${profileId}/items/${id}`), { read: true }));
+    await batch.commit();
+    return res.status(200).json({ updated: ids.length });
+  } catch (error) {
+    console.error('[Push] mark-read failed:', error?.message || error);
+    return res.status(500).json({ error: 'PUSH_MARK_READ_FAILED' });
+  }
+}
+
+module.exports = { register, send, inbox, markRead };
