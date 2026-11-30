@@ -1134,6 +1134,7 @@ export async function sendZegoCallInvitation(
       targetProfileId: params.calleeId,
       type: 'call',
       callType: params.callType,
+      targetId: pendingSessionId,
       eventId: `call_${result.callID}`,
       body: `${activeUserName || 'İstifadəçi'} sizə ${params.callType === 'video' ? 'video' : 'səsli'} zəng edir.`,
     }).catch((error) => console.warn('[Push] incoming call notification failed:', error));
