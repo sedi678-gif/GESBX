@@ -3237,18 +3237,6 @@ service cloud.firestore {
       }
     }
 
-    match /user_notifications/{profileId}/items/{notificationId} {
-      allow read: if ownsProfileId(profileId);
-      allow update: if ownsProfileId(profileId)
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read'])
-        && request.resource.data.read is bool;
-      allow create, delete: if false;
-    }
-
-    match /push_devices/{deviceId} {
-      allow read, write: if false;
-    }
-
     match /post_likes/{likeId} {
       allow read: if true;
       allow create: if isSignedIn()
