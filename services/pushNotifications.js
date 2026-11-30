@@ -130,15 +130,17 @@ async function send(req, res) {
     const notificationId = crypto.createHash('sha256').update(`${eventId}:${senderId}:${targetId}:${type}`).digest('hex').slice(0, 40);
     const notificationRef = db.doc(`user_notifications/${targetId}/items/${notificationId}`);
     const existing = await notificationRef.get();
-    if (existing.exists) return res.status(200).json({ sent: false, duplicate: true });
+    if (existing.exists && existing.data()?.pushSentAt === true) {
+      return res.status(200).json({ sent: false, duplicate: true });
+    }
 
     const data = {
       type, title, body: message, senderId, senderName,
-      route, eventId, createdAt: Date.now(), read: false,
+      route, eventId, createdAt: Date.now(), read: false, pushSentAt: false,
       ...(clean(body.targetId, 180) ? { targetId: clean(body.targetId, 180) } : {}),
       ...(clean(body.callType, 12) ? { callType: clean(body.callType, 12) } : {}),
     };
-    await notificationRef.create(data);
+    if (!existing.exists) await notificationRef.create(data);
 
     const devices = await db.collection('push_devices')
       .where('profileId', '==', targetId).where('enabled', '==', true).get();
@@ -163,7 +165,10 @@ async function send(req, res) {
       }
     });
     if (stale.length) await Promise.allSettled(stale);
-    return res.status(200).json({ sent: response.successCount > 0, devices: tokens.length, successCount: response.successCount });
+    if (response.successCount > 0) {
+      await notificationRef.set({ pushSentAt: true, pushSentAtAt: Date.now() }, { merge: true });
+    }
+    return res.status(200).json({ sent: response.successCount > 0, saved: true, devices: tokens.length, successCount: response.successCount });
   } catch (error) {
     console.error('[Push] send failed:', error?.message || error);
     return res.status(500).json({ error: 'PUSH_SEND_FAILED' });
