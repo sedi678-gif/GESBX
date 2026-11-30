@@ -8,6 +8,7 @@ const PUSH_SERVER = 'https://gesbx-realtime-vmhn.onrender.com';
 interface PushBridgeApi {
   requestPermission(): Promise<{ granted: boolean }>;
   getToken(): Promise<{ token: string }>;
+  requestFullScreenPermission(): Promise<{ granted: boolean; openedSettings?: boolean }>;
 }
 
 const PushBridge = registerPlugin<PushBridgeApi>('PushBridge');
@@ -16,6 +17,7 @@ export async function registerNativePushDevice(profileId: string): Promise<boole
   if (!Capacitor.isNativePlatform() || !/^\d{1,20}$/.test(String(profileId || ''))) return false;
   const permission = await PushBridge.requestPermission();
   if (!permission.granted) return false;
+  await PushBridge.requestFullScreenPermission();
   const { token } = await PushBridge.getToken();
   if (!token) return false;
   const user = await ensureFirebaseAuth();
