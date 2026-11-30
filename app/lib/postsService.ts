@@ -1110,6 +1110,7 @@ export async function addPostComment(
     };
     throw new Error(messages[String(payload.error || '')]
       || `Şərh göndərilmədi (${String(payload.error || response.status)}). Bir az sonra yenidən yoxlayın.`);
+  }
   const postSnap = await getDoc(doc(db, 'posts', postId)).catch(() => null);
   const postOwnerId = postSnap?.exists() ? String(postSnap.data()?.userId || '') : '';
   let notificationTarget = postOwnerId;
