@@ -1119,6 +1119,7 @@ export async function addPostComment(
       eventId: `comment_${payload.commentId || postId}_${user.id}`,
       body: `${user.name || 'İstifadəçi'} paylaşımına rəy yazdı.`,
     }).catch((error) => console.warn('[Push] comment notification failed:', error));
+  }
 }
 
 export async function togglePostCommentLike(comment: PostComment, userId: string): Promise<boolean> {
