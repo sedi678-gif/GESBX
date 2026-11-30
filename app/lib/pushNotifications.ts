@@ -1,0 +1,64 @@
+'use client';
+
+import { Capacitor, registerPlugin } from '@capacitor/core';
+import { ensureFirebaseAuth } from './firebaseAuth';
+
+const PUSH_SERVER = 'https://gesbx-realtime-vmhn.onrender.com';
+
+interface PushBridgeApi {
+  requestPermission(): Promise<{ granted: boolean }>;
+  getToken(): Promise<{ token: string }>;
+}
+
+const PushBridge = registerPlugin<PushBridgeApi>('PushBridge');
+
+export async function registerNativePushDevice(profileId: string): Promise<boolean> {
+  if (!Capacitor.isNativePlatform() || !/^\d{1,20}$/.test(String(profileId || ''))) return false;
+  const permission = await PushBridge.requestPermission();
+  if (!permission.granted) return false;
+  const { token } = await PushBridge.getToken();
+  if (!token) return false;
+  const user = await ensureFirebaseAuth();
+  if (!user || user.isAnonymous) return false;
+  const response = await fetch(`${PUSH_SERVER}/push/register`, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${await user.getIdToken()}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ profileId: String(profileId), token, platform: 'android' }),
+  });
+  if (!response.ok) throw new Error(`Push token qeydiyyatı alınmadı: ${response.status}`);
+  return true;
+}
+
+export async function sendPushNotification(input: {
+  senderId: string;
+  targetProfileId: string;
+  type: 'follow' | 'like' | 'comment' | 'message' | 'call';
+  title?: string;
+  body?: string;
+  senderName?: string;
+  eventId?: string;
+  targetId?: string;
+  callType?: 'voice' | 'video';
+}): Promise<void> {
+  if (!input.senderId || !input.targetProfileId || input.senderId === input.targetProfileId) return;
+  const user = await ensureFirebaseAuth();
+  if (!user || user.isAnonymous) return;
+  const response = await fetch(`${PUSH_SERVER}/push/send`, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${await user.getIdToken()}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      ...input,
+      senderName: input.senderName || user.displayName || 'GESBX istifadəçisi',
+    }),
+  });
+  if (!response.ok) {
+    const payload = await response.json().catch(() => ({}));
+    throw new Error(String(payload.error || `PUSH_SEND_FAILED_${response.status}`));
+  }
+}
