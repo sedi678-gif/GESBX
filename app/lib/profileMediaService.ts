@@ -111,7 +111,7 @@ export async function updateProfileAvatar(userId: string, file: File): Promise<s
 
   await setDoc(
     doc(db, 'users', userId),
-    { id: userId, avatar: url, avatarUpdatedAt: now, updatedAt: now },
+    { avatar: url, avatarUpdatedAt: now, updatedAt: now },
     { merge: true }
   );
 
@@ -141,7 +141,7 @@ export async function updateProfileBanner(userId: string, file: File): Promise<s
 
   await setDoc(
     doc(db, 'users', userId),
-    { id: userId, bannerImage: url, bannerUpdatedAt: now, updatedAt: now },
+    { bannerImage: url, bannerUpdatedAt: now, updatedAt: now },
     { merge: true }
   );
 
@@ -175,7 +175,6 @@ export async function removeProfileAvatar(userId: string): Promise<void> {
   await ensureFirebaseAuth();
   const now = Date.now();
   await setDoc(doc(db, 'users', userId), {
-    id: userId,
     avatar: '',
     avatarUpdatedAt: now,
     updatedAt: now,
@@ -190,7 +189,6 @@ export async function removeProfileBanner(userId: string): Promise<void> {
   await ensureFirebaseAuth();
   const now = Date.now();
   await setDoc(doc(db, 'users', userId), {
-    id: userId,
     bannerImage: '',
     bannerUpdatedAt: now,
     updatedAt: now,
