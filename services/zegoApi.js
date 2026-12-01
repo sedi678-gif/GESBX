@@ -52,7 +52,8 @@ async function zegoTokenHandler(req, res) {
   try {
     const requestedUserId = String(req.body?.userId || '').trim();
     const roomId = String(req.body?.roomId || '').trim();
-    if (!requestedUserId || requestedUserId.length > 120 || !roomId || roomId.length > 64) {
+    const zimLogin = req.body?.purpose === 'zim';
+    if (!requestedUserId || requestedUserId.length > 120 || (!zimLogin && !roomId) || roomId.length > 64) {
       return res.status(400).json({ error: 'invalid_user_or_room' });
     }
     const profiles = await getAdminFirestore().collection('users')
