@@ -400,8 +400,21 @@ export default function MessagesPageClient() {
   // the one-time registration network round trip out of the Call button path.
   useEffect(() => {
     if (!selectedChat?.id || !myId || myId === 'guest') return;
+    let active = true;
+    // Old conversations may predate saved profile metadata. Resolve the real
+    // public photo when opening a chat, then use it in the header and messages.
+    if (!selectedChat.avatar) {
+      void getUserProfile(String(selectedChat.id)).then((profile) => {
+        if (!active || !profile?.avatar) return;
+        const avatar = profile.avatar;
+        setChats((rows) => rows.map((row) => row.id === selectedChat.id ? { ...row, avatar } : row));
+        setSelectedChat((current) => current?.id === selectedChat.id ? { ...current, avatar } : current);
+        avatarCacheRef.current.set(selectedChat.id, avatar);
+      }).catch((error) => console.debug('[Message] profile photo lookup deferred:', error));
+    }
     void prepareZegoCallInvitee(selectedChat.id, selectedChat.name, selectedChat.avatar)
       .catch((error) => console.debug('[Call] invitee warm-up deferred:', error));
+    return () => { active = false; };
   }, [selectedChat?.id, selectedChat?.name, selectedChat?.avatar, myId]);
 
   useEffect(() => {
@@ -1221,7 +1234,8 @@ export default function MessagesPageClient() {
     }
     ensureAppSocket();
     void unlockCallAudio();
-    const avatarPromise = targetChat.avatar ? Promise.resolve(null) : getUserProfile(String(targetChat.id)).catch(() => null);
+    // Resolve the callee's latest public profile: old chat metadata may be empty or stale.
+    const avatarPromise = getUserProfile(String(targetChat.id)).catch(() => null);
     setCallUiState({
       mode: 'outgoing',
       callType,
@@ -1262,7 +1276,7 @@ export default function MessagesPageClient() {
         setCallLocalStream(null);
       }
       const resolvedPeer = await avatarPromise;
-      const callAvatar = targetChat.avatar || resolvedPeer?.avatar || '';
+      const callAvatar = resolvedPeer?.avatar || targetChat.avatar || '';
       if (callAvatar) {
         setChats((rows) => rows.map((row) => row.id === targetChat.id ? { ...row, avatar: callAvatar } : row));
         setSelectedChat((current) => current?.id === targetChat.id ? { ...current, avatar: callAvatar } : current);
@@ -1930,7 +1944,14 @@ export default function MessagesPageClient() {
                 {callFriends.filter(friend => !isBlocked(blockedIds, friend.id)).length === 0 ? (
                   <p style={{ color: '#94a3b8', fontSize: 13 }}>İzləyicilərin və izlədiyin profillər burada görünəcək.</p>
                 ) : callFriends.filter(friend => !isBlocked(blockedIds, friend.id)).map(friend => {
-                  const chat = chats.find(item => item.id === friend.id) || {
+                  const existingChat = chats.find(item => item.id === friend.id);
+                  const chat: ChatItem = existingChat ? {
+                    ...existingChat,
+                    // An empty legacy chat avatar must not hide the real follower photo.
+                    avatar: friend.avatar || existingChat.avatar || '',
+                    name: existingChat.name || [friend.name, friend.surname].filter(Boolean).join(' ') || friend.handle || 'İstifadəçi',
+                    username: existingChat.username || friend.handle || '',
+                  } : {
                     chatId: buildChatId(myId, friend.id), id: friend.id,
                     name: [friend.name, friend.surname].filter(Boolean).join(' ') || friend.handle || 'İstifadəçi',
                     username: friend.handle || '', avatar: friend.avatar || '',
@@ -1958,6 +1979,12 @@ export default function MessagesPageClient() {
               ) : (
                 callHistory.map((call) => (
                   <div key={call.callId} className={styles.msgCallRow}>
+                    <img
+                      src={chats.find((chat) => chat.id === call.peerId)?.avatar || callFriends.find((friend) => friend.id === call.peerId)?.avatar || DEFAULT_AVATAR}
+                      alt=""
+                      className={styles.avatar}
+                      onError={(event) => { event.currentTarget.onerror = null; event.currentTarget.src = DEFAULT_AVATAR; }}
+                    />
                     <span className={styles.msgCallDir}>{call.direction === 'incoming' ? '↓' : '↑'}</span>
                     <div className={styles.msgChatBody}>
                       <span className={styles.msgChatName}>{call.peerName}</span>
