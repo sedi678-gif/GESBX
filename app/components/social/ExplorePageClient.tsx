@@ -301,25 +301,31 @@ export default function ExplorePageClient() {
       alert('Bəyənmək üçün profil qeydiyyatı tələb olunur.');
       return;
     }
-    if (likedPostIds.has(media.id)) {
-      alert('Bu paylaşımı artıq bəyənmisiniz.');
-      return;
-    }
     const likedMediaId = media.id;
+    const wasLiked = likedPostIds.has(likedMediaId);
     pendingLikesRef.current.add(likedMediaId);
-    // Ürək server cavabını gözləmədən dərhal görünür.
-    setLikedPostIds((prev) => new Set(prev).add(likedMediaId));
-    setHeartBurst((value) => value + 1);
+    // İlk bəyənmə dərhal görünür; ikinci toxunuş bəyənməni ləğv edir.
+    setLikedPostIds((prev) => {
+      const next = new Set(prev);
+      if (wasLiked) next.delete(likedMediaId); else next.add(likedMediaId);
+      return next;
+    });
+    if (!wasLiked) setHeartBurst((value) => value + 1);
     try {
-      await toggleLikePost(likedMediaId, myId);
+      const result = await toggleLikePost(likedMediaId, myId);
+      setLikedPostIds((prev) => {
+        const next = new Set(prev);
+        if (result.liked) next.add(likedMediaId); else next.delete(likedMediaId);
+        return next;
+      });
     } catch (err) {
       console.error(err);
       setLikedPostIds((prev) => {
         const next = new Set(prev);
-        next.delete(likedMediaId);
+        if (wasLiked) next.add(likedMediaId); else next.delete(likedMediaId);
         return next;
       });
-      setHeartBurst((value) => Math.max(0, value - 1));
+      if (!wasLiked) setHeartBurst((value) => Math.max(0, value - 1));
       alert('Bəyənmə qeydə alınmadı.');
     } finally {
       pendingLikesRef.current.delete(likedMediaId);
