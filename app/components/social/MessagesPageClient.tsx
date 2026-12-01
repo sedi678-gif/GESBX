@@ -460,7 +460,18 @@ export default function MessagesPageClient() {
             avatar: profile.avatar || previous?.avatar,
           });
         });
-        setCallFriends([...unique.values()]);
+        const profiles = [...unique.values()];
+        setCallFriends(profiles);
+        // Follower/following indexes can contain an incomplete profile snapshot.
+        // Resolve missing photos from the canonical public profile records.
+        profiles.filter((profile) => !profile.avatar).forEach((profile) => {
+          void getUserProfile(profile.id).then((fresh) => {
+            if (!active || !fresh?.avatar) return;
+            setCallFriends((current) => current.map((item) =>
+              item.id === profile.id ? { ...item, ...fresh, avatar: fresh.avatar } : item
+            ));
+          }).catch((error) => console.debug('[Calls] profile photo lookup deferred:', error));
+        });
       })
       .catch(err => console.error('[Calls] əlaqə siyahısı yüklənmədi:', err));
     return () => { active = false; };
