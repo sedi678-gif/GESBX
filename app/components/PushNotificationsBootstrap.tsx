@@ -14,13 +14,18 @@ export default function PushNotificationsBootstrap() {
     let active = true;
     let retryTimer: number | undefined;
     let attempt = 0;
+    let registered = false;
+    let registering = false;
 
     const register = async () => {
+      if (!active || registered || registering) return;
+      registering = true;
       try {
-        const registered = await registerNativePushDevice(profileId);
-        if (!active || registered) return;
+        const success = await registerNativePushDevice(profileId);
+        if (!active) return;
+        if (success) { registered = true; return; }
         // A denied permission is a user choice; do not keep prompting.
-        console.info('[GESBX Push] Bildiriş icazəsi verilməyib və ya native push mövcud deyil.');
+        console.warn('[GESBX Push] Cihaz qeydiyyatı tamamlanmadı; tətbiq yenidən aktivləşəndə təkrar yoxlanacaq.');
       } catch (error) {
         if (!active) return;
         console.warn('[GESBX Push] Cihaz qeydiyyatı alınmadı:', error);
@@ -28,12 +33,25 @@ export default function PushNotificationsBootstrap() {
           attempt += 1;
           retryTimer = window.setTimeout(() => void register(), attempt * 2500);
         }
+      } finally {
+        registering = false;
       }
     };
 
+    const retryOnResume = () => {
+      if (document.visibilityState === 'visible') {
+        attempt = 0;
+        registered = false;
+        void register();
+      }
+    };
+    document.addEventListener('visibilitychange', retryOnResume);
+    window.addEventListener('focus', retryOnResume);
     void register();
     return () => {
       active = false;
+      document.removeEventListener('visibilitychange', retryOnResume);
+      window.removeEventListener('focus', retryOnResume);
       if (retryTimer !== undefined) window.clearTimeout(retryTimer);
     };
   }, [profileId, user?.uid, user?.isAnonymous]);

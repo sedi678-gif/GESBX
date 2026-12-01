@@ -7,7 +7,7 @@ import {
 import { auth, db } from '@/firebase';
 import { SUPER_ADMIN_ID } from './adminConfig';
 import { notifyUserIdChanged } from './userId';
-import { callSecureFunction } from './secureFunctions';
+import { callSecureApi } from './secureFunctions';
 
 export type AccountStatus = {
   exists: boolean;
@@ -66,12 +66,12 @@ export function listenAccountStatus(
 
 export async function freezeOwnAccount(userId: string): Promise<void> {
   if (!isRealAccountId(userId)) throw new Error('Hesab tapılmadı');
-  await callSecureFunction<{ frozen: boolean }, { frozen: boolean }>('setOwnFreezeStatus', { frozen: true });
+  await callSecureApi<{ action: string }, { frozen: boolean }>('/api/paypal?handler=account-lifecycle', 'accountLifecycle', { action: 'freeze' });
 }
 
 export async function unfreezeOwnAccount(userId: string): Promise<void> {
   if (!isRealAccountId(userId)) throw new Error('Hesab tapılmadı');
-  await callSecureFunction<{ frozen: boolean }, { frozen: boolean }>('setOwnFreezeStatus', { frozen: false });
+  await callSecureApi<{ action: string }, { frozen: boolean }>('/api/paypal?handler=account-lifecycle', 'accountLifecycle', { action: 'unfreeze' });
 }
 
 export function clearLocalAccountSession() {
@@ -91,6 +91,6 @@ export async function deleteOwnAccount(userId: string): Promise<void> {
   if (!auth.currentUser || auth.currentUser.isAnonymous) {
     throw new Error('Hesab silmək üçün e-poçt hesabına daxil olun.');
   }
-  await callSecureFunction<Record<string, never>, { deleted: boolean }>('deleteOwnAccount', {});
+  await callSecureApi<{ action: string }, { deleted: boolean }>('/api/paypal?handler=account-lifecycle', 'accountLifecycle', { action: 'delete' });
   clearLocalAccountSession();
 }
