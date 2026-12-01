@@ -54,8 +54,10 @@ interface ProfileHeroDisplayProps {
   uploadingBanner?: boolean;
 
   onEditAvatar?: () => void;
+  onRemoveAvatar?: () => void;
 
   onEditBanner?: () => void;
+  onRemoveBanner?: () => void;
 
   bannerActions?: React.ReactNode;
 
@@ -92,8 +94,10 @@ export default function ProfileHeroDisplay({
   uploadingBanner = false,
 
   onEditAvatar,
+  onRemoveAvatar,
 
   onEditBanner,
+  onRemoveBanner,
 
   bannerActions,
 
@@ -214,6 +218,10 @@ export default function ProfileHeroDisplay({
 
               )}
 
+              {editable && onRemoveBanner && bannerImage && (
+                <button type="button" className={profileStyles.heroIconBtn} onClick={onRemoveBanner} disabled={uploadingBanner} aria-label="Qapaq şəklini sil">×</button>
+              )}
+
             </div>
 
           )}
@@ -273,6 +281,10 @@ export default function ProfileHeroDisplay({
 
               </button>
 
+            )}
+
+            {editable && onRemoveAvatar && avatar && (
+              <button type="button" className={profileStyles.avatarEditBtn} onClick={onRemoveAvatar} disabled={uploadingAvatar} aria-label="Profil şəklini sil" style={{ left: 0, right: 'auto' }}>×</button>
             )}
 
             {vipActive && <span className={profileStyles.vipRingPulse} aria-hidden="true" />}
