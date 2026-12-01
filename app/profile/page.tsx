@@ -1037,19 +1037,19 @@ function ProfilePageContent() {
   const handleLike = async (id: string) => {
     const post = posts.find((p) => p.id === id);
     if (!post) return;
-    if (post.isLiked || likedPostIds.has(id)) {
-      alert('Bu paylaşımı artıq bəyənmisiniz.');
-      return;
-    }
     try {
       const result = await toggleLikePost(id, currentUser.id);
-      setLikedPostIds((prev) => new Set(prev).add(id));
+      setLikedPostIds((prev) => {
+        const next = new Set(prev);
+        if (result.liked) next.add(id); else next.delete(id);
+        return next;
+      });
       setPosts((prev) =>
         prev.map((p) =>
-          p.id === id ? { ...p, isLiked: true, likes: result.likes } : p
+          p.id === id ? { ...p, isLiked: result.liked, likes: result.likes } : p
         )
       );
-      if (!result.alreadyLiked) {
+      if (result.liked && !result.alreadyLiked) {
         setStats((prev) => {
           const nextLikes = prev.likes + 1;
           writeCachedLikesReceived(currentUser.id, nextLikes);
