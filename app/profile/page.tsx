@@ -495,7 +495,7 @@ function ProfilePageContent() {
         setCurrentUser((prev) => {
           const next = {
             ...prev,
-            ...(media.avatar ? { avatar: media.avatar } : {}),
+            ...(media.avatar !== undefined ? { avatar: media.avatar || DEFAULT_PROFILE_USER.avatar } : {}),
             ...(media.bannerImage !== undefined ? { bannerImage: media.bannerImage || '' } : {}),
             ...(media.bannerGradient ? { bannerGradient: media.bannerGradient } : {}),
           };
