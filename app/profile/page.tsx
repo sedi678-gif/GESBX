@@ -40,6 +40,8 @@ import {
   listenUserProfileMedia,
   updateProfileAvatar,
   updateProfileBanner,
+  removeProfileAvatar,
+  removeProfileBanner,
 } from '@/app/lib/profileMediaService';
 import PostActionIcon from '@/app/components/social/PostActionIcon';
 import OtherUserProfile from '@/app/components/social/OtherUserProfile';
@@ -561,6 +563,29 @@ function ProfilePageContent() {
       window.setTimeout(() => {
         mediaSyncPausedRef.current = false;
       }, 2000);
+    }
+  };
+
+  const removeProfilePhoto = async (kind: 'avatar' | 'banner') => {
+    if (!currentUser.id || !window.confirm(kind === 'avatar' ? 'Profil şəklini silmək istəyirsiniz?' : 'Qapaq şəklini silmək istəyirsiniz?')) return;
+    const previous = kind === 'avatar' ? currentUser.avatar : currentUser.bannerImage;
+    if (kind === 'avatar') setUploadingAvatar(true); else setUploadingBanner(true);
+    mediaSyncPausedRef.current = true;
+    try {
+      if (kind === 'avatar') {
+        await removeProfileAvatar(currentUser.id);
+        persistProfile({ avatar: DEFAULT_PROFILE_USER.avatar });
+      } else {
+        await removeProfileBanner(currentUser.id);
+        persistProfile({ bannerImage: '' });
+      }
+    } catch (error) {
+      if (kind === 'avatar') persistProfile({ avatar: previous });
+      else persistProfile({ bannerImage: previous });
+      alert(error instanceof Error ? error.message : 'Şəkil silinmədi.');
+    } finally {
+      if (kind === 'avatar') setUploadingAvatar(false); else setUploadingBanner(false);
+      window.setTimeout(() => { mediaSyncPausedRef.current = false; }, 1200);
     }
   };
 
@@ -1353,6 +1378,8 @@ function ProfilePageContent() {
         uploadingBanner={uploadingBanner}
         onEditAvatar={() => avatarInputRef.current?.click()}
         onEditBanner={() => bannerInputRef.current?.click()}
+        onRemoveAvatar={() => void removeProfilePhoto('avatar')}
+        onRemoveBanner={() => void removeProfilePhoto('banner')}
         bannerActions={
           <div className={profileStyles.xpModeControl}>
             <button
