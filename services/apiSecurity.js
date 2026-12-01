@@ -2,6 +2,7 @@ const crypto = require('node:crypto');
 const { GoogleAuth } = require('google-auth-library');
 const {
   FieldValue,
+  getAdminApp,
   getAdminAppCheck,
   getAdminAuth,
   getAdminFirestore,
@@ -330,6 +331,7 @@ module.exports = {
   appCheckRequestHash,
   applyCors,
   enforceClientRateLimits,
+  getAdminApp,
   getAdminAppCheck,
   getAdminAuth,
   getAdminFirestore,
