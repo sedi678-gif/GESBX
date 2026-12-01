@@ -1065,58 +1065,35 @@ export async function addPostComment(
     throw new Error('Şərh 500 simvoldan uzun ola bilməz.');
   }
 
-  // Şərhi və cavabı eyni mövcud Vercel API üzərindən yazırıq.
-  // Beləliklə Firestore klient qaydaları və köhnə auth sessiyası
-  // şərh yaratma əməliyyatını səhvən bloklamır.
-  const firebaseUser = await ensureFirebaseAuth();
-  if (!firebaseUser || firebaseUser.isAnonymous) {
-    throw new Error('Şərh yazmaq üçün qeydiyyatdan keçmiş hesaba daxil olun.');
+  await verifyCommentProfileOwner(user.id);
+  const postSnap = await getDoc(doc(db, 'posts', postId));
+  if (!postSnap.exists()) throw new Error('Bu paylaşım artıq mövcud deyil. Səhifəni yeniləyin.');
+  let notificationTarget = String(postSnap.data().userId || '');
+  if (parentCommentId) {
+    const parentSnap = await getDoc(doc(db, 'post_comments', parentCommentId));
+    if (!parentSnap.exists() || String(parentSnap.data().postId || '') !== postId) {
+      throw new Error('Cavab verilən şərh tapılmadı. Şərhləri yeniləyib yenidən cəhd edin.');
+    }
+    notificationTarget = String(parentSnap.data().userId || notificationTarget);
   }
 
-  const token = await firebaseUser.getIdToken(true);
-  // Şərhi avatar serverinin cavabını gözlətmədən dərhal göndər.
-  // GESBX profil şəkli çağırandan ötürülür; boşdursa server profil sənədindən tamamlayır.
-  const commentAvatar = user.avatar || '';
-
-  const response = await fetch(`${apiBaseUrl}/api/paypal?handler=social-likes`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${token}`,
-    },
-    body: JSON.stringify({
-      kind: 'comment-create',
-      userId: user.id,
-      postId,
-      parentCommentId: parentCommentId || '',
-      userName: user.name,
-      userAvatar: commentAvatar,
-      text: trimmed,
-    }),
+  // Firestore qaydaları şərh yaratmağı sahib profilinə bağlayır.
+  // Bu əməliyyat klientdən birbaşa yazılır; server service-account açarı tələb olunmur.
+  const commentRef = await addDoc(collection(db, 'post_comments'), {
+    postId,
+    userId: user.id,
+    userName: String(user.name || 'İstifadəçi').trim().slice(0, 100) || 'İstifadəçi',
+    userAvatar: String(user.avatar || '').slice(0, 2000),
+    text: trimmed,
+    ...(parentCommentId ? { parentCommentId } : {}),
+    createdAt: Date.now(),
   });
-  const payload = await response.json().catch(() => ({}));
-  if (!response.ok) {
-    const messages: Record<string, string> = {
-      AUTH_REQUIRED: 'Hesaba giriş təsdiqlənmədi. Hesabdan çıxıb yenidən daxil olun.',
-      AUTH_TOKEN_INVALID: 'Hesab sessiyasının vaxtı bitib. Yenidən daxil olun.',
-      REGISTERED_ACCOUNT_REQUIRED: 'Şərh yazmaq üçün qeydiyyatdan keçmiş hesaba daxil olun.',
-      PROFILE_ACCOUNT_MISMATCH: 'Profil bu hesaba bağlı deyil. Hesabdan çıxıb yenidən daxil olun.',
-      POST_NOT_FOUND: 'Bu paylaşım artıq mövcud deyil. Səhifəni yeniləyin.',
-      PARENT_COMMENT_NOT_FOUND: 'Cavab verilən şərh tapılmadı. Şərhləri yeniləyib yenidən cəhd edin.',
-      COMMENT_FIELDS_INVALID: 'Şərh mətni boşdur və ya 500 simvoldan uzundur.',
-      FIREBASE_SERVICE_ACCOUNT_MISSING: 'Şərh serveri hələ qurulmayıb. Bir az sonra yenidən yoxlayın.',
-      FIREBASE_SERVICE_ACCOUNT_INVALID: 'Şərh serverinin hesab konfiqurasiyasında xəta var.',
-      FIREBASE_SERVICE_ACCOUNT_PROJECT_MISMATCH: 'Şərh serveri yanlış Firebase layihəsinə qoşulub.',
-    };
-    throw new Error(messages[String(payload.error || '')]
-      || `Şərh göndərilmədi (${String(payload.error || response.status)}). Bir az sonra yenidən yoxlayın.`);
-  }
-  const notificationTarget = String(payload.targetProfileId || '');
+
   if (notificationTarget && notificationTarget !== user.id) {
     void sendPushNotification({
       senderId: user.id, targetProfileId: notificationTarget, type: 'comment',
-      targetId: String(payload.commentId || ''), postId,
-      eventId: `comment_${payload.commentId || postId}_${user.id}`,
+      targetId: commentRef.id, postId,
+      eventId: `comment_${commentRef.id}_${user.id}`,
       body: `${user.name || 'İstifadəçi'} paylaşımına rəy yazdı.`,
     }).catch((error) => console.warn('[Push] comment notification failed:', error));
   }
