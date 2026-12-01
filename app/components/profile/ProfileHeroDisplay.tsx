@@ -58,6 +58,7 @@ interface ProfileHeroDisplayProps {
 
   onEditBanner?: () => void;
   onRemoveBanner?: () => void;
+  onEditName?: () => void;
 
   bannerActions?: React.ReactNode;
 
@@ -98,6 +99,7 @@ export default function ProfileHeroDisplay({
 
   onEditBanner,
   onRemoveBanner,
+  onEditName,
 
   bannerActions,
 
@@ -298,6 +300,8 @@ export default function ProfileHeroDisplay({
             {name} {surname}
 
             {badge && <span className={profileStyles.profileBadge}>{badge}</span>}
+
+            {editable && onEditName && <button type="button" className={profileStyles.heroIconBtn} onClick={onEditName} aria-label="Adı dəyiş">✎</button>}
 
           </h1>
 
