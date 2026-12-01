@@ -1074,7 +1074,13 @@ export async function sendZegoCallInvitation(
       cancel: hangupOutgoing,
     });
   } else {
-    patchCallUiState({ cancel: hangupOutgoing, hint: undefined });
+    // Keep the resolved callee photo on the outgoing overlay even if the
+    // overlay was opened a moment earlier with an empty chat-list avatar.
+    patchCallUiState({
+      cancel: hangupOutgoing,
+      peerAvatar: params.calleeAvatar || ui.peerAvatar,
+      hint: undefined,
+    });
   }
 
   // Media tokeni zəng siqnalı ilə paralel alırıq; cavab gələnədək hazır olacaq.
