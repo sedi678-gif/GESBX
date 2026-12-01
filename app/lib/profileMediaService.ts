@@ -167,3 +167,32 @@ export function listenUserProfileMedia(
     });
   });
 }
+
+
+/** Clear the profile avatar on both public profile mirrors. */
+export async function removeProfileAvatar(userId: string): Promise<void> {
+  if (!userId?.trim()) throw new Error('Profil tapılmadı.');
+  await ensureFirebaseAuth();
+  const now = Date.now();
+  await setDoc(doc(db, 'users', userId), {
+    id: userId,
+    avatar: '',
+    avatarUpdatedAt: now,
+    updatedAt: now,
+  }, { merge: true });
+  void setDoc(doc(db, 'players', userId), { avatar: '', updatedAt: now }, { merge: true })
+    .catch((error) => console.warn('[ProfileMedia] Player avatar clear skipped:', error));
+}
+
+/** Clear the profile banner image and return to its gradient background. */
+export async function removeProfileBanner(userId: string): Promise<void> {
+  if (!userId?.trim()) throw new Error('Profil tapılmadı.');
+  await ensureFirebaseAuth();
+  const now = Date.now();
+  await setDoc(doc(db, 'users', userId), {
+    id: userId,
+    bannerImage: '',
+    bannerUpdatedAt: now,
+    updatedAt: now,
+  }, { merge: true });
+}
