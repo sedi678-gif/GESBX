@@ -9,7 +9,7 @@ function makeToken04(appId, secret, userId, roomId, now = Math.floor(Date.now() 
     nonce: crypto.randomInt(1, 2147483647),
     ctime: now,
     expire: expiresAt,
-    payload: JSON.stringify({ room_id: roomId }),
+    payload: roomId ? JSON.stringify({ room_id: roomId }) : '',
   };
   const iv = crypto.randomBytes(16);
   const cipher = crypto.createCipheriv('aes-256-cbc', Buffer.from(secret, 'utf8'), iv);
