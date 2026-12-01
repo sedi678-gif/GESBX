@@ -41,6 +41,7 @@ export default function PushNotificationsBootstrap() {
     const retryOnResume = () => {
       if (document.visibilityState === 'visible') {
         attempt = 0;
+        registered = false;
         void register();
       }
     };
