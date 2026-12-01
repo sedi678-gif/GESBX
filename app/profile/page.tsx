@@ -329,6 +329,7 @@ export default function ProfilePage() {
 function ProfilePageContent() {
   const searchParams = useSearchParams();
   const viewUserId = searchParams.get('user');
+  const viewPostId = searchParams.get('post');
 
   const { manat, playerProfile, spendManat, userId, user: firebaseUser, authReady } = useUser();
   const { language: settingsLang, setLanguage: setSettingsLang } = useSettings();
@@ -1032,6 +1033,12 @@ function ProfilePageContent() {
 
 
   const activePost = posts.find(p => p.id === selectedPostId);
+
+  useEffect(() => {
+    if (viewPostId && posts.some((post) => post.id === viewPostId)) {
+      setSelectedPostId(viewPostId);
+    }
+  }, [viewPostId, posts]);
   const allReceivedGifts = posts.flatMap(p => p.receivedGifts);
 
   const handleLike = async (id: string) => {
@@ -1082,17 +1089,34 @@ function ProfilePageContent() {
     }
   };
   const handleSharePost = async (postId: string, title: string) => {
-    const url = `${window.location.origin}/profile?user=${currentUser.id}`;
-    const text = `${currentUser.name} — ${title}`;
-    try {
-      if (navigator.share) {
-        await navigator.share({ title: text, text, url });
+    const url = `${window.location.origin}/profile?user=${currentUser.id}&post=${encodeURIComponent(postId)}`;
+    const shareTitle = `${currentUser.name} — ${title}`;
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: shareTitle, text: shareTitle, url });
         return;
+      } catch (error) {
+        if (error instanceof DOMException && error.name === 'AbortError') return;
       }
-      await navigator.clipboard.writeText(url);
+    }
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(url);
+      } else {
+        const field = document.createElement('textarea');
+        field.value = url;
+        field.setAttribute('readonly', '');
+        field.style.position = 'fixed';
+        field.style.opacity = '0';
+        document.body.appendChild(field);
+        field.select();
+        const copied = document.execCommand('copy');
+        field.remove();
+        if (!copied) throw new Error('COPY_FAILED');
+      }
       alert('Paylaşım linki kopyalandı.');
     } catch {
-      /* ləğv */
+      window.prompt('Paylaşım linkini kopyalayın:', url);
     }
   };
 
