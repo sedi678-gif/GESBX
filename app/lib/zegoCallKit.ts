@@ -1136,9 +1136,14 @@ export async function sendZegoCallInvitation(
     patchCallUiState({
       hint: isInviteeNotRegisteredError(errors)
         ? 'Qarşı tərəfin ZEGO qeydiyyatı yenilənmədi. Bir az sonra yenidən yoxlayın.'
-        : 'Qarşı tərəf hazırda cavab vermir. Gözləyin və ya zəngi bitirin.',
+        : 'Zəng dəvəti göndərildi; qarşı tərəfin tətbiqi oyadılır.',
     });
-  } else if (activeUserId) {
+  }
+
+  // ZIM can report the callee as offline when their app is closed. Still send
+  // the authenticated FCM call alert so Android wakes the app and the user can
+  // answer from the incoming-call screen after ZIM reconnects.
+  if (activeUserId && result.callID) {
     void sendPushNotification({
       senderId: activeUserId,
       targetProfileId: params.calleeId,
