@@ -21,9 +21,9 @@ export default function PushNotificationsBootstrap() {
       if (!active || registered || registering) return;
       registering = true;
       try {
-        const registered = await registerNativePushDevice(profileId);
+        const success = await registerNativePushDevice(profileId);
         if (!active) return;
-        if (registered) return;
+        if (success) { registered = true; return; }
         // A denied permission is a user choice; do not keep prompting.
         console.warn('[GESBX Push] Cihaz qeydiyyatı tamamlanmadı; tətbiq yenidən aktivləşəndə təkrar yoxlanacaq.');
       } catch (error) {
