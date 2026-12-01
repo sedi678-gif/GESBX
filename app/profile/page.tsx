@@ -566,6 +566,28 @@ function ProfilePageContent() {
     }
   };
 
+  const editProfileName = async () => {
+    if (!currentUser.id || !isRegistered) return;
+    const nextName = window.prompt('Yeni ad:', currentUser.name)?.trim();
+    if (!nextName) return;
+    const nextSurname = window.prompt('Yeni soyad:', currentUser.surname || '')?.trim() ?? currentUser.surname;
+    try {
+      await setDoc(doc(db, 'users', currentUser.id), {
+        name: nextName.slice(0, 60),
+        surname: nextSurname.slice(0, 60),
+        updatedAt: Date.now(),
+      }, { merge: true });
+      persistProfile({ name: nextName.slice(0, 60), surname: nextSurname.slice(0, 60) });
+      void setDoc(doc(db, 'players', currentUser.id), {
+        name: nextName.slice(0, 60),
+        surname: nextSurname.slice(0, 60),
+        updatedAt: Date.now(),
+      }, { merge: true }).catch((error) => console.warn('[Profile] Player name mirror skipped:', error));
+    } catch (error) {
+      alert(error instanceof Error ? error.message : 'Ad və soyad dəyişdirilmədi.');
+    }
+  };
+
   const removeProfilePhoto = async (kind: 'avatar' | 'banner') => {
     if (!currentUser.id || !window.confirm(kind === 'avatar' ? 'Profil şəklini silmək istəyirsiniz?' : 'Qapaq şəklini silmək istəyirsiniz?')) return;
     const previous = kind === 'avatar' ? currentUser.avatar : currentUser.bannerImage;
@@ -1380,6 +1402,7 @@ function ProfilePageContent() {
         onEditBanner={() => bannerInputRef.current?.click()}
         onRemoveAvatar={() => void removeProfilePhoto('avatar')}
         onRemoveBanner={() => void removeProfilePhoto('banner')}
+        onEditName={() => void editProfileName()}
         bannerActions={
           <div className={profileStyles.xpModeControl}>
             <button
