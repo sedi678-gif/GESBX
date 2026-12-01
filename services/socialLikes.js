@@ -273,7 +273,13 @@ module.exports = async function socialLikes(req, res) {
         if (!postSnap.exists) throw new ApiError(404, 'POST_NOT_FOUND');
         const post = postSnap.data() || {};
         const likes = Math.max(0, Number(post.likes) || 0);
-        if (likeSnap.exists) return { liked: true, likes, alreadyLiked: true };
+        if (likeSnap.exists) {
+          // İkinci toxunuş mövcud post bəyənməsini ləğv edir.
+          tx.delete(likeRef);
+          const nextLikes = Math.max(0, likes - 1);
+          tx.update(postRef, { likes: nextLikes });
+          return { liked: false, likes: nextLikes, alreadyLiked: false };
+        }
 
         const ownerId = String(post.userId || '');
         if (!ownerId) throw new ApiError(400, 'POST_OWNER_MISSING');
