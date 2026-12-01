@@ -66,7 +66,7 @@ export default function SettingsPageClient() {
 
   const notify = (msg: string) => {
     setToast(msg);
-    setTimeout(() => setToast(''), 2500);
+    setTimeout(() => setToast(''), 6000);
   };
 
   useEffect(() => {
@@ -127,8 +127,8 @@ export default function SettingsPageClient() {
       await freezeOwnAccount(userId);
       setConfirmAction(null);
       notify(t.freezeDone);
-    } catch {
-      notify(t.accountActionError);
+    } catch (error) {
+      notify(error instanceof Error ? error.message : t.accountActionError);
     } finally {
       setAccountBusy(false);
     }
@@ -139,8 +139,8 @@ export default function SettingsPageClient() {
     try {
       await unfreezeOwnAccount(userId);
       notify(t.unfreezeDone);
-    } catch {
-      notify(t.accountActionError);
+    } catch (error) {
+      notify(error instanceof Error ? error.message : t.accountActionError);
     } finally {
       setAccountBusy(false);
     }
@@ -181,8 +181,8 @@ export default function SettingsPageClient() {
       await deleteOwnAccount(userId);
       notify(t.deleteDone);
       router.replace('/login');
-    } catch {
-      notify(t.accountActionError);
+    } catch (error) {
+      notify(error instanceof Error ? error.message : t.accountActionError);
       setAccountBusy(false);
     }
   };
