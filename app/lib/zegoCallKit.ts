@@ -106,6 +106,7 @@ function cacheInviteeRegistration(key: string, registered: boolean): void {
 
 type ZimUser = { userID: string; userName?: string; userAvatar?: string; avatar?: string };
 type ZimLike = {
+  login: (userID: string, config: { userName: string; token: string; isOfflineLogin: boolean }) => Promise<void>;
   callInvite: (
     invitees: string[],
     config: { timeout: number; extendedData: string; mode?: number; enableNotReceivedCheck?: boolean }
@@ -213,13 +214,14 @@ async function fetchZegoTokenFromServer(input: {
     const user = auth.currentUser;
     if (!user) throw new Error('Firebase istifadəçi sessiyası tapılmadı.');
     const idToken = await user.getIdToken();
+    const zimLogin = !input.roomId;
     const response = await fetch(`${REALTIME_API_BASE}/zego/token`, {
       method: 'POST',
       headers: {
         Authorization: `Bearer ${idToken}`,
         'Content-Type': 'application/json',
       },
-      body: JSON.stringify({ roomId: input.roomId, userId: input.userId }),
+      body: JSON.stringify({ roomId: input.roomId, userId: input.userId, ...(zimLogin ? { purpose: 'zim' } : {}) }),
       cache: 'no-store',
     });
     const data = await response.json().catch(() => ({}));
@@ -451,7 +453,7 @@ export function setJoinWithCamera(on: boolean): void {
 }
 
 function isZimLike(value: unknown): value is ZimLike {
-  return Boolean(value && typeof (value as ZimLike).callInvite === 'function');
+  return Boolean(value && typeof (value as ZimLike).callInvite === 'function' && typeof (value as ZimLike).login === 'function');
 }
 
 function pickZimFromKit(zp: unknown): ZimLike | null {
@@ -916,22 +918,27 @@ export async function initZegoCallKit(
       await requestCallNotificationPermission();
 
       const inviteRoomId = toZegoRoomId(zegoUserId, 'sig_');
-      const kitToken = await generateTestKitToken(
-        ZegoUIKitPrebuilt,
-        inviteRoomId,
-        zegoUserId,
-        zegoName
-      );
+      const [kitToken, zimToken] = await Promise.all([
+        generateTestKitToken(ZegoUIKitPrebuilt, inviteRoomId, zegoUserId, zegoName),
+        fetchZegoTokenFromServer({ roomId: '', userId: zegoUserId, userName: zegoName }),
+      ]);
+      if (!zimToken) throw new Error('ZEGO ZIM giriş tokeni alınmadı.');
 
       const zp = ZegoUIKitPrebuilt.create(kitToken);
       zp.addPlugins({ ZIM });
       patchJoinRoom(zp);
 
-      zimRef =
+      const zim =
         (ZIM as unknown as { getInstance?: () => ZimLike }).getInstance?.() ||
-        pickZimFromKit(zp) ||
-        null;
-      if (zimRef) bindZimListeners(zimRef);
+        pickZimFromKit(zp);
+      if (!zim) throw new Error('ZEGO ZIM bağlantısı yaradılmadı.');
+      await zim.login(zegoUserId, {
+        userName: zegoName,
+        token: zimToken,
+        isOfflineLogin: false,
+      });
+      zimRef = zim;
+      bindZimListeners(zim);
 
       zpInstance = zp;
       activeUserId = zegoUserId;
