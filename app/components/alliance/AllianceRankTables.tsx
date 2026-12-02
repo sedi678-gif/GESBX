@@ -7,6 +7,7 @@ import {
   requireLeaderboardPeriod,
   type LeaderboardBoard,
 } from '@/app/lib/leaderboard';
+import { listenXpLeaderboardEntries } from '@/app/lib/leaderboard/xpLeaderboardService';
 import { useUser } from '@/context/UserContext';
 import { getLocalProfileDisplayName } from '@/app/lib/userId';
 import { PlayerProfile, AllianceData } from './types';
@@ -360,6 +361,7 @@ function useServerLeaderboards() {
   const [period, setPeriod] = useState<{ dayKey: string; weekKey: string } | null>(null);
   const [daily, setDaily] = useState<LeaderboardBoard | null>(null);
   const [weekly, setWeekly] = useState<LeaderboardBoard | null>(null);
+  const [xpPlayers, setXpPlayers] = useState<RankRow[]>([]);
 
   useEffect(() => {
     void requireLeaderboardPeriod().catch((error) => { console.warn('Background task failed', error); });
@@ -376,7 +378,12 @@ function useServerLeaderboards() {
     return listenLeaderboardBoard('weekly', period.weekKey, setWeekly);
   }, [period?.weekKey]);
 
-  return { period, daily, weekly };
+  useEffect(() => {
+    if (!period?.dayKey) return;
+    return listenXpLeaderboardEntries(period.dayKey, setXpPlayers);
+  }, [period?.dayKey]);
+
+  return { period, daily, weekly, xpPlayers };
 }
 
 function boardToRows(board: LeaderboardBoard | null, subtitle?: (row: { id: string; activeUsers?: number }) => string | undefined): RankRow[] {
@@ -393,7 +400,7 @@ export function AllianceRankingBoard({ sheetMode = false }: { sheetMode?: boolea
   const { userId, user } = useUser();
   const userName = user?.displayName || user?.email || getLocalProfileDisplayName();
   const { alliances, activeAlliance, notifyAllianceInfoViewed } = useAllianceBrain();
-  const { period, daily, weekly } = useServerLeaderboards();
+  const { period, weekly, xpPlayers } = useServerLeaderboards();
 
   const allianceRows = useMemo(
     () =>
@@ -402,7 +409,7 @@ export function AllianceRankingBoard({ sheetMode = false }: { sheetMode?: boolea
       ),
     [weekly]
   );
-  const playerRows = useMemo(() => boardToRows(daily, () => 'gündəlik'), [daily]);
+  const playerRows = xpPlayers;
   const userAllianceRank = activeAlliance
     ? allianceRows.find((row) => row.id === activeAlliance.id) ?? null
     : null;
@@ -431,7 +438,7 @@ export function AllianceRankingBoard({ sheetMode = false }: { sheetMode?: boolea
       </section>
       <section className={styles.rankTablesSplitCol}>
         <h3 className={styles.rankTablesSplitTitle}>
-          Oyunçu reytinqi
+          Oyunçu XP reytinqi
           {period?.dayKey ? ` · ${period.dayKey}` : ''}
         </h3>
         <RankTableContent
@@ -442,7 +449,7 @@ export function AllianceRankingBoard({ sheetMode = false }: { sheetMode?: boolea
               ? 'Sizin oyunçu sıranız'
               : `${userName} — hələ reytinq cədvəlində deyilsiniz`
           }
-          emptyMessage="Gündəlik cədvəl serverdən gözlənilir."
+          emptyMessage="Bu gün hələ XP qazanan oyunçu yoxdur."
           sheetMode={sheetMode}
         />
       </section>
@@ -480,13 +487,13 @@ export function AlliancePlayerRankTable({
   defaultOpen = false,
   variant = 'inline',
 }: AlliancePlayerRankTableProps) {
-  const { daily } = useServerLeaderboards();
-  const playerRows = useMemo(() => boardToRows(daily, () => 'gündəlik'), [daily]);
+  const { xpPlayers } = useServerLeaderboards();
+  const playerRows = xpPlayers;
   const userPlayerRank = playerRows.find((row) => row.id === currentUserId) ?? null;
 
   return (
     <CollapsibleRankTable
-      title="İstifadəçilər reytinqi"
+      title="İstifadəçilər XP reytinqi"
       icon={<IconMapRank />}
       shortLabel="Oyunçu"
       rows={playerRows}
