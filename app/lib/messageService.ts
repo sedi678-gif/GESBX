@@ -703,17 +703,17 @@ export function listenChatMessages(
   };
 
   void load();
-  // Socket.IO əsas çatdırılma yoludur. Socket kəsiləndə 1 saniyəlik
-  // Firestore polling hər açıq söhbətdə çoxlu oxu yaradır. Ehtiyat yoxlamanı
-  // 5s-dən başlayıb 15s-ə qədər artırırıq; socket qayıdanda dərhal yeniləyirik.
+  // Socket.IO əsas çatdırılma yoludur, amma socket bağlantısı açıq görünsə də
+  // event itə bilər. Buna görə Firestore ehtiyat yoxlaması həmişə işləyir:
+  // yeni mesaj itmir, gecikmə isə 5–15 saniyə aralığında qalır.
   let pollTimer: number | null = null;
   let pollDelay = 5_000;
   const schedulePoll = () => {
-    if (cancelled || pollTimer !== null || isAppSocketConnected()) return;
+    if (cancelled || pollTimer !== null) return;
     pollTimer = window.setTimeout(async () => {
       pollTimer = null;
       if (cancelled) return;
-      if (document.visibilityState === 'visible' && !isAppSocketConnected()) {
+      if (document.visibilityState === 'visible') {
         await load();
       }
       pollDelay = Math.min(15_000, pollDelay + 5_000);
