@@ -396,26 +396,29 @@ export default function MessagesPageClient() {
     setEditingMessage(null);
   }, [selectedChat?.chatId]);
 
-  // Prepare the ZEGO invitee as soon as a conversation is opened. This moves
-  // the one-time registration network round trip out of the Call button path.
+  // Refresh the peer photo whenever a chat is opened, even when old chat
+  // metadata contains a non-empty but stale/broken placeholder URL.
   useEffect(() => {
     if (!selectedChat?.id || !myId || myId === 'guest') return;
-    let active = true;
-    // Old conversations may predate saved profile metadata. Resolve the real
-    // public photo when opening a chat, then use it in the header and messages.
-    if (!selectedChat.avatar) {
-      void getUserProfile(String(selectedChat.id)).then((profile) => {
-        if (!active || !profile?.avatar) return;
-        const avatar = profile.avatar;
-        setChats((rows) => rows.map((row) => row.id === selectedChat.id ? { ...row, avatar } : row));
-        setSelectedChat((current) => current?.id === selectedChat.id ? { ...current, avatar } : current);
-        avatarCacheRef.current.set(selectedChat.id, avatar);
-      }).catch((error) => console.debug('[Message] profile photo lookup deferred:', error));
+    const peerId = String(selectedChat.id);
+    if (!avatarLookupRef.current.has(peerId) && !resolvedAvatarRef.current.has(peerId)) {
+      avatarLookupRef.current.add(peerId);
+      void getUserProfile(peerId).then((profile) => {
+        resolvedAvatarRef.current.add(peerId);
+        const avatar = profile?.avatar || '';
+        if (!avatar) return;
+        avatarCacheRef.current.set(peerId, avatar);
+        setChats((rows) => rows.map((row) => row.id === peerId ? { ...row, avatar } : row));
+        setSelectedChat((current) => current?.id === peerId ? { ...current, avatar } : current);
+      }).catch((error) => {
+        console.debug('[Message] profile photo lookup deferred:', error);
+      }).finally(() => {
+        avatarLookupRef.current.delete(peerId);
+      });
     }
-    void prepareZegoCallInvitee(selectedChat.id, selectedChat.name, selectedChat.avatar)
+    void prepareZegoCallInvitee(peerId, selectedChat.name, avatarCacheRef.current.get(peerId) || selectedChat.avatar)
       .catch((error) => console.debug('[Call] invitee warm-up deferred:', error));
-    return () => { active = false; };
-  }, [selectedChat?.id, selectedChat?.name, selectedChat?.avatar, myId]);
+  }, [selectedChat?.id, selectedChat?.name, myId]);
 
   useEffect(() => {
     let active = true;
@@ -482,11 +485,14 @@ export default function MessagesPageClient() {
     return listenUserChats(myId, (summaries) => {
       const mapped = summaries.map((summary) => {
         const item = chatSummaryToItem(summary);
-        return item.avatar ? item : { ...item, avatar: avatarCacheRef.current.get(item.id) || '' };
+        // A cached profile photo wins over stale avatar metadata stored in a chat.
+        return { ...item, avatar: avatarCacheRef.current.get(item.id) || item.avatar || '' };
       });
       setChats(mapped);
       mapped.forEach((item) => {
-        if (item.avatar || resolvedAvatarRef.current.has(item.id) || avatarLookupRef.current.has(item.id)) return;
+        // Refresh every peer once per screen session, not only empty-avatar rows.
+        // This repairs legacy chats whose stored avatar is an obsolete URL.
+        if (resolvedAvatarRef.current.has(item.id) || avatarLookupRef.current.has(item.id)) return;
         avatarLookupRef.current.add(item.id);
         void getUserProfile(item.id).then((profile) => {
           resolvedAvatarRef.current.add(item.id);
@@ -495,8 +501,8 @@ export default function MessagesPageClient() {
           avatarCacheRef.current.set(item.id, avatar);
           setChats((prev) => prev.map((chat) => chat.id === item.id ? { ...chat, avatar } : chat));
           setSelectedChat((prev) => prev?.id === item.id ? { ...prev, avatar } : prev);
-        }).catch(() => {
-          resolvedAvatarRef.current.add(item.id);
+        }).catch((error) => {
+          console.debug('[Message] chat avatar refresh deferred:', item.id, error);
         }).finally(() => {
           avatarLookupRef.current.delete(item.id);
         });
@@ -1287,12 +1293,15 @@ export default function MessagesPageClient() {
         setCallLocalStream(null);
       }
       const resolvedPeer = await avatarPromise;
-      const callAvatar = resolvedPeer?.avatar || targetChat.avatar || '';
+      const callAvatar = resolvedPeer?.avatar || avatarCacheRef.current.get(String(targetChat.id)) || targetChat.avatar || '';
       if (callAvatar) {
+        avatarCacheRef.current.set(String(targetChat.id), callAvatar);
+        resolvedAvatarRef.current.add(String(targetChat.id));
         setChats((rows) => rows.map((row) => row.id === targetChat.id ? { ...row, avatar: callAvatar } : row));
         setSelectedChat((current) => current?.id === targetChat.id ? { ...current, avatar: callAvatar } : current);
-        setCallUiState({ mode: 'outgoing', callType, peerName: targetChat.name, peerAvatar: callAvatar, cancel: () => zegoHangUp() });
       }
+      // Always refresh the outgoing overlay after the profile lookup finishes.
+      setCallUiState({ mode: 'outgoing', callType, peerName: targetChat.name, peerAvatar: callAvatar, cancel: () => zegoHangUp() });
       await startCall({
         calleeId: String(targetChat.id),
         calleeName: targetChat.name,
