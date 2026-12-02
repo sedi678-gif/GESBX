@@ -927,54 +927,18 @@ export function listenPostCommentCount(
 
 const commentAvatarCache = new Map<string, Promise<string | undefined>>();
 
-async function fetchCommentAvatarFromSeparateServer(profileId: string): Promise<string | undefined> {
-  const serverUrl = process.env.NEXT_PUBLIC_AVATAR_API_URL?.trim();
-  if (!serverUrl || !profileId) return undefined;
-  const firebaseUser = await ensureFirebaseAuth();
-  if (!firebaseUser) return undefined;
-  const token = await firebaseUser.getIdToken();
-  const response = await fetch(`${serverUrl.endsWith('/') ? serverUrl.slice(0, -1) : serverUrl}/profile-avatar/${encodeURIComponent(profileId)}`, {
-    method: 'GET',
-    headers: { Authorization: `Bearer ${token}` },
-    cache: 'no-store',
-  });
-  if (!response.ok) return undefined;
-  const payload = await response.json().catch(() => ({}));
-  return typeof payload.avatar === 'string' && payload.avatar.trim()
-    ? payload.avatar.trim()
-    : undefined;
-}
-
 async function resolveCommentAvatar(userId: string): Promise<string | undefined> {
   if (!userId) return undefined;
   let cached = commentAvatarCache.get(userId);
   if (!cached) {
     cached = (async () => {
-      // Əvvəlcə ayrıca Node serverindən (Render) avatarı al; Vercel Function
-      // limiti istifadə olunmur. Sonra köhnə fallback-lara keç.
-      try {
-        const remoteAvatar = await fetchCommentAvatarFromSeparateServer(userId);
-        if (remoteAvatar) return remoteAvatar;
-      } catch (error) {
-        console.warn('[postsService] separate profile avatar server failed:', userId, error);
-      }
-
-      // Server müvəqqəti əlçatan deyilsə, mövcud profil fallback-ı işləsin.
+      // Resolve from the current GESBX public profile first. getUserProfile
+      // checks both users/{id} and legacy players/{id}, then the server fallback.
       try {
         const profile = await getUserProfile(userId);
         if (profile?.avatar) return profile.avatar;
       } catch (error) {
-        console.warn('[postsService] public user avatar lookup failed:', userId, error);
-      }
-
-      // Köhnə profillərdə avatar yalnız players/{id} sənədində qala bilər.
-      try {
-        const playerSnap = await getDoc(doc(db, 'players', userId));
-        const player = playerSnap.exists() ? playerSnap.data() as Record<string, unknown> : {};
-        const avatar = player.avatar || player.photoURL || player.photoUrl || player.userAvatar;
-        if (typeof avatar === 'string' && avatar.trim()) return avatar;
-      } catch (error) {
-        console.warn('[postsService] legacy player avatar lookup failed:', userId, error);
+        console.warn('[postsService] public profile avatar lookup failed:', userId, error);
       }
       return undefined;
     })();
@@ -996,6 +960,8 @@ export function listenPostComments(
   }
 
   let active = true;
+  let latestComments: PostComment[] = [];
+  let avatarResolveVersion = 0;
   const q = query(collection(db, 'post_comments'), where('postId', '==', postId));
 
   const unsubscribe = onSnapshot(
@@ -1007,20 +973,19 @@ export function listenPostComments(
         if (mapped) comments.push(mapped);
       });
       comments.sort((a, b) => a.createdAt - b.createdAt);
+      latestComments = comments;
+      const version = ++avatarResolveVersion;
 
-      // Şərh sənədində avatar saxlanmayıbsa, müəllifin açıq profilindən götür.
-      // Əvvəl şərhləri dərhal göstər, şəkillər gələndə siyahını yenilə.
+      // Show comment text immediately; hydrate every author's current GESBX
+      // profile photo in the background without requiring the sheet to reopen.
       callback(comments);
-      // Resolve the current app-profile avatar for every commenter, not only
-      // comments with an empty field. Older comments may contain a stale Firebase
-      // Auth photoURL (or a broken URL) that masks the real GESBX profile image.
       const commenterIds = Array.from(new Set(comments.map((comment) => comment.userId)));
       if (commenterIds.length) {
         void Promise.all(commenterIds.map(async (userId) => [userId, await resolveCommentAvatar(userId)] as const))
           .then((avatars) => {
-            if (!active) return;
+            if (!active || version !== avatarResolveVersion) return;
             const avatarByUserId = new Map(avatars);
-            callback(comments.map((comment) => ({
+            callback(latestComments.map((comment) => ({
               ...comment,
               userAvatar: avatarByUserId.get(comment.userId) || comment.userAvatar,
             })));
