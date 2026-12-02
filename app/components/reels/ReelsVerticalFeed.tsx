@@ -7,6 +7,8 @@ import { getReelsForYou, trackReelSignal, type ForYouFeedItem } from '@/app/lib/
 import { getLocalProfileDisplayName } from '@/app/lib/userId';
 import { getSuggestedProfiles } from '@/app/lib/suggestedProfiles';
 import { followUser } from '@/app/lib/socialService';
+import { deletePost } from '@/app/lib/postsService';
+import { isSuperAdmin } from '@/app/lib/adminConfig';
 import type { AppUserProfile } from '@/app/lib/socialTypes';
 import { useUser } from '@/context/UserContext';
 import { callSecureFunction } from '@/app/lib/secureFunctions';
@@ -224,6 +226,19 @@ export default function ReelsVerticalFeed({ userId }: ReelsVerticalFeedProps) {
     }
   };
 
+  const handleDelete = async (item: ForYouFeedItem) => {
+    if (!canTrack || !(item.authorId === userId || isSuperAdmin(userId))) return;
+    if (!window.confirm('Bu paylaşımı silmək istəyirsiniz?')) return;
+    try {
+      await deletePost(item.videoId, userId);
+      setItems((previous) => previous.filter((row) => row.videoId !== item.videoId));
+      setCommentItem((previous) => previous?.videoId === item.videoId ? null : previous);
+      alert('Paylaşım silindi.');
+    } catch (error) {
+      alert(error instanceof Error ? error.message : 'Paylaşım silinmədi.');
+    }
+  };
+
   const handleShare = async (item: ForYouFeedItem) => {
     const text = item.title || 'GESBX Reels';
     try {
@@ -311,6 +326,8 @@ export default function ReelsVerticalFeed({ userId }: ReelsVerticalFeedProps) {
                     onLike={() => void handleLike(item)}
                     onComment={() => handleComment(item)}
                     onShare={() => void handleShare(item)}
+                    canDelete={item.authorId === userId || isSuperAdmin(userId)}
+                    onDelete={() => void handleDelete(item)}
                     onWatchFlush={sendWatch}
                   />
                 ) : null}
