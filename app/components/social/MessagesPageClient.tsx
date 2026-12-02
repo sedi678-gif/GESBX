@@ -669,7 +669,8 @@ export default function MessagesPageClient() {
         })
         .catch((err) => {
           console.error('[Message] persist failed:', err);
-          alert('Mesaj saxlanıla bilmədi, amma göndərilməyə cəhd olundu.');
+          setMessages((prev) => prev.filter((message) => message.id !== instant.id));
+          alert(err instanceof Error ? `Fayl/mesaj göndərilmədi: ${err.message}` : 'Fayl/mesaj serverdə saxlanmadı. Yenidən cəhd edin.');
         })
         .finally(() => {
           if (localPreviewUrl) URL.revokeObjectURL(localPreviewUrl);
