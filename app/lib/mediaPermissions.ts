@@ -95,7 +95,7 @@ export async function ensureMediaPermission(kind: MediaPermissionKind): Promise<
 
 const MAX_IMAGE_BYTES = 12 * 1024 * 1024;
 const MAX_VIDEO_BYTES = 80 * 1024 * 1024;
-const MAX_FILE_BYTES = 25 * 1024 * 1024;
+const MAX_FILE_BYTES = 200 * 1024 * 1024;
 
 export function validateMediaFile(file: File): { ok: boolean; error?: string; kind?: 'image' | 'video' | 'file' } {
   const isImage = file.type.startsWith('image/');
@@ -110,10 +110,10 @@ export function validateMediaFile(file: File): { ok: boolean; error?: string; ki
     return { ok: true, kind: 'video' };
   }
   if (file.type.startsWith('audio/')) {
-    if (file.size > MAX_FILE_BYTES) return { ok: false, error: 'Səs faylı çox böyükdür (max 25 MB).' };
+    if (file.size > MAX_FILE_BYTES) return { ok: false, error: 'Səs faylı çox böyükdür (max 200 MB).' };
     return { ok: true, kind: 'file' };
   }
-  if (file.size > MAX_FILE_BYTES) return { ok: false, error: 'Fayl çox böyükdür (max 25 MB).' };
+  if (file.size > MAX_FILE_BYTES) return { ok: false, error: 'Fayl çox böyükdür (max 200 MB).' };
   return { ok: true, kind: 'file' };
 }
 
