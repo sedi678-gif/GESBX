@@ -15,6 +15,7 @@ import {
   writeCachedLikesReceived,
   writeCachedViewsReceived,
   recordPostView,
+  deletePost,
 } from '@/app/lib/postsService';
 import {
   getUserProfile,
@@ -36,6 +37,7 @@ import { useCall } from '@/context/CallContext';
 import { buildChatId } from '@/app/lib/messageService';
 import styles from './social.module.css';
 import profileStyles from '@/app/components/profile/profile.module.css';
+import { isSuperAdmin } from '@/app/lib/adminConfig';
 
 const DEFAULT_AVATAR = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='50' fill='%23334155'/%3E%3Ccircle cx='50' cy='37' r='18' fill='%2394a3b8'/%3E%3Cpath d='M18 91c3-20 15-30 32-30s29 10 32 30' fill='%2394a3b8'/%3E%3C/svg%3E";
 
@@ -74,6 +76,8 @@ export default function OtherUserProfile({ targetUserId, myId }: OtherUserProfil
   const [selectedPost, setSelectedPost] = useState<SocialPost | null>(null);
   const [selectedPostCommentCount, setSelectedPostCommentCount] = useState(0);
   const [showPostComments, setShowPostComments] = useState(false);
+  const [postMenuOpen, setPostMenuOpen] = useState(false);
+  const [deletingPost, setDeletingPost] = useState(false);
   const [viewerProfile, setViewerProfile] = useState<{ name: string; surname?: string; avatar?: string } | null>(null);
   const postGridRef = useRef<HTMLDivElement | null>(null);
 
@@ -235,6 +239,24 @@ export default function OtherUserProfile({ targetUserId, myId }: OtherUserProfil
       alert('Takib əməliyyatı alınmadı. Bir daha cəhd edin.');
     } finally {
       setFollowBusy(false);
+    }
+  };
+
+  const handleDeleteSelectedPost = async () => {
+    if (!selectedPost || !(myId === targetUserId || isSuperAdmin(myId)) || deletingPost) return;
+    if (!window.confirm('Bu paylaşımı silmək istəyirsiniz?')) return;
+    setDeletingPost(true);
+    try {
+      await deletePost(selectedPost.id, myId);
+      setPosts((previous) => previous.filter((post) => post.id !== selectedPost.id));
+      setSelectedPost(null);
+      setShowPostComments(false);
+      setPostMenuOpen(false);
+      alert('Paylaşım silindi.');
+    } catch (error) {
+      alert(error instanceof Error ? error.message : 'Paylaşım silinmədi.');
+    } finally {
+      setDeletingPost(false);
     }
   };
 
@@ -402,7 +424,10 @@ export default function OtherUserProfile({ targetUserId, myId }: OtherUserProfil
           <section className={styles.modalSheet} role="dialog" aria-modal="true" aria-label="Video paylaşımı" onClick={(event) => event.stopPropagation()} style={{ maxHeight: '92dvh', overflowY: 'auto' }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
               <strong style={{ color: '#f8fafc', fontSize: 15 }}>{selectedPost.title || 'Paylaşım'}</strong>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                {(myId === targetUserId || isSuperAdmin(myId)) && <div style={{ position: 'relative' }}><button type="button" aria-label="Paylaşım menyusu" aria-expanded={postMenuOpen} onClick={() => setPostMenuOpen((open) => !open)} style={{ border: 0, background: 'transparent', color: '#fff', fontSize: 25 }}>⋮</button>{postMenuOpen && <div role="menu" style={{ position: 'absolute', right: 0, top: 32, zIndex: 5, minWidth: 130, padding: 6, borderRadius: 10, background: '#111827', border: '1px solid rgba(255,255,255,.18)' }}><button type="button" role="menuitem" disabled={deletingPost} onClick={() => void handleDeleteSelectedPost()} style={{ width: '100%', padding: 10, border: 0, background: 'transparent', color: '#fca5a5', textAlign: 'left' }}>{deletingPost ? 'Silinir…' : '🗑 Sil'}</button></div>}</div>}
               <button type="button" onClick={() => { setSelectedPost(null); setShowPostComments(false); }} aria-label="Bağla" style={{ border: 0, background: 'transparent', color: '#fff', fontSize: 22 }}>✕</button>
+              </div>
             </div>
             <div style={{ width: '100%', maxHeight: '58dvh', marginTop: 10, background: '#000', borderRadius: 12, overflow: 'hidden', display: 'grid', placeItems: 'center' }}>
               {selectedPost.mediaType === 'video'
