@@ -716,6 +716,7 @@ function ProfilePageContent() {
   const [posts, setPosts] = useState<PostItem[]>([]);
   const [postsLoading, setPostsLoading] = useState(false);
   const [selectedPostId, setSelectedPostId] = useState<string | null>(null);
+  const [ownPostMenuOpen, setOwnPostMenuOpen] = useState(false);
   const [showAllianceModal, setShowAllianceModal] = useState(false);
   const [showRankModal, setShowRankModal] = useState(false);
   const [showGiftsModal, setShowGiftsModal] = useState(false);
@@ -1609,7 +1610,7 @@ function ProfilePageContent() {
             <div className={profileStyles.postViewerHeader}>
               <h3 className={profileStyles.postViewerTitle}>{activePost.title}</h3>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                <button type="button" className={socialStyles.commentMiniAction} onClick={() => void handleDeleteOwnPost(activePost.id)} aria-label="Paylaşımı sil" title="Sil">🗑</button>
+                <div style={{ position: 'relative' }}><button type="button" className={socialStyles.commentMiniAction} onClick={() => setOwnPostMenuOpen((open) => !open)} aria-label="Paylaşım menyusu" aria-expanded={ownPostMenuOpen}>⋮</button>{ownPostMenuOpen && <div role="menu" style={{ position: 'absolute', right: 0, top: 38, zIndex: 10, minWidth: 130, padding: 6, borderRadius: 10, background: '#111827', border: '1px solid rgba(255,255,255,.18)' }}><button type="button" role="menuitem" onClick={() => { setOwnPostMenuOpen(false); void handleDeleteOwnPost(activePost.id); }} style={{ width: '100%', padding: 10, border: 0, background: 'transparent', color: '#fca5a5', textAlign: 'left' }}>🗑 Sil</button></div>}</div>
                 <button type="button" className={profileStyles.profileModalClose} onClick={closePostViewer} aria-label="Bağla">✕</button>
               </div>
             </div>
