@@ -304,7 +304,7 @@ function writeXpLedger(tx, ref, input) {
   // XP leaderboard is separate from battle-score leaderboards and payout weights.
   const amount = Math.trunc(Number(input.amount) || 0);
   const playerId = String(input.playerId || '').trim();
-  if (amount > 0 && /^\\d{1,20}$/.test(playerId)) {
+  if (amount > 0 && /^\d{1,20}$/.test(playerId)) {
     const dayKey = bakuDayKey();
     const entryRef = db.doc(`xp_leaderboard_daily/${dayKey}/entries/${playerId}`);
     tx.set(entryRef, {
