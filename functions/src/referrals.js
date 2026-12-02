@@ -160,7 +160,7 @@ async function reviewReferral({ uid, payload, operationId, rateLimit }) {
       const previousXp = await tx.get(xpLedgerRef);
       if (!previousXp.exists) {
         const nextXp = storedXp(playerSnap.data()) + REFERRAL_REWARD_XP;
-        result = { referralId: referralRef.id, status: 'approved', rewardXp: REFERRAL_XP };
+        result = { referralId: referralRef.id, status: 'approved', rewardXp: REFERRAL_REWARD_XP };
         tx.update(playerRef, { xp: nextXp, updatedAt: now });
         writeXpLedger(tx, xpLedgerRef, {
           uid: referral.inviterUid,
