@@ -114,12 +114,14 @@ service firebase.storage {
         && isChatParticipant(chatId)
         && request.resource != null
         && request.resource.size > 0
-        && request.resource.size <= 25 * 1024 * 1024
+        && request.resource.size <= 200 * 1024 * 1024
         && (request.resource.contentType.matches('image/.*')
           || request.resource.contentType.matches('video/.*')
           || request.resource.contentType.matches('audio/.*')
           || request.resource.contentType == 'application/pdf'
           || request.resource.contentType == 'text/plain'
+          || request.resource.contentType == 'application/vnd.android.package-archive'
+          || request.resource.contentType == 'application/octet-stream'
           || request.resource.contentType.matches('application/vnd.openxmlformats-officedocument/.*'));
       allow update: if false;
       allow delete: if false;
