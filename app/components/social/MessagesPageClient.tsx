@@ -495,9 +495,9 @@ export default function MessagesPageClient() {
         if (resolvedAvatarRef.current.has(item.id) || avatarLookupRef.current.has(item.id)) return;
         avatarLookupRef.current.add(item.id);
         void getUserProfile(item.id).then((profile) => {
-          resolvedAvatarRef.current.add(item.id);
           const avatar = profile?.avatar || '';
           if (!avatar) return;
+          resolvedAvatarRef.current.add(item.id);
           avatarCacheRef.current.set(item.id, avatar);
           setChats((prev) => prev.map((chat) => chat.id === item.id ? { ...chat, avatar } : chat));
           setSelectedChat((prev) => prev?.id === item.id ? { ...prev, avatar } : prev);
