@@ -11,6 +11,7 @@ const {
   ensureRateLimitTx,
   writeXpLedger,
   storedXp,
+  bakuDayKey,
 } = require('./security');
 
 const idSchema = z.string().regex(/^\d{1,20}$/);
@@ -89,7 +90,7 @@ function heartbeatReelRewardViewHandler({ uid, payload, rateLimit }) {
 function completeReelRewardViewHandler({ uid, payload, operationId, rateLimit }) {
   const sessionRef = db.doc(`reel_view_sessions/${payload.sessionId}`);
   const now = Date.now();
-  const dayKey = new Date(now).toISOString().slice(0, 10);
+  const dayKey = bakuDayKey(now);
   const dailyRef = db.doc(`reel_reward_daily/${uidKey(uid)}_${dayKey}`);
   const completionRef = db.doc(`reel_reward_views/${operationDocId(uid, `${payload.sessionId}:${dayKey}`)}`);
 
@@ -144,7 +145,8 @@ function completeReelRewardViewHandler({ uid, payload, operationId, rateLimit })
     tx.set(dailyRef, { authUid: uid, dateKey: dayKey, earnedXp: nextDailyXp, updatedAt: FieldValue.serverTimestamp() }, { merge: true });
     tx.set(owned.playerRef, { xp: nextXp, updatedAt: now }, { merge: true });
     writeXpLedger(tx, xpLedger.ref, {
-      uid, playerId: owned.playerId, operationId, type: 'reel_view', amount: award,
+      uid, playerId: owned.playerId, name: owned.player.displayName || owned.player.username || owned.player.name || owned.playerId,
+      operationId, type: 'reel_view', amount: award,
       xpAfter: nextXp, source: session.videoId, result,
     });
     tx.set(rate.ref, rate.next);
