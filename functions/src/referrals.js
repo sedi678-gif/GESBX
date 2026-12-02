@@ -185,6 +185,7 @@ async function reviewReferral({ uid, payload, operationId, rateLimit }) {
       reviewerUid: uid,
       reviewNote: payload.note || '',
       rewardGrantedAt: result.status === 'approved' ? now : null,
+      rewardXp: result.status === 'approved' ? REFERRAL_REWARD_XP : Number(referral.rewardXp) || 0,
     });
     tx.create(operationRef, { authUid: uid, operationId, action: 'reviewReferral', result, createdAt: FieldValue.serverTimestamp() });
     tx.set(rate.ref, rate.next);
