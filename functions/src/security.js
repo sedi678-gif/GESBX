@@ -284,6 +284,10 @@ function writeWalletLedger(tx, ref, input) {
   });
 }
 
+function bakuDayKey(now = Date.now()) {
+  return new Date(now + 4 * 60 * 60 * 1000).toISOString().slice(0, 10);
+}
+
 function writeXpLedger(tx, ref, input) {
   tx.create(ref, {
     authUid: input.uid,
@@ -301,13 +305,13 @@ function writeXpLedger(tx, ref, input) {
   const amount = Math.trunc(Number(input.amount) || 0);
   const playerId = String(input.playerId || '').trim();
   if (amount > 0 && /^\\d{1,20}$/.test(playerId)) {
-    const bakuDayKey = new Date(Date.now() + 4 * 60 * 60 * 1000).toISOString().slice(0, 10);
-    const entryRef = db.doc(`xp_leaderboard_daily/${bakuDayKey}/entries/${playerId}`);
+    const dayKey = bakuDayKey();
+    const entryRef = db.doc(`xp_leaderboard_daily/${dayKey}/entries/${playerId}`);
     tx.set(entryRef, {
       playerId,
       name: String(input.name || playerId).slice(0, 64),
       score: FieldValue.increment(amount),
-      dayKey: bakuDayKey,
+      dayKey,
       updatedAt: FieldValue.serverTimestamp(),
     }, { merge: true });
   }
@@ -376,6 +380,7 @@ module.exports = {
   ensureRateLimitTx,
   writeWalletLedger,
   writeXpLedger,
+  bakuDayKey,
   storedManat,
   storedXp,
   adminUid,
