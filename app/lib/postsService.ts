@@ -1141,7 +1141,7 @@ async function runOwnedSocialAction(
     const messages: Record<string, string> = {
       POST_NOT_FOUND: 'Paylaşım tapılmadı.',
       COMMENT_NOT_FOUND: 'Şərh tapılmadı.',
-      POST_OWNER_REQUIRED: 'Yalnız öz paylaşımınızı silə bilərsiniz.',
+      POST_OWNER_REQUIRED: 'Bu paylaşımı silmək icazəniz yoxdur.',
       COMMENT_OWNER_REQUIRED: 'Yalnız öz şərhinizi dəyişə və ya silə bilərsiniz.',
       PROFILE_ACCOUNT_MISMATCH: 'Profil bu hesaba bağlı deyil. Yenidən daxil olun.',
       COMMENT_FIELDS_INVALID: 'Şərh boş ola bilməz və 500 simvoldan uzun ola bilməz.',
@@ -1151,8 +1151,12 @@ async function runOwnedSocialAction(
   }
 }
 
-export async function deleteOwnPost(postId: string, userId: string): Promise<void> {
+export async function deletePost(postId: string, userId: string): Promise<void> {
   await runOwnedSocialAction('post-delete', userId, postId);
+}
+
+export async function deleteOwnPost(postId: string, userId: string): Promise<void> {
+  await deletePost(postId, userId);
 }
 
 export async function editOwnPostComment(commentId: string, userId: string, text: string): Promise<void> {
