@@ -10,7 +10,7 @@ import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
 import { db, storage } from '@/firebase';
 import { ensureFirebaseAuth, blobToDataUrl, compressImage } from './firebaseAuth';
 import type { AppUserProfile } from './socialTypes';
-import { isAppSocketConnected, subscribeAppSocketStatus } from './appSocketHub';
+import { subscribeAppSocketStatus } from './appSocketHub';
 import { sendPushNotification } from './pushNotifications';
 
 export type MessageType = 'text' | 'audio' | 'call' | 'image' | 'video' | 'file' | 'location';
@@ -720,26 +720,20 @@ export function listenChatMessages(
       schedulePoll();
     }, pollDelay);
   };
-  const unsubscribeSocketStatus = subscribeAppSocketStatus((connected) => {
-    if (connected) {
-      if (pollTimer !== null) window.clearTimeout(pollTimer);
-      pollTimer = null;
-      pollDelay = 5_000;
-      void load();
-    } else {
-      pollDelay = 5_000;
-      schedulePoll();
-    }
+  const unsubscribeSocketStatus = subscribeAppSocketStatus(() => {
+    // Socket reconnect/disconnect both trigger an immediate reconciliation,
+    // then keep the safety poll active in either state.
+    pollDelay = 5_000;
+    void load();
+    schedulePoll();
   });
   const refresh = () => {
     if (document.visibilityState !== 'visible') return;
     void load();
-    if (!isAppSocketConnected()) {
-      if (pollTimer !== null) window.clearTimeout(pollTimer);
-      pollTimer = null;
-      pollDelay = 5_000;
-      schedulePoll();
-    }
+    if (pollTimer !== null) window.clearTimeout(pollTimer);
+    pollTimer = null;
+    pollDelay = 5_000;
+    schedulePoll();
   };
   window.addEventListener('focus', refresh);
   window.addEventListener('online', refresh);
