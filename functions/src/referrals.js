@@ -25,7 +25,7 @@ const reviewSchema = z.object({ referralId: z.string().min(12).max(100), decisio
 const checkActivationSchema = z.object({ referralId: z.string().min(12).max(100) }).strict();
 const getMyReferralsSchema = z.object({ userId: playerIdSchema }).strict();
 const REFERRAL_XP_THRESHOLD = 6500;
-const REFERRAL_REWARD_XP = 6500;
+const REFERRAL_REWARD_XP = 1000;
 
 function referralCode(uid) {
   const salt = String(REFERRAL_CODE_SECRET.value() || RISK_HASH_SECRET.value() || '').trim();
@@ -159,7 +159,7 @@ async function reviewReferral({ uid, payload, operationId, rateLimit }) {
       xpLedgerRef = db.doc(`xp_ledger/${operationDocId(referral.inviterUid, deterministicId)}`);
       const previousXp = await tx.get(xpLedgerRef);
       if (!previousXp.exists) {
-        const nextXp = storedXp(playerSnap.data()) + REFERRAL_XP;
+        const nextXp = storedXp(playerSnap.data()) + REFERRAL_REWARD_XP;
         result = { referralId: referralRef.id, status: 'approved', rewardXp: REFERRAL_XP };
         tx.update(playerRef, { xp: nextXp, updatedAt: now });
         writeXpLedger(tx, xpLedgerRef, {
@@ -167,7 +167,7 @@ async function reviewReferral({ uid, payload, operationId, rateLimit }) {
           playerId: referral.inviterPlayerId,
           operationId: deterministicId,
           type: 'referral_reward',
-          amount: REFERRAL_XP,
+          amount: REFERRAL_REWARD_XP,
           xpAfter: nextXp,
           source: payload.referralId,
           result,
