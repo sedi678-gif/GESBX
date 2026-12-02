@@ -69,8 +69,10 @@ export async function sendPushNotification(input: {
       }
       throw error;
     }
-    if (response.ok) return;
     const payload = await response.json().catch(() => ({}));
+    // HTTP 200 yalnız bildiriş qeydə alındı deməkdir; FCM cihaz tokeninə
+    // faktiki göndəriş etməyibsə bunu uğur kimi göstərmə.
+    if (response.ok && (payload.sent === true || payload.duplicate === true)) return;
     const retryCallSession = input.type === 'call' && payload.error === 'CALL_EVENT_NOT_FOUND';
     if ((retryCallSession || response.status >= 500) && attempt + 1 < maxAttempts) {
       await new Promise((resolve) => window.setTimeout(resolve, 500 * (attempt + 1)));
