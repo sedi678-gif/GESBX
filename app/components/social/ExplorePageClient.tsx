@@ -131,6 +131,7 @@ export default function ExplorePageClient() {
   const [soundEnabled, setSoundEnabled] = useState(false);
   const [currentUserAvatar, setCurrentUserAvatar] = useState<string | undefined>(undefined);
   const videoRef = useRef<HTMLVideoElement | null>(null);
+  const mediaWarmupRef = useRef<Array<HTMLImageElement | HTMLVideoElement>>([]);
   const [playbackFeedback, setPlaybackFeedback] = useState<'play' | 'pause' | null>(null);
   const playbackFeedbackTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -181,6 +182,69 @@ export default function ExplorePageClient() {
 
   const current = filtered[userIndex];
   const media = current?.mediaList[mediaIndex];
+
+  // Warm the first ten Explore posts after the visible item. Images are fetched
+  // at low priority; videos request metadata only, never ten full video files.
+  useEffect(() => {
+    let cancelled = false;
+    const queue = filtered
+      .slice(0, 10)
+      .flatMap((item) => item.mediaList.slice(0, 1))
+      .filter((item) => item.id !== media?.id);
+    const warmed: Array<HTMLImageElement | HTMLVideoElement> = [];
+    let nextIndex = 0;
+
+    const warmNext = () => {
+      if (cancelled || nextIndex >= queue.length) return;
+      const item = queue[nextIndex++];
+      if (item.mediaType === 'video') {
+        const video = document.createElement('video');
+        video.preload = 'metadata';
+        video.muted = true;
+        warmed.push(video);
+        let settled = false;
+        const finish = () => {
+          if (settled) return;
+          settled = true;
+          video.removeEventListener('loadedmetadata', finish);
+          video.removeEventListener('error', finish);
+          warmNext();
+        };
+        video.addEventListener('loadedmetadata', finish, { once: true });
+        video.addEventListener('error', finish, { once: true });
+        video.src = item.mediaUrl;
+        window.setTimeout(finish, 7000);
+      } else {
+        const image = new Image();
+        image.decoding = 'async';
+        image.fetchPriority = 'low';
+        warmed.push(image);
+        image.onload = warmNext;
+        image.onerror = warmNext;
+        image.src = item.mediaUrl;
+      }
+    };
+
+    // Two background requests at a time keep the current video responsive.
+    warmNext();
+    warmNext();
+
+    return () => {
+      cancelled = true;
+      warmed.forEach((element) => {
+        if (element instanceof HTMLVideoElement) {
+          element.pause();
+          element.removeAttribute('src');
+          element.load();
+        } else {
+          element.onload = null;
+          element.onerror = null;
+          element.src = '';
+        }
+      });
+      mediaWarmupRef.current = [];
+    };
+  }, [filtered, media?.id]);
 
   useEffect(() => {
     try {
@@ -524,7 +588,7 @@ playsInline
                 </button>
               </>
             ) : (
-              <img src={media.mediaUrl} alt={media.title} className={styles.mediaFullPremium} />
+              <img src={media.mediaUrl} alt={media.title} className={styles.mediaFullPremium} loading="eager" fetchPriority="high" decoding="async" />
             )}
             {current.mediaList.length > 1 && (
               <>
