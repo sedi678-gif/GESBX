@@ -42,6 +42,7 @@ export default function ReelsSlide({
   const flushed = useRef(false);
   const wasActive = useRef(false);
   const soundOn = useRef(false);
+  const [soundEnabled, setSoundEnabled] = React.useState(false);
   const [menuOpen, setMenuOpen] = React.useState(false);
 
   const markPlaying = useCallback((playing: boolean) => {
@@ -113,6 +114,7 @@ export default function ReelsSlide({
     const el = videoRef.current;
     if (!el || !active) return;
     soundOn.current = !soundOn.current;
+    setSoundEnabled(soundOn.current);
     el.muted = !soundOn.current;
     void el.play().catch((error: unknown) => {
       console.debug('[ReelsSlide] Video playback was blocked or interrupted.', error);
@@ -134,7 +136,12 @@ export default function ReelsSlide({
         onClick={toggleSound}
       />
       <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-black/20" />
-      {canDelete ? <div className="absolute right-4 top-4 z-20"><button type="button" aria-label="Paylaşım menyusu" aria-expanded={menuOpen} onClick={() => setMenuOpen((open) => !open)} className="flex h-11 w-11 items-center justify-center rounded-full border border-white/25 bg-black/45 text-2xl text-white">⋮</button>{menuOpen ? <div role="menu" className="absolute right-0 top-12 min-w-32 rounded-xl border border-white/15 bg-slate-950 p-1 shadow-xl"><button type="button" role="menuitem" onClick={() => { setMenuOpen(false); onDelete(); }} className="w-full rounded-lg px-4 py-3 text-left text-sm font-bold text-red-300">🗑 Sil</button></div> : null}</div> : null}
+      <div className="absolute right-3 top-3 z-20 flex items-center gap-2">
+        <button type="button" aria-label={soundEnabled ? "Səsi bağla" : "Səsi aç"} title={soundEnabled ? "Səsi bağla" : "Səsi aç"} onClick={(event) => { event.stopPropagation(); toggleSound(); }} className="flex h-9 w-9 items-center justify-center border-0 bg-transparent p-0 text-white">
+          <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4V5Z"/>{soundEnabled ? <><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M19 5a10 10 0 0 1 0 14"/></> : <path d="m17 9 5 6m0-6-5 6"/>}</svg>
+        </button>
+        {canDelete ? <div className="relative"><button type="button" aria-label="Paylaşım menyusu" aria-expanded={menuOpen} onClick={() => setMenuOpen((open) => !open)} className="flex h-9 w-7 items-center justify-center border-0 bg-transparent p-0 text-3xl leading-none text-white">⋮</button>{menuOpen ? <div role="menu" className="absolute right-0 top-10 min-w-32 rounded-xl border border-white/15 bg-slate-950 p-1 shadow-xl"><button type="button" role="menuitem" onClick={() => { setMenuOpen(false); onDelete(); }} className="w-full rounded-lg px-4 py-3 text-left text-sm font-bold text-red-300">🗑 Sil</button></div> : null}</div> : null}
+      </div>
 
       <div className="absolute bottom-6 left-4 right-20 z-10 text-white">
         <p className="text-sm font-extrabold leading-tight">{item.title || 'Reels'}</p>
