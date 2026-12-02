@@ -112,6 +112,7 @@ module.exports = async function checkReferralActivationHandler(req, res) {
         status: 'active',
         activatedAt: response.activatedAt,
         activatedByUid: identity.uid,
+        rewardXp,
       });
       tx.create(operationRef, {
         authUid: identity.uid,
