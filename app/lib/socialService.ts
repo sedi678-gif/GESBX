@@ -74,34 +74,74 @@ function mapPublicUserProfile(userId: string, data: Record<string, unknown>): Ap
 export async function getUserProfile(userId: string): Promise<AppUserProfile | null> {
   if (!userId) return null;
   let localProfile: AppUserProfile | null = null;
+
+  // Public profile is the primary source, but old GESBX accounts may still
+  // have their photo only in players/{id}. Never stop at an empty users doc.
   try {
     const snap = await getDoc(doc(db, 'users', userId));
     if (snap.exists()) {
       localProfile = mapPublicUserProfile(userId, snap.data() as Record<string, unknown>);
-      // An existing users document with an empty avatar must not prevent the
-      // server from checking the legacy players document.
       if (localProfile.avatar) return localProfile;
     }
   } catch (error) {
-    // Older user documents may contain private fields that intentionally block
-    // direct public Firestore reads. Resolve the same public profile server-side.
-    console.warn('[socialService] direct public profile read denied; using safe profile endpoint:', error);
+    console.warn('[socialService] direct public profile read denied:', error);
   }
 
-  const firebaseUser = await ensureFirebaseAuth();
-  if (!firebaseUser) return localProfile;
-  const token = await firebaseUser.getIdToken();
-  const response = await fetch(`/api/paypal?handler=social-likes&profileId=${encodeURIComponent(userId)}`, {
-    method: 'GET',
-    headers: { Authorization: `Bearer ${token}` },
-    cache: 'no-store',
-  });
-  if (response.status === 404) return null;
-  const payload = await response.json().catch(() => ({}));
-  if (!response.ok || !payload.profile || typeof payload.profile !== 'object') {
-    throw new Error(String(payload.error || 'İstifadəçi profili yüklənmədi.'));
+  try {
+    const playerSnap = await getDoc(doc(db, 'players', userId));
+    if (playerSnap.exists()) {
+      const playerProfile = mapPublicUserProfile(userId, playerSnap.data() as Record<string, unknown>);
+      if (playerProfile.avatar) return { ...(localProfile || playerProfile), avatar: playerProfile.avatar };
+    }
+  } catch (error) {
+    console.debug('[socialService] legacy player profile lookup deferred:', error);
   }
-  return mapPublicUserProfile(userId, payload.profile as Record<string, unknown>);
+
+  // The Render avatar endpoint checks users, players and Firebase-UID-linked
+  // documents. It is a fallback only, so normal profile loads do not wait for
+  // a sleeping free instance.
+  try {
+    const serverUrl = process.env.NEXT_PUBLIC_AVATAR_API_URL?.trim();
+    const firebaseUser = await ensureFirebaseAuth();
+    if (serverUrl && firebaseUser) {
+      const token = await firebaseUser.getIdToken();
+      const response = await fetch(`${serverUrl.endsWith('/') ? serverUrl.slice(0, -1) : serverUrl}/profile-avatar/${encodeURIComponent(userId)}`, {
+        method: 'GET',
+        headers: { Authorization: `Bearer ${token}` },
+        cache: 'no-store',
+      });
+      if (response.ok) {
+        const payload = await response.json().catch(() => ({}));
+        if (typeof payload.avatar === 'string' && payload.avatar.trim()) {
+          return { ...(localProfile || mapPublicUserProfile(userId, {})), avatar: payload.avatar.trim() };
+        }
+      }
+    }
+  } catch (error) {
+    console.debug('[socialService] Render avatar fallback deferred:', error);
+  }
+
+  // The safe profile endpoint may still have details even when no photo exists.
+  try {
+    const firebaseUser = await ensureFirebaseAuth();
+    if (!firebaseUser) return localProfile;
+    const token = await firebaseUser.getIdToken();
+    const response = await fetch(`/api/paypal?handler=social-likes&profileId=${encodeURIComponent(userId)}`, {
+      method: 'GET',
+      headers: { Authorization: `Bearer ${token}` },
+      cache: 'no-store',
+    });
+    if (response.status === 404) return localProfile;
+    const payload = await response.json().catch(() => ({}));
+    if (!response.ok || !payload.profile || typeof payload.profile !== 'object') {
+      throw new Error(String(payload.error || 'İstifadəçi profili yüklənmədi.'));
+    }
+    const remoteProfile = mapPublicUserProfile(userId, payload.profile as Record<string, unknown>);
+    return { ...remoteProfile, avatar: remoteProfile.avatar || localProfile?.avatar };
+  } catch (error) {
+    if (localProfile) return localProfile;
+    throw error;
+  }
 }
 
 export async function followUser(followerId: string, followingId: string): Promise<void> {
