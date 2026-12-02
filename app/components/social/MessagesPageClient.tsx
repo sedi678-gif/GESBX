@@ -2126,7 +2126,7 @@ export default function MessagesPageClient() {
             <input
               ref={fileInputRef}
               type="file"
-              accept="image/*,video/*,audio/*,.pdf,.doc,.docx,.txt,.zip,.rar"
+              accept="*/*"
               className={styles.hiddenFileInput}
               onChange={(e) => void handleFileSelect(e)}
             />
