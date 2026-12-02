@@ -2057,7 +2057,7 @@ function ProfilePageContent() {
               <input
                 ref={postGalleryInputRef}
                 type="file"
-                accept="image/*,video/*"
+                accept="image/*,.jpg,.jpeg,.png,.gif,.webp,.bmp,.avif,.heic,.heif,video/*"
                 multiple
                 className={profileStyles.hiddenFileInput}
                 onChange={handlePostFileChange}
