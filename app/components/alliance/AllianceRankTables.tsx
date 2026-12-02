@@ -31,6 +31,7 @@ interface RankTableContentProps {
   userRankRow: RankRow | null;
   userRankLabel: string;
   emptyMessage?: string;
+  scoreSuffix?: string;
   sheetMode?: boolean;
   onRowClick?: (row: RankRow) => void;
 }
@@ -40,6 +41,7 @@ export function RankTableContent({
   userRankRow,
   userRankLabel,
   emptyMessage = 'Hələ məlumat yoxdur.',
+  scoreSuffix = 'xal',
   sheetMode = false,
   onRowClick,
 }: RankTableContentProps) {
@@ -74,7 +76,7 @@ export function RankTableContent({
                 <span className={styles.rankTableName}>{row.name}</span>
                 {row.subtitle && <span className={styles.rankTableSub}>{row.subtitle}</span>}
               </div>
-              <span className={styles.rankTableScore}>{row.score} xal</span>
+              <span className={styles.rankTableScore}>{row.score} {scoreSuffix}</span>
             </div>
           ))
         )}
@@ -451,6 +453,7 @@ export function AllianceRankingBoard({ sheetMode = false }: { sheetMode?: boolea
           }
           emptyMessage="Bu gün hələ XP qazanan oyunçu yoxdur."
           sheetMode={sheetMode}
+          scoreSuffix="XP"
         />
       </section>
     </div>
@@ -503,7 +506,8 @@ export function AlliancePlayerRankTable({
           ? 'Sizin oyunçu sıranız'
           : `${currentUserName} — hələ reytinq cədvəlində deyilsiniz`
       }
-      emptyMessage="Hələ heç bir oyunçu yoxdur."
+      emptyMessage="Bu gün hələ XP qazanan oyunçu yoxdur."
+      scoreSuffix="XP"
       defaultOpen={defaultOpen}
       variant={variant}
     />
