@@ -12,7 +12,7 @@ export default function HomePage() {
     const unsub = onAuthStateChanged(auth, (user) => {
       // Daxil olmuş istifadəçini birbaşa profilinə yönləndiririk.
       if (user) {
-        router.replace('/profile');
+        router.replace('/explore');
       } else {
         router.replace('/register/');
       }
