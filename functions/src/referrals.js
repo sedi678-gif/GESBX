@@ -264,6 +264,7 @@ async function checkReferralActivation({ uid, payload, operationId, rateLimit, i
       status: 'active',
       activatedAt: now,
       activatedByUid: uid,
+      rewardXp: REFERRAL_REWARD_XP,
     });
 
     tx.create(operationRef, { authUid: uid, operationId, action: 'checkReferralActivation', result, createdAt: FieldValue.serverTimestamp() });
