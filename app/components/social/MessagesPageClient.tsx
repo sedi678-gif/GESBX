@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { Capacitor, registerPlugin } from '@capacitor/core';
 import { useSearchParams } from 'next/navigation';
 import AppBottomNav from '@/app/components/AppBottomNav';
 import AttachSheet from '@/app/components/messages/AttachSheet';
@@ -97,6 +98,11 @@ import { useAppStrings } from '@/app/lib/useAppStrings';
 import AppLink from '@/app/components/AppLink';
 import styles from './social.module.css';
 
+interface NativeDownloadsBridge {
+  downloadApk(options: { url: string; fileName: string }): Promise<{ downloadId: number; fileName: string; folder: string }>;
+}
+const NativeDownloads = registerPlugin<NativeDownloadsBridge>('NativeDownloads');
+
 const DEFAULT_AVATAR = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='50' fill='%23334155'/%3E%3Ccircle cx='50' cy='37' r='18' fill='%2394a3b8'/%3E%3Cpath d='M18 91c3-20 15-30 32-30s29 10 32 30' fill='%2394a3b8'/%3E%3C/svg%3E";
 
 type InboxTab = 'chats' | 'groups' | 'calls';
@@ -160,9 +166,21 @@ function staticMapUrl(lat: number, lng: number): string {
   return `https://staticmap.openstreetmap.de/staticmap.php?center=${lat},${lng}&zoom=15&size=280x140&markers=${lat},${lng},red`;
 }
 
-function openMessageAsset(m: StoredMessage): void {
+async function openMessageAsset(m: StoredMessage): Promise<void> {
   const url = m.mediaUrl || m.audioUrl;
   if (!url) return;
+
+  const isApk = (m.fileName || '').toLowerCase().endsWith('.apk');
+  if (isApk && Capacitor.getPlatform() === 'android') {
+    try {
+      await NativeDownloads.downloadApk({ url, fileName: m.fileName || 'GESBX.apk' });
+      window.alert('APK Yükləmələr (Downloads) qovluğuna endirilir. Endirmə bitəndə Android quraşdırıcısı açılacaq.');
+    } catch (error) {
+      console.error('[Message] APK download failed:', error);
+      window.alert('APK endirilə bilmədi. İnternet bağlantısını yoxlayıb yenidən cəhd edin.');
+    }
+    return;
+  }
 
   if (m.type === 'file' || m.type === 'audio') {
     const link = document.createElement('a');
