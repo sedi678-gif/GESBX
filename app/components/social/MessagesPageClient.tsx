@@ -284,7 +284,7 @@ function MessageBubble({
           <span className={styles.waDocIcon}>{ext.slice(0, 4)}</span>
           <span className={styles.waDocInfo}>
             <span className={styles.waDocName}>{m.fileName || 'Sənəd'}</span>
-            <span className={styles.waDocMeta}>Aç / yüklə · {timeLabel} {statusMark && <span className={statusClass} title={statusMark} aria-label={statusMark} />}</span>
+            <span className={styles.waDocMeta}>{(m.fileName || '').toLowerCase().endsWith('.apk') ? 'APK · Telefona yüklə və quraşdır' : 'Aç / yüklə'} · {timeLabel} {statusMark && <span className={statusClass} title={statusMark} aria-label={statusMark} />}</span>
           </span>
         </button>
       </div>
