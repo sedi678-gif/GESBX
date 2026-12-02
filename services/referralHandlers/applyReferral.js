@@ -114,7 +114,7 @@ module.exports = async function applyReferralHandler(req, res) {
         dateKey: dayKey,
         status: 'pending',
         xpThreshold: 6500,
-        rewardXp: 6500,
+        rewardXp: 1000,
         riskFlags,
         ipHash,
         installationHash,
