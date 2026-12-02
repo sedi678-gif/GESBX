@@ -79,7 +79,7 @@ module.exports = async function checkReferralActivationHandler(req, res) {
         return { referralId, status: 'active', alreadyActive: true, duplicate: true };
       }
 
-      const rewardXp = Number(referral.rewardXp) || 6500;
+      const rewardXp = 1000;
       const nextXp = storedXp(inviterPlayerSnap.data()) + rewardXp;
       const response = {
         referralId,
@@ -100,6 +100,14 @@ module.exports = async function checkReferralActivationHandler(req, res) {
         result: response,
         createdAt: FieldValue.serverTimestamp(),
       });
+      const xpDayKey = new Date(Date.now() + 4 * 60 * 60 * 1000).toISOString().slice(0, 10);
+      tx.set(db.doc(`xp_leaderboard_daily/${xpDayKey}/entries/${referral.inviterPlayerId}`), {
+        playerId: referral.inviterPlayerId,
+        name: String(inviterPlayerSnap.data().displayName || inviterPlayerSnap.data().username || inviterPlayerSnap.data().name || referral.inviterPlayerId).slice(0, 64),
+        score: FieldValue.increment(rewardXp),
+        dayKey: xpDayKey,
+        updatedAt: FieldValue.serverTimestamp(),
+      }, { merge: true });
       tx.update(referralRef, {
         status: 'active',
         activatedAt: response.activatedAt,
