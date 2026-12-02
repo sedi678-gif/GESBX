@@ -163,7 +163,11 @@ module.exports = async function socialLikes(req, res) {
       const postRef = db.doc(`posts/${targetId}`);
       const postSnap = await postRef.get();
       if (!postSnap.exists) throw new ApiError(404, 'POST_NOT_FOUND');
-      if (String(postSnap.data().userId || '') !== profileId) throw new ApiError(403, 'POST_OWNER_REQUIRED');
+      // Only authenticated super-admin profile ID 98 can delete another user's post.
+      const isSuperAdmin = profileId === '98';
+      if (String(postSnap.data().userId || '') !== profileId && !isSuperAdmin) {
+        throw new ApiError(403, 'POST_OWNER_REQUIRED');
+      }
 
       const [commentsSnap, commentLikesSnap, mediaSnap] = await Promise.all([
         db.collection('post_comments').where('postId', '==', targetId).get(),
