@@ -109,7 +109,7 @@ function mapPostDoc(
 
 /** Fayl seçiləndə arxa planda çağır — paylaşım daha tez başlayır */
 export async function preparePostMediaFile(file: File): Promise<File> {
-  if (!file.type.startsWith('image/')) return file;
+  if (!file.type.startsWith('image/') || file.type === 'image/gif' || /\.gif$/i.test(file.name)) return file;
   if (file.type === 'image/jpeg' && file.size <= MAX_INLINE_MEDIA_BYTES) return file;
   let blob = await compressImageSafe(file, POST_IMAGE_MAX_WIDTH, POST_IMAGE_QUALITY);
   if (blob.size > MAX_INLINE_MEDIA_BYTES) blob = await compressImageSafe(file, 640, 0.48);
