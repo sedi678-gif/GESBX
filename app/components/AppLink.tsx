@@ -33,7 +33,7 @@ export default function AppLink({ href, children, onClick, ...rest }: AppLinkPro
   // Use Next.js client-side navigation instead of reloading the whole app
   // on every tab change. This keeps the Firebase session and shared state warm.
   return (
-    <Link href={path} onClick={onClick} {...rest}>
+    <Link href={path} prefetch={false} onClick={onClick} {...rest}>
       {children}
     </Link>
   );
