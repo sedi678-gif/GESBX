@@ -1,7 +1,7 @@
 /* eslint @typescript-eslint/no-require-imports: off */
 const { onCall, HttpsError } = require('firebase-functions/v2/https');
 const { getFirestore } = require('firebase-admin/firestore');
-const { ADMIN_UIDS, adminUid, operationDocId, writeXpLedger, storedXp } = require('./security');
+const { ADMIN_UIDS, adminUid, operationDocId, writeXpLedger, storedXp, bakuDayKey } = require('./security');
 const { planWeeklyRewards } = require('./arenaWeeklyPlanner');
 
 const db = getFirestore();
@@ -50,7 +50,7 @@ async function awardSoloArenaXp(uid, matchId) {
     }
 
     const now = Date.now();
-    const dayKey = new Date(now).toISOString().slice(0, 10);
+    const dayKey = bakuDayKey(now);
     const pairKey = [homeId, awayId].sort().join('_');
     const pairRef = db.doc(`solo_arena_pair_rewards/${dayKey}_${pairKey}`);
     const homeRef = db.doc(`players/${homeId}`);
@@ -130,6 +130,7 @@ async function awardSoloArenaXp(uid, matchId) {
       writeXpLedger(tx, item.ledgerRef, {
         uid: item.uid,
         playerId: item.id,
+        name: item.player.displayName || item.player.username || item.player.name || item.id,
         operationId: `solo_arena_${matchId}`,
         type: 'solo_arena_match',
         amount: award,
