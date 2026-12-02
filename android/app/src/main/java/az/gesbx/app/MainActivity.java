@@ -38,6 +38,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(NativeSharePlugin.class);
         registerPlugin(CallAudioPlugin.class);
         registerPlugin(PushBridgePlugin.class);
+        registerPlugin(NativeDownloadsPlugin.class);
         super.onCreate(savedInstanceState);
         getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
         applyIncomingCallWindow(getIntent());
@@ -88,6 +89,12 @@ public class MainActivity extends BridgeActivity {
             Bridge bridge = getBridge();
             if (bridge != null && bridge.getWebView() != null) bridge.getWebView().loadUrl(url);
         });
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        NativeDownloadsPlugin.resumePendingInstall(this);
     }
 
     @Override
