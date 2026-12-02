@@ -401,21 +401,18 @@ export default function MessagesPageClient() {
   useEffect(() => {
     if (!selectedChat?.id || !myId || myId === 'guest') return;
     const peerId = String(selectedChat.id);
-    if (!avatarLookupRef.current.has(peerId) && !resolvedAvatarRef.current.has(peerId)) {
-      avatarLookupRef.current.add(peerId);
-      void getUserProfile(peerId).then((profile) => {
-        const avatar = profile?.avatar || '';
-        if (!avatar) return;
-        resolvedAvatarRef.current.add(peerId);
-        avatarCacheRef.current.set(peerId, avatar);
-        setChats((rows) => rows.map((row) => row.id === peerId ? { ...row, avatar } : row));
-        setSelectedChat((current) => current?.id === peerId ? { ...current, avatar } : current);
-      }).catch((error) => {
-        console.debug('[Message] profile photo lookup deferred:', error);
-      }).finally(() => {
-        avatarLookupRef.current.delete(peerId);
-      });
-    }
+    // Do not wait for the inbox's background lookup: opening a chat always
+    // performs its own profile refresh, so the first open is sufficient.
+    void getUserProfile(peerId).then((profile) => {
+      const avatar = profile?.avatar || '';
+      if (!avatar) return;
+      resolvedAvatarRef.current.add(peerId);
+      avatarCacheRef.current.set(peerId, avatar);
+      setChats((rows) => rows.map((row) => row.id === peerId ? { ...row, avatar } : row));
+      setSelectedChat((current) => current?.id === peerId ? { ...current, avatar } : current);
+    }).catch((error) => {
+      console.debug('[Message] profile photo lookup deferred:', error);
+    });
     void prepareZegoCallInvitee(peerId, selectedChat.name, avatarCacheRef.current.get(peerId) || selectedChat.avatar)
       .catch((error) => console.debug('[Call] invitee warm-up deferred:', error));
   }, [selectedChat?.id, selectedChat?.name, myId]);
