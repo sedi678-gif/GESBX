@@ -10,11 +10,13 @@ import {
   toggleLikePost,
   listenUserLikedPostIds,
   recordPostView,
+  deletePost,
 } from '@/app/lib/postsService';
 import { reportContent, searchUsers, listenBlockedUsers, getUserProfile } from '@/app/lib/socialService';
 import { UserFeedItem, AppUserProfile } from '@/app/lib/socialTypes';
 import { useUser } from '@/context/UserContext';
 import { getLocalProfileDisplayName } from '@/app/lib/userId';
+import { isSuperAdmin } from '@/app/lib/adminConfig';
 import { useAppStrings } from '@/app/lib/useAppStrings';
 import PostCommentsSheet from './PostCommentsSheet';
 import PostActionIcon from './PostActionIcon';
@@ -114,6 +116,8 @@ export default function ExplorePageClient() {
   const [mediaIndex, setMediaIndex] = useState(0);
   const [liveCommentCount, setLiveCommentCount] = useState(0);
   const [heartBurst, setHeartBurst] = useState(0);
+  const [postMenuOpen, setPostMenuOpen] = useState(false);
+  const [deletingPost, setDeletingPost] = useState(false);
 
   const [showSearch, setShowSearch] = useState(false);
   const [showReport, setShowReport] = useState(false);
@@ -396,6 +400,28 @@ export default function ExplorePageClient() {
     }
   };
 
+  const canDeleteCurrentPost = Boolean(media && current && myId && (current.userId === myId || isSuperAdmin(myId)));
+
+  const handleDeleteCurrentPost = async () => {
+    if (!media || !current || !canDeleteCurrentPost || deletingPost) return;
+    if (!window.confirm('Bu paylaşımı silmək istəyirsiniz?')) return;
+    const postId = media.id;
+    setDeletingPost(true);
+    try {
+      await deletePost(postId, myId);
+      setPostMenuOpen(false);
+      setCommentsOpen(false);
+      setFeed((previous) => previous.map((entry) => ({ ...entry, mediaList: entry.mediaList.filter((item) => item.id !== postId) })).filter((entry) => entry.mediaList.length > 0));
+      setFiltered((previous) => previous.map((entry) => ({ ...entry, mediaList: entry.mediaList.filter((item) => item.id !== postId) })).filter((entry) => entry.mediaList.length > 0));
+      setMediaIndex(0);
+      alert('Paylaşım silindi.');
+    } catch (error) {
+      alert(error instanceof Error ? error.message : 'Paylaşım silinmədi.');
+    } finally {
+      setDeletingPost(false);
+    }
+  };
+
   const handleReport = async () => {
     if (!current || !reportReason.trim()) return;
     if (myId === 'anonim_user_id' || !myId) {
@@ -609,6 +635,7 @@ playsInline
               </>
             )}
             <div className={styles.mediaOverlayPremium} />
+            {canDeleteCurrentPost && <div style={{ position: 'absolute', zIndex: 8, top: 14, right: 14 }}><button type="button" onClick={() => setPostMenuOpen((open) => !open)} aria-label="Paylaşım menyusu" aria-expanded={postMenuOpen} style={{ width: 42, height: 42, border: '1px solid rgba(255,255,255,.28)', borderRadius: 999, background: 'rgba(0,0,0,.5)', color: '#fff', fontSize: 25, lineHeight: 1 }}>⋮</button>{postMenuOpen && <div role="menu" style={{ position: 'absolute', right: 0, top: 48, minWidth: 150, padding: 6, borderRadius: 12, background: '#111827', border: '1px solid rgba(255,255,255,.18)', boxShadow: '0 12px 32px rgba(0,0,0,.4)' }}><button type="button" role="menuitem" disabled={deletingPost} onClick={() => void handleDeleteCurrentPost()} style={{ width: '100%', padding: '11px 12px', border: 0, borderRadius: 8, background: 'transparent', color: '#fca5a5', textAlign: 'left', fontWeight: 800 }}>{deletingPost ? 'Silinir…' : '🗑 Sil'}</button></div>}</div>}
             {heartBurst > 0 && (
               <div key={heartBurst} className={styles.heartBurst} aria-hidden="true">
                 <span className={styles.heartBurstMain}>♥</span>
