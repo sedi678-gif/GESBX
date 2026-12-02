@@ -94,7 +94,7 @@ export function RankTableContent({
                   <span className={styles.rankTableSub}>{userRankRow.subtitle}</span>
                 )}
               </div>
-              <span className={styles.rankTableScore}>{userRankRow.score} xal</span>
+              <span className={styles.rankTableScore}>{userRankRow.score} {scoreSuffix}</span>
             </div>
           </>
         ) : (
@@ -113,6 +113,7 @@ interface CollapsibleRankTableProps {
   userRankRow: RankRow | null;
   userRankLabel: string;
   emptyMessage?: string;
+  scoreSuffix?: string;
   defaultOpen?: boolean;
   variant?: 'inline' | 'sheet';
   onRowClick?: (row: RankRow) => void;
@@ -126,6 +127,7 @@ function CollapsibleRankTable({
   userRankRow,
   userRankLabel,
   emptyMessage = 'Hələ məlumat yoxdur.',
+  scoreSuffix = 'xal',
   defaultOpen = false,
   variant = 'inline',
   onRowClick,
@@ -153,6 +155,7 @@ function CollapsibleRankTable({
             userRankRow={userRankRow}
             userRankLabel={userRankLabel}
             emptyMessage={emptyMessage}
+            scoreSuffix={scoreSuffix}
             sheetMode
             onRowClick={onRowClick}
           />
@@ -179,6 +182,7 @@ function CollapsibleRankTable({
           userRankRow={userRankRow}
           userRankLabel={userRankLabel}
           emptyMessage={emptyMessage}
+          scoreSuffix={scoreSuffix}
           onRowClick={onRowClick}
         />
       )}
