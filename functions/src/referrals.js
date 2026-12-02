@@ -165,6 +165,7 @@ async function reviewReferral({ uid, payload, operationId, rateLimit }) {
         writeXpLedger(tx, xpLedgerRef, {
           uid: referral.inviterUid,
           playerId: referral.inviterPlayerId,
+          name: playerSnap.data().displayName || playerSnap.data().username || playerSnap.data().name || referral.inviterPlayerId,
           operationId: deterministicId,
           type: 'referral_reward',
           amount: REFERRAL_REWARD_XP,
@@ -249,6 +250,7 @@ async function checkReferralActivation({ uid, payload, operationId, rateLimit, i
     writeXpLedger(tx, xpLedgerRef, {
       uid: referral.inviterUid,
       playerId: referral.inviterPlayerId,
+      name: inviterPlayerSnap.data().displayName || inviterPlayerSnap.data().username || inviterPlayerSnap.data().name || referral.inviterPlayerId,
       operationId: deterministicId,
       type: 'referral_reward',
       amount: REFERRAL_REWARD_XP,
