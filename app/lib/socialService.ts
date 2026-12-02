@@ -75,27 +75,29 @@ export async function getUserProfile(userId: string): Promise<AppUserProfile | n
   if (!userId) return null;
   let localProfile: AppUserProfile | null = null;
 
-  // Public profile is the primary source, but old GESBX accounts may still
-  // have their photo only in players/{id}. Never stop at an empty users doc.
-  try {
-    const snap = await getDoc(doc(db, 'users', userId));
-    if (snap.exists()) {
-      localProfile = mapPublicUserProfile(userId, snap.data() as Record<string, unknown>);
-      if (localProfile.avatar) return localProfile;
-    }
-  } catch (error) {
-    console.warn('[socialService] direct public profile read denied:', error);
+  // Read current and legacy profile records together. This avoids a second
+  // network round-trip for old accounts whose photo lives in players/{id}.
+  const [userResult, playerResult] = await Promise.allSettled([
+    getDoc(doc(db, 'users', userId)),
+    getDoc(doc(db, 'players', userId)),
+  ]);
+
+  if (userResult.status === 'fulfilled' && userResult.value.exists()) {
+    localProfile = mapPublicUserProfile(userId, userResult.value.data() as Record<string, unknown>);
+  } else if (userResult.status === 'rejected') {
+    console.warn('[socialService] public profile read failed:', userResult.reason);
   }
 
-  try {
-    const playerSnap = await getDoc(doc(db, 'players', userId));
-    if (playerSnap.exists()) {
-      const playerProfile = mapPublicUserProfile(userId, playerSnap.data() as Record<string, unknown>);
-      if (playerProfile.avatar) return { ...(localProfile || playerProfile), avatar: playerProfile.avatar };
+  if (playerResult.status === 'fulfilled' && playerResult.value.exists()) {
+    const playerProfile = mapPublicUserProfile(userId, playerResult.value.data() as Record<string, unknown>);
+    if (playerProfile.avatar) {
+      return { ...(localProfile || playerProfile), avatar: playerProfile.avatar };
     }
-  } catch (error) {
-    console.debug('[socialService] legacy player profile lookup deferred:', error);
+  } else if (playerResult.status === 'rejected') {
+    console.debug('[socialService] legacy player profile lookup failed:', playerResult.reason);
   }
+
+  if (localProfile?.avatar) return localProfile;
 
   // The Render avatar endpoint checks users, players and Firebase-UID-linked
   // documents. It is a fallback only, so normal profile loads do not wait for
