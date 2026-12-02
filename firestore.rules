@@ -1789,6 +1789,15 @@ service cloud.firestore {
         && existsAfter(/databases/$(database)/documents/leaderboard_awards/$(battleId));
     }
 
+    match /xp_leaderboard_daily/{dayKey} {
+      allow read: if true;
+      allow write: if false;
+      match /entries/{playerId} {
+        allow read: if true;
+        allow write: if false;
+      }
+    }
+
     match /leaderboard_daily/{dayKey} {
       allow read: if true;
       allow create: if isLeaderboardPeriodKey(dayKey)
