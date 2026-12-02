@@ -404,9 +404,9 @@ export default function MessagesPageClient() {
     if (!avatarLookupRef.current.has(peerId) && !resolvedAvatarRef.current.has(peerId)) {
       avatarLookupRef.current.add(peerId);
       void getUserProfile(peerId).then((profile) => {
-        resolvedAvatarRef.current.add(peerId);
         const avatar = profile?.avatar || '';
         if (!avatar) return;
+        resolvedAvatarRef.current.add(peerId);
         avatarCacheRef.current.set(peerId, avatar);
         setChats((rows) => rows.map((row) => row.id === peerId ? { ...row, avatar } : row));
         setSelectedChat((current) => current?.id === peerId ? { ...current, avatar } : current);
@@ -502,6 +502,7 @@ export default function MessagesPageClient() {
           setChats((prev) => prev.map((chat) => chat.id === item.id ? { ...chat, avatar } : chat));
           setSelectedChat((prev) => prev?.id === item.id ? { ...prev, avatar } : prev);
         }).catch((error) => {
+          // Leave this ID unresolved so opening the chat can retry the lookup.
           console.debug('[Message] chat avatar refresh deferred:', item.id, error);
         }).finally(() => {
           avatarLookupRef.current.delete(item.id);
