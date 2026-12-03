@@ -74,7 +74,7 @@ module.exports = async function postMediaHandler(req, res) {
   if (req.method === 'POST') {
     try {
       const authorization = header(req, 'authorization');
-      const match = authorization.match(/^Bearer\\s+(.+)$/i);
+      const match = authorization.match(/^Bearer\s+(.+)$/i);
       if (!match) throw new ApiError(401, 'AUTH_HEADERS_REQUIRED');
       const installationId = header(req, 'x-firebase-installation-id').trim();
       if (!/^[A-Za-z0-9_-]{10,256}$/.test(installationId)) throw new ApiError(400, 'INVALID_REQUEST');
