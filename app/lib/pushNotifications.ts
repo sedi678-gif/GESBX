@@ -40,7 +40,7 @@ export async function registerNativePushDevice(profileId: string): Promise<boole
 export async function sendPushNotification(input: {
   senderId: string;
   targetProfileId: string;
-  type: 'follow' | 'like' | 'comment' | 'message' | 'call';
+  type: 'follow' | 'like' | 'comment' | 'comment_like' | 'message' | 'call';
   title?: string;
   body?: string;
   senderName?: string;
