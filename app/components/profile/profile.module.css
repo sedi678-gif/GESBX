@@ -1778,7 +1778,7 @@
 .profileEditField { display:grid; gap:7px; color:#cbd5e1; font-size:12px; font-weight:800; }
 .profileEditField input,.profileEditField textarea {
   width:100%; box-sizing:border-box; border:1px solid rgba(129,140,248,.22); border-radius:13px;
-  padding:12px 14px; outline:none; background:rgba(4,10,25,.72); color:#f8fafc; font:500 14px/1.45 inherit;
+  padding:12px 14px; outline:none; background:rgba(4,10,25,.72); color:#f8fafc; font-family:inherit; font-size:14px; font-weight:500; line-height:1.45;
   transition:border-color .18s, box-shadow .18s;
 }
 .profileEditField input:focus,.profileEditField textarea:focus { border-color:#818cf8; box-shadow:0 0 0 3px rgba(99,102,241,.14); }
