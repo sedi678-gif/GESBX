@@ -1630,7 +1630,7 @@ function ProfilePageContent() {
                     <img src={post.mediaUrl} alt={post.title} />
                   )) : <span className={profileStyles.postMediaPending}>Media yüklənir...</span>}
                   {post.moderationStatus === 'pending' && (
-                    <span className={profileStyles.pendingPostBadge}>Admin təsdiqi gözlənilir</span>
+                    <span className={profileStyles.pendingPostBadge}>Yüklənir...</span>
                   )}
                   {post.moderationStatus === 'rejected' && (
                     <span className={profileStyles.pendingPostBadge}>Rədd edildi</span>
@@ -1688,7 +1688,7 @@ function ProfilePageContent() {
               {activePost.moderationStatus !== 'approved' ? (
                 <p className={profileStyles.postPendingNotice}>
                   {activePost.moderationStatus === 'pending'
-                    ? 'Bu paylaşım yalnız sizə görünür. GESBX administratorunun təsdiqindən sonra Kəşf et-də yayımlanacaq.'
+                    ? 'Media hazırlanır. Yükləmə tamamlandıqda paylaşım avtomatik yayımlanacaq.'
                     : 'Bu paylaşım administrator tərəfindən rədd edilib və başqalarına göstərilmir. Yenidən paylaşmaq üçün yeni paylaşım yarada bilərsiniz.'}
                 </p>
               ) : <div className={profileStyles.postViewerActions}>
