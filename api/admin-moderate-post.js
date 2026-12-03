@@ -291,7 +291,7 @@ async function publishOwnedPost(db, identity, postId, userId, thumbnailUrl) {
       moderationStatus: 'approved',
       moderationProvider: 'verified-owner-publish-r2',
       moderatedAt: Date.now(),
-      mediaUrl: `/api/r2-post-media?postId=${encodeURIComponent(postId)}`,
+      mediaUrl: `/api/post-media?postId=${encodeURIComponent(postId)}`,
       mediaStorage: 'r2',
     });
     return { id: postId, status: 'approved' };
