@@ -7,7 +7,7 @@ import { getAppUserId } from '@/app/lib/userId';
 import { AppNotification, fetchNotificationInbox, markNotificationsRead } from '@/app/lib/pushNotifications';
 
 const iconFor = (type: string) => ({
-  follow: '👤', like: '❤️', comment: '💬', message: '✉️', call: '📞',
+  follow: '👤', like: '❤️', comment: '💬', comment_like: '💗',
 }[type] || '🔔');
 
 export default function NotificationsPage() {
@@ -64,7 +64,7 @@ export default function NotificationsPage() {
         <button type="button" aria-label="Profilə qayıt" onClick={() => router.push('/profile')} style={{ flex: '0 0 40px', width: 40, height: 40, borderRadius: 12, border: '1px solid rgba(148,163,184,.25)', background: 'rgba(148,163,184,.1)', color: 'inherit', fontSize: 22 }}>←</button>
         <div style={{ flex: 1, minWidth: 0 }}>
           <h1 style={{ fontSize: 24, fontWeight: 800, margin: 0 }}>Bildirişlər</h1>
-          <p style={{ opacity: .65, fontSize: 13, margin: '5px 0 0' }}>İzləyicilər, bəyənmələr, rəylər, mesajlar və zənglər</p>
+          <p style={{ opacity: .65, fontSize: 13, margin: '5px 0 0' }}>İzləyicilər, bəyənmələr, rəylər və rəy bəyənmələri</p>
         </div>
         <button onClick={() => void markAllRead()} style={{ border: 0, borderRadius: 12, padding: '9px 12px', background: '#0e7490', color: 'white', fontWeight: 700 }}>Hamısını oxu</button>
       </header>
