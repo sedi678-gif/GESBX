@@ -477,7 +477,7 @@ module.exports = async function adminModeratePostHandler(req, res) {
       // Publishing one's own post is protected by Firebase Auth + strict owner/media
       // validation. Do not make ordinary sharing depend on reCAPTCHA App Check,
       // which can fail on native WebView devices even when the user is signed in.
-      const authorization = header(req, 'authorization').match(/^Bearer\\s+(.+)$/i);
+      const authorization = header(req, 'authorization').match(/^Bearer\s+(.+)$/i);
       const installationId = header(req, 'x-firebase-installation-id').trim();
       if (!authorization || !/^[A-Za-z0-9_-]{8,200}$/.test(installationId)) {
         throw new ApiError(401, 'AUTH_HEADERS_REQUIRED');
