@@ -4016,6 +4016,7 @@
   animation: gesbxNeonHeart 3s cubic-bezier(.16,.9,.25,1) both;
 }
 .heartParticle {
+  position: absolute; display: block; left: -12px; top: -12px;
   color: #ff4fc8; font-size: 30px;
   text-shadow: 0 0 9px #fff, 0 0 18px #ff36c7, 0 0 30px #20e7ff;
   filter: drop-shadow(0 0 8px rgba(32,231,255,.8));
