@@ -1519,32 +1519,52 @@ function ProfilePageContent() {
       />
 
       {profileEditOpen && (
-        <div className={socialStyles.modalOverlay} role="presentation" onClick={() => setProfileEditOpen(false)}>
-          <section className={socialStyles.modalSheet} role="dialog" aria-modal="true" aria-label="Profili düzənlə" onClick={(event) => event.stopPropagation()}>
-            <h2 className={socialStyles.modalTitle}>Profili düzənlə</h2>
-            <label className="block text-sm mb-1">Ad</label>
-            <input className={socialStyles.commentInput} value={editProfileFirstName} maxLength={60} onChange={(event) => setEditProfileFirstName(event.target.value)} />
-            <label className="block text-sm mb-1 mt-3">Soyad</label>
-            <input className={profileStyles.commentInput} value={editProfileLastName} maxLength={60} onChange={(event) => setEditProfileLastName(event.target.value)} />
-            <div className="mt-4">
-              <p className="block text-sm mb-2">Profil şəkli</p>
-              <div className="flex flex-wrap gap-2">
-                <button type="button" className={profileStyles.profileQuickBtn} onClick={() => avatarInputRef.current?.click()} disabled={uploadingAvatar}>{uploadingAvatar ? 'Yüklənir…' : 'Şəkli dəyiş'}</button>
-                <button type="button" className={profileStyles.profileQuickBtn} onClick={() => void removeProfilePhoto('avatar')} disabled={uploadingAvatar || !currentUser.avatar}>Şəkli sil</button>
+        <div className={profileStyles.profileEditOverlay} role="presentation" onClick={() => !savingProfileDetails && setProfileEditOpen(false)}>
+          <section className={profileStyles.profileEditPanel} role="dialog" aria-modal="true" aria-labelledby="profile-edit-heading" onClick={(event) => event.stopPropagation()}>
+            <div className={profileStyles.profileEditHeader}>
+              <div>
+                <span className={profileStyles.profileEditEyebrow}>GESBX PROFİLİ</span>
+                <h2 id="profile-edit-heading" className={profileStyles.profileEditTitle}>Profilini yenilə</h2>
+                <p className={profileStyles.profileEditSubtitle}>Məlumatlarını və şəkillərini bir yerdən idarə et.</p>
+              </div>
+              <button type="button" className={profileStyles.profileEditClose} onClick={() => setProfileEditOpen(false)} disabled={savingProfileDetails} aria-label="Pəncərəni bağla">×</button>
+            </div>
+
+            <div className={profileStyles.profileEditFields}>
+              <label className={profileStyles.profileEditField}>
+                <span>Ad</span>
+                <input value={editProfileFirstName} maxLength={60} placeholder="Adını daxil et" onChange={(event) => setEditProfileFirstName(event.target.value)} />
+              </label>
+              <label className={profileStyles.profileEditField}>
+                <span>Soyad</span>
+                <input value={editProfileLastName} maxLength={60} placeholder="Soyadını daxil et" onChange={(event) => setEditProfileLastName(event.target.value)} />
+              </label>
+              <label className={profileStyles.profileEditField}>
+                <span>Haqqımda</span>
+                <textarea value={editProfileBio} maxLength={240} rows={3} placeholder="Özün haqqında qısa məlumat yaz…" onChange={(event) => setEditProfileBio(event.target.value)} />
+                <small>{editProfileBio.length}/240</small>
+              </label>
+            </div>
+
+            <div className={profileStyles.profileEditMediaGroup}>
+              <div className={profileStyles.profileEditSectionTitle}>Şəkillər</div>
+              <div className={profileStyles.profileEditMediaCard}>
+                <div className={profileStyles.profileEditMediaIcon}>◎</div>
+                <div className={profileStyles.profileEditMediaInfo}><strong>Profil şəkli</strong><span>Hesabında görünən əsas şəkil</span></div>
+                <button type="button" className={profileStyles.profileEditAction} onClick={() => avatarInputRef.current?.click()} disabled={uploadingAvatar}>{uploadingAvatar ? 'Hazırlanır…' : 'Dəyiş'}</button>
+                <button type="button" className={profileStyles.profileEditRemove} onClick={() => void removeProfilePhoto('avatar')} disabled={uploadingAvatar}>Sil</button>
+              </div>
+              <div className={profileStyles.profileEditMediaCard}>
+                <div className={profileStyles.profileEditMediaIcon}>▱</div>
+                <div className={profileStyles.profileEditMediaInfo}><strong>Qapaq şəkli</strong><span>Profilinin yuxarı fonu</span></div>
+                <button type="button" className={profileStyles.profileEditAction} onClick={() => bannerInputRef.current?.click()} disabled={uploadingBanner}>{uploadingBanner ? 'Hazırlanır…' : 'Dəyiş'}</button>
+                <button type="button" className={profileStyles.profileEditRemove} onClick={() => void removeProfilePhoto('banner')} disabled={uploadingBanner || !currentUser.bannerImage}>Sil</button>
               </div>
             </div>
-            <div className="mt-4">
-              <p className="block text-sm mb-2">Qapaq şəkli</p>
-              <div className="flex flex-wrap gap-2">
-                <button type="button" className={profileStyles.profileQuickBtn} onClick={() => bannerInputRef.current?.click()} disabled={uploadingBanner}>{uploadingBanner ? 'Yüklənir…' : 'Şəkli dəyiş'}</button>
-                <button type="button" className={profileStyles.profileQuickBtn} onClick={() => void removeProfilePhoto('banner')} disabled={uploadingBanner || !currentUser.bannerImage}>Şəkli sil</button>
-              </div>
-            </div>
-            <label className="block text-sm mb-1 mt-4">Haqqımda</label>
-            <textarea className={socialStyles.commentInput} value={editProfileBio} maxLength={240} rows={3} placeholder="Özün haqqında qısa məlumat yaz…" onChange={(event) => setEditProfileBio(event.target.value)} />
-            <div className="flex gap-2 mt-5">
-              <button type="button" className={profileStyles.profileQuickBtn} onClick={() => setProfileEditOpen(false)} disabled={savingProfileDetails}>Ləğv et</button>
-              <button type="button" className={profileStyles.profileQuickBtn} onClick={() => void saveProfileDetails()} disabled={savingProfileDetails}>{savingProfileDetails ? 'Saxlanır…' : 'Yadda saxla'}</button>
+
+            <div className={profileStyles.profileEditFooter}>
+              <button type="button" className={profileStyles.profileEditCancel} onClick={() => setProfileEditOpen(false)} disabled={savingProfileDetails}>Bağla</button>
+              <button type="button" className={profileStyles.profileEditSave} onClick={() => void saveProfileDetails()} disabled={savingProfileDetails}>{savingProfileDetails ? 'Saxlanılır…' : 'Dəyişiklikləri saxla'}</button>
             </div>
           </section>
         </div>
