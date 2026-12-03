@@ -4005,21 +4005,21 @@
 }
 
 
-/* GESBX neon like celebration: vivid multicolor heart burst, exactly ~2 seconds. */
-.heartBurst { animation: gesbxHeartBurstFade 2s ease-out both; }
+/* GESBX neon like celebration: vivid multicolor heart burst, exactly ~3 seconds. */
+.heartBurst { animation: gesbxHeartBurstFade 3s ease-out both; }
 .heartBurstMain {
   left: -66px; top: -72px; font-size: 132px;
   background: linear-gradient(135deg,#25f4ff 4%,#7c4dff 34%,#ff4fc8 62%,#ffb347 94%);
   -webkit-background-clip: text; background-clip: text; color: transparent;
   -webkit-text-fill-color: transparent;
   filter: drop-shadow(0 0 7px rgba(37,244,255,.95)) drop-shadow(0 0 18px rgba(211,52,255,.9)) drop-shadow(0 0 34px rgba(255,69,158,.8));
-  animation: gesbxNeonHeart 2s cubic-bezier(.16,.9,.25,1) both;
+  animation: gesbxNeonHeart 3s cubic-bezier(.16,.9,.25,1) both;
 }
 .heartParticle {
   color: #ff4fc8; font-size: 30px;
   text-shadow: 0 0 9px #fff, 0 0 18px #ff36c7, 0 0 30px #20e7ff;
   filter: drop-shadow(0 0 8px rgba(32,231,255,.8));
-  animation: gesbxHeartScatter 1.85s cubic-bezier(.12,.72,.22,1) both;
+  animation: gesbxHeartScatter 2.8s cubic-bezier(.12,.72,.22,1) both;
 }
 .heartParticle:nth-child(2) { --hx:-116px; --hy:-94px; --hr:-25deg; animation-delay:.02s; }
 .heartParticle:nth-child(3) { --hx:112px; --hy:-116px; --hr:28deg; animation-delay:.04s; color:#22eaff; }
