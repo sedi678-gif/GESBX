@@ -102,9 +102,10 @@ module.exports = async function postMediaHandler(req, res) {
 
       return sendJson(res, 200, { uploadUrl: presignPut(key, contentType), key });
     } catch (error) {
-      const status = error instanceof ApiError ? error.status : (error.code === 'auth/id-token-revoked' ? 401 : 500);
+      const authFailure = String(error?.code || '').startsWith('auth/');
+      const status = error instanceof ApiError ? error.status : (authFailure ? 401 : 500);
       const known = new Set(['AUTH_HEADERS_REQUIRED', 'AUTH_TOKEN_INVALID', 'RATE_LIMITED', 'R2_CONFIGURATION_MISSING', 'INVALID_REQUEST', 'POST_NOT_FOUND', 'POST_OWNER_FORBIDDEN', 'MEDIA_PATH_INVALID', 'MEDIA_INVALID', 'MEDIA_TOO_LARGE']);
-      const code = known.has(error.code) ? error.code : 'MEDIA_UPLOAD_UNAVAILABLE';
+      const code = authFailure ? 'AUTH_TOKEN_INVALID' : (known.has(error.code) ? error.code : 'MEDIA_UPLOAD_UNAVAILABLE');
       if (status >= 500) console.error('Post media upload signing failed:', error?.message || error);
       return sendJson(res, status, { error: code });
     }
