@@ -645,7 +645,7 @@ playsInline
             {heartBurst > 0 && (
               <div key={heartBurst} className={styles.heartBurst} aria-hidden="true">
                 <span className={styles.heartBurstMain}>♥</span>
-                {Array.from({ length: 10 }, (_, index) => (
+                {Array.from({ length: 18 }, (_, index) => (
                   <span key={index} className={styles.heartParticle}>♥</span>
                 ))}
               </div>
