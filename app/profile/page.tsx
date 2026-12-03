@@ -351,6 +351,10 @@ function ProfilePageContent() {
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
   const [uploadingBanner, setUploadingBanner] = useState(false);
   const [photoEditor, setPhotoEditor] = useState<{ kind: ProfileCropKind; file: File } | null>(null);
+  const [profileEditOpen, setProfileEditOpen] = useState(false);
+  const [editProfileFirstName, setEditProfileFirstName] = useState('');
+  const [editProfileLastName, setEditProfileLastName] = useState('');
+  const [savingProfileDetails, setSavingProfileDetails] = useState(false);
   const avatarInputRef = useRef<HTMLInputElement>(null);
   const bannerInputRef = useRef<HTMLInputElement>(null);
   const mediaSyncPausedRef = useRef(false);
@@ -567,25 +571,34 @@ function ProfilePageContent() {
     }
   };
 
-  const editProfileName = async () => {
-    if (!currentUser.id || !isRegistered) return;
-    const nextName = window.prompt('Yeni ad:', currentUser.name)?.trim();
-    if (!nextName) return;
-    const nextSurname = window.prompt('Yeni soyad:', currentUser.surname || '')?.trim() ?? currentUser.surname;
+  const editProfileName = () => {
+    setEditProfileFirstName(currentUser.name || '');
+    setEditProfileLastName(currentUser.surname || '');
+    setProfileEditOpen(true);
+  };
+
+  const saveProfileDetails = async () => {
+    if (!currentUser.id || savingProfileDetails) return;
+    const nextName = editProfileFirstName.trim().slice(0, 60);
+    const nextSurname = editProfileLastName.trim().slice(0, 60);
+    if (!nextName) {
+      alert('Ad boş ola bilməz.');
+      return;
+    }
+    setSavingProfileDetails(true);
     try {
       await setDoc(doc(db, 'users', currentUser.id), {
-        name: nextName.slice(0, 60),
-        surname: nextSurname.slice(0, 60),
-        updatedAt: Date.now(),
+        name: nextName, surname: nextSurname, updatedAt: Date.now(),
       }, { merge: true });
-      persistProfile({ name: nextName.slice(0, 60), surname: nextSurname.slice(0, 60) });
+      persistProfile({ name: nextName, surname: nextSurname });
       void setDoc(doc(db, 'players', currentUser.id), {
-        name: nextName.slice(0, 60),
-        surname: nextSurname.slice(0, 60),
-        updatedAt: Date.now(),
+        name: nextName, surname: nextSurname, updatedAt: Date.now(),
       }, { merge: true }).catch((error) => console.warn('[Profile] Player name mirror skipped:', error));
+      setProfileEditOpen(false);
     } catch (error) {
       alert(error instanceof Error ? error.message : 'Ad və soyad dəyişdirilmədi.');
+    } finally {
+      setSavingProfileDetails(false);
     }
   };
 
@@ -1508,6 +1521,26 @@ function ProfilePageContent() {
         hidden
         onChange={handleBannerFile}
       />
+
+      {profileEditOpen && (
+        <div className={profileStyles.modalOverlay} role="presentation" onClick={() => setProfileEditOpen(false)}>
+          <section className={profileStyles.modalSheet} role="dialog" aria-modal="true" aria-label="Profili düzənlə" onClick={(event) => event.stopPropagation()}>
+            <h2 className={profileStyles.modalTitle}>Profili düzənlə</h2>
+            <label className="block text-sm mb-1">Ad</label>
+            <input className={profileStyles.commentInput} value={editProfileFirstName} maxLength={60} onChange={(event) => setEditProfileFirstName(event.target.value)} />
+            <label className="block text-sm mb-1 mt-3">Soyad</label>
+            <input className={profileStyles.commentInput} value={editProfileLastName} maxLength={60} onChange={(event) => setEditProfileLastName(event.target.value)} />
+            <div className="flex flex-wrap gap-2 mt-4">
+              <button type="button" className={profileStyles.profileQuickBtn} onClick={() => avatarInputRef.current?.click()} disabled={uploadingAvatar}>{uploadingAvatar ? 'Yüklənir…' : 'Şəkli dəyiş'}</button>
+              <button type="button" className={profileStyles.profileQuickBtn} onClick={() => void removeProfilePhoto('avatar')} disabled={uploadingAvatar || !currentUser.avatar}>Şəkli sil</button>
+            </div>
+            <div className="flex gap-2 mt-5">
+              <button type="button" className={profileStyles.profileQuickBtn} onClick={() => setProfileEditOpen(false)} disabled={savingProfileDetails}>Ləğv et</button>
+              <button type="button" className={profileStyles.profileQuickBtn} onClick={() => void saveProfileDetails()} disabled={savingProfileDetails}>{savingProfileDetails ? 'Saxlanır…' : 'Yadda saxla'}</button>
+            </div>
+          </section>
+        </div>
+      )}
 
       <ProfilePhotoEditorModal
         open={photoEditor !== null}
