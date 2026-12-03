@@ -57,7 +57,7 @@ import profileStyles from '@/app/components/profile/profile.module.css';
 import { collection, doc, getDoc, getDocs, query, setDoc, where } from 'firebase/firestore';
 import { auth, db } from '@/firebase';
 import { setProPanelActive } from '@/app/lib/userPlan';
-import { callSecureApi, callSecureFunction, getFirebaseInstallationId } from '@/app/lib/secureFunctions';
+import { callSecureApi } from '@/app/lib/secureFunctions';
 import GoogleAdButton from '@/app/components/alliance/GoogleAdButton';
 import {
   activateDiscoverBoost,
@@ -906,11 +906,10 @@ function ProfilePageContent() {
     setReferralBusy(true);
     setReferralMessage('');
     try {
-      const installationId = await getFirebaseInstallationId();
-      const result = await callSecureFunction<
-        { userId: string; installationId: string },
+      const result = await callSecureApi<
+        { userId: string },
         { code: string }
-      >('getMyReferralCode', { userId: currentUser.id, installationId });
+      >('/api/referrals?action=getMyReferralCode', 'getMyReferralCode', { userId: currentUser.id });
       setMyReferralCode(result.code);
       void loadWalletReferralProgress();
     } catch (err) {
@@ -930,11 +929,10 @@ function ProfilePageContent() {
     setReferralMessage('');
     try {
       await refreshEmailVerification();
-      const installationId = await getFirebaseInstallationId();
-      const result = await callSecureFunction<
-        { userId: string; code: string; installationId: string },
-        { status: string; eligibleAt: number }
-      >('applyReferral', { userId: currentUser.id, code: applyReferralCode, installationId });
+      const result = await callSecureApi<
+        { userId: string; code: string },
+        { status: string; xpThreshold: number }
+      >('/api/referrals?action=applyReferral', 'applyReferral', { userId: currentUser.id, code: applyReferralCode.trim().toUpperCase() });
       setReferralMessage(`Dəvət qeydə alındı, 7 günlük yoxlanışdan sonra baxılacaq (${result.status}).`);
       setApplyReferralCode('');
     } catch (err) {
