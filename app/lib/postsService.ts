@@ -27,6 +27,7 @@ import { sendPushNotification } from './pushNotifications';
 const POST_TTL_MS = 24 * 60 * 60 * 1000;
 const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
 const MAX_VIDEO_BYTES = 40 * 1024 * 1024;
+const MAX_MEDIA_CHUNKS = 64;
 const POST_IMAGE_MAX_WIDTH = 960;
 const POST_IMAGE_QUALITY = 0.66;
 const MAX_INLINE_MEDIA_BYTES = 700 * 1024;
