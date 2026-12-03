@@ -489,9 +489,9 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 28px;
-  height: 28px;
-  min-height: 28px;
+  width: 25px;
+  height: 25px;
+  min-height: 25px;
   padding: 0;
   border-radius: 999px;
   cursor: pointer;
@@ -535,7 +535,7 @@
 
 @media (max-width: 420px) {
   .xpModeBtn {
-    width: 28px;
+    width: 25px;
     max-width: none;
     white-space: nowrap;
   }
@@ -595,13 +595,13 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  margin-left: 9px;
+  margin-left: 6px;
   padding: 0;
   border: 0;
   border-radius: 0;
   background: transparent;
   color: rgba(226, 232, 240, 0.78);
-  font-size: 20px;
+  font-size: 15px;
   font-weight: 400;
   line-height: 1;
   vertical-align: middle;
