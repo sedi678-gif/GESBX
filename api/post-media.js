@@ -66,14 +66,54 @@ function isValidChunk(chunk, index, chunkCount, ownerId, contentType) {
 }
 
 module.exports = async function postMediaHandler(req, res) {
-  if (applyCors(req, res, 'GET, OPTIONS')) return;
-  if (req.method !== 'GET') {
-    res.setHeader('Allow', 'GET, OPTIONS');
-    return sendJson(res, 405, { error: 'METHOD_NOT_ALLOWED' });
-  }
+  if (applyCors(req, res, 'GET, HEAD, POST, OPTIONS')) return;
 
   const postId = String(req.query?.postId || '').trim();
   if (!POST_ID_PATTERN.test(postId)) return sendJson(res, 400, { error: 'INVALID_POST_ID' });
+
+  if (req.method === 'POST') {
+    try {
+      const authorization = header(req, 'authorization');
+      const match = authorization.match(/^Bearer\\s+(.+)$/i);
+      if (!match) throw new ApiError(401, 'AUTH_HEADERS_REQUIRED');
+      const installationId = header(req, 'x-firebase-installation-id').trim();
+      if (!/^[A-Za-z0-9_-]{10,256}$/.test(installationId)) throw new ApiError(400, 'INVALID_REQUEST');
+      const identity = await getAdminAuth().verifyIdToken(match[1], true);
+      await enforceClientRateLimits(identity.uid, installationId, getClientIp(req), 'post-media-upload', { max: 20, windowMs: 60_000 });
+
+      const db = getAdminFirestore();
+      const postSnap = await db.doc(`posts/${postId}`).get();
+      if (!postSnap.exists) throw new ApiError(404, 'POST_NOT_FOUND');
+      const post = postSnap.data() || {};
+      const userId = String(post.userId || '');
+      const userSnap = await db.doc(`users/${userId}`).get();
+      if (!userSnap.exists || userSnap.data()?.firebaseUid !== identity.uid) throw new ApiError(403, 'POST_OWNER_FORBIDDEN');
+      if (post.moderationStatus !== 'pending' || post.mediaStorage !== 'r2') throw new ApiError(409, 'MEDIA_PATH_INVALID');
+
+      const key = String(post.mediaPath || '');
+      if (!key.startsWith(`posts/${userId}/${postId}/`)) throw new ApiError(400, 'MEDIA_PATH_INVALID');
+      const contentType = String(req.query?.contentType || '').split(';')[0].trim().toLowerCase();
+      const size = Number(req.query?.size);
+      if (!CONTENT_TYPES.has(contentType)) throw new ApiError(400, 'MEDIA_INVALID');
+      const isImage = contentType.startsWith('image/');
+      const maxBytes = isImage ? 8 * 1024 * 1024 : 40 * 1024 * 1024;
+      if (!Number.isSafeInteger(size) || size < 1 || size > maxBytes
+        || (post.mediaType === 'image') !== isImage) throw new ApiError(413, 'MEDIA_TOO_LARGE');
+
+      return sendJson(res, 200, { uploadUrl: presignPut(key, contentType), key });
+    } catch (error) {
+      const status = error instanceof ApiError ? error.status : (error.code === 'auth/id-token-revoked' ? 401 : 500);
+      const known = new Set(['AUTH_HEADERS_REQUIRED', 'AUTH_TOKEN_INVALID', 'RATE_LIMITED', 'R2_CONFIGURATION_MISSING', 'INVALID_REQUEST', 'POST_NOT_FOUND', 'POST_OWNER_FORBIDDEN', 'MEDIA_PATH_INVALID', 'MEDIA_INVALID', 'MEDIA_TOO_LARGE']);
+      const code = known.has(error.code) ? error.code : 'MEDIA_UPLOAD_UNAVAILABLE';
+      if (status >= 500) console.error('Post media upload signing failed:', error?.message || error);
+      return sendJson(res, status, { error: code });
+    }
+  }
+
+  if (req.method !== 'GET' && req.method !== 'HEAD') {
+    res.setHeader('Allow', 'GET, HEAD, POST, OPTIONS');
+    return sendJson(res, 405, { error: 'METHOD_NOT_ALLOWED' });
+  }
 
   try {
     const db = getAdminFirestore();
