@@ -600,7 +600,9 @@ module.exports = async function adminModeratePostHandler(req, res) {
       if (thumbnailUrl !== undefined && (!thumbnailUrl.startsWith('data:image/jpeg;base64,') || thumbnailUrl.length > 300_000)) {
         throw new ApiError(400, 'THUMBNAIL_INVALID');
       }
-      const published = await publishOwnedPost(db, identity, postId, userId, thumbnailUrl);\n      const reward = await awardFirstTenPostXp(db, identity, postId, userId);\n      return sendJson(res, 200, { ...published, xp: reward.xp, xpPostNumber: reward.postNumber || null });
+      const published = await publishOwnedPost(db, identity, postId, userId, thumbnailUrl);
+      const reward = await awardFirstTenPostXp(db, identity, postId, userId);
+      return sendJson(res, 200, { ...published, xp: reward.xp, xpPostNumber: reward.postNumber || null });
     }
 
     await assertSuperAdmin(db, identity.uid);
