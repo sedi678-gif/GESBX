@@ -354,6 +354,7 @@ function ProfilePageContent() {
   const [profileEditOpen, setProfileEditOpen] = useState(false);
   const [editProfileFirstName, setEditProfileFirstName] = useState('');
   const [editProfileLastName, setEditProfileLastName] = useState('');
+  const [editProfileBio, setEditProfileBio] = useState('');
   const [savingProfileDetails, setSavingProfileDetails] = useState(false);
   const avatarInputRef = useRef<HTMLInputElement>(null);
   const bannerInputRef = useRef<HTMLInputElement>(null);
@@ -574,6 +575,7 @@ function ProfilePageContent() {
   const editProfileName = () => {
     setEditProfileFirstName(currentUser.name || '');
     setEditProfileLastName(currentUser.surname || '');
+    setEditProfileBio(currentUser.bio || '');
     setProfileEditOpen(true);
   };
 
@@ -581,6 +583,7 @@ function ProfilePageContent() {
     if (!currentUser.id || savingProfileDetails) return;
     const nextName = editProfileFirstName.trim().slice(0, 60);
     const nextSurname = editProfileLastName.trim().slice(0, 60);
+    const nextBio = editProfileBio.trim().slice(0, 240);
     if (!nextName) {
       alert('Ad boş ola bilməz.');
       return;
@@ -588,11 +591,11 @@ function ProfilePageContent() {
     setSavingProfileDetails(true);
     try {
       await setDoc(doc(db, 'users', currentUser.id), {
-        name: nextName, surname: nextSurname, updatedAt: Date.now(),
+        name: nextName, surname: nextSurname, bio: nextBio, updatedAt: Date.now(),
       }, { merge: true });
-      persistProfile({ name: nextName, surname: nextSurname });
+      persistProfile({ name: nextName, surname: nextSurname, bio: nextBio });
       void setDoc(doc(db, 'players', currentUser.id), {
-        name: nextName, surname: nextSurname, updatedAt: Date.now(),
+        name: nextName, surname: nextSurname, bio: nextBio, updatedAt: Date.now(),
       }, { merge: true }).catch((error) => console.warn('[Profile] Player name mirror skipped:', error));
       setProfileEditOpen(false);
     } catch (error) {
@@ -1430,16 +1433,13 @@ function ProfilePageContent() {
         avatar={currentUser.avatar}
         handle={currentUser.handle}
         metaExtra={`${currentUser.gender} · ID ${currentUser.id}`}
+        bio={currentUser.bio || ''}
         cosmetics={playerProfile?.cosmetics}
         bannerFallback={currentUser.bannerGradient}
         bannerImage={currentUser.bannerImage || undefined}
         editable={isRegistered}
         uploadingAvatar={uploadingAvatar}
         uploadingBanner={uploadingBanner}
-        onEditAvatar={() => avatarInputRef.current?.click()}
-        onEditBanner={() => bannerInputRef.current?.click()}
-        onRemoveAvatar={() => void removeProfilePhoto('avatar')}
-        onRemoveBanner={() => void removeProfilePhoto('banner')}
         onEditName={() => void editProfileName()}
         bannerActions={
           <div className={profileStyles.xpModeControl}>
@@ -1530,10 +1530,22 @@ function ProfilePageContent() {
             <input className={socialStyles.commentInput} value={editProfileFirstName} maxLength={60} onChange={(event) => setEditProfileFirstName(event.target.value)} />
             <label className="block text-sm mb-1 mt-3">Soyad</label>
             <input className={profileStyles.commentInput} value={editProfileLastName} maxLength={60} onChange={(event) => setEditProfileLastName(event.target.value)} />
-            <div className="flex flex-wrap gap-2 mt-4">
-              <button type="button" className={profileStyles.profileQuickBtn} onClick={() => avatarInputRef.current?.click()} disabled={uploadingAvatar}>{uploadingAvatar ? 'Yüklənir…' : 'Şəkli dəyiş'}</button>
-              <button type="button" className={profileStyles.profileQuickBtn} onClick={() => void removeProfilePhoto('avatar')} disabled={uploadingAvatar || !currentUser.avatar}>Şəkli sil</button>
+            <div className="mt-4">
+              <p className="block text-sm mb-2">Profil şəkli</p>
+              <div className="flex flex-wrap gap-2">
+                <button type="button" className={profileStyles.profileQuickBtn} onClick={() => avatarInputRef.current?.click()} disabled={uploadingAvatar}>{uploadingAvatar ? 'Yüklənir…' : 'Şəkli dəyiş'}</button>
+                <button type="button" className={profileStyles.profileQuickBtn} onClick={() => void removeProfilePhoto('avatar')} disabled={uploadingAvatar || !currentUser.avatar}>Şəkli sil</button>
+              </div>
             </div>
+            <div className="mt-4">
+              <p className="block text-sm mb-2">Qapaq şəkli</p>
+              <div className="flex flex-wrap gap-2">
+                <button type="button" className={profileStyles.profileQuickBtn} onClick={() => bannerInputRef.current?.click()} disabled={uploadingBanner}>{uploadingBanner ? 'Yüklənir…' : 'Şəkli dəyiş'}</button>
+                <button type="button" className={profileStyles.profileQuickBtn} onClick={() => void removeProfilePhoto('banner')} disabled={uploadingBanner || !currentUser.bannerImage}>Şəkli sil</button>
+              </div>
+            </div>
+            <label className="block text-sm mb-1 mt-4">Haqqımda</label>
+            <textarea className={socialStyles.commentInput} value={editProfileBio} maxLength={240} rows={3} placeholder="Özün haqqında qısa məlumat yaz…" onChange={(event) => setEditProfileBio(event.target.value)} />
             <div className="flex gap-2 mt-5">
               <button type="button" className={profileStyles.profileQuickBtn} onClick={() => setProfileEditOpen(false)} disabled={savingProfileDetails}>Ləğv et</button>
               <button type="button" className={profileStyles.profileQuickBtn} onClick={() => void saveProfileDetails()} disabled={savingProfileDetails}>{savingProfileDetails ? 'Saxlanır…' : 'Yadda saxla'}</button>
