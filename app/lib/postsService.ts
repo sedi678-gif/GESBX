@@ -1072,7 +1072,18 @@ export async function togglePostCommentLike(comment: PostComment, userId: string
   // Şərh bəyənməsini Vercel Admin API üzərindən et; brauzerdən Firestore
   // yazması istifadəçinin Firestore qaydalarına ilişməsin.
   const result = await sendSocialLikeRequest('comment', comment.id, userId);
-  return Boolean(result.liked);
+  const liked = Boolean(result.liked);
+  if (liked && comment.userId !== userId) {
+    void sendPushNotification({
+      senderId: userId,
+      targetProfileId: comment.userId,
+      type: 'comment_like',
+      targetId: comment.id,
+      postId: comment.postId,
+      eventId: `comment_like_${comment.id}_${userId}_${Date.now()}`,
+    }).catch((error) => console.warn('[Push] comment-like notification failed:', error));
+  }
+  return liked;
 }
 
 export function listenPostCommentLikes(postId: string, userId: string, callback: (likes: Record<string, { count: number; liked: boolean }>) => void): Unsubscribe {
