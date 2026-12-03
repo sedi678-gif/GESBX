@@ -24,7 +24,7 @@ const applySchema = z.object({ userId: playerIdSchema, code: codeSchema, install
 const reviewSchema = z.object({ referralId: z.string().min(12).max(100), decision: z.enum(['approve', 'reject']), note: z.string().trim().max(500).optional() }).strict();
 const checkActivationSchema = z.object({ referralId: z.string().min(12).max(100) }).strict();
 const getMyReferralsSchema = z.object({ userId: playerIdSchema }).strict();
-const REFERRAL_XP_THRESHOLD = 6500;
+const REFERRAL_XP_THRESHOLD = 6000;
 const REFERRAL_REWARD_XP = 1000;
 
 function referralCode(uid) {
