@@ -20,7 +20,7 @@ import { apiBaseUrl, db } from '@/firebase';
 import { ensureFirebaseAuth, requireFirebaseAuth, compressImageSafe, withTimeout } from './firebaseAuth';
 import { SocialPost, UserFeedItem, AppUserProfile, PostComment } from './socialTypes';
 import { isDiscoverBoostActive, listenDiscoverBoostMap } from '@/app/lib/discoverBoost';
-import { callSecureApi } from './secureFunctions';
+import { callSecureApi, getFirebaseInstallationId } from './secureFunctions';
 import { getUserProfile } from './socialService';
 import { sendPushNotification } from './pushNotifications';
 
@@ -268,6 +268,40 @@ async function uploadMedia(
   return { url: `${apiBaseUrl}/api/post-media?postId=${encodeURIComponent(postId)}`, path };
 }
 
+async function publishOwnedPost(postId: string, userId: string, thumbnailUrl?: string): Promise<void> {
+  const firebaseUser = await requireFirebaseAuth();
+  const installationId = await getFirebaseInstallationId();
+  const operationId = `publish_${postId}`;
+  const response = await fetch(`${apiBaseUrl}/api/admin-moderate-post`, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${await firebaseUser.getIdToken()}`,
+      'Content-Type': 'application/json',
+      'X-Firebase-Installation-Id': installationId,
+      'Idempotency-Key': operationId,
+    },
+    body: JSON.stringify({
+      action: 'publish',
+      postId,
+      userId,
+      ...(thumbnailUrl ? { thumbnailUrl } : {}),
+    }),
+    cache: 'no-store',
+  });
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    const errors: Record<string, string> = {
+      POST_OWNER_FORBIDDEN: 'Bu paylaşım bu profilə aid deyil. Yenidən daxil olun.',
+      POST_NOT_FOUND: 'Paylaşım tapılmadı.',
+      MEDIA_INCOMPLETE: 'Şəkil və ya video tam yüklənməyib. Yenidən paylaşın.',
+      MEDIA_INVALID: 'Media faylının formatı dəstəklənmir.',
+      MEDIA_TOO_LARGE: 'Media faylı icazə verilən ölçüdən böyükdür.',
+      RATE_LIMITED: 'Çox tez-tez paylaşım edirsiniz. Bir az gözləyin.',
+    };
+    throw new Error(errors[String(result.error || '')] || 'Paylaşım serverdə yayımlanmadı. İnterneti yoxlayıb yenidən cəhd edin.');
+  }
+}
+
 async function createPostInternal(
   user: AppUserProfile,
   title: string,
@@ -339,12 +373,7 @@ async function createPostInternal(
     
     await batch.commit();
     try {
-      await callSecureApi('/api/admin-moderate-post', 'adminModeratePost', {
-        action: 'publish',
-        postId: postRef.id,
-        userId: user.id,
-        ...(thumbnailUrl ? { thumbnailUrl } : {}),
-      });
+      await publishOwnedPost(postRef.id, user.id, thumbnailUrl);
     } catch (error) {
       await clearPostMedia(postRef.id).catch(() => {});
       await deleteDoc(postRef).catch(() => {});
@@ -359,12 +388,7 @@ async function createPostInternal(
     const uploadedMedia = await uploadMedia(uploadFile, user.id, postRef.id, onProgress);
     if (uploadedMedia.url !== mediaUrl) await updateDoc(postRef, { mediaUrl: uploadedMedia.url });
     onProgress?.('Paylaşım yayımlanır...');
-    await callSecureApi('/api/admin-moderate-post', 'adminModeratePost', {
-      action: 'publish',
-      postId: postRef.id,
-      userId: user.id,
-      ...(thumbnailUrl ? { thumbnailUrl } : {}),
-    });
+    await publishOwnedPost(postRef.id, user.id, thumbnailUrl);
   } catch (error) {
     await clearPostMedia(postRef.id).catch((cleanupError) => console.warn('Yarımçıq paylaşım mediası silinmədi:', cleanupError));
     await deleteDoc(postRef).catch((cleanupError) => console.warn('Yarımçıq paylaşım qeydi silinmədi:', cleanupError));
