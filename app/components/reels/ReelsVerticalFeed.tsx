@@ -98,7 +98,7 @@ export default function ReelsVerticalFeed({ userId }: ReelsVerticalFeedProps) {
     const sessionPromise = callSecureApi<
       { userId: string; videoId: string },
       { sessionId: string }
-    >('/api/reel-rewards?action=startReelRewardView', 'startReelRewardView', { userId, videoId: activeVideoId })
+    >('/api/referrals?action=startReelRewardView', 'startReelRewardView', { userId, videoId: activeVideoId })
       .then((result) => result.sessionId)
       .catch((err) => {
         console.warn('[Reels] reward session could not start:', err);
@@ -112,7 +112,7 @@ export default function ReelsVerticalFeed({ userId }: ReelsVerticalFeedProps) {
         const result = await callSecureApi<
           { userId: string; sessionId: string },
           { accepted: boolean; heartbeatCount: number }
-        >('/api/reel-rewards?action=heartbeatReelRewardView', 'heartbeatReelRewardView', { userId, sessionId });
+        >('/api/referrals?action=heartbeatReelRewardView', 'heartbeatReelRewardView', { userId, sessionId });
         return result.heartbeatCount;
       }).catch(() => 0);
       rewardHeartbeats.current.set(activeVideoId, heartbeatPromise);
@@ -168,14 +168,14 @@ export default function ReelsVerticalFeed({ userId }: ReelsVerticalFeedProps) {
             const heartbeat = await callSecureApi<
               { userId: string; sessionId: string },
               { accepted: boolean; heartbeatCount: number }
-            >('/api/reel-rewards?action=heartbeatReelRewardView', 'heartbeatReelRewardView', { userId, sessionId });
+            >('/api/referrals?action=heartbeatReelRewardView', 'heartbeatReelRewardView', { userId, sessionId });
             heartbeatCount = heartbeat.heartbeatCount;
           }
           if (heartbeatCount < 1) return null;
           return callSecureApi<
             { userId: string; sessionId: string; playedSeconds: number },
             { xp: number; dailyXp: number }
-          >('/api/reel-rewards?action=completeReelRewardView', 'completeReelRewardView', {
+          >('/api/referrals?action=completeReelRewardView', 'completeReelRewardView', {
             userId,
             sessionId,
             playedSeconds: payload.watchDurationSeconds,
