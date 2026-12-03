@@ -38,6 +38,12 @@ The notes state a planned daily maximum of 9,500 XP. The confirmed Shorts maximu
 - Alliance leaderboard: weekly alliance competition, kept separate from the individual daily XP board.
 - XP can be used for Boost, individual leaderboard, alliance leaderboard, and battles.
 
+## Hosting and billing
+
+- XP reward endpoints run as Vercel server APIs; no Firebase Cloud Functions deployment is required for Shorts views, post publishing XP, or referral activation.
+- Firebase Authentication, App Check, and Firestore remain the identity/security/database services. This does not require enabling Firebase Blaze solely to run the XP API routes on Vercel.
+- Do not deploy Firebase Functions or enable billing as part of the current testing phase.
+
 ## Implementation notes
 
 - Reel view eligibility remains protected by server-verified watch sessions and completion checks; self-views are not rewarded.
