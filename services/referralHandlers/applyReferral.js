@@ -104,7 +104,7 @@ module.exports = async function applyReferralHandler(req, res) {
         riskFlags.push('shared_installation');
       }
       const createdAtMillis = Date.now();
-      const response = { referralId: referralRef.id, status: 'pending', xpThreshold: 6500 };
+      const response = { referralId: referralRef.id, status: 'pending', xpThreshold: 6000 };
       tx.create(referralRef, {
         inviterUid: inviter.authUid,
         inviterPlayerId: String(inviter.playerId),
@@ -113,7 +113,7 @@ module.exports = async function applyReferralHandler(req, res) {
         code,
         dateKey: dayKey,
         status: 'pending',
-        xpThreshold: 6500,
+        xpThreshold: 6000,
         rewardXp: 1000,
         riskFlags,
         ipHash,
