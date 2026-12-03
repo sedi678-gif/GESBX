@@ -68,7 +68,7 @@ module.exports = async function getMyReferralsHandler(req, res) {
         id: doc.id,
         ...referral,
         referredXp,
-        progressPercent: Math.min(100, Math.round((referredXp / 6500) * 100)),
+        progressPercent: Math.min(100, Math.round((referredXp / 6000) * 100)),
         isActive,
         isPending: referral.status === 'pending',
         rewardEarned: isActive ? Math.max(0, Number(referral.rewardXp) || 0) : 0,
@@ -87,7 +87,7 @@ module.exports = async function getMyReferralsHandler(req, res) {
       pendingCount,
       walletActivated: Number(player.walletActivatedAt) > 0,
       walletActivatedAt: Number(player.walletActivatedAt) || 0,
-      xpThreshold: 6500,
+      xpThreshold: 6000,
     });
   } catch (error) {
     const status = error instanceof ApiError ? error.status : 500;
