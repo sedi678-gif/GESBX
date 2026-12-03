@@ -2547,12 +2547,15 @@
 
 .mediaFramePremium {
   position: relative;
-  width: 100%;
-  max-width: 420px;
-  height: 100%;
-  max-height: 720px;
+  flex: 0 1 auto;
+  width: auto;
+  height: min(100%, 720px);
+  max-width: 100%;
+  max-height: 100%;
+  aspect-ratio: 9 / 16;
   border-radius: 24px;
   overflow: hidden;
+  background: #05070d;
   box-shadow:
     0 0 0 1px rgba(236, 72, 153, 0.2),
     0 20px 60px rgba(0, 0, 0, 0.5),
@@ -2560,9 +2563,12 @@
 }
 
 .mediaFullPremium {
+  display: block;
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
+  object-position: center;
+  background: #05070d;
 }
 
 .mediaOverlayPremium {
@@ -3964,13 +3970,35 @@
 
 .explorePostCaption {
   display: block;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
   margin: 5px 0 0;
-  max-width: min(72vw, 560px);
+  padding: 0;
+  border: 0;
+  background: transparent;
   color: #fff;
+  font: inherit;
   font-size: 13px;
   line-height: 1.4;
-  font-weight: 500;
+  font-weight: 600;
+  text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-shadow: 0 1px 4px rgba(0,0,0,.9);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.explorePostCaptionExpanded {
+  max-height: min(32vh, 240px);
+  overflow-y: auto;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-  text-shadow: 0 1px 4px rgba(0,0,0,.9);
+  padding: 7px 9px;
+  border-radius: 9px;
+  background: rgba(5, 10, 24, .76);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
 }
