@@ -1,3 +1,6 @@
+const { getMessaging } = require('firebase-admin/messaging');
+const { getAdminApp } = require('./firebaseAdmin');
+
 const {
   ApiError,
   applyCors,
@@ -233,6 +236,62 @@ async function listMessages(db, chatId) {
   }
 }
 
+async function sendMessagePush(db, message, meta) {
+  try {
+    const snapshot = await db.collection('push_devices')
+      .where('profileId', '==', String(message.recipientId)).get();
+    const devices = snapshot.docs.map((doc) => ({
+      ref: doc.ref,
+      token: doc.data()?.token,
+      enabled: doc.data()?.enabled,
+    })).filter((item) => item.enabled === true
+      && typeof item.token === 'string' && item.token.length > 40);
+    if (!devices.length) {
+      console.warn('[Push] message has no registered recipient device:', message.recipientId);
+      return;
+    }
+    const senderName = text(meta.senderName, 100) || 'İstifadəçi';
+    const preview = messagePreview(message);
+    const eventId = 'message_' + message.id;
+    const result = await getMessaging(getAdminApp()).sendEachForMulticast({
+      tokens: devices.map((item) => item.token),
+      data: {
+        type: 'message',
+        title: 'Yeni mesaj',
+        body: senderName + ': ' + preview,
+        senderId: String(message.senderId),
+        senderName,
+        route: '/messages',
+        eventId,
+        targetId: String(message.id),
+        createdAt: String(message.createdAt || Date.now()),
+      },
+      android: { priority: 'high', ttl: 24 * 60 * 60 * 1000 },
+    });
+    const stale = [];
+    result.responses.forEach((response, index) => {
+      if (!response.success && [
+        'messaging/registration-token-not-registered',
+        'messaging/invalid-registration-token',
+      ].includes(response.error?.code)) stale.push(devices[index].ref.delete());
+    });
+    if (stale.length) await Promise.allSettled(stale);
+    if (result.failureCount) {
+      console.error('[Push] message FCM partial failure:', {
+        recipientId: message.recipientId,
+        successCount: result.successCount,
+        failureCount: result.failureCount,
+        errors: result.responses.filter((item) => !item.success)
+          .map((item) => item.error?.code || 'UNKNOWN').slice(0, 5),
+      });
+    }
+  } catch (error) {
+    // The message is already safely stored. A push failure must not make the
+    // sender retry the message and create duplicates.
+    console.error('[Push] server-side message delivery failed:', error?.message || error);
+  }
+}
+
 async function handleGet(req, res, db, profileId, action, identity) {
   if (action === 'chats') {
     return sendJson(res, 200, { chats: await listChats(db, profileId) });
@@ -374,12 +433,12 @@ async function handlePost(req, res, db, profileId, action, identity) {
     }
     // Mobil şəbəkədə cavab itərsə klient eyni message ID ilə sorğunu təkrar edir.
     // Mövcud mesajı yenidən yaratmağa çalışmaq əvəzinə əvvəlki nəticəni qaytar.
-    const savedMessage = await db.runTransaction(async (transaction) => {
+    const savedResult = await db.runTransaction(async (transaction) => {
       const [savedSnap, freshChatSnap] = await Promise.all([transaction.get(messageRef), transaction.get(chatRef)]);
       if (savedSnap.exists) {
         const saved = savedSnap.data() || {};
         if (String(saved.chatId || '') !== chatId || String(saved.senderId || '') !== senderId) throw new ApiError(409, 'MESSAGE_ID_CONFLICT');
-        return { ...saved, id: messageId };
+        return { message: { ...saved, id: messageId }, created: false };
       }
       const freshChat = freshChatSnap.exists ? (freshChatSnap.data() || {}) : {};
       const previousMeta = freshChat.participantMeta && typeof freshChat.participantMeta === 'object' ? freshChat.participantMeta : {};
@@ -398,9 +457,12 @@ async function handlePost(req, res, db, profileId, action, identity) {
         unreadCounts, lastMessage: messagePreview(message), lastMessageAt: message.createdAt, updatedAt: now,
       }, { merge: true });
       transaction.create(messageRef, message);
-      return message;
+      return { message, created: true };
     });
-    return sendJson(res, 200, { message: savedMessage });
+    if (savedResult.created && savedResult.message.type !== 'call') {
+      await sendMessagePush(db, savedResult.message, meta);
+    }
+    return sendJson(res, 200, { message: savedResult.message });
   }
 
   if (action === 'delete-chat') {
