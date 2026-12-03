@@ -59,7 +59,7 @@ module.exports = async function checkReferralActivationHandler(req, res) {
       ]);
       if (!referredPlayerSnap.exists) throw new ApiError(404, 'REFERRAL_RECRUITED_PROFILE_MISSING');
       const referredXp = storedXp(referredPlayerSnap.data());
-      const threshold = Number(referral.xpThreshold) || 6500;
+      const threshold = Math.min(6000, Number(referral.xpThreshold) || 6000);
       if (referredXp < threshold) {
         return {
           referralId,
