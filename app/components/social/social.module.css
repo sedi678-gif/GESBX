@@ -4003,3 +4003,54 @@
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
 }
+
+
+/* GESBX neon like celebration: vivid multicolor heart burst, exactly ~2 seconds. */
+.heartBurst { animation: gesbxHeartBurstFade 2s ease-out both; }
+.heartBurstMain {
+  left: -66px; top: -72px; font-size: 132px;
+  background: linear-gradient(135deg,#25f4ff 4%,#7c4dff 34%,#ff4fc8 62%,#ffb347 94%);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 0 7px rgba(37,244,255,.95)) drop-shadow(0 0 18px rgba(211,52,255,.9)) drop-shadow(0 0 34px rgba(255,69,158,.8));
+  animation: gesbxNeonHeart 2s cubic-bezier(.16,.9,.25,1) both;
+}
+.heartParticle {
+  color: #ff4fc8; font-size: 30px;
+  text-shadow: 0 0 9px #fff, 0 0 18px #ff36c7, 0 0 30px #20e7ff;
+  filter: drop-shadow(0 0 8px rgba(32,231,255,.8));
+  animation: gesbxHeartScatter 1.85s cubic-bezier(.12,.72,.22,1) both;
+}
+.heartParticle:nth-child(2) { --hx:-116px; --hy:-94px; --hr:-25deg; animation-delay:.02s; }
+.heartParticle:nth-child(3) { --hx:112px; --hy:-116px; --hr:28deg; animation-delay:.04s; color:#22eaff; }
+.heartParticle:nth-child(4) { --hx:-148px; --hy:4px; --hr:-35deg; animation-delay:.06s; }
+.heartParticle:nth-child(5) { --hx:148px; --hy:12px; --hr:35deg; animation-delay:.08s; color:#ffb347; }
+.heartParticle:nth-child(6) { --hx:-92px; --hy:112px; --hr:-18deg; animation-delay:.1s; }
+.heartParticle:nth-child(7) { --hx:96px; --hy:118px; --hr:22deg; animation-delay:.12s; color:#20e7ff; }
+.heartParticle:nth-child(8) { --hx:0px; --hy:-156px; --hr:5deg; animation-delay:.14s; }
+.heartParticle:nth-child(9) { --hx:8px; --hy:152px; --hr:-8deg; animation-delay:.16s; color:#ffb347; }
+.heartParticle:nth-child(10) { --hx:170px; --hy:-68px; --hr:42deg; animation-delay:.18s; }
+.heartParticle:nth-child(11) { --hx:-168px; --hy:-72px; --hr:-42deg; animation-delay:.2s; color:#20e7ff; }
+.heartParticle:nth-child(12) { --hx:-54px; --hy:-172px; --hr:-18deg; animation-delay:.03s; font-size:22px; }
+.heartParticle:nth-child(13) { --hx:66px; --hy:-178px; --hr:18deg; animation-delay:.07s; font-size:25px; color:#ffb347; }
+.heartParticle:nth-child(14) { --hx:-188px; --hy:-118px; --hr:-32deg; animation-delay:.11s; font-size:22px; }
+.heartParticle:nth-child(15) { --hx:188px; --hy:-122px; --hr:32deg; animation-delay:.15s; font-size:22px; color:#20e7ff; }
+.heartParticle:nth-child(16) { --hx:-178px; --hy:104px; --hr:-38deg; animation-delay:.09s; font-size:24px; }
+.heartParticle:nth-child(17) { --hx:180px; --hy:108px; --hr:38deg; animation-delay:.13s; font-size:24px; color:#ffb347; }
+.heartParticle:nth-child(18) { --hx:0px; --hy:190px; --hr:0deg; animation-delay:.17s; font-size:22px; }
+.heartParticle:nth-child(19) { --hx:0px; --hy:-198px; --hr:0deg; animation-delay:.19s; font-size:22px; color:#20e7ff; }
+@keyframes gesbxNeonHeart {
+  0% { opacity:0; transform:scale(.12) rotate(-20deg); }
+  18% { opacity:1; transform:scale(1.22) rotate(7deg); }
+  32% { opacity:1; transform:scale(1) rotate(0); }
+  76% { opacity:1; transform:scale(1.04) rotate(-2deg); }
+  100% { opacity:0; transform:scale(.72) rotate(7deg); }
+}
+@keyframes gesbxHeartScatter {
+  0% { opacity:0; transform:translate(0,0) scale(.12) rotate(0); }
+  18% { opacity:1; }
+  76% { opacity:1; transform:translate(var(--hx),var(--hy)) scale(1.18) rotate(var(--hr)); }
+  100% { opacity:0; transform:translate(calc(var(--hx) * 1.12),calc(var(--hy) * 1.12)) scale(.5) rotate(var(--hr)); }
+}
+@keyframes gesbxHeartBurstFade { 0%,78% { opacity:1; } 100% { opacity:0; } }
+@media (prefers-reduced-motion: reduce) { .heartBurst,.heartBurstMain,.heartParticle { animation-duration:.01ms; } }
