@@ -57,7 +57,7 @@ import profileStyles from '@/app/components/profile/profile.module.css';
 import { collection, doc, getDoc, getDocs, query, setDoc, where } from 'firebase/firestore';
 import { auth, db } from '@/firebase';
 import { setProPanelActive } from '@/app/lib/userPlan';
-import { callSecureApi } from '@/app/lib/secureFunctions';
+import { callSecureApi, getFirebaseInstallationId } from '@/app/lib/secureFunctions';
 import GoogleAdButton from '@/app/components/alliance/GoogleAdButton';
 import {
   activateDiscoverBoost,
