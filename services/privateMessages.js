@@ -216,9 +216,9 @@ async function listChats(db, profileId) {
 async function listMessages(db, chatId) {
   const collection = db.collection('private_messages');
   try {
-    // Composite index mövcuddursa yalnız ən son 100 mesaj oxunur.
+    // Ən son 500 mesajı oxu; serverdəki mesajlar silinmir və tarixçə böyüdükcə köhnə mesajlar saxlanır.
     const snap = await collection.where('chatId', '==', chatId)
-      .orderBy('createdAt', 'desc').limit(100).get();
+      .orderBy('createdAt', 'desc').limit(500).get();
     return snap.docs
       .map((doc) => ({ ...doc.data(), id: String(doc.data()?.id || doc.id) }))
       .reverse();
@@ -229,7 +229,7 @@ async function listMessages(db, chatId) {
     return fallback.docs
       .map((doc) => ({ ...doc.data(), id: String(doc.data()?.id || doc.id) }))
       .sort((a, b) => (Number(a.createdAt) || 0) - (Number(b.createdAt) || 0))
-      .slice(-100);
+      .slice(-500);
   }
 }
 
