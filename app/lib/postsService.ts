@@ -218,7 +218,6 @@ async function readVideoDurationSeconds(file: File): Promise<number> {
 
 async function uploadMedia(
   file: File,
-  userId: string,
   postId: string,
   mediaPath: string,
   onProgress?: (message: string) => void
@@ -351,7 +350,7 @@ async function createPostInternal(
   await setDoc(postRef, postData);
   try {
     onProgress?.('Media yüklənir...');
-    const uploadedMedia = await uploadMedia(uploadFile, user.id, postRef.id, mediaPath, onProgress);
+    const uploadedMedia = await uploadMedia(uploadFile, postRef.id, mediaPath, onProgress);
     if (uploadedMedia.url !== mediaUrl) await updateDoc(postRef, { mediaUrl: uploadedMedia.url });
     onProgress?.('Paylaşım yayımlanır...');
     await publishOwnedPost(postRef.id, user.id, thumbnailUrl);
