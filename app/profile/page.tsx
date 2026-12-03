@@ -1523,11 +1523,11 @@ function ProfilePageContent() {
       />
 
       {profileEditOpen && (
-        <div className={profileStyles.modalOverlay} role="presentation" onClick={() => setProfileEditOpen(false)}>
-          <section className={profileStyles.modalSheet} role="dialog" aria-modal="true" aria-label="Profili düzənlə" onClick={(event) => event.stopPropagation()}>
-            <h2 className={profileStyles.modalTitle}>Profili düzənlə</h2>
+        <div className={socialStyles.modalOverlay} role="presentation" onClick={() => setProfileEditOpen(false)}>
+          <section className={socialStyles.modalSheet} role="dialog" aria-modal="true" aria-label="Profili düzənlə" onClick={(event) => event.stopPropagation()}>
+            <h2 className={socialStyles.modalTitle}>Profili düzənlə</h2>
             <label className="block text-sm mb-1">Ad</label>
-            <input className={profileStyles.commentInput} value={editProfileFirstName} maxLength={60} onChange={(event) => setEditProfileFirstName(event.target.value)} />
+            <input className={socialStyles.commentInput} value={editProfileFirstName} maxLength={60} onChange={(event) => setEditProfileFirstName(event.target.value)} />
             <label className="block text-sm mb-1 mt-3">Soyad</label>
             <input className={profileStyles.commentInput} value={editProfileLastName} maxLength={60} onChange={(event) => setEditProfileLastName(event.target.value)} />
             <div className="flex flex-wrap gap-2 mt-4">
