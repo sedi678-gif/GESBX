@@ -38,6 +38,7 @@ interface ProfileHeroDisplayProps {
   handle?: string;
 
   metaExtra?: string;
+  bio?: string;
 
   cosmetics?: PlayerCosmetics | null;
 
@@ -79,6 +80,7 @@ export default function ProfileHeroDisplay({
   handle,
 
   metaExtra,
+  bio,
 
   cosmetics,
 
@@ -198,31 +200,6 @@ export default function ProfileHeroDisplay({
 
               {bannerActions}
 
-              {editable && onEditBanner && (
-
-                <button
-
-                  type="button"
-
-                  className={profileStyles.heroIconBtn}
-
-                  onClick={onEditBanner}
-
-                  disabled={uploadingBanner}
-
-                  aria-label="Qapaq şəkli dəyiş"
-
-                >
-
-                  {uploadingBanner ? '…' : '✎'}
-
-                </button>
-
-              )}
-
-              {editable && onRemoveBanner && bannerImage && (
-                <button type="button" className={profileStyles.heroIconBtn} onClick={onRemoveBanner} disabled={uploadingBanner} aria-label="Qapaq şəklini sil">×</button>
-              )}
 
             </div>
 
@@ -263,31 +240,6 @@ export default function ProfileHeroDisplay({
 
             {frameImage && <img className={profileStyles.avatarFrameArtwork} src={frameImage} alt="" aria-hidden="true" />}
 
-            {editable && onEditAvatar && (
-
-              <button
-
-                type="button"
-
-                className={profileStyles.avatarEditBtn}
-
-                onClick={onEditAvatar}
-
-                disabled={uploadingAvatar}
-
-                aria-label="Profil şəkli dəyiş"
-
-              >
-
-                {uploadingAvatar ? '…' : '✎'}
-
-              </button>
-
-            )}
-
-            {editable && onRemoveAvatar && avatar && (
-              <button type="button" className={profileStyles.avatarEditBtn} onClick={onRemoveAvatar} disabled={uploadingAvatar} aria-label="Profil şəklini sil" style={{ left: 0, right: 'auto' }}>×</button>
-            )}
 
             {vipActive && <span className={profileStyles.vipRingPulse} aria-hidden="true" />}
 
@@ -301,12 +253,14 @@ export default function ProfileHeroDisplay({
 
             {badge && <span className={profileStyles.profileBadge}>{badge}</span>}
 
-            {editable && onEditName && <button type="button" className={profileStyles.heroIconBtn} onClick={onEditName} aria-label="Adı dəyiş">✎</button>}
+            {editable && onEditName && <button type="button" className={profileStyles.profileNameEditBtn} onClick={onEditName} aria-label="Profili düzənlə" title="Profili düzənlə">✎</button>}
 
           </h1>
 
 
 
+
+          {bio?.trim() && <p className={profileStyles.profileBio}>{bio}</p>}
 
           {(handle || metaExtra) && (
 
