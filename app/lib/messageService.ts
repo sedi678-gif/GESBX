@@ -716,14 +716,12 @@ export function listenChatMessages(
       if (document.visibilityState === 'visible') {
         await load();
       }
-      pollDelay = Math.min(15_000, pollDelay + 5_000);
       schedulePoll();
     }, pollDelay);
   };
   const unsubscribeSocketStatus = subscribeAppSocketStatus(() => {
     // Socket reconnect/disconnect both trigger an immediate reconciliation,
     // then keep the safety poll active in either state.
-    pollDelay = 5_000;
     void load();
     schedulePoll();
   });
