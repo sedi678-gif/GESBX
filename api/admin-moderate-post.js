@@ -342,10 +342,10 @@ async function publishOwnedPost(db, identity, postId, userId, thumbnailUrl) {
 
 async function awardFirstTenPostXp(db, identity, postId, userId) {
   const playerRef = db.doc(`players/${userId}`);
-  const counterRef = db.doc(`xp_post_counters/${userId}`);
+  const dayKey = new Date(Date.now() + 4 * 60 * 60 * 1000).toISOString().slice(0, 10);
+  const counterRef = db.doc(`xp_post_counters/${userId}_${dayKey}`);
   const rewardRef = db.doc(`xp_post_rewards/${postId}`);
   const ledgerRef = db.doc(`xp_ledger/${sha256(`post:${postId}`).slice(0, 48)}`);
-  const dayKey = new Date(Date.now() + 4 * 60 * 60 * 1000).toISOString().slice(0, 10);
   const leaderboardRef = db.doc(`xp_leaderboard_daily/${dayKey}/entries/${userId}`);
   return db.runTransaction(async (tx) => {
     const [rewardSnap, playerSnap, counterSnap] = await Promise.all([
@@ -353,7 +353,6 @@ async function awardFirstTenPostXp(db, identity, postId, userId) {
     ]);
     if (rewardSnap.exists) return { xp: Number(rewardSnap.data()?.amount) || 0, duplicate: true };
     if (!playerSnap.exists || playerSnap.data()?.firebaseUid !== identity.uid) {
-      tx.create(rewardRef, { userId, postId, amount: 0, reason: 'profile_not_linked', createdAt: FieldValue.serverTimestamp() });
       return { xp: 0, reason: 'profile_not_linked' };
     }
     const player = playerSnap.data() || {};
