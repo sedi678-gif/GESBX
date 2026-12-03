@@ -11,7 +11,7 @@ import { deletePost } from '@/app/lib/postsService';
 import { isSuperAdmin } from '@/app/lib/adminConfig';
 import type { AppUserProfile } from '@/app/lib/socialTypes';
 import { useUser } from '@/context/UserContext';
-import { callSecureFunction } from '@/app/lib/secureFunctions';
+import { callSecureApi } from '@/app/lib/secureFunctions';
 import ReelsSlide, { type ReelsWatchFlush } from './ReelsSlide';
 
 const VISIBLE_RATIO = 0.7;
@@ -95,10 +95,10 @@ export default function ReelsVerticalFeed({ userId }: ReelsVerticalFeedProps) {
 
   useEffect(() => {
     if (!activeVideoId || !canTrack) return;
-    const sessionPromise = callSecureFunction<
+    const sessionPromise = callSecureApi<
       { userId: string; videoId: string },
       { sessionId: string }
-    >('startReelRewardView', { userId, videoId: activeVideoId })
+    >('/api/reel-rewards?action=startReelRewardView', 'startReelRewardView', { userId, videoId: activeVideoId })
       .then((result) => result.sessionId)
       .catch((err) => {
         console.warn('[Reels] reward session could not start:', err);
@@ -109,10 +109,10 @@ export default function ReelsVerticalFeed({ userId }: ReelsVerticalFeedProps) {
     const heartbeat = window.setInterval(() => {
       const heartbeatPromise = sessionPromise.then(async (sessionId) => {
         if (!sessionId) return 0;
-        const result = await callSecureFunction<
+        const result = await callSecureApi<
           { userId: string; sessionId: string },
           { accepted: boolean; heartbeatCount: number }
-        >('heartbeatReelRewardView', { userId, sessionId });
+        >('/api/reel-rewards?action=heartbeatReelRewardView', 'heartbeatReelRewardView', { userId, sessionId });
         return result.heartbeatCount;
       }).catch(() => 0);
       rewardHeartbeats.current.set(activeVideoId, heartbeatPromise);
@@ -165,17 +165,17 @@ export default function ReelsVerticalFeed({ userId }: ReelsVerticalFeedProps) {
           if (!sessionId) return null;
           let heartbeatCount = await (rewardHeartbeats.current.get(payload.videoId) || Promise.resolve(0));
           if (heartbeatCount < 1) {
-            const heartbeat = await callSecureFunction<
+            const heartbeat = await callSecureApi<
               { userId: string; sessionId: string },
               { accepted: boolean; heartbeatCount: number }
-            >('heartbeatReelRewardView', { userId, sessionId });
+            >('/api/reel-rewards?action=heartbeatReelRewardView', 'heartbeatReelRewardView', { userId, sessionId });
             heartbeatCount = heartbeat.heartbeatCount;
           }
           if (heartbeatCount < 1) return null;
-          return callSecureFunction<
+          return callSecureApi<
             { userId: string; sessionId: string; playedSeconds: number },
             { xp: number; dailyXp: number }
-          >('completeReelRewardView', {
+          >('/api/reel-rewards?action=completeReelRewardView', 'completeReelRewardView', {
             userId,
             sessionId,
             playedSeconds: payload.watchDurationSeconds,
