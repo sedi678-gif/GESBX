@@ -1420,28 +1420,6 @@ function ProfilePageContent() {
           >
             ₼ {isBalanceVisible ? manat.toLocaleString('az-AZ') : '•••'}
           </button>
-          <AppLink href="/settings" className={profileStyles.settingsBtn} title="Ayarlar">
-            ⚙️
-          </AppLink>
-          <NotificationBell />
-        </div>
-      </header>
-
-      <ProfileHeroDisplay
-        name={currentUser.name}
-        surname={currentUser.surname}
-        avatar={currentUser.avatar}
-        handle={currentUser.handle}
-        metaExtra={`${currentUser.gender} · ID ${currentUser.id}`}
-        bio={currentUser.bio || ''}
-        cosmetics={playerProfile?.cosmetics}
-        bannerFallback={currentUser.bannerGradient}
-        bannerImage={currentUser.bannerImage || undefined}
-        editable={isRegistered}
-        uploadingAvatar={uploadingAvatar}
-        uploadingBanner={uploadingBanner}
-        onEditName={() => void editProfileName()}
-        bannerActions={
           <div className={profileStyles.xpModeControl}>
             <button
               type="button"
@@ -1449,6 +1427,7 @@ function ProfilePageContent() {
               aria-pressed={xpModeOn}
               disabled={xpModeToggling || !userId}
               aria-label={xpModeOn ? 'XP rejimi aktivdir' : 'XP rejimi sönülüdür'}
+              title={xpModeOn ? 'XP rejimi aktivdir' : 'XP rejimini aktiv et'}
               onClick={() => {
                 if (!userId || xpModeToggling) return;
                 const next = !xpModeOn;
@@ -1471,13 +1450,30 @@ function ProfilePageContent() {
                 <path d="M16 3.13a4 4 0 0 1 0 7.75" />
               </svg>
             </button>
-            {xpModeNotice ? (
-              <p className={`${profileStyles.xpModeHint} text-[11px]`} role="status" aria-live="polite">
-                {xpModeNotice}
-              </p>
-            ) : null}
+            {xpModeNotice ? <span className={profileStyles.xpModeHint} role="status" aria-live="polite">{xpModeNotice}</span> : null}
           </div>
-        }
+          <AppLink href="/settings" className={profileStyles.settingsBtn} title="Ayarlar">
+            ⚙️
+          </AppLink>
+          <NotificationBell />
+        </div>
+      </header>
+
+      <ProfileHeroDisplay
+        name={currentUser.name}
+        surname={currentUser.surname}
+        avatar={currentUser.avatar}
+        handle={currentUser.handle}
+        metaExtra={`${currentUser.gender} · ID ${currentUser.id}`}
+        bio={currentUser.bio || ''}
+        cosmetics={playerProfile?.cosmetics}
+        bannerFallback={currentUser.bannerGradient}
+        bannerImage={currentUser.bannerImage || undefined}
+        editable={isRegistered}
+        uploadingAvatar={uploadingAvatar}
+        uploadingBanner={uploadingBanner}
+        onEditName={() => void editProfileName()}
+
       >
         <div className={profileStyles.statPills}>
           <button
