@@ -233,7 +233,7 @@ async function uploadMedia(
   const firebaseUser = await requireFirebaseAuth();
   const installationId = await getFirebaseInstallationId();
   onProgress?.('Media R2 serverinə yüklənir...');
-  const signResponse = await fetch(`${apiBaseUrl}/api/r2-post-media?postId=${encodeURIComponent(postId)}&contentType=${encodeURIComponent(contentType)}&size=${file.size}`, {
+  const signResponse = await fetch(`${apiBaseUrl}/api/post-media?postId=${encodeURIComponent(postId)}&contentType=${encodeURIComponent(contentType)}&size=${file.size}`, {
     method: 'POST',
     headers: {
       Authorization: `Bearer ${await firebaseUser.getIdToken()}`,
@@ -258,7 +258,7 @@ async function uploadMedia(
     throw new Error(`R2_UPLOAD_FAILED_${uploadResponse.status}`);
   }
   onProgress?.('Media yükləndi.');
-  return { url: `${apiBaseUrl}/api/r2-post-media?postId=${encodeURIComponent(postId)}`, path: mediaPath };
+  return { url: `${apiBaseUrl}/api/post-media?postId=${encodeURIComponent(postId)}`, path: mediaPath };
 }
 
 async function publishOwnedPost(postId: string, userId: string, thumbnailUrl?: string): Promise<void> {
@@ -323,7 +323,7 @@ async function createPostInternal(
   const now = Date.now();
   const fullName = [user.name, user.surname].filter(Boolean).join(' ').trim();
 
-  const mediaUrl = `${apiBaseUrl}/api/r2-post-media?postId=${encodeURIComponent(postRef.id)}`;
+  const mediaUrl = `${apiBaseUrl}/api/post-media?postId=${encodeURIComponent(postRef.id)}`;
   const postData = {
     userId: user.id,
     userName: fullName || user.name || 'İstifadəçi',
