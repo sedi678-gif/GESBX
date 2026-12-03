@@ -168,8 +168,10 @@ async function zegoTokenApi(req, res) {
     if (!match) return res.status(401).json({ error: 'unauthorized' });
     const decoded = await getAdminAuth().verifyIdToken(match[1]);
     const requestedUserId = String(req.body?.userId || '').trim();
-    const roomId = String(req.body?.roomId || '').trim();
-    if (!requestedUserId || requestedUserId.length > 120 || !roomId || roomId.length > 64) {
+    // ZIM login tokens are account-scoped and intentionally use an empty roomId.
+    // Media-room tokens still pass a concrete roomId; accept both forms here.
+    const roomId = req.body?.roomId == null ? '' : String(req.body.roomId).trim();
+    if (!requestedUserId || requestedUserId.length > 120 || roomId.length > 64) {
       return res.status(400).json({ error: 'invalid_user_or_room' });
     }
 
