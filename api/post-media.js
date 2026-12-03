@@ -1,8 +1,16 @@
 const {
+  ApiError,
   applyCors,
   getAdminFirestore,
+  getAdminAuth,
+  enforceClientRateLimits,
+  getClientIp,
+  header,
   sendJson,
 } = require('../services/apiSecurity');
+const { r2Request, presignPut } = require('../services/r2Storage');
+const { Readable } = require('node:stream');
+const { pipeline } = require('node:stream/promises');
 
 const POST_ID_PATTERN = /^[A-Za-z0-9_-]{1,150}$/;
 const MAX_MEDIA_CHUNKS = 64;
@@ -74,7 +82,26 @@ module.exports = async function postMediaHandler(req, res) {
       return sendJson(res, 404, { error: 'MEDIA_NOT_FOUND' });
     }
 
-    const ownerId = String(postSnap.data()?.userId || '');
+    const post = postSnap.data() || {};
+    if (post.mediaStorage === 'r2') {
+      const key = String(post.mediaPath || '');
+      if (!key.startsWith(`posts/${post.userId}/${postId}/`)) return sendJson(res, 404, { error: 'MEDIA_NOT_FOUND' });
+      const range = String(req.headers.range || '');
+      const object = await r2Request(req.method, key, range ? { range } : {});
+      if (object.status === 404) return sendJson(res, 404, { error: 'MEDIA_NOT_FOUND' });
+      if (!object.ok && object.status !== 206) return sendJson(res, 502, { error: 'MEDIA_UNAVAILABLE' });
+      res.status(object.status);
+      for (const name of ['content-type', 'content-length', 'content-range', 'accept-ranges', 'etag', 'last-modified']) {
+        const value = object.headers.get(name);
+        if (value) res.setHeader(name, value);
+      }
+      res.setHeader('Content-Disposition', 'inline');
+      res.setHeader('X-Content-Type-Options', 'nosniff');
+      res.setHeader('Cache-Control', 'public, max-age=60, stale-while-revalidate=300');
+      if (req.method === 'HEAD' || !object.body) return res.end();
+      return await pipeline(Readable.fromWeb(object.body), res);
+    }
+    const ownerId = String(post.userId || '');
     // Read only chunk metadata first. The old handler downloaded and joined every
     // video chunk even for a tiny browser Range request made for a preview frame.
     const chunksQuery = db.collection(`posts/${postId}/media`)
@@ -190,7 +217,12 @@ module.exports = async function postMediaHandler(req, res) {
     res.setHeader('Content-Length', String(totalBytes));
     return res.status(200).end(partial);
   } catch (error) {
-    console.error('Post media read failed:', error?.message || error);
-    sendJson(res, 500, { error: 'MEDIA_UNAVAILABLE' });
+    const status = error instanceof ApiError ? error.status : 500;
+    const known = new Set(['AUTH_HEADERS_REQUIRED', 'AUTH_TOKEN_INVALID', 'RATE_LIMITED', 'R2_CONFIGURATION_MISSING', 'INVALID_POST_ID', 'POST_NOT_FOUND', 'POST_OWNER_FORBIDDEN', 'MEDIA_PATH_INVALID', 'MEDIA_INVALID']);
+    const code = known.has(error.code) ? error.code : 'MEDIA_UNAVAILABLE';
+    if (status >= 500) console.error('Post media handler failed:', error?.message || error);
+    return sendJson(res, status, { error: code });
   }
 };
+
+module.exports.config = { api: { bodyParser: false } };
