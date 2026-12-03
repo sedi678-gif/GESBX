@@ -1155,7 +1155,10 @@ export async function sendZegoCallInvitation(
       targetProfileId: params.calleeId,
       type: 'call',
       callType: params.callType,
-      targetId: pendingSessionId,
+      // Direct one-to-one calls may not have a Firestore call session ID.
+      // The push API requires a non-empty targetId; use ZEGO's callID as the
+      // stable fallback so the FCM alert is not rejected for direct calls.
+      targetId: pendingSessionId || result.callID,
       eventId: `call_${result.callID}`,
       body: `${activeUserName || 'İstifadəçi'} sizə ${params.callType === 'video' ? 'video' : 'səsli'} zəng edir.`,
     }).catch((error) => console.warn('[Push] incoming call notification failed:', error));
