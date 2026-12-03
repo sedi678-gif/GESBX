@@ -37,7 +37,7 @@ module.exports = async function r2PostMediaHandler(req, res) {
       const postSnap = await postRef.get();
       if (!postSnap.exists) return fail(res, 404, 'POST_NOT_FOUND');
       const post = postSnap.data() || {};
-      if (String(post.userId) !== String(post.userId) || !post.userId) return fail(res, 403, 'POST_OWNER_FORBIDDEN');
+      if (!post.userId) return fail(res, 403, 'POST_OWNER_FORBIDDEN');
       const userSnap = await db.doc(`users/${post.userId}`).get();
       if (!userSnap.exists || userSnap.data()?.firebaseUid !== identity.uid) return fail(res, 403, 'POST_OWNER_FORBIDDEN');
       const key = String(post.mediaPath || '');
@@ -50,7 +50,7 @@ module.exports = async function r2PostMediaHandler(req, res) {
       if (!TYPES.has(contentType) || !Number.isSafeInteger(length) || length < 1 || length > max) {
         return fail(res, 413, 'MEDIA_INVALID');
       }
-      const upload = await r2Request('PUT', key, { 'content-type': contentType }, req, true);
+      const upload = await r2Request('PUT', key, { 'content-type': contentType, 'content-length': String(length) }, req, true);
       if (!upload.ok) {
         console.error('R2 upload failed:', upload.status, await upload.text().catch(() => ''));
         return fail(res, 502, 'R2_UPLOAD_FAILED');
