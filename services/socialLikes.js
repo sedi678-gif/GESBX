@@ -34,14 +34,23 @@ module.exports = async function socialLikes(req, res) {
         // Auth UID in userId, while public profile documents use the generated
         // numeric profile ID. Resolve both forms so legacy authors still get
         // their actual profile avatar.
-        const [publicProfileSnap, playerProfileSnap, usersByUidSnap, playersByUidSnap] = await Promise.all([
+        // Numeric public profile IDs normally resolve directly. Only run the
+        // legacy Firebase-UID fallback queries when both direct documents are
+        // missing; doing all four reads on every profile lookup wasted quota.
+        const [publicProfileSnap, playerProfileSnap] = await Promise.all([
           db.doc(`users/${publicProfileId}`).get(),
           db.doc(`players/${publicProfileId}`).get(),
-          db.collection('users').where('firebaseUid', '==', publicProfileId).limit(1).get(),
-          db.collection('players').where('firebaseUid', '==', publicProfileId).limit(1).get(),
         ]);
-        const uidUserRaw = usersByUidSnap.empty ? {} : (usersByUidSnap.docs[0].data() || {});
-        const uidPlayerRaw = playersByUidSnap.empty ? {} : (playersByUidSnap.docs[0].data() || {});
+        let uidUserRaw = {};
+        let uidPlayerRaw = {};
+        if (!publicProfileSnap.exists && !playerProfileSnap.exists) {
+          const [usersByUidSnap, playersByUidSnap] = await Promise.all([
+            db.collection('users').where('firebaseUid', '==', publicProfileId).limit(1).get(),
+            db.collection('players').where('firebaseUid', '==', publicProfileId).limit(1).get(),
+          ]);
+          uidUserRaw = usersByUidSnap.empty ? {} : (usersByUidSnap.docs[0].data() || {});
+          uidPlayerRaw = playersByUidSnap.empty ? {} : (playersByUidSnap.docs[0].data() || {});
+        }
         if (!publicProfileSnap.exists && !playerProfileSnap.exists && usersByUidSnap.empty && playersByUidSnap.empty) {
           throw new ApiError(404, 'PROFILE_NOT_FOUND');
         }
