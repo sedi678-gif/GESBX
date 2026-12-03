@@ -610,6 +610,9 @@ async function handlePost(req, res, db, profileId, action, identity) {
     }, { merge: true });
     batch.create(db.doc(`private_messages/${forwarded.id}`), forwarded);
     await batch.commit();
+    // Forwarded messages are new messages too: notify every registered device
+    // for the recipient using the same server-side FCM path as normal messages.
+    await sendMessagePush(db, forwarded, { senderName: senderMeta.name });
     return sendJson(res, 200, { message: forwarded });
   }
 
