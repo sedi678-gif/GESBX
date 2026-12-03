@@ -1,8 +1,16 @@
 const {
+  ApiError,
   applyCors,
   getAdminFirestore,
+  getAdminAuth,
+  enforceClientRateLimits,
+  getClientIp,
+  header,
   sendJson,
 } = require('../services/apiSecurity');
+const { r2Request, presignPut } = require('../services/r2Storage');
+const { Readable } = require('node:stream');
+const { pipeline } = require('node:stream/promises');
 
 const POST_ID_PATTERN = /^[A-Za-z0-9_-]{1,150}$/;
 const MAX_MEDIA_CHUNKS = 64;
@@ -58,14 +66,55 @@ function isValidChunk(chunk, index, chunkCount, ownerId, contentType) {
 }
 
 module.exports = async function postMediaHandler(req, res) {
-  if (applyCors(req, res, 'GET, OPTIONS')) return;
-  if (req.method !== 'GET') {
-    res.setHeader('Allow', 'GET, OPTIONS');
-    return sendJson(res, 405, { error: 'METHOD_NOT_ALLOWED' });
-  }
+  if (applyCors(req, res, 'GET, HEAD, POST, OPTIONS')) return;
 
   const postId = String(req.query?.postId || '').trim();
   if (!POST_ID_PATTERN.test(postId)) return sendJson(res, 400, { error: 'INVALID_POST_ID' });
+
+  if (req.method === 'POST') {
+    try {
+      const authorization = header(req, 'authorization');
+      const match = authorization.match(/^Bearer\\s+(.+)$/i);
+      if (!match) throw new ApiError(401, 'AUTH_HEADERS_REQUIRED');
+      const installationId = header(req, 'x-firebase-installation-id').trim();
+      if (!/^[A-Za-z0-9_-]{10,256}$/.test(installationId)) throw new ApiError(400, 'INVALID_REQUEST');
+      const identity = await getAdminAuth().verifyIdToken(match[1], true);
+      await enforceClientRateLimits(identity.uid, installationId, getClientIp(req), 'post-media-upload', { max: 20, windowMs: 60_000 });
+
+      const db = getAdminFirestore();
+      const postSnap = await db.doc(`posts/${postId}`).get();
+      if (!postSnap.exists) throw new ApiError(404, 'POST_NOT_FOUND');
+      const post = postSnap.data() || {};
+      const userId = String(post.userId || '');
+      const userSnap = await db.doc(`users/${userId}`).get();
+      if (!userSnap.exists || userSnap.data()?.firebaseUid !== identity.uid) throw new ApiError(403, 'POST_OWNER_FORBIDDEN');
+      if (post.moderationStatus !== 'pending' || post.mediaStorage !== 'r2') throw new ApiError(409, 'MEDIA_PATH_INVALID');
+
+      const key = String(post.mediaPath || '');
+      if (!key.startsWith(`posts/${userId}/${postId}/`)) throw new ApiError(400, 'MEDIA_PATH_INVALID');
+      const contentType = String(req.query?.contentType || '').split(';')[0].trim().toLowerCase();
+      const size = Number(req.query?.size);
+      if (!CONTENT_TYPES.has(contentType)) throw new ApiError(400, 'MEDIA_INVALID');
+      const isImage = contentType.startsWith('image/');
+      const maxBytes = isImage ? 8 * 1024 * 1024 : 40 * 1024 * 1024;
+      if (!Number.isSafeInteger(size) || size < 1 || size > maxBytes
+        || (post.mediaType === 'image') !== isImage) throw new ApiError(413, 'MEDIA_TOO_LARGE');
+
+      return sendJson(res, 200, { uploadUrl: presignPut(key, contentType), key });
+    } catch (error) {
+      const authFailure = String(error?.code || '').startsWith('auth/');
+      const status = error instanceof ApiError ? error.status : (authFailure ? 401 : 500);
+      const known = new Set(['AUTH_HEADERS_REQUIRED', 'AUTH_TOKEN_INVALID', 'RATE_LIMITED', 'R2_CONFIGURATION_MISSING', 'INVALID_REQUEST', 'POST_NOT_FOUND', 'POST_OWNER_FORBIDDEN', 'MEDIA_PATH_INVALID', 'MEDIA_INVALID', 'MEDIA_TOO_LARGE']);
+      const code = authFailure ? 'AUTH_TOKEN_INVALID' : (known.has(error.code) ? error.code : 'MEDIA_UPLOAD_UNAVAILABLE');
+      if (status >= 500) console.error('Post media upload signing failed:', error?.message || error);
+      return sendJson(res, status, { error: code });
+    }
+  }
+
+  if (req.method !== 'GET' && req.method !== 'HEAD') {
+    res.setHeader('Allow', 'GET, HEAD, POST, OPTIONS');
+    return sendJson(res, 405, { error: 'METHOD_NOT_ALLOWED' });
+  }
 
   try {
     const db = getAdminFirestore();
@@ -74,7 +123,26 @@ module.exports = async function postMediaHandler(req, res) {
       return sendJson(res, 404, { error: 'MEDIA_NOT_FOUND' });
     }
 
-    const ownerId = String(postSnap.data()?.userId || '');
+    const post = postSnap.data() || {};
+    if (post.mediaStorage === 'r2') {
+      const key = String(post.mediaPath || '');
+      if (!key.startsWith(`posts/${post.userId}/${postId}/`)) return sendJson(res, 404, { error: 'MEDIA_NOT_FOUND' });
+      const range = String(req.headers.range || '');
+      const object = await r2Request(req.method, key, range ? { range } : {});
+      if (object.status === 404) return sendJson(res, 404, { error: 'MEDIA_NOT_FOUND' });
+      if (!object.ok && object.status !== 206) return sendJson(res, 502, { error: 'MEDIA_UNAVAILABLE' });
+      res.status(object.status);
+      for (const name of ['content-type', 'content-length', 'content-range', 'accept-ranges', 'etag', 'last-modified']) {
+        const value = object.headers.get(name);
+        if (value) res.setHeader(name, value);
+      }
+      res.setHeader('Content-Disposition', 'inline');
+      res.setHeader('X-Content-Type-Options', 'nosniff');
+      res.setHeader('Cache-Control', 'public, max-age=60, stale-while-revalidate=300');
+      if (req.method === 'HEAD' || !object.body) return res.end();
+      return await pipeline(Readable.fromWeb(object.body), res);
+    }
+    const ownerId = String(post.userId || '');
     // Read only chunk metadata first. The old handler downloaded and joined every
     // video chunk even for a tiny browser Range request made for a preview frame.
     const chunksQuery = db.collection(`posts/${postId}/media`)
@@ -190,7 +258,12 @@ module.exports = async function postMediaHandler(req, res) {
     res.setHeader('Content-Length', String(totalBytes));
     return res.status(200).end(partial);
   } catch (error) {
-    console.error('Post media read failed:', error?.message || error);
-    sendJson(res, 500, { error: 'MEDIA_UNAVAILABLE' });
+    const status = error instanceof ApiError ? error.status : 500;
+    const known = new Set(['AUTH_HEADERS_REQUIRED', 'AUTH_TOKEN_INVALID', 'RATE_LIMITED', 'R2_CONFIGURATION_MISSING', 'INVALID_POST_ID', 'POST_NOT_FOUND', 'POST_OWNER_FORBIDDEN', 'MEDIA_PATH_INVALID', 'MEDIA_INVALID']);
+    const code = known.has(error.code) ? error.code : 'MEDIA_UNAVAILABLE';
+    if (status >= 500) console.error('Post media handler failed:', error?.message || error);
+    return sendJson(res, status, { error: code });
   }
 };
+
+module.exports.config = { api: { bodyParser: false } };

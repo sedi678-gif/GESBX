@@ -27,11 +27,10 @@ import { sendPushNotification } from './pushNotifications';
 const POST_TTL_MS = 24 * 60 * 60 * 1000;
 const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
 const MAX_VIDEO_BYTES = 40 * 1024 * 1024;
+const MAX_MEDIA_CHUNKS = 64;
 const POST_IMAGE_MAX_WIDTH = 960;
 const POST_IMAGE_QUALITY = 0.66;
 const MAX_INLINE_MEDIA_BYTES = 700 * 1024;
-const MEDIA_CHUNK_BYTES = 700 * 1024;
-const MAX_MEDIA_CHUNKS = 64;
 const IMAGE_POST_TIMEOUT_MS = 30_000;
 const VIDEO_POST_TIMEOUT_MS = 300_000;
 
@@ -218,19 +217,10 @@ async function readVideoDurationSeconds(file: File): Promise<number> {
   }
 }
 
-function encodeBase64(bytes: Uint8Array): string {
-  let binary = '';
-  const blockSize = 0x8000;
-  for (let index = 0; index < bytes.length; index += blockSize) {
-    binary += String.fromCharCode(...bytes.subarray(index, index + blockSize));
-  }
-  return btoa(binary);
-}
-
 async function uploadMedia(
   file: File,
-  userId: string,
   postId: string,
+  mediaPath: string,
   onProgress?: (message: string) => void
 ): Promise<{ url: string; path: string }> {
   if (file.type.startsWith('video/') && file.size > MAX_VIDEO_BYTES) {
@@ -239,33 +229,36 @@ async function uploadMedia(
   if (file.type.startsWith('image/') && file.size > MAX_IMAGE_BYTES) {
     throw new Error('Şəkil çox böyükdür (maks. 8 MB).');
   }
-
   const contentType = file.type || (file.name.endsWith('.jpg') ? 'image/jpeg' : 'video/mp4');
-  const chunkCount = Math.ceil(file.size / MEDIA_CHUNK_BYTES);
-  if (!chunkCount || chunkCount > MAX_MEDIA_CHUNKS) throw new Error('Media faylı çox böyükdür.');
-
-  const mediaCollection = collection(db, 'posts', postId, 'media');
-  for (let batchStart = 0; batchStart < chunkCount; batchStart += 5) {
-    const writes: Promise<void>[] = [];
-    const batchEnd = Math.min(batchStart + 5, chunkCount);
-    for (let index = batchStart; index < batchEnd; index++) {
-      const start = index * MEDIA_CHUNK_BYTES;
-      const bytes = new Uint8Array(await file.slice(start, Math.min(start + MEDIA_CHUNK_BYTES, file.size)).arrayBuffer());
-      writes.push(setDoc(doc(mediaCollection, String(index).padStart(3, '0')), {
-        ownerId: userId,
-        index,
-        chunkCount,
-        contentType,
-        byteLength: bytes.length,
-        data: encodeBase64(bytes),
-      }));
-    }
-    await Promise.all(writes);
-    onProgress?.(`Media yüklənir (${batchEnd}/${chunkCount})...`);
+  const firebaseUser = await requireFirebaseAuth();
+  const installationId = await getFirebaseInstallationId();
+  onProgress?.('Media R2 serverinə yüklənir...');
+  const signResponse = await fetch(`${apiBaseUrl}/api/post-media?postId=${encodeURIComponent(postId)}&contentType=${encodeURIComponent(contentType)}&size=${file.size}`, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${await firebaseUser.getIdToken()}`,
+      'X-Firebase-Installation-Id': installationId,
+    },
+    cache: 'no-store',
+  });
+  const signed = await signResponse.json().catch(() => ({}));
+  if (!signResponse.ok || typeof signed.uploadUrl !== 'string') {
+    const errors: Record<string, string> = {
+      R2_CONFIGURATION_MISSING: 'R2 server ayarları tamamlanmayıb.',
+      POST_OWNER_FORBIDDEN: 'Bu paylaşım bu profilə aid deyil. Yenidən daxil olun.',
+    };
+    throw new Error(errors[String(signed.error || '')] || 'Media yükləmə bağlantısı yaradılmadı.');
   }
-
-  const path = `posts/${postId}/media`;
-  return { url: `${apiBaseUrl}/api/post-media?postId=${encodeURIComponent(postId)}`, path };
+  const uploadResponse = await fetch(signed.uploadUrl, {
+    method: 'PUT',
+    headers: { 'Content-Type': contentType },
+    body: file,
+  });
+  if (!uploadResponse.ok) {
+    throw new Error(`R2_UPLOAD_FAILED_${uploadResponse.status}`);
+  }
+  onProgress?.('Media yükləndi.');
+  return { url: `${apiBaseUrl}/api/post-media?postId=${encodeURIComponent(postId)}`, path: mediaPath };
 }
 
 async function publishOwnedPost(postId: string, userId: string, thumbnailUrl?: string): Promise<void> {
@@ -342,6 +335,7 @@ async function createPostInternal(
     title: title.trim().slice(0, 500) || (mediaType === 'video' ? 'Video paylaşımı' : 'Şəkil paylaşımı'),
     mediaUrl,
     mediaPath,
+    mediaStorage: 'r2',
     mediaType,
     ...(mediaGroupId ? { mediaGroupId } : {}),
     moderationStatus: 'pending',
@@ -354,43 +348,15 @@ async function createPostInternal(
     expiresAt: now + POST_TTL_MS,
   };
 
-  const isSingleImageChunk = mediaType === 'image'
-    && uploadFile.size > 0
-    && uploadFile.size <= MEDIA_CHUNK_BYTES;
-  if (isSingleImageChunk) {
-    const bytes = new Uint8Array(await uploadFile.arrayBuffer());
-    const mediaRef = doc(collection(db, 'posts', postRef.id, 'media'), '000');
-    const batch = writeBatch(db);
-    batch.set(postRef, postData);
-    batch.set(mediaRef, {
-      ownerId: user.id,
-      index: 0,
-      chunkCount: 1,
-      contentType: uploadFile.type || 'image/jpeg',
-      byteLength: bytes.length,
-      data: encodeBase64(bytes),
-    });
-    
-    await batch.commit();
-    try {
-      await publishOwnedPost(postRef.id, user.id, thumbnailUrl);
-    } catch (error) {
-      await clearPostMedia(postRef.id).catch(() => {});
-      await deleteDoc(postRef).catch(() => {});
-      throw error;
-    }
-    return postRef.id;
-  }
-
   await setDoc(postRef, postData);
   try {
     onProgress?.('Media yüklənir...');
-    const uploadedMedia = await uploadMedia(uploadFile, user.id, postRef.id, onProgress);
+    const uploadedMedia = await uploadMedia(uploadFile, postRef.id, mediaPath, onProgress);
     if (uploadedMedia.url !== mediaUrl) await updateDoc(postRef, { mediaUrl: uploadedMedia.url });
     onProgress?.('Paylaşım yayımlanır...');
     await publishOwnedPost(postRef.id, user.id, thumbnailUrl);
   } catch (error) {
-    await clearPostMedia(postRef.id).catch((cleanupError) => console.warn('Yarımçıq paylaşım mediası silinmədi:', cleanupError));
+    // R2 object cleanup is handled separately; do not write media chunks to Firestore.
     await deleteDoc(postRef).catch((cleanupError) => console.warn('Yarımçıq paylaşım qeydi silinmədi:', cleanupError));
     throw error;
   }

@@ -36,6 +36,7 @@ function allowedOrigins() {
     'https://gesbx.vercel.app',
     'https://gesbx-c4312.web.app',
     'https://gesbx-c4312.firebaseapp.com',
+    'https://gesbxs-git-feature-r2-post-media-yolustu.vercel.app',
     'https://localhost',
     'capacitor://localhost',
     'http://localhost',
