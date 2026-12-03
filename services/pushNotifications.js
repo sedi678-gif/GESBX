@@ -208,10 +208,13 @@ async function inbox(req, res) {
       return res.status(403).json({ error: 'PROFILE_ACCOUNT_MISMATCH' });
     }
     const snapshot = await db.collection(`user_notifications/${profileId}/items`)
-      .where('type', 'in', ['follow', 'like', 'comment', 'comment_like'])
-      .orderBy('createdAt', 'desc').limit(75).get();
+      .orderBy('createdAt', 'desc').limit(100).get();
+    const socialTypes = new Set(['follow', 'like', 'comment', 'comment_like']);
     return res.status(200).json({
-      notifications: snapshot.docs.map((item) => ({ id: item.id, ...item.data() })),
+      notifications: snapshot.docs
+        .filter((item) => socialTypes.has(String(item.data()?.type || '')))
+        .slice(0, 75)
+        .map((item) => ({ id: item.id, ...item.data() })),
     });
   } catch (error) {
     console.error('[Push] inbox load failed:', error?.message || error);
