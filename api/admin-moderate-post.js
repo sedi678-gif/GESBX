@@ -1,5 +1,6 @@
 const {
   ApiError,
+  FieldValue,
   applyCors,
   getAdminFirestore,
   sha256,
@@ -338,6 +339,53 @@ async function publishOwnedPost(db, identity, postId, userId, thumbnailUrl) {
   });
 }
 
+
+async function awardFirstTenPostXp(db, identity, postId, userId) {
+  const playerRef = db.doc(`players/${userId}`);
+  const counterRef = db.doc(`xp_post_counters/${userId}`);
+  const rewardRef = db.doc(`xp_post_rewards/${postId}`);
+  const ledgerRef = db.doc(`xp_ledger/${sha256(`post:${postId}`).slice(0, 48)}`);
+  const dayKey = new Date(Date.now() + 4 * 60 * 60 * 1000).toISOString().slice(0, 10);
+  const leaderboardRef = db.doc(`xp_leaderboard_daily/${dayKey}/entries/${userId}`);
+  return db.runTransaction(async (tx) => {
+    const [rewardSnap, playerSnap, counterSnap] = await Promise.all([
+      tx.get(rewardRef), tx.get(playerRef), tx.get(counterRef),
+    ]);
+    if (rewardSnap.exists) return { xp: Number(rewardSnap.data()?.amount) || 0, duplicate: true };
+    if (!playerSnap.exists || playerSnap.data()?.firebaseUid !== identity.uid) {
+      tx.create(rewardRef, { userId, postId, amount: 0, reason: 'profile_not_linked', createdAt: FieldValue.serverTimestamp() });
+      return { xp: 0, reason: 'profile_not_linked' };
+    }
+    const player = playerSnap.data() || {};
+    const postCount = Math.max(0, Math.trunc(Number(counterSnap.data()?.count) || 0));
+    const xpEnabled = player.proPanelActive !== true;
+    const amount = xpEnabled && postCount < 10 ? 450 : 0;
+    const nextCount = postCount + (xpEnabled && postCount < 10 ? 1 : 0);
+    const xpBefore = Math.max(0, Math.trunc(Number(player.xp) || 0));
+    const xpAfter = xpBefore + amount;
+    tx.create(rewardRef, {
+      userId, postId, amount, postNumber: nextCount,
+      reason: amount ? 'first_ten_posts' : (xpEnabled ? 'post_limit_reached' : 'xp_mode_disabled'),
+      createdAt: FieldValue.serverTimestamp(),
+    });
+    if (nextCount !== postCount) tx.set(counterRef, { userId, count: nextCount, updatedAt: FieldValue.serverTimestamp() }, { merge: true });
+    if (amount > 0) {
+      tx.set(playerRef, { xp: xpAfter, updatedAt: Date.now() }, { merge: true });
+      tx.create(ledgerRef, {
+        authUid: identity.uid, playerId: userId, operationId: `post:${postId}`,
+        type: 'post_create', amount, xpAfter, source: postId,
+        createdAt: FieldValue.serverTimestamp(),
+      });
+      tx.set(leaderboardRef, {
+        playerId: userId,
+        name: String(player.displayName || player.username || player.name || userId).slice(0, 64),
+        score: FieldValue.increment(amount), dayKey, updatedAt: FieldValue.serverTimestamp(),
+      }, { merge: true });
+    }
+    return { xp: amount, postNumber: nextCount, xpAfter };
+  });
+}
+
 async function recordAdminSession(db, identity, displayName, active) {
   const operationId = sha256(`${identity.uid}:adminModeratePost:${identity.operationId}`).slice(0, 40);
   const operationRef = db.doc(`operation_ledger/${operationId}`);
@@ -552,7 +600,7 @@ module.exports = async function adminModeratePostHandler(req, res) {
       if (thumbnailUrl !== undefined && (!thumbnailUrl.startsWith('data:image/jpeg;base64,') || thumbnailUrl.length > 300_000)) {
         throw new ApiError(400, 'THUMBNAIL_INVALID');
       }
-      return sendJson(res, 200, await publishOwnedPost(db, identity, postId, userId, thumbnailUrl));
+      const published = await publishOwnedPost(db, identity, postId, userId, thumbnailUrl);\n      const reward = await awardFirstTenPostXp(db, identity, postId, userId);\n      return sendJson(res, 200, { ...published, xp: reward.xp, xpPostNumber: reward.postNumber || null });
     }
 
     await assertSuperAdmin(db, identity.uid);
