@@ -10,6 +10,7 @@ const {
   getClientIp,
   header,
 } = require('../services/apiSecurity');
+const { r2Request } = require('../services/r2Storage');
 
 const ADMIN_PROFILE_ID = '98';
 const POST_ID_PATTERN = /^[A-Za-z0-9_-]{1,128}$/;
@@ -265,6 +266,37 @@ async function publishOwnedPost(db, identity, postId, userId, thumbnailUrl) {
   }
 
   const postRef = db.doc(`posts/${postId}`);
+  const initialPostSnap = await postRef.get();
+  if (!initialPostSnap.exists) throw new ApiError(404, 'POST_NOT_FOUND');
+  const initialPost = initialPostSnap.data() || {};
+  if (initialPost.userId !== userId) throw new ApiError(403, 'POST_OWNER_FORBIDDEN');
+  if (initialPost.moderationStatus === 'approved') return { id: postId, status: 'approved' };
+  if (initialPost.moderationStatus !== 'pending') throw new ApiError(409, 'POST_NOT_PENDING');
+
+  if (initialPost.mediaStorage === 'r2') {
+    const key = String(initialPost.mediaPath || '');
+    if (!key.startsWith(`posts/${userId}/${postId}/`)) throw new ApiError(409, 'MEDIA_INVALID');
+    const object = await r2Request('HEAD', key);
+    if (object.status === 404) throw new ApiError(409, 'MEDIA_INCOMPLETE');
+    if (!object.ok) throw new ApiError(503, 'R2_UNAVAILABLE');
+    const contentType = String(object.headers.get('content-type') || '').split(';')[0].trim().toLowerCase();
+    const totalBytes = Number(object.headers.get('content-length'));
+    if (!ALLOWED_CONTENT_TYPES.has(contentType)) throw new ApiError(409, 'MEDIA_INVALID');
+    const isImage = contentType.startsWith('image/');
+    const maxBytes = isImage ? MAX_IMAGE_BYTES : MAX_VIDEO_BYTES;
+    if (!Number.isSafeInteger(totalBytes) || totalBytes < 1 || totalBytes > maxBytes
+      || (initialPost.mediaType === 'image') !== isImage) throw new ApiError(409, 'MEDIA_TOO_LARGE');
+    await postRef.update({
+      ...(thumbnailUrl ? { thumbnailUrl } : {}),
+      moderationStatus: 'approved',
+      moderationProvider: 'verified-owner-publish-r2',
+      moderatedAt: Date.now(),
+      mediaUrl: `/api/r2-post-media?postId=${encodeURIComponent(postId)}`,
+      mediaStorage: 'r2',
+    });
+    return { id: postId, status: 'approved' };
+  }
+
   const mediaQuery = db.collection(`posts/${postId}/media`).orderBy('index', 'asc');
   const metadataQuery = db.collection(`posts/${postId}/media`)
     .orderBy('index', 'asc')
@@ -568,7 +600,7 @@ module.exports = async function adminModeratePostHandler(req, res) {
       'PLAY_INTEGRITY_REQUIRED', 'PLAY_INTEGRITY_NOT_CONFIGURED', 'PLAY_INTEGRITY_REJECTED',
       'PLAY_INTEGRITY_UNAVAILABLE', 'RATE_LIMITED', 'SECURITY_CONFIGURATION_MISSING',
       'INVALID_REQUEST', 'ADMIN_REVIEW_FORBIDDEN', 'POST_OWNER_FORBIDDEN', 'POST_NOT_FOUND', 'POST_NOT_PENDING',
-      'MEDIA_INCOMPLETE', 'MEDIA_INVALID', 'MEDIA_TOO_LARGE', 'THUMBNAIL_INVALID',
+      'MEDIA_INCOMPLETE', 'MEDIA_INVALID', 'MEDIA_TOO_LARGE', 'THUMBNAIL_INVALID', 'R2_CONFIGURATION_MISSING', 'R2_UNAVAILABLE',
     ]);
     const code = knownCodes.has(error.code) ? error.code : 'POST_MODERATION_UNAVAILABLE';
     if (status >= 500) console.error('admin-moderate-post failed:', error.message);
