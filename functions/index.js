@@ -1,7 +1,6 @@
 require('firebase-admin/app').initializeApp();
 
 const economy = require('./src/economy');
-const reels = require('./src/reels');
 const referrals = require('./src/referrals');
 const withdrawals = require('./src/withdrawals');
 const identity = require('./src/identity');
