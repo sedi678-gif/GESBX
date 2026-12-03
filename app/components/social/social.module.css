@@ -2880,18 +2880,19 @@
 }
 
 
-/* Explore action icon polish and the like celebration. */
+/* Neon gradient action icons; keep counts visible and omit text labels. */
 .postActionSvg {
   display: block;
+  width: 34px;
+  height: 34px;
   flex-shrink: 0;
   overflow: visible;
-  color: #fff;
-  filter: drop-shadow(0 2px 5px rgba(0,0,0,.45));
-  transition: transform .2s ease, color .2s ease, filter .2s ease;
+  filter: drop-shadow(0 0 5px rgba(36, 220, 255, .45)) drop-shadow(0 0 8px rgba(214, 45, 255, .3));
+  transition: transform .2s ease, filter .2s ease;
 }
-.actionBtnPremium:active .postActionSvg { transform: scale(.82); }
-.postActionLikeActive { color: #ff477e; fill: rgba(255,71,126,.22); filter: drop-shadow(0 0 9px rgba(255,71,126,.9)); }
-.actionBtnPremium:hover { background: rgba(236,72,153,.28); border-color: rgba(255,255,255,.4); transform: translateY(-2px); }
+.actionBtnPremium:active .postActionSvg { transform: scale(.86); }
+.postActionLikeActive { filter: drop-shadow(0 0 7px rgba(255, 71, 126, .95)); }
+.actionBtnPremium:hover { background: rgba(236,72,153,.2); border-color: rgba(255,255,255,.4); transform: translateY(-2px); }
 .actionBtnPremium { transition: transform .18s ease, background .18s ease, border-color .18s ease; }
 .heartBurst {
   position: absolute;
