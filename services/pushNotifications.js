@@ -2,11 +2,12 @@ const crypto = require('node:crypto');
 const { getMessaging } = require('firebase-admin/messaging');
 const { getAdminApp, getAdminAuth, getAdminFirestore } = require('./firebaseAdmin');
 
-const EVENT_TYPES = new Set(['follow', 'like', 'comment', 'message', 'call']);
+const EVENT_TYPES = new Set(['follow', 'like', 'comment', 'comment_like', 'message', 'call']);
 const ROUTES = {
   follow: '/notifications',
   like: '/notifications',
   comment: '/notifications',
+  comment_like: '/notifications',
   message: '/messages',
   call: '/messages',
 };
@@ -98,6 +99,14 @@ async function send(req, res) {
         || (!recipientOwnsThread && !recipientOwnsParent)) {
         return res.status(403).json({ error: 'COMMENT_EVENT_NOT_FOUND' });
       }
+    } else if (type === 'comment_like') {
+      const comment = await db.doc(`post_comments/${targetRef}`).get();
+      const like = await db.doc(`post_comment_likes/${targetRef}_${senderId}`).get();
+      if (!comment.exists || !like.exists
+        || String(comment.data()?.userId || '') !== targetId
+        || String(comment.data()?.postId || '') !== clean(body.postId, 180)) {
+        return res.status(403).json({ error: 'COMMENT_LIKE_EVENT_NOT_FOUND' });
+      }
     } else if (type === 'message') {
       const message = await db.doc(`private_messages/${targetRef}`).get();
       if (!message.exists || String(message.data()?.senderId || '') !== senderId
@@ -124,13 +133,14 @@ async function send(req, res) {
     }
     const senderName = clean(body.senderName || senderSnap.data()?.name, 100) || 'İstifadəçi';
     const title = clean(body.title, 120) || ({
-      follow: 'Yeni izləyici', like: 'Yeni bəyənmə', comment: 'Yeni rəy',
+      follow: 'Yeni izləyici', like: 'Yeni bəyənmə', comment: 'Yeni rəy', comment_like: 'Rəyinə bəyənmə',
       message: 'Yeni mesaj', call: body.callType === 'video' ? 'Gələn video zəng' : 'Gələn səsli zəng',
     })[type];
     const message = clean(body.body, 240) || ({
       follow: `${senderName} səni izləməyə başladı.`,
       like: `${senderName} paylaşımını bəyəndi.`,
       comment: `${senderName} paylaşımına rəy yazdı.`,
+      comment_like: `${senderName} rəyini bəyəndi.`,
       message: `${senderName} sənə mesaj göndərdi.`,
       call: `${senderName} sənə zəng edir.`,
     })[type];
@@ -198,6 +208,7 @@ async function inbox(req, res) {
       return res.status(403).json({ error: 'PROFILE_ACCOUNT_MISMATCH' });
     }
     const snapshot = await db.collection(`user_notifications/${profileId}/items`)
+      .where('type', 'in', ['follow', 'like', 'comment', 'comment_like'])
       .orderBy('createdAt', 'desc').limit(75).get();
     return res.status(200).json({
       notifications: snapshot.docs.map((item) => ({ id: item.id, ...item.data() })),
