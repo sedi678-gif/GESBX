@@ -1,13 +1,6 @@
 name: Build GESBX Android APK
 
 on:
-  pull_request:
-    branches:
-      - main
-  push:
-    branches:
-      - main
-      - feat/low-latency-zego-calls
   workflow_dispatch:
 
 concurrency:
