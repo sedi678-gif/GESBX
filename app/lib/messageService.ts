@@ -730,7 +730,6 @@ export function listenChatMessages(
     void load();
     if (pollTimer !== null) window.clearTimeout(pollTimer);
     pollTimer = null;
-    pollDelay = 5_000;
     schedulePoll();
   };
   window.addEventListener('focus', refresh);
