@@ -1,0 +1,219 @@
+const {
+  ApiError,
+  FieldValue,
+  applyCors,
+  getAdminFirestore,
+  sendJson,
+  verifySecureRequest,
+  sha256,
+} = require('../apiSecurity');
+
+const USER_ID = /^\\d{1,20}$/;
+const SESSION_ID = /^[A-Za-z0-9_-]{12,100}$/;
+
+function dayKey(now) {
+  return new Date(now + 4 * 60 * 60 * 1000).toISOString().slice(0, 10);
+}
+function opDoc(uid, operationId) {
+  return sha256(uid + ':' + operationId).slice(0, 48);
+}
+function xpValue(player) {
+  const value = Number(player?.xp);
+  return Number.isSafeInteger(value) && value >= 0 ? value : 0;
+}
+function errorStatus(error) {
+  return error instanceof ApiError ? error.status : 500;
+}
+
+module.exports = async function reelRewardsHandler(req, res) {
+  if (applyCors(req, res)) return;
+  if (req.method !== 'POST') {
+    res.setHeader('Allow', 'POST, OPTIONS');
+    return sendJson(res, 405, { error: 'METHOD_NOT_ALLOWED' });
+  }
+  const action = String(req.query?.action || '');
+  try {
+    const payload = req.body && typeof req.body === 'object' && !Array.isArray(req.body) ? req.body : {};
+    const schemas = {
+      startReelRewardView: ['userId', 'videoId'],
+      heartbeatReelRewardView: ['userId', 'sessionId'],
+      completeReelRewardView: ['userId', 'sessionId', 'playedSeconds'],
+    };
+    const expected = schemas[action];
+    if (!expected || Object.keys(payload).sort().join('|') !== [...expected].sort().join('|')) {
+      throw new ApiError(400, 'INVALID_REQUEST');
+    }
+    if (!USER_ID.test(String(payload.userId || ''))) throw new ApiError(400, 'INVALID_REQUEST');
+    if (action !== 'startReelRewardView' && !SESSION_ID.test(String(payload.sessionId || ''))) {
+      throw new ApiError(400, 'INVALID_REQUEST');
+    }
+    if (action === 'startReelRewardView'
+      && (typeof payload.videoId !== 'string' || !payload.videoId.trim() || payload.videoId.length > 180)) {
+      throw new ApiError(400, 'INVALID_REQUEST');
+    }
+    if (action === 'completeReelRewardView'
+      && (!Number.isFinite(payload.playedSeconds) || payload.playedSeconds < 0 || payload.playedSeconds > 3600)) {
+      throw new ApiError(400, 'INVALID_REQUEST');
+    }
+
+    const identity = await verifySecureRequest(req, action, payload, {
+      requireIdempotency: action === 'completeReelRewardView',
+      uidLimit: { max: 20, windowMs: 60_000 },
+    });
+    const db = getAdminFirestore();
+    const now = Date.now();
+    const playerRef = db.doc('players/' + payload.userId);
+    const userRef = db.doc('users/' + payload.userId);
+
+    if (action === 'startReelRewardView') {
+      const sessionId = sha256(identity.uid + ':reel-start:' + identity.operationId).slice(0, 40);
+      const sessionRef = db.doc('reel_view_sessions/' + sessionId);
+      const postRef = db.doc('posts/' + payload.videoId);
+      const result = await db.runTransaction(async (tx) => {
+        const existing = await tx.get(sessionRef);
+        if (existing.exists) return { sessionId, startedAt: existing.data().startedAt };
+        const [playerSnap, userSnap, postSnap] = await Promise.all([
+          tx.get(playerRef), tx.get(userRef), tx.get(postRef),
+        ]);
+        if (!playerSnap.exists || !userSnap.exists
+          || playerSnap.data()?.firebaseUid !== identity.uid || userSnap.data()?.firebaseUid !== identity.uid) {
+          throw new ApiError(403, 'PROFILE_LINK_MISMATCH');
+        }
+        const player = playerSnap.data() || {};
+        if (!player.identityVerifiedAt) throw new ApiError(409, 'PROFILE_NOT_VERIFIED');
+        if (player.frozen === true || userSnap.data()?.frozen === true || userSnap.data()?.banned === true) {
+          throw new ApiError(403, 'PROFILE_UNAVAILABLE');
+        }
+        if (!postSnap.exists) throw new ApiError(404, 'VIDEO_NOT_FOUND');
+        const post = postSnap.data() || {};
+        if (String(post.userId) === String(payload.userId)) throw new ApiError(409, 'SELF_VIEW_NOT_REWARDED');
+        const duration = Number(post.durationSeconds ?? post.videoDurationSeconds);
+        if (post.mediaType !== 'video' || !Number.isFinite(duration) || duration < 5 || duration > 3600) {
+          throw new ApiError(409, 'VIDEO_NOT_ELIGIBLE');
+        }
+        tx.create(sessionRef, {
+          authUid: identity.uid, playerId: String(payload.userId), videoId: payload.videoId,
+          durationSeconds: duration, startedAt: now, heartbeatCount: 0, lastHeartbeatAt: 0,
+          status: 'watching', expiresAt: now + 24 * 60 * 60 * 1000,
+          createdAt: FieldValue.serverTimestamp(),
+        });
+        return { sessionId, startedAt: now, durationSeconds: duration };
+      });
+      return sendJson(res, 200, result);
+    }
+
+    const sessionRef = db.doc('reel_view_sessions/' + payload.sessionId);
+    if (action === 'heartbeatReelRewardView') {
+      const result = await db.runTransaction(async (tx) => {
+        const [sessionSnap, playerSnap, userSnap] = await Promise.all([
+          tx.get(sessionRef), tx.get(playerRef), tx.get(userRef),
+        ]);
+        if (!sessionSnap.exists || sessionSnap.data()?.authUid !== identity.uid) throw new ApiError(404, 'SESSION_NOT_FOUND');
+        if (!playerSnap.exists || !userSnap.exists
+          || playerSnap.data()?.firebaseUid !== identity.uid || userSnap.data()?.firebaseUid !== identity.uid) {
+          throw new ApiError(403, 'PROFILE_LINK_MISMATCH');
+        }
+        const session = sessionSnap.data();
+        if (session.playerId !== String(payload.userId)) throw new ApiError(403, 'SESSION_OWNER_MISMATCH');
+        if (session.status !== 'watching') throw new ApiError(409, 'SESSION_NOT_ACTIVE');
+        if (now - Number(session.startedAt) > Math.max(180_000, Number(session.durationSeconds) * 4_000)) {
+          throw new ApiError(408, 'SESSION_EXPIRED');
+        }
+        const elapsed = now - Number(session.lastHeartbeatAt || session.startedAt);
+        if (elapsed < 4_000) return { heartbeatCount: Number(session.heartbeatCount) || 0, accepted: false };
+        const heartbeatCount = Math.min(240, (Number(session.heartbeatCount) || 0) + 1);
+        tx.update(sessionRef, { heartbeatCount, lastHeartbeatAt: now, updatedAt: FieldValue.serverTimestamp() });
+        return { heartbeatCount, accepted: true };
+      });
+      return sendJson(res, 200, result);
+    }
+
+    const operationId = identity.operationId;
+    const operationRef = db.doc('xp_ledger/' + opDoc(identity.uid, operationId));
+    const date = dayKey(now);
+    const dailyRef = db.doc('reel_reward_daily/' + sha256(identity.uid).slice(0, 32) + '_' + date);
+    const completionRef = db.doc('reel_reward_views/' + sha256(identity.uid + ':' + payload.sessionId + ':' + date).slice(0, 48));
+    const result = await db.runTransaction(async (tx) => {
+      const [operationSnap, sessionSnap, playerSnap, userSnap, dailySnap, completionSnap] = await Promise.all([
+        tx.get(operationRef), tx.get(sessionRef), tx.get(playerRef), tx.get(userRef), tx.get(dailyRef), tx.get(completionRef),
+      ]);
+      if (operationSnap.exists) return operationSnap.data().result;
+      if (!sessionSnap.exists || sessionSnap.data()?.authUid !== identity.uid) throw new ApiError(404, 'SESSION_NOT_FOUND');
+      if (!playerSnap.exists || !userSnap.exists
+        || playerSnap.data()?.firebaseUid !== identity.uid || userSnap.data()?.firebaseUid !== identity.uid) {
+        throw new ApiError(403, 'PROFILE_LINK_MISMATCH');
+      }
+      const player = playerSnap.data() || {};
+      const session = sessionSnap.data();
+      if (session.playerId !== String(payload.userId)) throw new ApiError(403, 'SESSION_OWNER_MISMATCH');
+      const daily = dailySnap.exists ? dailySnap.data() || {} : {};
+      if (completionSnap.exists || session.status === 'completed') {
+        return { xp: 0, dailyXp: Number(daily.earnedXp) || 0, duplicate: true };
+      }
+      if (session.status !== 'watching') throw new ApiError(409, 'SESSION_NOT_ACTIVE');
+      const elapsed = (now - Number(session.startedAt)) / 1000;
+      const videoSeconds = Number(session.durationSeconds);
+      const played = Number(payload.playedSeconds);
+      const required = Math.min(videoSeconds, Math.max(5, videoSeconds * 0.7));
+      const heartbeats = Math.max(1, Math.floor(required / 8));
+      if (elapsed + 1 < required || played < required || played > elapsed + 3) {
+        throw new ApiError(409, 'WATCH_TIME_NOT_MET');
+      }
+      if ((Number(session.heartbeatCount) || 0) < heartbeats) throw new ApiError(409, 'WATCH_ACTIVITY_NOT_CONFIRMED');
+      if (elapsed > Math.max(180, videoSeconds * 4)) throw new ApiError(408, 'SESSION_EXPIRED');
+
+      const dailyViews = Math.max(0, Math.trunc(Number(daily.viewsCount ?? daily.earnedXp) || 0));
+      const dailyXp = Math.max(0, Number(daily.earnedXp) || 0);
+      const viewNumber = dailyViews + 1;
+      const tierXp = viewNumber <= 100 ? 10 : viewNumber <= 200 ? 9 : viewNumber <= 300 ? 8 : viewNumber <= 400 ? 7 : viewNumber <= 500 ? 6 : 0;
+      const award = player.proPanelActive === true ? 0 : tierXp;
+      const nextXp = xpValue(player) + award;
+      const nextDailyXp = dailyXp + award;
+      const response = { xp: award, dailyXp: nextDailyXp, dailyViews: viewNumber, capped: viewNumber >= 500 };
+      tx.update(sessionRef, { status: 'completed', completedAt: now, updatedAt: FieldValue.serverTimestamp() });
+      tx.create(completionRef, {
+        authUid: identity.uid, playerId: String(payload.userId), videoId: session.videoId,
+        dateKey: date, xp: award, viewNumber, createdAt: FieldValue.serverTimestamp(),
+      });
+      tx.set(dailyRef, {
+        authUid: identity.uid, dateKey: date, viewsCount: viewNumber, earnedXp: nextDailyXp,
+        updatedAt: FieldValue.serverTimestamp(),
+      }, { merge: true });
+      if (award > 0) {
+        tx.update(playerRef, { xp: nextXp, updatedAt: now });
+        tx.create(operationRef, {
+          authUid: identity.uid, playerId: String(payload.userId), operationId,
+          type: 'reel_view', amount: award, xpAfter: nextXp, source: session.videoId,
+          result: response, createdAt: FieldValue.serverTimestamp(),
+        });
+        tx.set(db.doc('xp_leaderboard_daily/' + date + '/entries/' + payload.userId), {
+          playerId: String(payload.userId),
+          name: String(player.displayName || player.username || player.name || payload.userId).slice(0, 64),
+          score: FieldValue.increment(award), dayKey: date, updatedAt: FieldValue.serverTimestamp(),
+        }, { merge: true });
+      } else {
+        tx.create(operationRef, {
+          authUid: identity.uid, playerId: String(payload.userId), operationId,
+          type: 'reel_view', amount: 0, xpAfter: nextXp, source: session.videoId,
+          result: response, createdAt: FieldValue.serverTimestamp(),
+        });
+      }
+      return response;
+    });
+    return sendJson(res, 200, result);
+  } catch (error) {
+    const status = errorStatus(error);
+    const allowed = new Set([
+      'AUTH_HEADERS_REQUIRED','AUTH_TOKEN_INVALID','APP_CHECK_INVALID','APP_CHECK_PROJECT_MISMATCH',
+      'AUTH_OR_APP_CHECK_REQUIRED','FIREBASE_SERVICE_ACCOUNT_MISSING','FIREBASE_SERVICE_ACCOUNT_INVALID',
+      'FIREBASE_SERVICE_ACCOUNT_PROJECT_MISMATCH','FIREBASE_AUTH_VERIFIER_UNAVAILABLE',
+      'RATE_LIMITED','SECURITY_CONFIGURATION_MISSING','INVALID_REQUEST','PROFILE_LINK_MISMATCH',
+      'PROFILE_NOT_VERIFIED','PROFILE_UNAVAILABLE','VIDEO_NOT_FOUND','SELF_VIEW_NOT_REWARDED',
+      'VIDEO_NOT_ELIGIBLE','SESSION_NOT_FOUND','SESSION_OWNER_MISMATCH','SESSION_NOT_ACTIVE',
+      'SESSION_EXPIRED','WATCH_TIME_NOT_MET','WATCH_ACTIVITY_NOT_CONFIRMED',
+    ]);
+    const code = allowed.has(error.code) ? error.code : 'REEL_REWARD_UNAVAILABLE';
+    if (status >= 500) console.error('reel rewards API failed:', error.message);
+    return sendJson(res, status, { error: code });
+  }
+};
