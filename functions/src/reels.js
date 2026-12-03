@@ -126,23 +126,34 @@ function completeReelRewardViewHandler({ uid, payload, operationId, rateLimit })
       throw new HttpsError('deadline-exceeded', 'Baxış sessiyasının vaxtı bitib.');
     }
 
-    const dailyXp = dailySnap.exists ? Math.max(0, Number(dailySnap.data().earnedXp) || 0) : 0;
+    const dailyData = dailySnap.exists ? dailySnap.data() || {} : {};
+    // Legacy earnedXp was 1 XP per completed view, so it is also a safe
+    // migration fallback for the old daily view counter.
+    const dailyViews = Math.max(0, Math.trunc(Number(dailyData.viewsCount ?? dailyData.earnedXp) || 0));
+    const dailyXp = Math.max(0, Number(dailyData.earnedXp) || 0);
     const xpModeDisabled = owned.player.proPanelActive === true;
-    const award = xpModeDisabled || dailyXp >= 500 ? 0 : Math.min(1, 500 - dailyXp);
-    if (award === 0) {
-      const result = { xp: 0, dailyXp, capped: dailyXp >= 500, xpModeDisabled };
+    const viewNumber = dailyViews + 1;
+    const tierXp = viewNumber <= 100 ? 10
+      : viewNumber <= 200 ? 9
+        : viewNumber <= 300 ? 8
+          : viewNumber <= 400 ? 7
+            : viewNumber <= 500 ? 6 : 0;
+    const award = xpModeDisabled ? 0 : tierXp;
+    if (xpModeDisabled || viewNumber > 500) {
+      const result = { xp: 0, dailyXp, dailyViews, capped: viewNumber > 500, xpModeDisabled };
       tx.update(sessionRef, { status: 'completed', completedAt: now, updatedAt: FieldValue.serverTimestamp() });
-      tx.create(completionRef, { authUid: uid, playerId: owned.playerId, videoId: session.videoId, dateKey: dayKey, xp: 0, createdAt: FieldValue.serverTimestamp() });
+      tx.create(completionRef, { authUid: uid, playerId: owned.playerId, videoId: session.videoId, dateKey: dayKey, xp: 0, viewNumber, createdAt: FieldValue.serverTimestamp() });
+      if (!xpModeDisabled) tx.set(dailyRef, { authUid: uid, dateKey: dayKey, viewsCount: viewNumber, earnedXp: dailyXp, updatedAt: FieldValue.serverTimestamp() }, { merge: true });
       tx.set(rate.ref, rate.next);
       return result;
     }
 
     const nextXp = storedXp(owned.player) + award;
     const nextDailyXp = dailyXp + award;
-    const result = { xp: award, dailyXp: nextDailyXp, capped: nextDailyXp >= 500 };
+    const result = { xp: award, dailyXp: nextDailyXp, dailyViews: viewNumber, capped: viewNumber >= 500 };
     tx.update(sessionRef, { status: 'completed', completedAt: now, updatedAt: FieldValue.serverTimestamp() });
-    tx.create(completionRef, { authUid: uid, playerId: owned.playerId, videoId: session.videoId, dateKey: dayKey, xp: award, createdAt: FieldValue.serverTimestamp() });
-    tx.set(dailyRef, { authUid: uid, dateKey: dayKey, earnedXp: nextDailyXp, updatedAt: FieldValue.serverTimestamp() }, { merge: true });
+    tx.create(completionRef, { authUid: uid, playerId: owned.playerId, videoId: session.videoId, dateKey: dayKey, xp: award, viewNumber, createdAt: FieldValue.serverTimestamp() });
+    tx.set(dailyRef, { authUid: uid, dateKey: dayKey, viewsCount: viewNumber, earnedXp: nextDailyXp, updatedAt: FieldValue.serverTimestamp() }, { merge: true });
     tx.set(owned.playerRef, { xp: nextXp, updatedAt: now }, { merge: true });
     writeXpLedger(tx, xpLedger.ref, {
       uid, playerId: owned.playerId, name: owned.player.displayName || owned.player.username || owned.player.name || owned.playerId,
