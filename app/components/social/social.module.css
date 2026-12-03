@@ -4020,26 +4020,26 @@
   color: #ff4fc8; font-size: 30px;
   text-shadow: 0 0 9px #fff, 0 0 18px #ff36c7, 0 0 30px #20e7ff;
   filter: drop-shadow(0 0 8px rgba(32,231,255,.8));
-  animation: gesbxHeartScatter 2.8s cubic-bezier(.12,.72,.22,1) both;
+  animation: gesbxHeartScatter 2.25s cubic-bezier(.12,.72,.22,1) both;
 }
-.heartParticle:nth-child(2) { --hx:-116px; --hy:-94px; --hr:-25deg; animation-delay:.02s; }
-.heartParticle:nth-child(3) { --hx:112px; --hy:-116px; --hr:28deg; animation-delay:.04s; color:#22eaff; }
-.heartParticle:nth-child(4) { --hx:-148px; --hy:4px; --hr:-35deg; animation-delay:.06s; }
-.heartParticle:nth-child(5) { --hx:148px; --hy:12px; --hr:35deg; animation-delay:.08s; color:#ffb347; }
+.heartParticle:nth-child(2) { --hx:-116px; --hy:-94px; --hr:-25deg; animation-delay:0.72s; }
+.heartParticle:nth-child(3) { --hx:112px; --hy:-116px; --hr:28deg; animation-delay:0.74s; color:#22eaff; }
+.heartParticle:nth-child(4) { --hx:-148px; --hy:4px; --hr:-35deg; animation-delay:0.76s; }
+.heartParticle:nth-child(5) { --hx:148px; --hy:12px; --hr:35deg; animation-delay:0.78s; color:#ffb347; }
 .heartParticle:nth-child(6) { --hx:-92px; --hy:112px; --hr:-18deg; animation-delay:.1s; }
-.heartParticle:nth-child(7) { --hx:96px; --hy:118px; --hr:22deg; animation-delay:.12s; color:#20e7ff; }
-.heartParticle:nth-child(8) { --hx:0px; --hy:-156px; --hr:5deg; animation-delay:.14s; }
-.heartParticle:nth-child(9) { --hx:8px; --hy:152px; --hr:-8deg; animation-delay:.16s; color:#ffb347; }
-.heartParticle:nth-child(10) { --hx:170px; --hy:-68px; --hr:42deg; animation-delay:.18s; }
+.heartParticle:nth-child(7) { --hx:96px; --hy:118px; --hr:22deg; animation-delay:0.82s; color:#20e7ff; }
+.heartParticle:nth-child(8) { --hx:0px; --hy:-156px; --hr:5deg; animation-delay:0.84s; }
+.heartParticle:nth-child(9) { --hx:8px; --hy:152px; --hr:-8deg; animation-delay:0.86s; color:#ffb347; }
+.heartParticle:nth-child(10) { --hx:170px; --hy:-68px; --hr:42deg; animation-delay:0.88s; }
 .heartParticle:nth-child(11) { --hx:-168px; --hy:-72px; --hr:-42deg; animation-delay:.2s; color:#20e7ff; }
-.heartParticle:nth-child(12) { --hx:-54px; --hy:-172px; --hr:-18deg; animation-delay:.03s; font-size:22px; }
-.heartParticle:nth-child(13) { --hx:66px; --hy:-178px; --hr:18deg; animation-delay:.07s; font-size:25px; color:#ffb347; }
-.heartParticle:nth-child(14) { --hx:-188px; --hy:-118px; --hr:-32deg; animation-delay:.11s; font-size:22px; }
-.heartParticle:nth-child(15) { --hx:188px; --hy:-122px; --hr:32deg; animation-delay:.15s; font-size:22px; color:#20e7ff; }
-.heartParticle:nth-child(16) { --hx:-178px; --hy:104px; --hr:-38deg; animation-delay:.09s; font-size:24px; }
-.heartParticle:nth-child(17) { --hx:180px; --hy:108px; --hr:38deg; animation-delay:.13s; font-size:24px; color:#ffb347; }
-.heartParticle:nth-child(18) { --hx:0px; --hy:190px; --hr:0deg; animation-delay:.17s; font-size:22px; }
-.heartParticle:nth-child(19) { --hx:0px; --hy:-198px; --hr:0deg; animation-delay:.19s; font-size:22px; color:#20e7ff; }
+.heartParticle:nth-child(12) { --hx:-54px; --hy:-172px; --hr:-18deg; animation-delay:0.73s; font-size:22px; }
+.heartParticle:nth-child(13) { --hx:66px; --hy:-178px; --hr:18deg; animation-delay:0.77s; font-size:25px; color:#ffb347; }
+.heartParticle:nth-child(14) { --hx:-188px; --hy:-118px; --hr:-32deg; animation-delay:0.81s; font-size:22px; }
+.heartParticle:nth-child(15) { --hx:188px; --hy:-122px; --hr:32deg; animation-delay:0.85s; font-size:22px; color:#20e7ff; }
+.heartParticle:nth-child(16) { --hx:-178px; --hy:104px; --hr:-38deg; animation-delay:0.79s; font-size:24px; }
+.heartParticle:nth-child(17) { --hx:180px; --hy:108px; --hr:38deg; animation-delay:0.83s; font-size:24px; color:#ffb347; }
+.heartParticle:nth-child(18) { --hx:0px; --hy:190px; --hr:0deg; animation-delay:0.87s; font-size:22px; }
+.heartParticle:nth-child(19) { --hx:0px; --hy:-198px; --hr:0deg; animation-delay:0.89s; font-size:22px; color:#20e7ff; }
 @keyframes gesbxNeonHeart {
   0% { opacity:0; transform:scale(.12) rotate(-20deg); }
   18% { opacity:1; transform:scale(1.22) rotate(7deg); }
