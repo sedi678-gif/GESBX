@@ -3153,12 +3153,13 @@ service cloud.firestore {
         && request.resource.data.title.size() <= 500
         && request.resource.data.mediaUrl is string
         && request.resource.data.mediaPath is string
+        && request.resource.data.mediaStorage == 'r2'
         && request.resource.data.moderationStatus == 'pending'
         && request.resource.data.mediaType in ['image', 'video']
         && request.resource.data.keys().hasOnly([
           'userId', 'userName', 'userHandle', 'userAvatar', 'userGender', 'userRegion',
           'userAge',
-          'title', 'mediaUrl', 'mediaPath', 'mediaType', 'mediaGroupId', 'moderationStatus', 'durationSeconds', 'likes', 'views',
+          'title', 'mediaUrl', 'mediaPath', 'mediaStorage', 'mediaType', 'mediaGroupId', 'moderationStatus', 'durationSeconds', 'likes', 'views',
           'commentsCount', 'giftCount', 'createdAt', 'expiresAt'
         ])
         && (!('userAge' in request.resource.data)
