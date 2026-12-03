@@ -7,7 +7,6 @@ const {
 const { r2Request, presignPut } = require('../services/r2Storage');
 
 const POST_ID_PATTERN = /^[A-Za-z0-9_-]{1,128}$/;
-const USER_ID_PATTERN = /^\d{1,20}$/;
 const TYPES = new Set(['image/jpeg', 'image/png', 'image/webp', 'video/mp4', 'video/webm', 'video/quicktime']);
 const MAX_IMAGE = 8 * 1024 * 1024;
 const MAX_VIDEO = 40 * 1024 * 1024;
