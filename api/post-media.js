@@ -21,6 +21,27 @@ const MEDIA_CACHE_MAX_BYTES = 8 * 1024 * 1024;
 const mediaCache = new Map();
 let mediaCacheBytes = 0;
 
+// A browser can issue several Range requests while opening one video.
+// Reuse the approved post metadata briefly instead of reading posts/{id}
+// from Firestore for every media segment request.
+const approvedPostCache = new Map();
+const APPROVED_POST_CACHE_TTL_MS = 60_000;
+function getApprovedPostCache(postId) {
+  const entry = approvedPostCache.get(postId);
+  if (!entry || entry.expiresAt <= Date.now()) {
+    if (entry) approvedPostCache.delete(postId);
+    return null;
+  }
+  return entry.value;
+}
+function setApprovedPostCache(postId, value) {
+  if (approvedPostCache.size >= 1000) {
+    const oldestKey = approvedPostCache.keys().next().value;
+    if (oldestKey) approvedPostCache.delete(oldestKey);
+  }
+  approvedPostCache.set(postId, { value, expiresAt: Date.now() + APPROVED_POST_CACHE_TTL_MS });
+}
+
 function getMediaCache(key) {
   const entry = mediaCache.get(key);
   if (!entry || entry.expiresAt <= Date.now()) {
@@ -118,12 +139,19 @@ module.exports = async function postMediaHandler(req, res) {
 
   try {
     const db = getAdminFirestore();
-    const postSnap = await db.doc(`posts/${postId}`).get();
-    if (!postSnap.exists || postSnap.data()?.moderationStatus !== 'approved') {
+    let post = getApprovedPostCache(postId);
+    if (!post) {
+      const postSnap = await db.doc(`posts/${postId}`).get();
+      if (!postSnap.exists || postSnap.data()?.moderationStatus !== 'approved') {
+        return sendJson(res, 404, { error: 'MEDIA_NOT_FOUND' });
+      }
+      post = postSnap.data() || {};
+      setApprovedPostCache(postId, post);
+    }
+    if (post.moderationStatus !== 'approved') {
+      approvedPostCache.delete(postId);
       return sendJson(res, 404, { error: 'MEDIA_NOT_FOUND' });
     }
-
-    const post = postSnap.data() || {};
     if (post.mediaStorage === 'r2') {
       const key = String(post.mediaPath || '');
       if (!key.startsWith(`posts/${post.userId}/${postId}/`)) return sendJson(res, 404, { error: 'MEDIA_NOT_FOUND' });
