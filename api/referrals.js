@@ -3,6 +3,9 @@ const handlers = {
   getMyReferrals: require('../services/referralHandlers/getMyReferrals'),
   applyReferral: require('../services/referralHandlers/applyReferral'),
   checkReferralActivation: require('../services/referralHandlers/checkReferralActivation'),
+  startReelRewardView: require('../services/reelRewards'),
+  heartbeatReelRewardView: require('../services/reelRewards'),
+  completeReelRewardView: require('../services/reelRewards'),
 };
 
 module.exports = async function referralsDispatcher(req, res) {
