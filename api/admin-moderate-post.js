@@ -5,6 +5,10 @@ const {
   sha256,
   sendJson,
   verifySecureRequest,
+  getAdminAuth,
+  enforceClientRateLimits,
+  getClientIp,
+  header,
 } = require('../services/apiSecurity');
 
 const ADMIN_PROFILE_ID = '98';
@@ -468,10 +472,34 @@ module.exports = async function adminModeratePostHandler(req, res) {
 
   try {
     const payload = isPlainObject(req.body) ? req.body : {};
-    const identity = await verifySecureRequest(req, 'adminModeratePost', payload, {
-      requireIdempotency: true,
-      uidLimit: { max: 100, windowMs: 60_000 },
-    });
+    let identity;
+    if (payload.action === 'publish') {
+      // Publishing one's own post is protected by Firebase Auth + strict owner/media
+      // validation. Do not make ordinary sharing depend on reCAPTCHA App Check,
+      // which can fail on native WebView devices even when the user is signed in.
+      const authorization = header(req, 'authorization').match(/^Bearer\\s+(.+)$/i);
+      const installationId = header(req, 'x-firebase-installation-id').trim();
+      if (!authorization || !/^[A-Za-z0-9_-]{8,200}$/.test(installationId)) {
+        throw new ApiError(401, 'AUTH_HEADERS_REQUIRED');
+      }
+      let decoded;
+      try {
+        decoded = await getAdminAuth().verifyIdToken(authorization[1], true);
+      } catch {
+        throw new ApiError(401, 'AUTH_TOKEN_INVALID');
+      }
+      if (!decoded?.uid) throw new ApiError(401, 'AUTH_REQUIRED');
+      await enforceClientRateLimits(
+        decoded.uid, installationId, getClientIp(req), 'publishOwnedPost',
+        { max: 20, windowMs: 60_000 }
+      );
+      identity = { uid: decoded.uid, operationId: header(req, 'idempotency-key').trim() };
+    } else {
+      identity = await verifySecureRequest(req, 'adminModeratePost', payload, {
+        requireIdempotency: true,
+        uidLimit: { max: 100, windowMs: 60_000 },
+      });
+    }
     const db = getAdminFirestore();
     if (payload.action === 'bootstrap') {
       assertExactKeys(payload, ['action', 'displayName']);
