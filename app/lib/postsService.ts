@@ -1005,17 +1005,6 @@ export function listenPostComments(
   };
 }
 
-async function verifyCommentProfileOwner(profileId: string): Promise<void> {
-  const firebaseUser = await requireFirebaseAuth();
-  const profileSnap = await getDoc(doc(db, 'users', profileId));
-  if (!profileSnap.exists()) {
-    throw new Error('Profil hesabla əlaqələndirilməyib. Hesabdan çıxıb yenidən daxil olun.');
-  }
-  if (profileSnap.data().firebaseUid !== firebaseUser.uid) {
-    throw new Error('Bu profil hazırkı Firebase hesabına aid deyil. Yenidən daxil olun.');
-  }
-}
-
 export async function addPostComment(
   postId: string,
   user: { id: string; name: string; avatar?: string },
@@ -1023,42 +1012,48 @@ export async function addPostComment(
   parentCommentId?: string
 ): Promise<void> {
   const trimmed = text.trim();
-  if (!postId || !user.id || !trimmed) {
-    throw new Error('Şərh yazmaq üçün məlumat çatışmır.');
-  }
-  if (trimmed.length > 500) {
-    throw new Error('Şərh 500 simvoldan uzun ola bilməz.');
-  }
+  if (!postId || !user.id || !trimmed) throw new Error('Şərh yazmaq üçün məlumat çatışmır.');
+  if (trimmed.length > 500) throw new Error('Şərh 500 simvoldan uzun ola bilməz.');
 
-  await verifyCommentProfileOwner(user.id);
-  const postSnap = await getDoc(doc(db, 'posts', postId));
-  if (!postSnap.exists()) throw new Error('Bu paylaşım artıq mövcud deyil. Səhifəni yeniləyin.');
-  let notificationTarget = String(postSnap.data().userId || '');
-  if (parentCommentId) {
-    const parentSnap = await getDoc(doc(db, 'post_comments', parentCommentId));
-    if (!parentSnap.exists() || String(parentSnap.data().postId || '') !== postId) {
-      throw new Error('Cavab verilən şərh tapılmadı. Şərhləri yeniləyib yenidən cəhd edin.');
-    }
-    notificationTarget = String(parentSnap.data().userId || notificationTarget);
+  const firebaseUser = await ensureFirebaseAuth();
+  if (!firebaseUser || firebaseUser.isAnonymous) {
+    throw new Error('Şərh yazmaq üçün qeydiyyatdan keçmiş hesaba daxil olun.');
   }
-
-  // Firestore qaydaları şərh yaratmağı sahib profilinə bağlayır.
-  // Bu əməliyyat klientdən birbaşa yazılır; server service-account açarı tələb olunmur.
-  const commentRef = await addDoc(collection(db, 'post_comments'), {
-    postId,
-    userId: user.id,
-    userName: String(user.name || 'İstifadəçi').trim().slice(0, 100) || 'İstifadəçi',
-    userAvatar: String(user.avatar || '').slice(0, 2000),
-    text: trimmed,
-    ...(parentCommentId ? { parentCommentId } : {}),
-    createdAt: Date.now(),
+  const token = await firebaseUser.getIdToken();
+  const response = await fetch(`${apiBaseUrl}/api/paypal?handler=social-likes`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+    body: JSON.stringify({
+      kind: 'comment-create',
+      userId: user.id,
+      postId,
+      text: trimmed,
+      userName: user.name || 'İstifadəçi',
+      userAvatar: user.avatar || '',
+      ...(parentCommentId ? { parentCommentId } : {}),
+    }),
+    cache: 'no-store',
   });
+  const payload = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    const errors: Record<string, string> = {
+      PROFILE_ACCOUNT_MISMATCH: 'Profil bu hesaba bağlı deyil. Yenidən daxil olun.',
+      POST_NOT_FOUND: 'Bu paylaşım artıq mövcud deyil.',
+      PARENT_COMMENT_NOT_FOUND: 'Cavab verilən rəy tapılmadı.',
+      REGISTERED_ACCOUNT_REQUIRED: 'Şərh yazmaq üçün qeydiyyatdan keçin.',
+    };
+    throw new Error(errors[String(payload.error || '')] || 'Şərh göndərilmədi. Bir az sonra yenidən yoxlayın.');
+  }
 
+  const notificationTarget = String(payload.targetProfileId || '');
   if (notificationTarget && notificationTarget !== user.id) {
     void sendPushNotification({
-      senderId: user.id, targetProfileId: notificationTarget, type: 'comment',
-      targetId: commentRef.id, postId,
-      eventId: `comment_${commentRef.id}_${user.id}`,
+      senderId: user.id,
+      targetProfileId: notificationTarget,
+      type: 'comment',
+      targetId: String(payload.commentId || ''),
+      postId,
+      eventId: `comment_${String(payload.commentId || '')}_${user.id}`,
       body: `${user.name || 'İstifadəçi'} paylaşımına rəy yazdı.`,
     }).catch((error) => console.warn('[Push] comment notification failed:', error));
   }
