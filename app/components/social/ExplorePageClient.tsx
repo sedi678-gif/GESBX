@@ -129,6 +129,7 @@ export default function ExplorePageClient() {
   const [likedPostIds, setLikedPostIds] = useState<Set<string>>(new Set());
   const pendingLikesRef = useRef<Set<string>>(new Set());
   const [commentsOpen, setCommentsOpen] = useState(false);
+  const [captionExpanded, setCaptionExpanded] = useState(false);
   const [commentPostId, setCommentPostId] = useState<string | null>(null);
   const [commentPostTitle, setCommentPostTitle] = useState('');
   const [showShareSheet, setShowShareSheet] = useState(false);
@@ -182,7 +183,12 @@ export default function ExplorePageClient() {
 
   useEffect(() => {
     setMediaIndex(0);
+    setCaptionExpanded(false);
   }, [userIndex]);
+
+  useEffect(() => {
+    setCaptionExpanded(false);
+  }, [media?.id]);
 
   const current = filtered[userIndex];
   const media = current?.mediaList[mediaIndex];
@@ -653,10 +659,18 @@ playsInline
                 <p className={styles.userChipMeta}>
                   {current.userHandle}{current.userRegion ? ` · ${current.userRegion}` : ''}
                 </p>
-                {media.title?.trim() ? (
-                  <p className={styles.explorePostCaption}>{media.title}</p>
-                ) : null}
               </AppLink>
+              {media.title?.trim() ? (
+                <button
+                  type="button"
+                  className={`${styles.explorePostCaption} ${captionExpanded ? styles.explorePostCaptionExpanded : ''}`}
+                  onClick={() => setCaptionExpanded((expanded) => !expanded)}
+                  aria-expanded={captionExpanded}
+                  aria-label={captionExpanded ? 'Video məlumatını yığ' : 'Video haqqında tam məlumatı aç'}
+                >
+                  {media.title}
+                </button>
+              ) : null}
             </div>
             <div className={styles.sideActionsPremium}>
               <button
