@@ -30,8 +30,6 @@ const MAX_VIDEO_BYTES = 40 * 1024 * 1024;
 const POST_IMAGE_MAX_WIDTH = 960;
 const POST_IMAGE_QUALITY = 0.66;
 const MAX_INLINE_MEDIA_BYTES = 700 * 1024;
-const MEDIA_CHUNK_BYTES = 700 * 1024;
-const MAX_MEDIA_CHUNKS = 64;
 const IMAGE_POST_TIMEOUT_MS = 30_000;
 const VIDEO_POST_TIMEOUT_MS = 300_000;
 
@@ -235,26 +233,29 @@ async function uploadMedia(
   const firebaseUser = await requireFirebaseAuth();
   const installationId = await getFirebaseInstallationId();
   onProgress?.('Media R2 serverinə yüklənir...');
-  const response = await fetch(`${apiBaseUrl}/api/r2-post-media?postId=${encodeURIComponent(postId)}`, {
+  const signResponse = await fetch(`${apiBaseUrl}/api/r2-post-media?postId=${encodeURIComponent(postId)}&contentType=${encodeURIComponent(contentType)}&size=${file.size}`, {
     method: 'POST',
     headers: {
       Authorization: `Bearer ${await firebaseUser.getIdToken()}`,
-      'Content-Type': contentType,
-      'Content-Length': String(file.size),
       'X-Firebase-Installation-Id': installationId,
     },
-    body: file,
     cache: 'no-store',
   });
-  const result = await response.json().catch(() => ({}));
-  if (!response.ok || result.ok !== true) {
+  const signed = await signResponse.json().catch(() => ({}));
+  if (!signResponse.ok || typeof signed.uploadUrl !== 'string') {
     const errors: Record<string, string> = {
       R2_CONFIGURATION_MISSING: 'R2 server ayarları tamamlanmayıb.',
-      R2_UPLOAD_FAILED: 'Media R2 yaddaşına yüklənmədi. Bir az sonra yenidən yoxlayın.',
-      MEDIA_INVALID: 'Media faylının formatı və ya ölçüsü uyğun deyil.',
       POST_OWNER_FORBIDDEN: 'Bu paylaşım bu profilə aid deyil. Yenidən daxil olun.',
     };
-    throw new Error(errors[String(result.error || '')] || 'Media serverə yüklənmədi. İnternet bağlantısını yoxlayın.');
+    throw new Error(errors[String(signed.error || '')] || 'Media yükləmə bağlantısı yaradılmadı.');
+  }
+  const uploadResponse = await fetch(signed.uploadUrl, {
+    method: 'PUT',
+    headers: { 'Content-Type': contentType },
+    body: file,
+  });
+  if (!uploadResponse.ok) {
+    throw new Error(`R2_UPLOAD_FAILED_${uploadResponse.status}`);
   }
   onProgress?.('Media yükləndi.');
   return { url: `${apiBaseUrl}/api/r2-post-media?postId=${encodeURIComponent(postId)}`, path: mediaPath };
