@@ -186,12 +186,12 @@ export default function ExplorePageClient() {
     setCaptionExpanded(false);
   }, [userIndex]);
 
+  const current = filtered[userIndex];
+  const media = current?.mediaList[mediaIndex];
+
   useEffect(() => {
     setCaptionExpanded(false);
   }, [media?.id]);
-
-  const current = filtered[userIndex];
-  const media = current?.mediaList[mediaIndex];
 
   // Warm the first ten Explore posts after the visible item. Images are fetched
   // at low priority; videos request metadata only, never ten full video files.
