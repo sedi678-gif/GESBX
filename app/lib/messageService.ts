@@ -686,7 +686,7 @@ export function listenChatMessages(
         }))
         .filter((message) => message.id && message.chatId === chatId)
         .sort((a, b) => a.createdAt - b.createdAt)
-        .slice(-100);
+        .slice(-500);
       const signature = messages.map((message) => `${message.id}:${message.editedAt || 0}:${message.readAt || 0}:${message.deliveredAt || 0}`).join('|');
       if (signature !== lastSignature) {
         lastSignature = signature;
@@ -707,7 +707,7 @@ export function listenChatMessages(
   // event itə bilər. Buna görə Firestore ehtiyat yoxlaması həmişə işləyir:
   // yeni mesaj itmir, gecikmə isə 5–15 saniyə aralığında qalır.
   let pollTimer: number | null = null;
-  let pollDelay = 5_000;
+  const pollDelay = 3_000;
   const schedulePoll = () => {
     if (cancelled || pollTimer !== null) return;
     pollTimer = window.setTimeout(async () => {
