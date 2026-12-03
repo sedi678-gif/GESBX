@@ -63,4 +63,37 @@ async function r2Request(method, key, extraHeaders = {}, body, duplex = false) {
   return response;
 }
 
-module.exports = { config, r2Request };
+
+function presignPut(key, contentType, expiresSeconds = 900) {
+  const cfg = config();
+  const host = `${cfg.accountId}.r2.cloudflarestorage.com`;
+  const path = `/${encodeURIComponent(cfg.bucket)}/${encodePath(key)}`;
+  const now = new Date();
+  const amzDate = now.toISOString().replace(/[:-]|\\.\\d{3}/g, '');
+  const date = amzDate.slice(0, 8);
+  const scope = `${date}/auto/s3/aws4_request`;
+  const credential = `${cfg.accessKeyId}/${scope}`;
+  const params = new URLSearchParams({
+    'X-Amz-Algorithm': 'AWS4-HMAC-SHA256',
+    'X-Amz-Credential': credential,
+    'X-Amz-Date': amzDate,
+    'X-Amz-Expires': String(expiresSeconds),
+    'X-Amz-SignedHeaders': 'content-type;host',
+  });
+  const canonicalQuery = Array.from(params.entries())
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([name, value]) => `${encodeURIComponent(name)}=${encodeURIComponent(value)}`)
+    .join('&');
+  const canonicalHeaders = `content-type:${String(contentType).trim()}\\nhost:${host}\\n`;
+  const canonicalRequest = ['PUT', path, canonicalQuery, canonicalHeaders, 'content-type;host', 'UNSIGNED-PAYLOAD'].join('\\n');
+  const stringToSign = ['AWS4-HMAC-SHA256', amzDate, scope,
+    crypto.createHash('sha256').update(canonicalRequest).digest('hex')].join('\\n');
+  const kDate = hmac('AWS4' + cfg.secretAccessKey, date);
+  const kRegion = hmac(kDate, 'auto');
+  const kService = hmac(kRegion, 's3');
+  const kSigning = hmac(kService, 'aws4_request');
+  const signature = hmac(kSigning, stringToSign, 'hex');
+  return `https://${host}${path}?${canonicalQuery}&X-Amz-Signature=${signature}`;
+}
+
+module.exports = { config, r2Request, presignPut };
