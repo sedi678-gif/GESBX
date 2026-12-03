@@ -4,7 +4,7 @@ const {
   ApiError, applyCors, getAdminFirestore, getAdminAuth, enforceClientRateLimits,
   getClientIp, header, sendJson,
 } = require('../services/apiSecurity');
-const { r2Request } = require('../services/r2Storage');
+const { r2Request, presignPut } = require('../services/r2Storage');
 
 const POST_ID_PATTERN = /^[A-Za-z0-9_-]{1,128}$/;
 const USER_ID_PATTERN = /^\d{1,20}$/;
@@ -44,18 +44,14 @@ module.exports = async function r2PostMediaHandler(req, res) {
       if (!key.startsWith(`posts/${post.userId}/${postId}/`) || post.mediaStorage !== 'r2') {
         return fail(res, 409, 'MEDIA_PATH_INVALID');
       }
-      const contentType = String(req.headers['content-type'] || '').split(';')[0].trim().toLowerCase();
-      const length = Number(req.headers['content-length']);
+      const length = Number(req.query?.size);
+      const contentType = String(req.query?.contentType || '').split(';')[0].trim().toLowerCase();
       const max = contentType.startsWith('image/') ? MAX_IMAGE : MAX_VIDEO;
       if (!TYPES.has(contentType) || !Number.isSafeInteger(length) || length < 1 || length > max) {
         return fail(res, 413, 'MEDIA_INVALID');
       }
-      const upload = await r2Request('PUT', key, { 'content-type': contentType, 'content-length': String(length) }, req, true);
-      if (!upload.ok) {
-        console.error('R2 upload failed:', upload.status, await upload.text().catch(() => ''));
-        return fail(res, 502, 'R2_UPLOAD_FAILED');
-      }
-      return sendJson(res, 200, { ok: true, bytes: length });
+      const uploadUrl = presignPut(key, contentType, 900);
+      return sendJson(res, 200, { ok: true, uploadUrl, contentType, bytes: length });
     }
 
     if (req.method === 'GET' || req.method === 'HEAD') {
