@@ -13,10 +13,8 @@ function listenSwipeBack(onBack: () => void) {
   let startX = 0;
   let startY = 0;
   let tracking = false;
-  let consumed = false;
-  const edgeSize = 28;
-  const threshold = 72;
-  const maxVerticalDrift = 90;
+  const threshold = 85;
+  const maxVerticalDrift = 75;
 
   const onStart = (event: TouchEvent) => {
     if (event.touches.length !== 1) {
@@ -24,39 +22,37 @@ function listenSwipeBack(onBack: () => void) {
       return;
     }
     const touch = event.touches[0];
-    const width = window.innerWidth;
-    const fromLeft = touch.clientX <= edgeSize;
-    const fromRight = touch.clientX >= width - edgeSize;
     const target = event.target as HTMLElement | null;
-    const interactive = !!target?.closest(
-      'input, textarea, select, button, a, [contenteditable="true"], video, canvas, [role="slider"], [data-no-swipe-back], .swiper, .carousel, [class*="carousel"], [class*="Carousel"]'
+    const blocked = !!target?.closest(
+      'input, textarea, select, button, a, [contenteditable="true"], video, canvas, [role="slider"], [data-no-swipe-back], [data-horizontal-scroll], .swiper, .carousel, [class*="carousel"], [class*="Carousel"]'
     );
+    const horizontalScroller = target?.closest<HTMLElement>(
+      '[data-horizontal-scroll], .swiper, .carousel, [class*="carousel"], [class*="Carousel"]'
+    );
+    const canScrollHorizontally = !!horizontalScroller &&
+      horizontalScroller.scrollWidth > horizontalScroller.clientWidth + 4;
 
-    tracking = (fromLeft || fromRight) && !interactive;
-    consumed = false;
+    tracking = !blocked && !canScrollHorizontally;
     startX = touch.clientX;
     startY = touch.clientY;
   };
 
   const onEnd = (event: TouchEvent) => {
-    if (!tracking || consumed || event.changedTouches.length !== 1) return;
+    if (!tracking || event.changedTouches.length !== 1) return;
     const touch = event.changedTouches[0];
     const dx = touch.clientX - startX;
     const dy = touch.clientY - startY;
-    const startedLeft = startX <= edgeSize;
-    const startedRight = startX >= window.innerWidth - edgeSize;
-    const movedInward = (startedLeft && dx >= threshold) || (startedRight && dx <= -threshold);
+    const horizontalSwipe = Math.abs(dx) >= threshold &&
+      Math.abs(dx) > Math.abs(dy) * 1.35 &&
+      Math.abs(dy) <= maxVerticalDrift;
 
-    if (movedInward && Math.abs(dy) <= maxVerticalDrift && Math.abs(dx) > Math.abs(dy) * 1.2) {
-      consumed = true;
-      onBack();
-    }
+    if (horizontalSwipe) onBack();
     tracking = false;
   };
 
   const onCancel = () => {
     tracking = false;
-    consumed = false;
+    startTarget = null;
   };
 
   document.addEventListener('touchstart', onStart, { passive: true, capture: true });
@@ -172,7 +168,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
       if (previousRoute) {
         backInProgressRef.current = true;
         navigatingBackRef.current = true;
-        router.back();
+        router.push(previousRoute);
         return;
       }
       const historyIndex = (window.history.state as { idx?: number } | null)?.idx;
