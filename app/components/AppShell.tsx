@@ -83,13 +83,17 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     detectPlatform();
+    const stopViewport = syncViewportMetrics();
     const stopKeyboard = listenNativeKeyboard();
     void ensureFirebaseAuth().then((user) => {
       if (!user) {
         console.warn('Firebase Anonymous Auth aktiv deyil — Console-da yandırın.');
       }
     });
-    return stopKeyboard;
+    return () => {
+      stopKeyboard();
+      stopViewport();
+    };
   }, []);
 
   useEffect(() => {
