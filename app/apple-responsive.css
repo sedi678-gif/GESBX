@@ -345,7 +345,6 @@ body {
 }
 
 .appViewport :where(input, textarea, select) {
-  width: 100%;
   max-width: 100%;
 }
 
