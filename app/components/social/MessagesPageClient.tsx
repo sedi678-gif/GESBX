@@ -1063,8 +1063,8 @@ export default function MessagesPageClient() {
   };
 
   const insertMessageEmoji = (emoji: string) => {
+    // Keep the picker open so users can insert any number of emojis in sequence.
     setMessageText((current) => `${current}${emoji}`);
-    setShowEmojiPicker(false);
     window.requestAnimationFrame(() => composeInputRef.current?.focus({ preventScroll: true }));
   };
 
