@@ -1,6 +1,9 @@
 package az.gesbx.app;
 
 import android.Manifest;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.content.Context;
 import android.content.pm.PackageManager;
 import android.content.Intent;
 import android.graphics.Color;
@@ -40,6 +43,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(PushBridgePlugin.class);
         registerPlugin(NativeDownloadsPlugin.class);
         super.onCreate(savedInstanceState);
+        createPushNotificationChannels();
         getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
         applyIncomingCallWindow(getIntent());
         loadNotificationRoute(getIntent());
@@ -49,6 +53,25 @@ public class MainActivity extends BridgeActivity {
         WindowInsetsControllerCompat insets = WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());
         insets.setAppearanceLightStatusBars(false);
         insets.setAppearanceLightNavigationBars(false);
+    }
+
+    private void createPushNotificationChannels() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return;
+        NotificationManager manager = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+        if (manager == null) return;
+        NotificationChannel social = new NotificationChannel(
+            "gesbx_social_v2", "GESBX mesaj və bildirişlər", NotificationManager.IMPORTANCE_HIGH
+        );
+        social.setDescription("Yeni mesajlar, izləyicilər, bəyənmələr və rəylər");
+        social.enableVibration(true);
+        NotificationChannel calls = new NotificationChannel(
+            "gesbx_calls_v2", "GESBX gələn zənglər", NotificationManager.IMPORTANCE_HIGH
+        );
+        calls.setDescription("GESBX səsli və video zəngləri");
+        calls.setLockscreenVisibility(android.app.Notification.VISIBILITY_PUBLIC);
+        calls.enableVibration(true);
+        manager.createNotificationChannel(social);
+        manager.createNotificationChannel(calls);
     }
 
     @Override
