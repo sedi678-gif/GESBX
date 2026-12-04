@@ -15,8 +15,8 @@ import com.google.firebase.messaging.RemoteMessage;
 import java.util.Map;
 
 public class GesbxMessagingService extends FirebaseMessagingService {
-    private static final String SOCIAL_CHANNEL = "gesbx_social_v1";
-    private static final String CALL_CHANNEL = "gesbx_calls_v1";
+    private static final String SOCIAL_CHANNEL = "gesbx_social_v2";
+    private static final String CALL_CHANNEL = "gesbx_calls_v2";
 
     @Override
     public void onNewToken(String token) {
