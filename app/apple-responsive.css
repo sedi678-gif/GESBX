@@ -228,3 +228,89 @@ body {
 .worldAllianceMap .allianceMapLayout {
   isolation: isolate;
 }
+
+
+/* Cross-device responsive safety net: narrow phones, tablets and landscape */
+html,
+body {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+}
+
+body {
+  min-height: 100vh;
+  min-height: 100dvh;
+  overscroll-behavior-x: none;
+}
+
+.appViewport {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding-left: env(safe-area-inset-left, 0px);
+  padding-right: env(safe-area-inset-right, 0px);
+}
+
+.appViewport *,
+.appViewport *::before,
+.appViewport *::after {
+  min-width: 0;
+}
+
+.appViewport :where(img, video, canvas, iframe, svg) {
+  max-width: 100%;
+}
+
+.appViewport :where(input, textarea, select, button) {
+  max-width: 100%;
+  font: inherit;
+}
+
+.appViewport :where(input, textarea, select) {
+  min-width: 0;
+}
+
+.appViewport :where(p, h1, h2, h3, h4, label, a, button, span) {
+  overflow-wrap: anywhere;
+}
+
+.appViewport :where([class*="grid"], [class*="Grid"]) > *,
+.appViewport :where([class*="flex"], [class*="Flex"]) > * {
+  min-width: 0;
+}
+
+@media (max-width: 360px) {
+  .appViewport {
+    --app-page-gutter: 10px;
+  }
+
+  .appViewport :where(.profileTopBar, .msgHubHeader, .exploreHeader, .glassHeader) {
+    column-gap: 6px;
+  }
+
+  .appViewport :where(.profileTopTitle, .exploreTitle, .msgHubTitle) {
+    min-width: 0;
+    font-size: clamp(16px, 5vw, 20px);
+  }
+}
+
+@media (min-width: 600px) {
+  .appViewport {
+    --app-page-gutter: clamp(16px, 3vw, 28px);
+  }
+}
+
+@media (orientation: landscape) and (max-height: 500px) {
+  .appViewport {
+    min-height: 100vh;
+    min-height: 100dvh;
+  }
+
+  .appViewport :where(dialog, [role="dialog"], [role="menu"], [role="listbox"]) {
+    max-height: calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 16px);
+    overflow-y: auto;
+  }
+}
