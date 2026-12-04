@@ -178,7 +178,6 @@ async function send(req, res) {
         ttl: type === 'call' ? 60_000 : 24 * 60 * 60 * 1000,
         collapseKey: type === 'call' ? 'gesbx-incoming-call' : undefined,
         notification: {
-          channelId: type === 'call' ? 'gesbx_calls_v1' : 'gesbx_social_v1',
           priority: 'max',
           visibility: 'public',
           defaultSound: true,
