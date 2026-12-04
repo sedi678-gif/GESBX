@@ -146,8 +146,15 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   const previousPathRef = useRef<string | null>(null);
   const routeStackRef = useRef<string[]>([]);
   const backInProgressRef = useRef(false);
+  const navigatingBackRef = useRef(false);
 
   useEffect(() => {
+    if (navigatingBackRef.current) {
+      navigatingBackRef.current = false;
+      previousPathRef.current = pathname;
+      backInProgressRef.current = false;
+      return;
+    }
     const previous = previousPathRef.current;
     if (previous && previous !== pathname) {
       if (routeStackRef.current[routeStackRef.current.length - 1] !== pathname) {
@@ -164,6 +171,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
       const previousRoute = routeStackRef.current.pop();
       if (previousRoute) {
         backInProgressRef.current = true;
+        navigatingBackRef.current = true;
         router.back();
         return;
       }
