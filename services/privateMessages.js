@@ -253,12 +253,15 @@ async function sendMessagePush(db, message, meta) {
     const senderName = text(meta.senderName, 100) || 'İstifadəçi';
     const preview = messagePreview(message);
     const eventId = 'message_' + message.id;
+    const notificationTitle = 'Yeni mesaj';
+    const notificationBody = senderName + ': ' + preview;
     const result = await getMessaging(getAdminApp()).sendEachForMulticast({
       tokens: devices.map((item) => item.token),
+      notification: { title: notificationTitle, body: notificationBody },
       data: {
         type: 'message',
-        title: 'Yeni mesaj',
-        body: senderName + ': ' + preview,
+        title: notificationTitle,
+        body: notificationBody,
         senderId: String(message.senderId),
         senderName,
         route: '/messages',
@@ -266,7 +269,18 @@ async function sendMessagePush(db, message, meta) {
         targetId: String(message.id),
         createdAt: String(message.createdAt || Date.now()),
       },
-      android: { priority: 'high', ttl: 24 * 60 * 60 * 1000 },
+      android: {
+        priority: 'high',
+        ttl: 24 * 60 * 60 * 1000,
+        notification: {
+          channelId: 'gesbx_social_v1',
+          priority: 'high',
+          visibility: 'public',
+          defaultSound: true,
+          defaultVibrateTimings: true,
+          tag: 'gesbx-message-' + message.id,
+        },
+      },
     });
     const stale = [];
     result.responses.forEach((response, index) => {
