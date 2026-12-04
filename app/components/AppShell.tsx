@@ -13,7 +13,7 @@ function listenSwipeBack(onBack: () => void) {
   let startX = 0;
   let startY = 0;
   let tracking = false;
-  const threshold = 85;
+  const threshold = 75;
   const maxVerticalDrift = 75;
 
   const onStart = (event: TouchEvent) => {
@@ -24,7 +24,7 @@ function listenSwipeBack(onBack: () => void) {
     const touch = event.touches[0];
     const target = event.target as HTMLElement | null;
     const blocked = !!target?.closest(
-      'input, textarea, select, button, a, [contenteditable="true"], video, canvas, [role="slider"], [data-no-swipe-back], [data-horizontal-scroll], .swiper, .carousel, [class*="carousel"], [class*="Carousel"]'
+      'input, textarea, select, [contenteditable="true"], video, canvas, [role="slider"], [data-no-swipe-back], [data-horizontal-scroll], .swiper, .carousel, [class*="carousel"], [class*="Carousel"]'
     );
     const horizontalScroller = target?.closest<HTMLElement>(
       '[data-horizontal-scroll], .swiper, .carousel, [class*="carousel"], [class*="Carousel"]'
