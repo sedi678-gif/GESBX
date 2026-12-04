@@ -166,24 +166,30 @@ async function send(req, res) {
     if (!tokens.length) return res.status(200).json({ sent: false, saved: true, reason: 'NO_REGISTERED_DEVICE' });
 
     const messaging = getMessaging(getAdminApp());
+    const isIncomingCall = type === 'call';
     const response = await messaging.sendEachForMulticast({
       tokens: tokens.map((item) => item.token),
-      // Send both notification + data: Android displays the notification itself
-      // while the app is backgrounded/locked; the native service handles data
-      // and custom call actions while the app is active.
-      notification: { title, body: message },
+      // Android does not call FirebaseMessagingService.onMessageReceived for
+      // notification-payload messages while the app is backgrounded. Calls
+      // must therefore be DATA-ONLY so GesbxMessagingService can create the
+      // high-priority full-screen incoming-call notification on the lockscreen.
+      // Message/social alerts keep a notification payload so Android always
+      // displays them even when the app process is stopped.
+      ...(!isIncomingCall ? { notification: { title, body: message } } : {}),
       data: Object.fromEntries(Object.entries(data).map(([key, value]) => [key, String(value)])),
       android: {
         priority: 'high',
-        ttl: type === 'call' ? 60_000 : 24 * 60 * 60 * 1000,
-        collapseKey: type === 'call' ? 'gesbx-incoming-call' : undefined,
-        notification: {
-          priority: 'max',
-          visibility: 'public',
-          defaultSound: true,
-          defaultVibrateTimings: true,
-          tag: `gesbx-${type}-${eventId}`,
-        },
+        ttl: isIncomingCall ? 60_000 : 24 * 60 * 60 * 1000,
+        ...(isIncomingCall ? { collapseKey: 'gesbx-incoming-call' } : {}),
+        ...(!isIncomingCall ? {
+          notification: {
+            priority: 'max',
+            visibility: 'public',
+            defaultSound: true,
+            defaultVibrateTimings: true,
+            tag: `gesbx-${type}-${eventId}`,
+          },
+        } : {}),
       },
     });
     const stale = [];
