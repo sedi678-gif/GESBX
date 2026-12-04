@@ -314,3 +314,71 @@ body {
     overflow-y: auto;
   }
 }
+
+/* Fluid screen system — values follow the actual WebView viewport. */
+:root {
+  --app-viewport-width: 100vw;
+  --app-viewport-height: 100dvh;
+  --app-fluid-gutter: clamp(10px, calc(var(--app-viewport-width) * 0.035), 24px);
+  --app-fluid-gap: clamp(8px, calc(var(--app-viewport-width) * 0.025), 18px);
+  --app-fluid-card-radius: clamp(14px, calc(var(--app-viewport-width) * 0.045), 24px);
+  --app-fluid-title: clamp(18px, calc(var(--app-viewport-width) * 0.055), 28px);
+  --app-fluid-body: clamp(13px, calc(var(--app-viewport-width) * 0.038), 16px);
+}
+
+/* Prevent fixed-width children and media from forcing horizontal scrolling. */
+.appViewport {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  min-height: var(--app-viewport-height, 100dvh);
+  padding-inline: max(0px, env(safe-area-inset-left, 0px)) max(0px, env(safe-area-inset-right, 0px));
+}
+
+.appViewport :where(main, section, article, header, footer, nav, form) {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.appViewport :where(img, video, canvas, iframe) {
+  max-width: 100%;
+}
+
+.appViewport :where(input, textarea, select) {
+  width: 100%;
+  max-width: 100%;
+}
+
+.appViewport :where([class*="grid"], [class*="Grid"]) {
+  min-width: 0;
+  max-width: 100%;
+}
+
+@media (max-width: 359px) {
+  :root {
+    --app-fluid-gutter: 9px;
+    --app-fluid-gap: 7px;
+  }
+}
+
+@media (min-width: 600px) {
+  :root {
+    --app-fluid-gutter: clamp(20px, 4vw, 36px);
+    --app-fluid-gap: clamp(14px, 2.5vw, 24px);
+  }
+}
+
+@media (min-width: 900px) {
+  :root {
+    --app-fluid-gutter: clamp(28px, 4vw, 48px);
+    --app-fluid-gap: 24px;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 500px) {
+  :root {
+    --app-fluid-gutter: clamp(8px, 2vw, 18px);
+    --app-fluid-gap: 8px;
+  }
+}
+
