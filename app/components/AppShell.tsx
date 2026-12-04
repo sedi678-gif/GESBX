@@ -38,6 +38,25 @@ function detectPlatform() {
   }
 }
 
+function syncViewportMetrics() {
+  const root = document.documentElement;
+  const visual = window.visualViewport;
+  const sync = () => {
+    const width = Math.max(1, visual?.width ?? window.innerWidth);
+    const height = Math.max(1, visual?.height ?? window.innerHeight);
+    root.style.setProperty('--app-viewport-width', `${width}px`);
+    root.style.setProperty('--app-viewport-height', `${height}px`);
+  };
+
+  sync();
+  window.addEventListener('resize', sync, { passive: true });
+  visual?.addEventListener('resize', sync, { passive: true });
+  return () => {
+    window.removeEventListener('resize', sync);
+    visual?.removeEventListener('resize', sync);
+  };
+}
+
 function listenNativeKeyboard() {
   const viewport = window.visualViewport;
   if (!viewport) return () => {};
