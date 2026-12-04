@@ -142,9 +142,10 @@
 }
 
 .navLabel {
-  width: max-content;
-  max-width: none;
-  overflow: visible;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  overflow: hidden;
   color: #9caec3;
   font-family: inherit;
   font-size: 9px;
