@@ -52,7 +52,6 @@ function listenSwipeBack(onBack: () => void) {
 
   const onCancel = () => {
     tracking = false;
-    startTarget = null;
   };
 
   document.addEventListener('touchstart', onStart, { passive: true, capture: true });
