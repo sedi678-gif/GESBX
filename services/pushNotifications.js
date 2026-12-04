@@ -183,6 +183,7 @@ async function send(req, res) {
         ...(isIncomingCall ? { collapseKey: 'gesbx-incoming-call' } : {}),
         ...(!isIncomingCall ? {
           notification: {
+            channelId: 'gesbx_social_v2',
             priority: 'max',
             visibility: 'public',
             defaultSound: true,
