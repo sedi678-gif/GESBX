@@ -273,7 +273,6 @@ async function sendMessagePush(db, message, meta) {
         priority: 'high',
         ttl: 24 * 60 * 60 * 1000,
         notification: {
-          channelId: 'gesbx_social_v1',
           priority: 'high',
           visibility: 'public',
           defaultSound: true,
