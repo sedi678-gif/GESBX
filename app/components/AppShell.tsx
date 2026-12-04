@@ -1,12 +1,73 @@
 "use client";
 
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
+import { usePathname, useRouter } from 'next/navigation';
 import { useSettings } from '@/context/SettingsContext';
 import { titleForPath } from '@/app/lib/appI18n';
 import { ensureFirebaseAuth } from '@/app/lib/firebaseAuth';
 import AccountAccessGate from '@/app/components/AccountAccessGate';
 import AllianceNotifyToast from '@/app/components/alliance/AllianceNotifyToast';
 import PushNotificationsBootstrap from '@/app/components/PushNotificationsBootstrap';
+
+function listenSwipeBack(onBack: () => void) {
+  let startX = 0;
+  let startY = 0;
+  let tracking = false;
+  let consumed = false;
+  const edgeSize = 28;
+  const threshold = 72;
+  const maxVerticalDrift = 90;
+
+  const onStart = (event: TouchEvent) => {
+    if (event.touches.length !== 1) {
+      tracking = false;
+      return;
+    }
+    const touch = event.touches[0];
+    const width = window.innerWidth;
+    const fromLeft = touch.clientX <= edgeSize;
+    const fromRight = touch.clientX >= width - edgeSize;
+    const target = event.target as HTMLElement | null;
+    const interactive = !!target?.closest(
+      'input, textarea, select, button, a, [contenteditable="true"], video, canvas, [role="slider"], [data-no-swipe-back], .swiper, .carousel, [class*="carousel"], [class*="Carousel"]'
+    );
+
+    tracking = (fromLeft || fromRight) && !interactive;
+    consumed = false;
+    startX = touch.clientX;
+    startY = touch.clientY;
+  };
+
+  const onEnd = (event: TouchEvent) => {
+    if (!tracking || consumed || event.changedTouches.length !== 1) return;
+    const touch = event.changedTouches[0];
+    const dx = touch.clientX - startX;
+    const dy = touch.clientY - startY;
+    const startedLeft = startX <= edgeSize;
+    const startedRight = startX >= window.innerWidth - edgeSize;
+    const movedInward = (startedLeft && dx >= threshold) || (startedRight && dx <= -threshold);
+
+    if (movedInward && Math.abs(dy) <= maxVerticalDrift && Math.abs(dx) > Math.abs(dy) * 1.2) {
+      consumed = true;
+      onBack();
+    }
+    tracking = false;
+  };
+
+  const onCancel = () => {
+    tracking = false;
+    consumed = false;
+  };
+
+  document.addEventListener('touchstart', onStart, { passive: true, capture: true });
+  document.addEventListener('touchend', onEnd, { passive: true, capture: true });
+  document.addEventListener('touchcancel', onCancel, { passive: true, capture: true });
+  return () => {
+    document.removeEventListener('touchstart', onStart, true);
+    document.removeEventListener('touchend', onEnd, true);
+    document.removeEventListener('touchcancel', onCancel, true);
+  };
+}
 
 function resolveTheme(theme: 'dark' | 'light' | 'system'): 'dark' | 'light' {
   if (theme === 'system' && typeof window !== 'undefined') {
@@ -80,6 +141,39 @@ function listenNativeKeyboard() {
 
 export default function AppShell({ children }: { children: React.ReactNode }) {
   const { settings, language } = useSettings();
+  const router = useRouter();
+  const pathname = usePathname() ?? '/';
+  const previousPathRef = useRef<string | null>(null);
+  const routeStackRef = useRef<string[]>([]);
+  const backInProgressRef = useRef(false);
+
+  useEffect(() => {
+    const previous = previousPathRef.current;
+    if (previous && previous !== pathname) {
+      if (routeStackRef.current[routeStackRef.current.length - 1] !== pathname) {
+        routeStackRef.current.push(previous);
+      }
+    }
+    previousPathRef.current = pathname;
+    backInProgressRef.current = false;
+  }, [pathname]);
+
+  useEffect(() => {
+    return listenSwipeBack(() => {
+      if (backInProgressRef.current) return;
+      const previousRoute = routeStackRef.current.pop();
+      if (previousRoute) {
+        backInProgressRef.current = true;
+        router.back();
+        return;
+      }
+      const historyIndex = (window.history.state as { idx?: number } | null)?.idx;
+      if (typeof historyIndex === 'number' && historyIndex > 0) {
+        backInProgressRef.current = true;
+        router.back();
+      }
+    });
+  }, [router]);
 
   useEffect(() => {
     detectPlatform();
