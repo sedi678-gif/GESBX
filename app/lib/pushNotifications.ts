@@ -19,10 +19,16 @@ const PushBridge = registerPlugin<PushBridgeApi>('PushBridge');
 export async function registerNativePushDevice(profileId: string): Promise<boolean> {
   if (!Capacitor.isNativePlatform() || !/^\d{1,20}$/.test(String(profileId || ''))) return false;
   const permission = await PushBridge.requestPermission();
-  if (!permission.granted) return false;
-  await PushBridge.requestFullScreenPermission();
+  if (!permission.granted) {
+    console.warn('[GESBX Push] Android bildiriş icazəsi verilməyib.');
+    return false;
+  }
+
+  // Full-screen intent is an optional Android 14+ special access. It must
+  // never block normal FCM token registration or message/social notifications.
   const { token } = await PushBridge.getToken();
-  if (!token) return false;
+  if (!token) throw new Error('Firebase FCM token boş qaytardı.');
+
   const user = await ensureFirebaseAuth();
   if (!user || user.isAnonymous) return false;
   const response = await fetch(PUSH_API + '?handler=push-register', {
@@ -33,7 +39,21 @@ export async function registerNativePushDevice(profileId: string): Promise<boole
     },
     body: JSON.stringify({ profileId: String(profileId), token, platform: 'android' }),
   });
-  if (!response.ok) throw new Error(`Push token qeydiyyatı alınmadı: ${response.status}`);
+  if (!response.ok) {
+    const payload = await response.json().catch(() => ({}));
+    throw new Error(`Push token qeydiyyatı alınmadı: ${response.status} ${String(payload.error || '')}`);
+  }
+
+  // Request lock-screen/full-screen call access only after FCM registration
+  // has succeeded; failure here must not undo the registered push device.
+  try {
+    const fullScreen = await PushBridge.requestFullScreenPermission();
+    if (!fullScreen.granted) {
+      console.info('[GESBX Push] Zəngin tam ekran icazəsi ayrıca Android ayarlarından aktivləşdirilməlidir.');
+    }
+  } catch (error) {
+    console.warn('[GESBX Push] Tam ekran zəng icazəsi alınmadı; adi bildirişlər aktiv qalır.', error);
+  }
   return true;
 }
 
