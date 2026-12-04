@@ -168,11 +168,23 @@ async function send(req, res) {
     const messaging = getMessaging(getAdminApp());
     const response = await messaging.sendEachForMulticast({
       tokens: tokens.map((item) => item.token),
+      // Send both notification + data: Android displays the notification itself
+      // while the app is backgrounded/locked; the native service handles data
+      // and custom call actions while the app is active.
+      notification: { title, body: message },
       data: Object.fromEntries(Object.entries(data).map(([key, value]) => [key, String(value)])),
       android: {
         priority: 'high',
         ttl: type === 'call' ? 60_000 : 24 * 60 * 60 * 1000,
         collapseKey: type === 'call' ? 'gesbx-incoming-call' : undefined,
+        notification: {
+          channelId: type === 'call' ? 'gesbx_calls_v1' : 'gesbx_social_v1',
+          priority: 'max',
+          visibility: 'public',
+          defaultSound: true,
+          defaultVibrateTimings: true,
+          tag: `gesbx-${type}-${eventId}`,
+        },
       },
     });
     const stale = [];
