@@ -462,7 +462,7 @@ async function handlePost(req, res, db, profileId, action, identity) {
     if (savedResult.created && savedResult.message.type !== 'call') {
       // Mesaj Firestore-a yazılıb: göndərənə cavabı FCM-in tamamlanmasına bağlama.
       // Push ayrıca arxa planda göndərilir ki, FCM gecikməsi söhbəti ləngitməsin.
-      void sendMessagePush(db, savedResult.message, meta);
+      await sendMessagePush(db, savedResult.message, meta);
     }
     return sendJson(res, 200, { message: savedResult.message });
   }
