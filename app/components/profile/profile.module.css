@@ -1807,3 +1807,30 @@
  .profileEditMediaInfo span { display:none; }
  .profileEditAction,.profileEditRemove { padding:7px 8px; }
 }
+
+
+/* GESBX shared neon identity for profile action icons */
+.profileQuickBtn .actionIcon {
+  position: relative;
+  isolation: isolate;
+  border: 1.5px solid transparent;
+  background: linear-gradient(rgba(15,23,42,.96), rgba(15,23,42,.96)) padding-box,
+    conic-gradient(from 0deg, #38bdf8, #818cf8, #ec4899, #38bdf8) border-box;
+  animation: profileNeonIconSpin 3.2s linear infinite;
+  box-shadow: 0 0 12px rgba(56,189,248,.24), 0 0 18px rgba(236,72,153,.18), inset 0 0 12px rgba(129,140,248,.12);
+}
+.profileQuickBtn .actionIcon svg {
+  color: #c4b5fd;
+  filter: drop-shadow(0 0 4px rgba(56,189,248,.55)) drop-shadow(0 0 7px rgba(236,72,153,.42));
+}
+.profileQuickBtn .actionIcon svg path,
+.profileQuickBtn .actionIcon svg circle,
+.profileQuickBtn .actionIcon svg polygon {
+  fill: rgba(129,140,248,.28);
+}
+@keyframes profileNeonIconSpin {
+  to { filter: hue-rotate(360deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .profileQuickBtn .actionIcon { animation: none; }
+}
