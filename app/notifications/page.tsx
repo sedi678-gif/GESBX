@@ -6,9 +6,30 @@ import { useUser } from '@/context/UserContext';
 import { getAppUserId } from '@/app/lib/userId';
 import { AppNotification, fetchNotificationInbox, markNotificationsRead } from '@/app/lib/pushNotifications';
 
-const iconFor = (type: string) => ({
-  follow: '👤', like: '❤️', comment: '💬', comment_like: '💗',
-}[type] || '🔔');
+function NotificationIcon({ type }: { type: string }) {
+  const id = `notif-${type.replace(/[^a-z0-9]/gi, '')}`;
+  return (
+    <svg width="25" height="25" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+      <defs>
+        <linearGradient id={id} x1="5" y1="6" x2="59" y2="58">
+          <stop stopColor="#38BDF8" /><stop offset=".52" stopColor="#818CF8" /><stop offset="1" stopColor="#EC4899" />
+          <animateTransform attributeName="gradientTransform" type="rotate" from="0 32 32" to="360 32 32" dur="3.2s" repeatCount="indefinite" />
+        </linearGradient>
+      </defs>
+      <g stroke={`url(#${id})`} strokeWidth="4" strokeLinecap="round" strokeLinejoin="round">
+        {type === 'like' || type === 'comment_like' ? (
+          <path d="M32 54 10.8 33.5C-1 21.8 15.2 5.2 27 16.8L32 21.8l5-5C48.8 5.2 65 21.8 53.2 33.5L32 54Z" fill={`url(#${id})`} fillOpacity=".62" />
+        ) : type === 'comment' ? (
+          <><path d="M54 29c0 13-10 23-23 23-4.2 0-8.1-1.1-11.5-3.1L8 53l3.5-11.2A22.8 22.8 0 0 1 8 29C8 16.3 18.3 6 31 6s23 10.3 23 23Z" fill={`url(#${id})`} fillOpacity=".4" /><path d="M21 29h.1M31 29h.1M41 29h.1" strokeWidth="6" /></>
+        ) : type === 'follow' ? (
+          <><circle cx="25" cy="21" r="11" fill={`url(#${id})`} fillOpacity=".42" /><path d="M5 55c1-11 9-17 20-17s19 6 20 17M49 19v18M40 28h18" /></>
+        ) : (
+          <><path d="M18 25a14 14 0 0 1 28 0c0 16 7 17 7 21H11c0-4 7-5 7-21Z" fill={`url(#${id})`} fillOpacity=".38" /><path d="M27 54h10" /></>
+        )}
+      </g>
+    </svg>
+  );
+}
 
 export default function NotificationsPage() {
   const router = useRouter();
@@ -54,6 +75,14 @@ export default function NotificationsPage() {
       await markNotificationsRead(profileId, [item.id]);
       setItems((current) => current.map((entry) => entry.id === item.id ? { ...entry, read: true } : entry));
     }
+    const postId = typeof item.postId === 'string' ? item.postId : '';
+    const isPostActivity = ['like', 'comment', 'comment_like'].includes(item.type);
+    if (isPostActivity && postId) {
+      const params = new URLSearchParams({ post: postId });
+      if (item.type === 'comment' || item.type === 'comment_like') params.set('comments', '1');
+      router.push(`/profile?${params.toString()}`);
+      return;
+    }
     const route = typeof item.route === 'string' && item.route.startsWith('/') ? item.route : '/notifications';
     router.push(route);
   };
@@ -72,7 +101,7 @@ export default function NotificationsPage() {
         <div style={{ display: 'grid', gap: 9 }}>
           {items.map((item) => (
             <button key={item.id} onClick={() => void openItem(item)} style={{ display: 'flex', alignItems: 'flex-start', gap: 12, textAlign: 'left', width: '100%', padding: 14, borderRadius: 16, border: '1px solid rgba(148,163,184,.16)', background: item.read ? 'rgba(148,163,184,.06)' : 'rgba(8,145,178,.14)', color: 'inherit' }}>
-              <span style={{ width: 42, height: 42, flex: '0 0 42px', borderRadius: 14, display: 'grid', placeItems: 'center', background: 'rgba(148,163,184,.14)', fontSize: 20 }}>{iconFor(item.type)}</span>
+              <span style={{ width: 42, height: 42, flex: '0 0 42px', borderRadius: 14, display: 'grid', placeItems: 'center', background: 'rgba(15,23,42,.92)', border: '1px solid transparent', boxShadow: '0 0 12px rgba(56,189,248,.18), 0 0 18px rgba(236,72,153,.14)' }}><NotificationIcon type={item.type} /></span>
               <span style={{ minWidth: 0, flex: 1 }}>
                 <strong style={{ display: 'block', fontSize: 14 }}>{item.title}</strong>
                 <span style={{ display: 'block', opacity: .8, fontSize: 13, marginTop: 4 }}>{item.body}</span>
