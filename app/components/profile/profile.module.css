@@ -1823,11 +1823,6 @@
   color: #c4b5fd;
   filter: drop-shadow(0 0 4px rgba(56,189,248,.55)) drop-shadow(0 0 7px rgba(236,72,153,.42));
 }
-.profileQuickBtn .actionIcon svg path,
-.profileQuickBtn .actionIcon svg circle,
-.profileQuickBtn .actionIcon svg polygon {
-  fill: rgba(129,140,248,.28);
-}
 @keyframes profileNeonIconSpin {
   to { filter: hue-rotate(360deg); }
 }
