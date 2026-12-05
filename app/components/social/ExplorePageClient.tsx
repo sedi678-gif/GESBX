@@ -674,7 +674,7 @@ playsInline
             </div>
             <div className={styles.userChipPremium}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 5, width: '100%', minWidth: 0 }}>
-                <AppLink href={`/profile?user=${current.userId}`} style={{ textDecoration: 'none', color: 'inherit', minWidth: 0, flex: 1 }}>
+                <AppLink href={`/profile?user=${current.userId}`} style={{ textDecoration: 'none', color: 'inherit', minWidth: 0, flex: '0 1 auto', maxWidth: 'calc(100% - 33px)' }}>
                   <p className={styles.userChipName}>
                     {current.boostedUntil ? '⚡ ' : ''}
                     {current.userName}
