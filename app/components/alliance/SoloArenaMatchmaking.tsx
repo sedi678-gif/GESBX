@@ -130,7 +130,6 @@ export default function SoloArenaMatchmaking() {
             >
               {busy ? 'Axtarılır' : 'Döyüş'}
             </button>
-            <span className={styles.soloArenaHint}>1v1 XP · 50 / 10 XP</span>
           </div>
         )}
         {error ? <p className={styles.soloArenaError}>{error}</p> : null}
