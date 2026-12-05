@@ -5,6 +5,7 @@ import { useUser } from '@/context/UserContext';
 import { getLocalProfileDisplayName } from '@/app/lib/userId';
 import { useAllianceBrain } from './AllianceBrainContext';
 import AllianceMapEmbeddedChat from './AllianceMapEmbeddedChat';
+import AllianceMapRoundBtn from './AllianceMapRoundBtn';
 import { IconMapChat } from './AllianceMapIcons';
 import { useAllianceScreenBusy } from './AllianceScreenBusy';
 import styles from './alliance.module.css';
@@ -37,16 +38,12 @@ export default function AllianceChatDock() {
           onCollapse={() => setOpen(false)}
         />
       ) : (
-        <button
-          type="button"
-          className={`${styles.allianceChatPeek} ${styles.mapRoundBtn}`}
+        <AllianceMapRoundBtn
+          icon={<IconMapChat />}
+          label="Söhbət"
           onClick={() => setOpen(true)}
-          aria-expanded={false}
-          aria-label="Söhbəti aç"
-        >
-          <span className={styles.allianceChatPeekIcon} aria-hidden="true"><IconMapChat /></span>
-          <span className={styles.allianceChatPeekTitle}>Söhbət</span>
-        </button>
+          title="Söhbəti aç"
+        />
       )}
     </div>
   );
