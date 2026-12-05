@@ -330,6 +330,7 @@ function ProfilePageContent() {
   const searchParams = useSearchParams();
   const viewUserId = searchParams.get('user');
   const viewPostId = searchParams.get('post');
+  const openPostComments = searchParams.get('comments') === '1';
 
   const { manat, playerProfile, spendManat, userId, user: firebaseUser, authReady } = useUser();
   const { language: settingsLang, setLanguage: setSettingsLang } = useSettings();
@@ -1052,8 +1053,9 @@ function ProfilePageContent() {
   useEffect(() => {
     if (viewPostId && posts.some((post) => post.id === viewPostId)) {
       setSelectedPostId(viewPostId);
+      if (openPostComments) setShowProfileComments(true);
     }
-  }, [viewPostId, posts]);
+  }, [viewPostId, openPostComments, posts]);
   const allReceivedGifts = posts.flatMap(p => p.receivedGifts);
 
   const handleLike = async (id: string) => {
