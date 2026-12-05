@@ -19,11 +19,26 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    signingConfigs {
+        release {
+            def releaseStore = System.getenv('ANDROID_KEYSTORE_FILE')
+            def releaseStorePassword = System.getenv('ANDROID_KEYSTORE_PASSWORD')
+            def releaseKeyAlias = System.getenv('ANDROID_KEY_ALIAS')
+            def releaseKeyPassword = System.getenv('ANDROID_KEY_PASSWORD')
+            if (releaseStore && releaseStorePassword && releaseKeyAlias && releaseKeyPassword) {
+                storeFile file(releaseStore)
+                storePassword releaseStorePassword
+                keyAlias releaseKeyAlias
+                keyPassword releaseKeyPassword
+            }
+        }
+    }
     buildTypes {
         debug { debuggable true }
         release {
             minifyEnabled false
             shrinkResources false
+            signingConfig signingConfigs.release
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
         }
     }
