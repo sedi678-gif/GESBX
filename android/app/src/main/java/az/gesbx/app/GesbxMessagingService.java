@@ -55,6 +55,26 @@ public class GesbxMessagingService extends FirebaseMessagingService {
             this, requestCode, open,
             PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
         );
+        PendingIntent answerIntent = null;
+        PendingIntent rejectIntent = null;
+        if (call) {
+            String callRef = value(data, "targetId", eventId);
+            Intent answer = new Intent(this, MainActivity.class);
+            answer.setAction(Intent.ACTION_VIEW);
+            answer.setData(Uri.parse("https://gesbx.vercel.app/messages?gesbx_call_action=accept&gesbx_call_id=" + Uri.encode(callRef)));
+            answer.putExtra("gesbx_incoming_call", true);
+            answer.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_NEW_TASK);
+            answerIntent = PendingIntent.getActivity(this, requestCode + 1, answer,
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+
+            Intent reject = new Intent(this, MainActivity.class);
+            reject.setAction(Intent.ACTION_VIEW);
+            reject.setData(Uri.parse("https://gesbx.vercel.app/messages?gesbx_call_action=reject&gesbx_call_id=" + Uri.encode(callRef)));
+            reject.putExtra("gesbx_incoming_call", true);
+            reject.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_NEW_TASK);
+            rejectIntent = PendingIntent.getActivity(this, requestCode + 2, reject,
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        }
 
         NotificationCompat.Builder builder = new NotificationCompat.Builder(this, call ? CALL_CHANNEL : SOCIAL_CHANNEL)
             .setSmallIcon(R.drawable.ic_stat_gesbx)
@@ -72,7 +92,9 @@ public class GesbxMessagingService extends FirebaseMessagingService {
         if (call) {
             builder.setOngoing(true)
                 .setFullScreenIntent(contentIntent, true)
-                .setTimeoutAfter(65_000);
+                .setTimeoutAfter(65_000)
+                .addAction(R.drawable.ic_stat_gesbx, "Cavab ver", answerIntent)
+                .addAction(R.drawable.ic_stat_gesbx, "Rədd et", rejectIntent);
         }
 
         try {
