@@ -1050,11 +1050,15 @@ function ProfilePageContent() {
   const activePost = posts.find(p => p.id === selectedPostId);
 
   useEffect(() => {
-    if (viewPostId && posts.some((post) => post.id === viewPostId)) {
-      setSelectedPostId(viewPostId);
-      if (openPostComments) setShowProfileComments(true);
-    }
-  }, [viewPostId, openPostComments, posts]);
+    if (!viewPostId || !isRegistered) return;
+    const targetPost = posts.find((post) => post.id === viewPostId);
+    if (!targetPost) return;
+
+    // Open the exact image/video in the profile viewer. For comment
+    // notifications, open its comment sheet; for likes, keep comments closed.
+    setSelectedPostId(targetPost.id);
+    setShowProfileComments(openPostComments);
+  }, [viewPostId, openPostComments, posts, isRegistered]);
   const allReceivedGifts = posts.flatMap(p => p.receivedGifts);
 
   const handleLike = async (id: string) => {
