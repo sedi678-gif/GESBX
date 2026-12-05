@@ -12,12 +12,14 @@
   --app-header-top: max(12px, env(safe-area-inset-top, 0px));
   --app-header-side: max(12px, env(safe-area-inset-left, 0px));
   --app-header-side-end: max(12px, env(safe-area-inset-right, 0px));
-  --app-nav-bar: 56px;
+  /* Match the actual floating bottom navigation, including its outer gap. */
+  --app-nav-bar: 72px;
+  --app-nav-offset: max(8px, env(safe-area-inset-bottom, 0px));
   --app-safe-bottom: env(safe-area-inset-bottom, 0px);
   --app-safe-top: env(safe-area-inset-top, 0px);
   --app-safe-left: env(safe-area-inset-left, 0px);
   --app-safe-right: env(safe-area-inset-right, 0px);
-  --app-nav-total: calc(var(--app-nav-bar) + var(--app-safe-bottom));
+  --app-nav-total: calc(var(--app-nav-bar) + var(--app-nav-offset));
   --app-page-pad-bottom: calc(var(--app-nav-total) + 12px);
   --app-fab-bottom: calc(var(--app-nav-total) + 16px);
   --app-max-content: 100vw;
@@ -79,24 +81,18 @@ body {
   min-height: var(--app-touch-min);
 }
 
-/* iPhone SE 1st gen / narrow (320px) */
-@media (max-width: 320px) {
+/* Narrow phones use the actual compact navigation height. */
+@media (max-width: 360px) {
   :root {
-    --app-nav-bar: 52px;
-  }
-}
-
-/* iPhone mini / standard */
-@media (min-width: 321px) and (max-width: 390px) {
-  :root {
-    --app-nav-bar: 54px;
+    --app-nav-bar: 68px;
   }
 }
 
 /* Landscape — short height (SE, mini horizontal) */
 @media (orientation: landscape) and (max-height: 430px) {
   :root {
-    --app-nav-bar: 48px;
+    --app-nav-bar: 49px;
+    --app-nav-offset: 5px;
     --app-page-pad-bottom: calc(var(--app-nav-total) + 8px);
     --app-fab-bottom: calc(var(--app-nav-total) + 10px);
   }
