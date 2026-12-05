@@ -5,6 +5,8 @@ import { useRouter } from 'next/navigation';
 import { useUser } from '@/context/UserContext';
 import { getAppUserId } from '@/app/lib/userId';
 import { AppNotification, fetchNotificationInbox, markNotificationsRead } from '@/app/lib/pushNotifications';
+import { doc, getDoc } from 'firebase/firestore';
+import { db } from '@/firebase';
 
 function NotificationIcon({ type }: { type: string }) {
   const id = `notif-${type.replace(/[^a-z0-9]/gi, '')}`;
@@ -70,8 +72,8 @@ export default function NotificationsPage() {
     setItems((current) => current.map((item) => ({ ...item, read: true })));
   };
 
-  const openItem = (item: AppNotification) => {
-    // Marking as read must never block navigation if the read request fails.
+  const openItem = async (item: AppNotification) => {
+    // Read status is best-effort; navigation must not depend on it.
     if (profileId && !item.read) {
       setItems((current) => current.map((entry) => entry.id === item.id ? { ...entry, read: true } : entry));
       void markNotificationsRead(profileId, [item.id]).catch((error) => {
@@ -79,25 +81,39 @@ export default function NotificationsPage() {
       });
     }
 
-    // Older like notifications may not have postId, but their targetId was
-    // already stored as the post ID. New comment notifications always carry postId.
-    const postId = typeof item.postId === 'string' && item.postId
-      ? item.postId
-      : item.type === 'like' && typeof item.targetId === 'string' ? item.targetId : '';
     const isPostActivity = ['like', 'comment', 'comment_like'].includes(item.type);
-    if (isPostActivity && postId) {
-      const params = new URLSearchParams({ post: postId });
-      if (item.type === 'comment' || item.type === 'comment_like') params.set('comments', '1');
-      router.push(`/profile?${params.toString()}`);
+    if (isPostActivity) {
+      let postId = typeof item.postId === 'string' ? item.postId : '';
+
+      // Legacy post likes stored the post ID in targetId.
+      if (!postId && item.type === 'like' && typeof item.targetId === 'string') {
+        postId = item.targetId;
+      }
+
+      // Legacy comment and comment-like notifications stored only commentId.
+      // Resolve that comment to its parent post so the user still lands on the
+      // exact video/photo instead of the profile's top.
+      if (!postId && (item.type === 'comment' || item.type === 'comment_like')
+        && typeof item.targetId === 'string' && item.targetId) {
+        try {
+          const commentSnap = await getDoc(doc(db, 'post_comments', item.targetId));
+          if (commentSnap.exists()) postId = String(commentSnap.data()?.postId || '');
+        } catch (error) {
+          console.warn('[Notifications] legacy comment target lookup failed:', error);
+        }
+      }
+
+      if (postId) {
+        const params = new URLSearchParams({ post: postId });
+        if (item.type === 'comment' || item.type === 'comment_like') params.set('comments', '1');
+        router.push(`/profile?${params.toString()}`);
+        return;
+      }
+
+      window.alert('Bu paylaşım artıq mövcud deyil və ya bildirişdə paylaşım məlumatı tapılmadı.');
       return;
     }
 
-    if (isPostActivity) {
-      // A legacy comment notification may contain only its comment ID, not
-      // the parent post ID. Do not pretend it can deep-link to an unknown post.
-      window.alert('Bu köhnə bildirişdə paylaşımın keçid məlumatı yoxdur. Yeni bildirişlərdə paylaşım birbaşa açılacaq.');
-      return;
-    }
     const route = typeof item.route === 'string' && item.route.startsWith('/') ? item.route : '/notifications';
     router.push(route);
   };
