@@ -12,7 +12,7 @@ import {
   recordPostView,
   deletePost,
 } from '@/app/lib/postsService';
-import { reportContent, searchUsers, listenBlockedUsers, getUserProfile } from '@/app/lib/socialService';
+import { reportContent, searchUsers, listenBlockedUsers, getUserProfile, followUser, unfollowUser, listenIsFollowing } from '@/app/lib/socialService';
 import { UserFeedItem, AppUserProfile } from '@/app/lib/socialTypes';
 import { useUser } from '@/context/UserContext';
 import { getLocalProfileDisplayName } from '@/app/lib/userId';
@@ -117,6 +117,8 @@ export default function ExplorePageClient() {
   const [liveCommentCount, setLiveCommentCount] = useState(0);
   const [postMenuOpen, setPostMenuOpen] = useState(false);
   const [deletingPost, setDeletingPost] = useState(false);
+  const [isFollowingAuthor, setIsFollowingAuthor] = useState(false);
+  const [followBusy, setFollowBusy] = useState(false);
 
   const [showSearch, setShowSearch] = useState(false);
   const [showReport, setShowReport] = useState(false);
@@ -187,6 +189,31 @@ export default function ExplorePageClient() {
 
   const current = filtered[userIndex];
   const media = current?.mediaList[mediaIndex];
+
+  useEffect(() => {
+    setIsFollowingAuthor(false);
+    if (!myId || myId === 'anonim_user_id' || myId === 'guest' || !current?.userId || current.userId === myId) return;
+    return listenIsFollowing(myId, current.userId, setIsFollowingAuthor);
+  }, [myId, current?.userId]);
+
+  const handleToggleAuthorFollow = async () => {
+    if (!current || !myId || myId === 'anonim_user_id' || myId === 'guest' || current.userId === myId || followBusy) {
+      if (!myId || myId === 'anonim_user_id' || myId === 'guest') alert('İzləmək üçün hesabınıza daxil olun.');
+      return;
+    }
+    const wasFollowing = isFollowingAuthor;
+    setFollowBusy(true);
+    setIsFollowingAuthor(!wasFollowing);
+    try {
+      if (wasFollowing) await unfollowUser(myId, current.userId);
+      else await followUser(myId, current.userId);
+    } catch (error) {
+      setIsFollowingAuthor(wasFollowing);
+      alert(error instanceof Error ? error.message : 'İzləmə əməliyyatı alınmadı.');
+    } finally {
+      setFollowBusy(false);
+    }
+  };
 
   useEffect(() => {
     setCaptionExpanded(false);
@@ -646,15 +673,39 @@ playsInline
               </div>}
             </div>
             <div className={styles.userChipPremium}>
-              <AppLink href={`/profile?user=${current.userId}`} style={{ textDecoration: 'none', color: 'inherit' }}>
-                <p className={styles.userChipName}>
-                  {current.boostedUntil ? '⚡ ' : ''}
-                  {current.userName}
-                </p>
-                <p className={styles.userChipMeta}>
-                  {current.userHandle}{current.userRegion ? ` · ${current.userRegion}` : ''}
-                </p>
-              </AppLink>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10, width: '100%', minWidth: 0 }}>
+                <AppLink href={`/profile?user=${current.userId}`} style={{ textDecoration: 'none', color: 'inherit', minWidth: 0, flex: 1 }}>
+                  <p className={styles.userChipName}>
+                    {current.boostedUntil ? '⚡ ' : ''}
+                    {current.userName}
+                  </p>
+                  <p className={styles.userChipMeta}>
+                    {current.userHandle}{current.userRegion ? ` · ${current.userRegion}` : ''}
+                  </p>
+                </AppLink>
+                {current.userId !== myId ? (
+                  <button
+                    type="button"
+                    onClick={() => void handleToggleAuthorFollow()}
+                    disabled={followBusy}
+                    aria-label={isFollowingAuthor ? 'İzləmədən çıx' : 'İzlə'}
+                    title={isFollowingAuthor ? 'İzlənilir' : 'İzlə'}
+                    style={{
+                      flex: '0 0 auto', width: 36, height: 36, borderRadius: 999,
+                      display: 'grid', placeItems: 'center', border: '1px solid rgba(190,170,255,.55)',
+                      background: isFollowingAuthor ? 'rgba(99,102,241,.2)' : 'linear-gradient(135deg,#2563eb,#7c3aed 55%,#ec4899)',
+                      color: '#fff', boxShadow: '0 0 14px rgba(124,58,237,.35)',
+                      opacity: followBusy ? .65 : 1, cursor: followBusy ? 'wait' : 'pointer'
+                    }}
+                  >
+                    {isFollowingAuthor ? (
+                      <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m5 12 4 4L19 6" /></svg>
+                    ) : (
+                      <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+                    )}
+                  </button>
+                ) : null}
+              </div>
               {media.title?.trim() ? (
                 <button
                   type="button"
