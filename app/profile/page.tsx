@@ -3,7 +3,6 @@
 import React, { useState, useEffect, Suspense, useRef, useCallback } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { Gift, ShieldCheck, Trophy } from 'lucide-react';
 import AllianceProfileCard from '@/app/components/alliance/AllianceProfileCard';
 import { useUser } from '@/context/UserContext';
 import { useSettings } from '@/context/SettingsContext';
@@ -1583,15 +1582,15 @@ function ProfilePageContent() {
 
       <div className={profileStyles.profileQuickRow}>
         <button type="button" className={`${profileStyles.profileQuickBtn} ${profileStyles.quickAlliance}`} onClick={() => setShowAllianceModal(true)}>
-          <span className={profileStyles.actionIcon} aria-hidden="true"><ShieldCheck size={21} strokeWidth={2.2} /></span>
+          <span className={profileStyles.actionIcon} aria-hidden="true"><svg width="23" height="23" viewBox="0 0 64 64" fill="none"><defs><linearGradient id="profileAllianceGlyph" x1="8" y1="6" x2="56" y2="58"><stop stopColor="#38BDF8"/><stop offset=".52" stopColor="#818CF8"/><stop offset="1" stopColor="#EC4899"/></linearGradient></defs><path d="M32 5 53 13v16c0 14-8.5 24-21 30C19.5 53 11 43 11 29V13L32 5Z" fill="url(#profileAllianceGlyph)" fillOpacity=".72" stroke="url(#profileAllianceGlyph)" strokeWidth="3.5" strokeLinejoin="round"/><path d="m21 31 7 7 15-16" stroke="#fff" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round"/></svg></span>
           <span className={profileStyles.actionLabel}>İttifaq</span>
         </button>
         <button type="button" className={`${profileStyles.profileQuickBtn} ${profileStyles.quickRank}`} onClick={() => setShowRankModal(true)}>
-          <span className={profileStyles.actionIcon} aria-hidden="true"><Trophy size={21} strokeWidth={2.2} /></span>
+          <span className={profileStyles.actionIcon} aria-hidden="true"><svg width="23" height="23" viewBox="0 0 64 64" fill="none"><defs><linearGradient id="profileRankGlyph" x1="7" y1="5" x2="57" y2="59"><stop stopColor="#38BDF8"/><stop offset=".52" stopColor="#818CF8"/><stop offset="1" stopColor="#EC4899"/></linearGradient></defs><path d="M18 8h28v13c0 13-5 21-14 25-9-4-14-12-14-25V8Z" fill="url(#profileRankGlyph)" fillOpacity=".78" stroke="url(#profileRankGlyph)" strokeWidth="3.5" strokeLinejoin="round"/><path d="M18 15H8v7c0 9 5 14 15 15M46 15h10v7c0 9-5 14-15 15M32 46v8M21 57h22" stroke="url(#profileRankGlyph)" strokeWidth="4" strokeLinecap="round"/><path d="m32 16 3.5 7 7.5 1-5.5 5.5 1.3 7.5-6.8-3.6-6.8 3.6 1.3-7.5-5.5-5.5 7.5-1L32 16Z" fill="#fff" fillOpacity=".88"/></svg></span>
           <span className={profileStyles.actionLabel}>Reytinq</span>
         </button>
         <button type="button" className={`${profileStyles.profileQuickBtn} ${profileStyles.quickGifts}`} onClick={() => setShowGiftsModal(true)}>
-          <span className={profileStyles.actionIcon} aria-hidden="true"><Gift size={21} strokeWidth={2.2} /></span>
+          <span className={profileStyles.actionIcon} aria-hidden="true"><svg width="23" height="23" viewBox="0 0 64 64" fill="none"><defs><linearGradient id="profileGiftGlyph" x1="6" y1="7" x2="58" y2="57"><stop stopColor="#38BDF8"/><stop offset=".52" stopColor="#818CF8"/><stop offset="1" stopColor="#EC4899"/></linearGradient></defs><path d="M8 26h48v30H8V26Z" fill="url(#profileGiftGlyph)" fillOpacity=".72" stroke="url(#profileGiftGlyph)" strokeWidth="3.5" strokeLinejoin="round"/><path d="M5 17h54v12H5V17Z" fill="url(#profileGiftGlyph)" stroke="url(#profileGiftGlyph)" strokeWidth="3.5" strokeLinejoin="round"/><path d="M32 17v39" stroke="#fff" strokeWidth="4"/><path d="M32 17c-15 0-20-2-18-9 2-7 13-4 18 9Zm0 0c15 0 20-2 18-9-2-7-13-4-18 9Z" fill="url(#profileGiftGlyph)" stroke="#fff" strokeWidth="2.5" strokeLinejoin="round"/></svg></span>
           <span className={profileStyles.actionLabel}>Hədiyyələr</span>
         </button>
       </div>
