@@ -27,30 +27,39 @@ export default function PostActionIcon({ kind, alt, className = '', size = 'md' 
       xmlns="http://www.w3.org/2000/svg"
     >
       <defs>
-        <linearGradient id={gradientId} x1="5" y1="8" x2="59" y2="56" gradientUnits="userSpaceOnUse">
-          <stop stopColor="#20E7FF" />
-          <stop offset="0.48" stopColor="#C43BFF" />
-          <stop offset="1" stopColor="#FF9B45" />
+        <linearGradient id={gradientId} x1="7" y1="8" x2="57" y2="56" gradientUnits="userSpaceOnUse">
+          <stop stopColor="#38BDF8" />
+          <stop offset="0.52" stopColor="#818CF8" />
+          <stop offset="1" stopColor="#EC4899" />
         </linearGradient>
       </defs>
-      <g stroke={`url(#${gradientId})`} strokeWidth="4.2" strokeLinecap="round" strokeLinejoin="round">
+      <g
+        stroke={`url(#${gradientId})`}
+        strokeWidth="4"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      >
         {isLike ? (
           <>
-            <path d="M32 54 10.8 33.5C-1 21.8 15.2 5.2 27 16.8L32 22l5-5.2C48.8 5.2 65 21.8 53.2 33.5L32 54Z" />
-            <path d="M23 30c1.4-3 5.5-3 7 0M34 30c1.4-3 5.5-3 7 0" />
-            <path d="M24 38c4.8 5 11.2 5 16 0" />
-          </>
-        ) : isShare ? (
-          <>
-            <path d="M10 43c8-2 16-7 23-15L47 13" />
-            <path d="m33 12 15-2-2 15" />
-            <path d="M10 49c11-2 22-8 31-18" opacity=".8" />
-            <path d="M14 20c-4 5-5 11-4 16M49 31c2 5 1 11-2 16" opacity=".8" />
+            <path
+              d="M32 54 10.8 33.5C-1 21.8 15.2 5.2 27 16.8L32 21.8l5-5C48.8 5.2 65 21.8 53.2 33.5L32 54Z"
+              fill={kind === 'like-active' ? `url(#${gradientId})` : 'none'}
+              fillOpacity={kind === 'like-active' ? 0.28 : 0}
+            />
           </>
         ) : isComment ? (
           <>
-            <path d="M53 29c0 13-10 23-23 23-4 0-8-1-11-3L7 53l3-12c-2-3-3-7-3-12C7 16 17 6 30 6s23 10 23 23Z" />
-            <path d="M21 29h.1M30 29h.1M39 29h.1" strokeWidth="5.5" />
+            <path d="M54 29c0 13-10 23-23 23-4.2 0-8.1-1.1-11.5-3.1L8 53l3.5-11.2A22.8 22.8 0 0 1 8 29C8 16.3 18.3 6 31 6s23 10.3 23 23Z" />
+            <circle cx="21" cy="29" r="2.1" fill={`url(#${gradientId})`} stroke="none" />
+            <circle cx="31" cy="29" r="2.1" fill={`url(#${gradientId})`} stroke="none" />
+            <circle cx="41" cy="29" r="2.1" fill={`url(#${gradientId})`} stroke="none" />
+          </>
+        ) : isShare ? (
+          <>
+            <path d="m25 32 15-10M25 32l15 10" />
+            <circle cx="19" cy="32" r="7" />
+            <circle cx="45" cy="15" r="7" />
+            <circle cx="45" cy="49" r="7" />
           </>
         ) : (
           <>
