@@ -895,8 +895,8 @@
 }
 
 .worldCastleHub {
-  --map-btn-size: 56px;
-  --map-btn-gap: 6px;
+  --map-btn-size: 76px;
+  --map-btn-gap: 8px;
   --map-dock-bottom: calc(var(--alliance-map-nav, 68px) + 8px);
 }
 
@@ -7466,5 +7466,44 @@
 @media (min-width: 560px) {
   .battleModeGrid {
     grid-template-columns: 1fr 1fr;
+  }
+}
+
+
+/* Alliance hub actions: give every icon a readable label and keep both
+   three-button columns aligned to the same size and vertical rhythm. */
+.worldCastleHub .mapRoundBtnLabel {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  color: #f8fafc;
+  font-size: 9px;
+  font-weight: 900;
+  line-height: 1.1;
+  text-align: center;
+  white-space: nowrap;
+  overflow: visible;
+  text-overflow: clip;
+}
+
+.worldCastleHub .mapRoundBtn {
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+
+@media (max-width: 768px) and (orientation: landscape),
+  (orientation: landscape) and (max-height: 430px) {
+  .worldCastleHub {
+    --map-btn-size: 68px;
+    --map-btn-gap: 5px;
+  }
+
+  .worldCastleHub .allianceMapSidebar .mapRoundBtnRow,
+  .worldCastleHub .allianceMapRight .mapRoundBtnRow {
+    flex-direction: column;
+    width: var(--map-btn-size);
+    max-width: var(--map-btn-size);
   }
 }
