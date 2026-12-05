@@ -3080,8 +3080,8 @@
 .videoSoundToggle {
   position: absolute;
   z-index: 12;
-  top: 54px;
-  right: 14px;
+  top: 14px;
+  right: 58px;
   width: 38px;
   height: 38px;
   display: grid;
