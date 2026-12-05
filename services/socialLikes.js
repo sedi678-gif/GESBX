@@ -1,3 +1,4 @@
+const crypto = require('node:crypto');
 const {
   ApiError,
   applyCors,
@@ -313,6 +314,35 @@ module.exports = async function socialLikes(req, res) {
         }, { merge: true });
         return { liked: true, likes: likes + 1, alreadyLiked: false, ownerId };
       });
+
+      // Bildiriş siyahısı bəyənmə əməliyyatının server tərəfində təsdiqlənmiş
+      // nəticəsinə əsaslanır; ayrıca push sorğusu uğursuz olsa belə itmir.
+      if (result.liked && result.ownerId && result.ownerId !== profileId) {
+        const notificationEventId = `post_like_${targetId}_${profileId}_${Date.now()}`;
+        const notificationId = crypto.createHash('sha256')
+          .update(`${notificationEventId}:${profileId}:${result.ownerId}:like`)
+          .digest('hex').slice(0, 40);
+        const senderName = String(profile.data()?.name || 'İstifadəçi').trim().slice(0, 100) || 'İstifadəçi';
+        try {
+          await db.doc(`user_notifications/${result.ownerId}/items/${notificationId}`).set({
+            type: 'like',
+            title: 'Yeni bəyənmə',
+            body: `${senderName} paylaşımını bəyəndi.`,
+            senderId: profileId,
+            senderName,
+            targetId,
+            postId: targetId,
+            route: '/notifications',
+            eventId: notificationEventId,
+            createdAt: Date.now(),
+            read: false,
+            pushSentAt: false,
+          }, { merge: true });
+          result.notificationEventId = notificationEventId;
+        } catch (notificationError) {
+          console.error('[Social Like] inbox notification write failed:', notificationError?.message || notificationError);
+        }
+      }
       return sendJson(res, 200, result);
     }
 

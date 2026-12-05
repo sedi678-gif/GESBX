@@ -800,7 +800,7 @@ async function sendSocialLikeRequest(
   kind: 'post' | 'comment',
   targetId: string,
   userId: string,
-): Promise<{ liked: boolean; likes?: number; alreadyLiked?: boolean; ownerId?: string }> {
+): Promise<{ liked: boolean; likes?: number; alreadyLiked?: boolean; ownerId?: string; notificationEventId?: string }> {
   const firebaseUser = await ensureFirebaseAuth();
   if (!firebaseUser || firebaseUser.isAnonymous) {
     throw new Error('Bəyənmək üçün qeydiyyatdan keçmiş hesaba daxil olun.');
@@ -834,8 +834,15 @@ export async function toggleLikePost(
   if (!postId || !userId) throw new Error('Bəyənmək üçün profil tələb olunur.');
   const result = await sendSocialLikeRequest('post', postId, userId);
   if (result.liked && !result.alreadyLiked && result.ownerId) {
-    void sendPushNotification({ senderId: userId, targetProfileId: result.ownerId, type: 'like', targetId: postId, postId, eventId: `post_like_${postId}_${userId}_${Date.now()}` })
-      .catch((error) => console.warn('[Push] post-like notification failed:', error));
+    void sendPushNotification({
+      senderId: userId,
+      targetProfileId: result.ownerId,
+      type: 'like',
+      targetId: postId,
+      postId,
+      // Eyni event ID serverdə əvvəlcədən yazılmış inbox bildirişinə bağlanır.
+      eventId: result.notificationEventId || `post_like_${postId}_${userId}_${Date.now()}`,
+    }).catch((error) => console.warn('[Push] post-like notification failed:', error));
   }
   return {
     liked: Boolean(result.liked),
