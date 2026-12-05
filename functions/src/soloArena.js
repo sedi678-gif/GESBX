@@ -18,11 +18,6 @@ const WIN_XP = 50;
 const LOSS_XP = 10;
 const DRAW_XP = 20;
 
-function isUnallied(player) {
-  const id = String(player?.allianceId || '').trim().toLowerCase();
-  return !id || id === '0' || id === 'null' || id === 'undefined';
-}
-
 function displayName(player, playerId) {
   return String(player?.displayName || player?.username || player?.name || `Oyunçu ${playerId}`)
     .trim()
@@ -118,9 +113,6 @@ async function queueSoloArenaMatch({ uid, payload }) {
   const matchRef = db.collection('arena_matches').doc();
   return db.runTransaction(async (tx) => {
     const own = await getOwnedPlayer(uid, payload.userId, tx);
-    if (!isUnallied(own.player)) {
-      throw new HttpsError('failed-precondition', 'Təsadüfi XP döyüşü yalnız ittifaqsız oyunçular üçündür.');
-    }
     if (own.player.proPanelActive === true) {
       throw new HttpsError('failed-precondition', 'Döyüşdən XP almaq üçün XP rejimini aktivləşdir.');
     }
@@ -164,7 +156,6 @@ async function queueSoloArenaMatch({ uid, payload }) {
       if (
         player.firebaseUid !== ticketSnap.id
         || user.firebaseUid !== ticketSnap.id
-        || !isUnallied(player)
         || player.proPanelActive === true
         || player.banned === true
         || player.frozen === true

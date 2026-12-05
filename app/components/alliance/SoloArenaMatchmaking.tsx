@@ -10,19 +10,27 @@ import {
   queueSoloArenaMatch,
   type SoloArenaQueueState,
 } from '@/app/lib/soloArenaQueueService';
+import { canStartAllianceBattle } from '@/app/lib/allianceBattleAccess';
+import AllianceMapSheet from './AllianceMapSheet';
 import AllianceMapRoundBtn from './AllianceMapRoundBtn';
 import { IconMapAttack } from './AllianceMapIcons';
 import styles from './alliance.module.css';
 
 const IDLE_QUEUE: SoloArenaQueueState = { state: 'idle', matchId: null, opponentName: null, updatedAt: 0 };
 
-export default function SoloArenaMatchmaking() {
+export default function SoloArenaMatchmaking({
+  onStartAllianceBattle,
+}: {
+  onStartAllianceBattle: () => void;
+}) {
   const { userId, activeAlliance } = useAllianceBrain();
   const [queue, setQueue] = useState<SoloArenaQueueState>(IDLE_QUEUE);
   const [match, setMatch] = useState<ArenaMatchState | null>(null);
   const [tableOpen, setTableOpen] = useState(false);
+  const [modeOpen, setModeOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const canStartAlliance = Boolean(activeAlliance && canStartAllianceBattle(activeAlliance, userId));
 
   useEffect(() => {
     if (!userId) return undefined;
@@ -57,7 +65,8 @@ export default function SoloArenaMatchmaking() {
   }, [queue.matchId]);
 
   const startSearch = useCallback(async () => {
-    if (!userId || activeAlliance || busy) return;
+    if (!userId || busy) return;
+    setModeOpen(false);
     setBusy(true);
     setError(null);
     try {
@@ -68,7 +77,7 @@ export default function SoloArenaMatchmaking() {
     } finally {
       setBusy(false);
     }
-  }, [activeAlliance, busy, userId]);
+  }, [busy, userId]);
 
   const cancelSearch = useCallback(async () => {
     if (!userId || busy) return;
@@ -96,11 +105,11 @@ export default function SoloArenaMatchmaking() {
 
   return (
     <>
-      <section className={styles.soloArenaDock} aria-label="İttifaqsız XP döyüşü">
+      <section className={styles.soloArenaDock} aria-label="Döyüş rejimləri">
         {queue.state === 'waiting' ? (
           <div className={styles.soloArenaPanel}>
             <strong>Rəqib axtarılır…</strong>
-            <span>Yalnız ittifaqsız oyunçular · 1v1 · XP</span>
+            <span>1v1 döyüşü · İttifaq üzvləri də qoşula bilər</span>
             <button type="button" className={styles.soloArenaCancel} disabled={busy} onClick={() => void cancelSearch()}>
               Axtarışı dayandır
             </button>
@@ -108,9 +117,9 @@ export default function SoloArenaMatchmaking() {
         ) : queue.state === 'matched' && queue.matchId ? (
           <div className={styles.soloArenaPanel}>
             <strong>Rəqib tapıldı: {queue.opponentName || 'Oyunçu'}</strong>
-              <span>{match?.status === 'closed'
-                ? 'Döyüş bitdi. XP təkrar döyüş və gündəlik limit qaydasına görə hesablanır.'
-                : '1v1 XP döyüşü hazırdır.'}</span>
+            <span>{match?.status === 'closed'
+              ? 'Döyüş bitdi. XP təkrar döyüş və gündəlik limit qaydasına görə hesablanır.'
+              : '1v1 döyüşü hazırdır.'}</span>
             {match?.status === 'closed' ? (
               <button type="button" className={styles.soloArenaButton} onClick={() => void cancelSearch()}>
                 Bağla
@@ -125,15 +134,47 @@ export default function SoloArenaMatchmaking() {
           <div className={styles.soloArenaIdle}>
             <AllianceMapRoundBtn
               icon={<IconMapAttack />}
-              label={busy ? 'Axtarılır' : 'Döyüş'}
-              disabled={busy || Boolean(activeAlliance)}
-              onClick={() => void startSearch()}
-              title={activeAlliance ? 'Yalnız ittifaqsız oyunçular' : 'Rəqib tap və döyüş'}
+              label="Döyüş"
+              disabled={busy}
+              onClick={() => setModeOpen(true)}
+              title="Döyüş növünü seç"
             />
           </div>
         )}
         {error ? <p className={styles.soloArenaError}>{error}</p> : null}
       </section>
+
+      <AllianceMapSheet open={modeOpen} onClose={() => setModeOpen(false)} title="Döyüş növünü seç">
+        <div className={styles.battleModeGrid}>
+          <button
+            type="button"
+            className={styles.battleModeOption}
+            disabled={busy}
+            onClick={() => void startSearch()}
+          >
+            <strong>Birəbir döyüş başlat</strong>
+            <span>İttifaqda olmağından asılı olmayaraq rəqib axtar.</span>
+            <small>HƏR KƏS ÜÇÜN AÇIQ</small>
+          </button>
+          <button
+            type="button"
+            className={[styles.battleModeOption, !canStartAlliance && styles.battleModeOptionLocked].filter(Boolean).join(' ')}
+            disabled={!canStartAlliance || busy}
+            onClick={() => {
+              setModeOpen(false);
+              onStartAllianceBattle();
+            }}
+            aria-disabled={!canStartAlliance}
+          >
+            <strong>İttifaq döyüşü başlat</strong>
+            <span>{activeAlliance
+              ? 'Rəqib ittifaqı xəritədən seç və döyüşü başlad.'
+              : 'Bu funksiyadan istifadə etmək üçün əvvəlcə ittifaqa qoşul.'}</span>
+            {!canStartAlliance ? <small>SƏLAHİYYƏT TƏLƏB OLUNUR</small> : <small>LİDER / TƏYİN OLUNMUŞ KÖMƏKÇİ</small>}
+          </button>
+        </div>
+      </AllianceMapSheet>
+
       <GameTable open={tableOpen} onClose={closeTable} matchId={queue.matchId} playerId={userId} />
     </>
   );

@@ -32,7 +32,11 @@ function AlliancePageInner() {
       <div className={styles.allianceMapLayout}>
         <AllianceCastleHome />
         <AllianceMapSidebar />
-        <AllianceMapRightPanel mapOpen={mapOpen} onToggleMap={() => setMapOpen((open) => !open)} />
+        <AllianceMapRightPanel
+          mapOpen={mapOpen}
+          onToggleMap={() => setMapOpen((open) => !open)}
+          onStartAllianceBattle={() => setMapOpen(true)}
+        />
         <AllianceChatDock />
 
         <div

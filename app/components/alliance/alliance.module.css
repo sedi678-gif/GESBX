@@ -7397,3 +7397,74 @@
     right: calc(var(--map-dock-pad-end) + var(--map-btn-size) + var(--map-btn-gap) + var(--map-btn-size) + var(--map-btn-gap));
   }
 }
+
+
+/* Battle mode selector: keep both choices readable while visually locking
+   alliance battles for members without leader-granted launch authority. */
+.battleModeGrid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px;
+}
+
+.battleModeOption {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  width: 100%;
+  min-height: 112px;
+  border: 1px solid rgba(56, 189, 248, 0.48);
+  border-radius: 14px;
+  padding: 15px;
+  background: linear-gradient(135deg, rgba(8, 47, 73, 0.82), rgba(30, 41, 59, 0.94));
+  color: #f8fafc;
+  text-align: left;
+  cursor: pointer;
+  box-shadow: 0 0 14px rgba(56, 189, 248, 0.12);
+}
+
+.battleModeOption strong {
+  font-size: 15px;
+  font-weight: 900;
+}
+
+.battleModeOption span {
+  color: #cbd5e1;
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.battleModeOption small {
+  color: #7dd3fc;
+  font-size: 9px;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+}
+
+.battleModeOption:disabled {
+  cursor: not-allowed;
+}
+
+.battleModeOptionLocked {
+  border-color: rgba(148, 163, 184, 0.24);
+  background: linear-gradient(135deg, rgba(51, 65, 85, 0.68), rgba(15, 23, 42, 0.88));
+  box-shadow: none;
+  opacity: 0.78;
+}
+
+.battleModeOptionLocked strong,
+.battleModeOptionLocked span {
+  color: #cbd5e1;
+  filter: none;
+}
+
+.battleModeOptionLocked small {
+  color: #fbbf24;
+}
+
+@media (min-width: 560px) {
+  .battleModeGrid {
+    grid-template-columns: 1fr 1fr;
+  }
+}
