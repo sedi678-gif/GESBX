@@ -134,7 +134,7 @@ export default function SoloArenaMatchmaking({
           <div className={styles.soloArenaIdle}>
             <AllianceMapRoundBtn
               icon={<IconMapAttack />}
-              label="Döyüş"
+              label="Hücum"
               disabled={busy}
               onClick={() => setModeOpen(true)}
               title="Döyüş növünü seç"

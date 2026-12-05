@@ -470,8 +470,8 @@ export function AllianceCombinedRankButton() {
     <>
       <AllianceMapRoundBtn
         icon={<IconMapRank />}
-        label="Reytinq"
-        title="Reytinq"
+        label="Rating"
+        title="Rating"
         onClick={() => setOpen(true)}
         active={open}
       />

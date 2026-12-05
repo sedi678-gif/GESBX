@@ -35,16 +35,16 @@ export default function AllianceMapOrduCards({ variant = 'inline' }: AllianceMap
       <>
         <AllianceMapRoundBtn
           icon={<IconMapCards />}
-          label="Kartlar"
+          label="İnformasiya"
           onClick={() => setSheetOpen(true)}
           disabled={!activeAlliance}
-          title={!activeAlliance ? 'Kartlar üçün ittifaqda olmalısan' : 'Kartlar'}
+          title={!activeAlliance ? 'İnformasiya üçün ittifaqda olmalısan' : 'İnformasiya'}
           active={sheetOpen}
         />
         <AllianceMapSheet
           open={sheetOpen}
           onClose={() => setSheetOpen(false)}
-          title="Kartlar"
+          title="İnformasiya"
           icon={<IconMapCards />}
         >
           <AllianceMapOrduCardsContent sheetMode />
