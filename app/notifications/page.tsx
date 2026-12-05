@@ -70,17 +70,32 @@ export default function NotificationsPage() {
     setItems((current) => current.map((item) => ({ ...item, read: true })));
   };
 
-  const openItem = async (item: AppNotification) => {
+  const openItem = (item: AppNotification) => {
+    // Marking as read must never block navigation if the read request fails.
     if (profileId && !item.read) {
-      await markNotificationsRead(profileId, [item.id]);
       setItems((current) => current.map((entry) => entry.id === item.id ? { ...entry, read: true } : entry));
+      void markNotificationsRead(profileId, [item.id]).catch((error) => {
+        console.warn('[Notifications] mark-read failed; continuing navigation.', error);
+      });
     }
-    const postId = typeof item.postId === 'string' ? item.postId : '';
+
+    // Older like notifications may not have postId, but their targetId was
+    // already stored as the post ID. New comment notifications always carry postId.
+    const postId = typeof item.postId === 'string' && item.postId
+      ? item.postId
+      : item.type === 'like' && typeof item.targetId === 'string' ? item.targetId : '';
     const isPostActivity = ['like', 'comment', 'comment_like'].includes(item.type);
     if (isPostActivity && postId) {
       const params = new URLSearchParams({ post: postId });
       if (item.type === 'comment' || item.type === 'comment_like') params.set('comments', '1');
       router.push(`/profile?${params.toString()}`);
+      return;
+    }
+
+    if (isPostActivity) {
+      // A legacy comment notification may contain only its comment ID, not
+      // the parent post ID. Do not pretend it can deep-link to an unknown post.
+      window.alert('Bu köhnə bildirişdə paylaşımın keçid məlumatı yoxdur. Yeni bildirişlərdə paylaşım birbaşa açılacaq.');
       return;
     }
     const route = typeof item.route === 'string' && item.route.startsWith('/') ? item.route : '/notifications';
