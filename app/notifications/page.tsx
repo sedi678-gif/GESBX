@@ -9,7 +9,7 @@ import { AppNotification, fetchNotificationInbox, markNotificationsRead } from '
 function NotificationIcon({ type }: { type: string }) {
   const id = `notif-${type.replace(/[^a-z0-9]/gi, '')}`;
   return (
-    <svg width="25" height="25" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+    <svg data-neon-gradient="true" width="25" height="25" viewBox="0 0 64 64" fill="none" aria-hidden="true">
       <defs>
         <linearGradient id={id} x1="5" y1="6" x2="59" y2="58">
           <stop stopColor="#38BDF8" /><stop offset=".52" stopColor="#818CF8" /><stop offset="1" stopColor="#EC4899" />
