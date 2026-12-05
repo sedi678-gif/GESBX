@@ -63,6 +63,7 @@ test('profile owner can create a post with a numeric userAge field', async () =>
     title: 'Test post',
     mediaUrl: '',
     mediaPath: `posts/owner-1/${id}/${id}.jpg`,
+    mediaStorage: 'r2',
     mediaType: 'image',
     moderationStatus: 'pending',
     likes: 0,
