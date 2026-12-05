@@ -630,7 +630,7 @@ playsInline
                   aria-label={soundEnabled ? 'Səsi bağla' : 'Səsi aç'}
                   title={soundEnabled ? 'Səsi bağla' : 'Səsi aç'}
                 >
-                  <svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                     <path d="M11 5 6 9H3v6h3l5 4V5Z" />
                     {soundEnabled ? (
                       <>
@@ -673,7 +673,7 @@ playsInline
               </div>}
             </div>
             <div className={styles.userChipPremium}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 10, width: '100%', minWidth: 0 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 5, width: '100%', minWidth: 0 }}>
                 <AppLink href={`/profile?user=${current.userId}`} style={{ textDecoration: 'none', color: 'inherit', minWidth: 0, flex: 1 }}>
                   <p className={styles.userChipName}>
                     {current.boostedUntil ? '⚡ ' : ''}
@@ -691,17 +691,17 @@ playsInline
                     aria-label={isFollowingAuthor ? 'İzləmədən çıx' : 'İzlə'}
                     title={isFollowingAuthor ? 'İzlənilir' : 'İzlə'}
                     style={{
-                      flex: '0 0 auto', width: 36, height: 36, borderRadius: 999,
+                      flex: '0 0 auto', width: 28, height: 28, borderRadius: 999,
                       display: 'grid', placeItems: 'center', border: '1px solid rgba(190,170,255,.55)',
                       background: isFollowingAuthor ? 'rgba(99,102,241,.2)' : 'linear-gradient(135deg,#2563eb,#7c3aed 55%,#ec4899)',
-                      color: '#fff', boxShadow: '0 0 14px rgba(124,58,237,.35)',
+                      color: '#fff', boxShadow: '0 0 10px rgba(124,58,237,.3)',
                       opacity: followBusy ? .65 : 1, cursor: followBusy ? 'wait' : 'pointer'
                     }}
                   >
                     {isFollowingAuthor ? (
-                      <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m5 12 4 4L19 6" /></svg>
+                      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m5 12 4 4L19 6" /></svg>
                     ) : (
-                      <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+                      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
                     )}
                   </button>
                 ) : null}
