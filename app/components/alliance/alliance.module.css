@@ -894,14 +894,42 @@
   border-radius: 4px;
 }
 
+.worldCastleHub {
+  --map-btn-size: 56px;
+  --map-btn-gap: 6px;
+  --map-dock-bottom: calc(var(--alliance-map-nav, 68px) + 8px);
+}
+
 .worldCastleHub .allianceMapSidebar .mapRoundBtnRow,
 .worldCastleHub .allianceMapRight .mapRoundBtnRow {
   pointer-events: auto;
   position: absolute;
-  bottom: calc(var(--alliance-map-nav, 68px) + 8px);
+  bottom: var(--map-dock-bottom);
   flex-direction: column;
-  gap: 6px;
-  max-width: 60px;
+  gap: var(--map-btn-gap);
+  width: var(--map-btn-size);
+  max-width: var(--map-btn-size);
+}
+
+.worldCastleHub .mapRoundBtn {
+  width: var(--map-btn-size);
+  min-width: var(--map-btn-size);
+  height: var(--map-btn-size);
+  min-height: var(--map-btn-size);
+  flex: 0 0 var(--map-btn-size);
+  padding: 0;
+  box-sizing: border-box;
+}
+
+.worldCastleHub .mapRoundBtnIcon,
+.worldCastleHub .mapRoundBtnIcon svg {
+  width: 20px;
+  height: 20px;
+  flex: 0 0 20px;
+}
+
+.worldCastleHub .mapRoundBtnIcon svg {
+  display: block;
 }
 
 .worldCastleHub .allianceMapSidebar .mapRoundBtnRow {
@@ -6399,7 +6427,10 @@
   }
 
   .worldCastleHub {
-    --map-launch-size: var(--map-btn-size, 44px);
+    --map-btn-size: 44px;
+    --map-btn-gap: 6px;
+    --map-dock-bottom: calc(var(--alliance-map-nav, 68px) + 8px);
+    --map-launch-size: var(--map-btn-size);
   }
 
   .allianceMapSidebarHead {
@@ -6480,7 +6511,8 @@
     flex-direction: column;
     align-items: center;
     gap: var(--map-btn-gap);
-    max-width: calc(var(--map-btn-size) + 4px);
+    width: var(--map-btn-size);
+    max-width: var(--map-btn-size);
   }
 
   .mapRoundBtn,
@@ -6590,6 +6622,8 @@
   .allianceMapSidebar .mapRoundBtnRow,
   .allianceMapRight .mapRoundBtnRow {
     flex-direction: row;
+    flex-wrap: nowrap;
+    width: auto;
     max-width: none;
     bottom: var(--map-dock-bottom);
   }
@@ -6673,11 +6707,12 @@
 }
 
 .soloArenaDock {
-  position: absolute;
+  position: relative;
   z-index: 2;
-  right: 0;
-  bottom: calc(100% + 8px);
-  width: min(320px, calc(100vw - 72px));
+  right: auto;
+  bottom: auto;
+  width: auto;
+  min-width: 0;
   color: #f8fafc;
   pointer-events: auto;
 }
@@ -6685,7 +6720,8 @@
 .soloArenaIdle {
   display: flex;
   flex-direction: column;
-  align-items: flex-end;
+  align-items: center;
+  justify-content: center;
   gap: 0;
 }
 
@@ -7279,7 +7315,7 @@
   position: absolute;
   top: auto;
   right: max(8px, env(safe-area-inset-right, 0px));
-  bottom: calc(var(--alliance-map-nav, 68px) + 8px + var(--map-launch-size, 56px) + 8px + 78px + 12px + env(safe-area-inset-bottom, 0px));
+  bottom: calc(var(--map-dock-bottom, calc(var(--alliance-map-nav, 68px) + 8px)) + var(--map-btn-size, 56px) + var(--map-btn-gap, 6px) + var(--map-btn-size, 56px) + var(--map-btn-gap, 6px));
   left: auto;
   transform: none;
   width: auto;
@@ -7336,8 +7372,8 @@
 
 @media (max-width: 768px), (orientation: landscape) and (max-height: 430px) {
   .worldCastleHub .allianceChatStay.allianceChatStayCollapsed {
-    right: max(12px, env(safe-area-inset-right, 0px));
-    bottom: calc(var(--alliance-map-nav, 68px) + 8px + var(--map-launch-size, 56px) + 8px + 78px + 12px + env(safe-area-inset-bottom, 0px));
+    right: max(8px, env(safe-area-inset-right, 0px));
+    bottom: calc(var(--map-dock-bottom) + var(--map-btn-size) + var(--map-btn-gap) + var(--map-btn-size) + var(--map-btn-gap));
   }
 
   .worldCastleHub .allianceChatStay:not(.allianceChatStayCollapsed) {
@@ -7346,5 +7382,18 @@
     right: 8px;
     transform: none;
     width: auto;
+  }
+}
+
+/* Keep the battle launcher as a same-size flex item in the right action column. */
+.worldCastleHub .allianceMapRight .soloArenaDock {
+  width: auto;
+}
+
+@media (max-width: 768px) and (orientation: landscape),
+  (orientation: landscape) and (max-height: 430px) {
+  .worldCastleHub .allianceChatStay.allianceChatStayCollapsed {
+    bottom: var(--map-dock-bottom);
+    right: calc(var(--map-dock-pad-end) + var(--map-btn-size) + var(--map-btn-gap) + var(--map-btn-size) + var(--map-btn-gap));
   }
 }

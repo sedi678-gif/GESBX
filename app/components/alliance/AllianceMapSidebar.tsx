@@ -8,7 +8,8 @@ import { AllianceCombinedRankButton } from './AllianceRankTables';
 import AllianceMapOrduCards from './AllianceMapOrduCards';
 import DefenseLoadoutPanel from './DefenseLoadoutPanel';
 import AllianceMapSheet from './AllianceMapSheet';
-import { IconMapFlag } from './AllianceMapIcons';
+import { IconMapFlag, IconMapShield } from './AllianceMapIcons';
+import AllianceMapRoundBtn from './AllianceMapRoundBtn';
 import styles from './alliance.module.css';
 
 export default function AllianceMapSidebar() {
@@ -76,9 +77,12 @@ export default function AllianceMapSidebar() {
       <div className={styles.mapRoundBtnRow}>
         <AllianceCombinedRankButton />
         <AllianceMapOrduCards variant="sheet" />
-        <button type="button" className={styles.mapRoundBtn} onClick={() => setDefenseOpen(true)}>
-          Müdafiə
-        </button>
+        <AllianceMapRoundBtn
+          icon={<IconMapShield />}
+          label="Müdafiə"
+          onClick={() => setDefenseOpen(true)}
+          active={defenseOpen}
+        />
       </div>
 
       <AllianceMapSheet
