@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { useAllianceBrain } from './AllianceBrainContext';
+import AllianceMapRoundBtn from './AllianceMapRoundBtn';
 import GameTable from '@/app/game/table/GameTable';
 import { listenArenaMatch, type ArenaMatchState } from '@/app/game/arena/match';
 import {
@@ -121,19 +122,17 @@ export default function SoloArenaMatchmaking() {
           </div>
         ) : (
           <div className={styles.soloArenaIdle}>
-            <button
-              type="button"
-              className={`${styles.mapRoundBtn} ${styles.soloArenaFab}`}
+            <AllianceMapRoundBtn
+              icon={
+                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                  <path d="m3 2 5 1 2 5-3-2-3 3 2-3-3-4Zm18 0-5 1-2 5 3-2 3 3-2-3 3-4ZM6 8l10 10 2-2L8 6 6 8Zm12 0L8 18l-2-2L16 6l2 2Z" />
+                </svg>
+              }
+              label={busy ? 'Axtarılır' : 'Döyüş'}
               disabled={busy || Boolean(activeAlliance)}
               onClick={() => void startSearch()}
-              aria-label={activeAlliance ? 'Təsadüfi döyüş yalnız ittifaqsız oyunçular üçündür' : 'Rəqib tap və döyüş'}
               title={activeAlliance ? 'Yalnız ittifaqsız oyunçular' : 'Rəqib tap və döyüş'}
-            >
-              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-                <path d="m3 2 5 1 2 5-3-2-3 3 2-3-3-4Zm18 0-5 1-2 5 3-2 3 3-2-3 3-4ZM6 8l10 10 2-2L8 6 6 8Zm12 0L8 18l-2-2L16 6l2 2Z" />
-              </svg>
-              <span>{busy ? 'Axtarılır' : 'Döyüş'}</span>
-            </button>
+            />
             <span className={styles.soloArenaHint}>1v1 XP · 50 / 10 XP</span>
           </div>
         )}
