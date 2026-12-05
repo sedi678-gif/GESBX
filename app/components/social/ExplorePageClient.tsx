@@ -397,7 +397,6 @@ export default function ExplorePageClient() {
         if (wasLiked) next.add(likedMediaId); else next.delete(likedMediaId);
         return next;
       });
-      if (!wasLiked) setHeartBurst((value) => Math.max(0, value - 1));
       alert('Bəyənmə qeydə alınmadı.');
     } finally {
       pendingLikesRef.current.delete(likedMediaId);
