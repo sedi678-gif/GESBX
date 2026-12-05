@@ -109,6 +109,9 @@ export interface AppNotification {
   title: string;
   body: string;
   senderName?: string;
+  senderId?: string;
+  targetId?: string;
+  postId?: string;
   route?: string;
   createdAt: number;
   read: boolean;
