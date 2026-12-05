@@ -638,7 +638,13 @@ playsInline
               </>
             )}
             <div className={styles.mediaOverlayPremium} />
-            {canDeleteCurrentPost && <div style={{ position: 'absolute', zIndex: 8, top: 14, right: 14 }}><button type="button" onClick={() => setPostMenuOpen((open) => !open)} aria-label="Paylaşım menyusu" aria-expanded={postMenuOpen} style={{ width: 34, height: 38, border: 0, borderRadius: 0, background: 'transparent', boxShadow: 'none', color: '#fff', fontSize: 29, lineHeight: 1, padding: 0 }}>⋮</button>{postMenuOpen && <div role="menu" style={{ position: 'absolute', right: 0, top: 48, minWidth: 150, padding: 6, borderRadius: 12, background: '#111827', border: '1px solid rgba(255,255,255,.18)', boxShadow: '0 12px 32px rgba(0,0,0,.4)' }}><button type="button" role="menuitem" disabled={deletingPost} onClick={() => void handleDeleteCurrentPost()} style={{ width: '100%', padding: '11px 12px', border: 0, borderRadius: 8, background: 'transparent', color: '#fca5a5', textAlign: 'left', fontWeight: 800 }}>{deletingPost ? 'Silinir…' : '🗑 Sil'}</button></div>}</div>}
+            <div style={{ position: 'absolute', zIndex: 20, top: 14, right: 14 }}>
+              <button type="button" onClick={() => setPostMenuOpen((open) => !open)} aria-label="Daha çox seçim" aria-expanded={postMenuOpen} style={{ position: 'absolute', top: 0, right: 0, width: 38, height: 38, display: 'grid', placeItems: 'center', border: 0, borderRadius: 0, background: 'transparent', boxShadow: 'none', color: '#fff', fontSize: 29, lineHeight: 1, padding: 0 }}>⋮</button>
+              {postMenuOpen && <div role="menu" style={{ position: 'absolute', right: 0, top: 46, minWidth: 168, padding: 6, borderRadius: 12, background: '#111827', border: '1px solid rgba(255,255,255,.18)', boxShadow: '0 12px 32px rgba(0,0,0,.4)' }}>
+                <button type="button" role="menuitem" onClick={() => { setPostMenuOpen(false); setShowReport(true); }} style={{ width: '100%', padding: '11px 12px', border: 0, borderRadius: 8, background: 'transparent', color: '#fff', textAlign: 'left', fontWeight: 800 }}>⚑ Şikayət et</button>
+                {canDeleteCurrentPost && <button type="button" role="menuitem" disabled={deletingPost} onClick={() => { setPostMenuOpen(false); void handleDeleteCurrentPost(); }} style={{ width: '100%', padding: '11px 12px', border: 0, borderRadius: 8, background: 'transparent', color: '#fca5a5', textAlign: 'left', fontWeight: 800 }}>{deletingPost ? 'Silinir…' : '🗑 Sil'}</button>}
+              </div>}
+            </div>
             <div className={styles.userChipPremium}>
               <AppLink href={`/profile?user=${current.userId}`} style={{ textDecoration: 'none', color: 'inherit' }}>
                 <p className={styles.userChipName}>
@@ -689,14 +695,6 @@ playsInline
                 aria-label="Paylaş"
               >
                 <PostActionIcon kind="share" alt="Paylaş" />
-              </button>
-              <button
-                type="button"
-                className={styles.actionBtnPremium}
-                onClick={() => setShowReport(true)}
-                aria-label="Bildir"
-              >
-                <PostActionIcon kind="report" alt="Bildir" />
               </button>
             </div>
           </div>
