@@ -96,6 +96,8 @@ jobs:
 
       - name: Build debug and signed release APKs
         working-directory: android
+        env:
+          CAPACITOR_APP_ID: az.gesbx.app
         run: |
           chmod +x gradlew
           ./gradlew assembleDebug assembleRelease --no-daemon
