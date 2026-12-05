@@ -7406,3 +7406,44 @@
     width: auto;
   }
 }
+
+/* Keep the battle and chat launchers identical to the Defense round button. */
+.worldCastleHub .soloArenaIdle .soloArenaFab,
+.worldCastleHub .allianceChatStayCollapsed .allianceChatPeek {
+  box-sizing: border-box;
+  width: clamp(48px, 14vw, 56px);
+  min-width: clamp(48px, 14vw, 56px);
+  height: auto;
+  min-height: var(--app-touch-min, 44px);
+  padding: 8px 6px;
+  gap: 2px;
+  border: 1.5px solid transparent;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.9);
+  color: #e0f2fe;
+  box-shadow:
+    0 0 10px rgba(56, 189, 248, 0.35),
+    0 0 18px rgba(236, 72, 153, 0.22),
+    0 4px 14px rgba(0, 0, 0, 0.35);
+}
+
+.worldCastleHub .allianceChatStayCollapsed .allianceChatPeek {
+  justify-content: center;
+}
+
+.worldCastleHub .allianceChatStayCollapsed .allianceChatPeekTitle {
+  color: #e0f2fe;
+  font-size: clamp(7px, 2vw, 8px);
+  line-height: 1.1;
+  text-shadow: none;
+}
+
+.worldCastleHub .allianceChatStayCollapsed .allianceChatPeekIcon svg {
+  width: 20px;
+  height: 20px;
+}
+
+.worldCastleHub .soloArenaIdle .soloArenaFab svg {
+  width: 20px;
+  height: 20px;
+}
