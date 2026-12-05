@@ -115,7 +115,6 @@ export default function ExplorePageClient() {
   const [userIndex, setUserIndex] = useState(0);
   const [mediaIndex, setMediaIndex] = useState(0);
   const [liveCommentCount, setLiveCommentCount] = useState(0);
-  const [heartBurst, setHeartBurst] = useState(0);
   const [postMenuOpen, setPostMenuOpen] = useState(false);
   const [deletingPost, setDeletingPost] = useState(false);
 
@@ -384,7 +383,6 @@ export default function ExplorePageClient() {
       if (wasLiked) next.delete(likedMediaId); else next.add(likedMediaId);
       return next;
     });
-    if (!wasLiked) setHeartBurst((value) => value + 1);
     try {
       const result = await toggleLikePost(likedMediaId, myId);
       setLikedPostIds((prev) => {
@@ -642,14 +640,6 @@ playsInline
             )}
             <div className={styles.mediaOverlayPremium} />
             {canDeleteCurrentPost && <div style={{ position: 'absolute', zIndex: 8, top: 14, right: 14 }}><button type="button" onClick={() => setPostMenuOpen((open) => !open)} aria-label="Paylaşım menyusu" aria-expanded={postMenuOpen} style={{ width: 34, height: 38, border: 0, borderRadius: 0, background: 'transparent', boxShadow: 'none', color: '#fff', fontSize: 29, lineHeight: 1, padding: 0 }}>⋮</button>{postMenuOpen && <div role="menu" style={{ position: 'absolute', right: 0, top: 48, minWidth: 150, padding: 6, borderRadius: 12, background: '#111827', border: '1px solid rgba(255,255,255,.18)', boxShadow: '0 12px 32px rgba(0,0,0,.4)' }}><button type="button" role="menuitem" disabled={deletingPost} onClick={() => void handleDeleteCurrentPost()} style={{ width: '100%', padding: '11px 12px', border: 0, borderRadius: 8, background: 'transparent', color: '#fca5a5', textAlign: 'left', fontWeight: 800 }}>{deletingPost ? 'Silinir…' : '🗑 Sil'}</button></div>}</div>}
-            {heartBurst > 0 && (
-              <div key={heartBurst} className={styles.heartBurst} aria-hidden="true">
-                <span className={styles.heartBurstMain}>♥</span>
-                {Array.from({ length: 18 }, (_, index) => (
-                  <span key={index} className={styles.heartParticle}>♥</span>
-                ))}
-              </div>
-            )}
             <div className={styles.userChipPremium}>
               <AppLink href={`/profile?user=${current.userId}`} style={{ textDecoration: 'none', color: 'inherit' }}>
                 <p className={styles.userChipName}>
