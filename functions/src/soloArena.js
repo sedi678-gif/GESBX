@@ -113,10 +113,6 @@ async function queueSoloArenaMatch({ uid, payload }) {
   const matchRef = db.collection('arena_matches').doc();
   return db.runTransaction(async (tx) => {
     const own = await getOwnedPlayer(uid, payload.userId, tx);
-    if (own.player.proPanelActive === true) {
-      throw new HttpsError('failed-precondition', 'Döyüşdən XP almaq üçün XP rejimini aktivləşdir.');
-    }
-
     const ownTicketSnap = await tx.get(ownTicketRef);
     const ownTicket = ownTicketSnap.exists ? ownTicketSnap.data() : null;
     if (ownTicket?.state === 'matched' && ownTicket.matchId) {
@@ -156,7 +152,6 @@ async function queueSoloArenaMatch({ uid, payload }) {
       if (
         player.firebaseUid !== ticketSnap.id
         || user.firebaseUid !== ticketSnap.id
-        || player.proPanelActive === true
         || player.banned === true
         || player.frozen === true
         || user.banned === true
