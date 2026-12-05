@@ -612,6 +612,35 @@ function bindZimListeners(zim: ZimLike) {
         stopCallUi('refused');
       },
     });
+
+    // A native lock-screen action opens the app with an explicit accept/reject
+    // command. Wait until ZIM has delivered the invitation and the UI callbacks
+    // above exist, then consume the command exactly once.
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const nativeAction = params.get('gesbx_call_action');
+      const nativeCallId = params.get('gesbx_call_id') || '';
+      const matchesCall = !nativeCallId || nativeCallId === callID || nativeCallId === pendingSessionId;
+      if ((nativeAction === 'accept' || nativeAction === 'reject') && matchesCall) {
+        params.delete('gesbx_call_action');
+        params.delete('gesbx_call_id');
+        const cleanQuery = params.toString();
+        window.history.replaceState(
+          window.history.state,
+          '',
+          window.location.pathname + (cleanQuery ? '?' + cleanQuery : '') + window.location.hash
+        );
+        window.setTimeout(() => {
+          const incoming = getCallUiState();
+          if (incoming?.mode !== 'incoming') return;
+          if (nativeAction === 'accept') incoming.accept?.();
+          else incoming.refuse?.();
+        }, 250);
+      }
+    } catch (error) {
+      console.warn('[GESBX Calls] Native call action could not be consumed:', error);
+    }
+
     // ZIM invitations may omit UserAvatar. Resolve the caller's public
     // GESBX profile by numeric app user ID so the real photo is displayed.
     const inviterProfileId = String(inviter.userID || '');
