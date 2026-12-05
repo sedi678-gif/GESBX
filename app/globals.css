@@ -120,16 +120,21 @@
 
 /* Consistent neon finish for inline interface icons across GESBX.
    Media artwork and standalone decorative SVGs are intentionally excluded. */
-button svg:not([data-keep-icon-color]),
-a[aria-label] svg:not([data-keep-icon-color]),
-[role="button"] svg:not([data-keep-icon-color]) {
+button svg:not([data-keep-icon-color]):not([data-neon-gradient]):not(.postActionSvg),
+a[aria-label] svg:not([data-keep-icon-color]):not([data-neon-gradient]):not(.postActionSvg),
+[role="button"] svg:not([data-keep-icon-color]):not([data-neon-gradient]):not(.postActionSvg) {
   filter: drop-shadow(0 0 3px rgba(56,189,248,.42)) drop-shadow(0 0 6px rgba(236,72,153,.28));
+  animation: gesbxNeonIconHue 3.2s linear infinite;
   transition: filter .2s ease, transform .2s ease;
+}
+@keyframes gesbxNeonIconHue {
+  0%, 100% { filter: hue-rotate(0deg) drop-shadow(0 0 3px rgba(56,189,248,.48)) drop-shadow(0 0 6px rgba(236,72,153,.28)); }
+  50% { filter: hue-rotate(65deg) drop-shadow(0 0 4px rgba(129,140,248,.55)) drop-shadow(0 0 7px rgba(56,189,248,.32)); }
 }
 button:active svg:not([data-keep-icon-color]),
 a[aria-label]:active svg:not([data-keep-icon-color]) {
   filter: drop-shadow(0 0 5px rgba(56,189,248,.62)) drop-shadow(0 0 8px rgba(236,72,153,.42));
 }
 @media (prefers-reduced-motion: reduce) {
-  button svg, a[aria-label] svg, [role="button"] svg { transition: none; }
+  button svg, a[aria-label] svg, [role="button"] svg { transition: none; animation: none; }
 }
