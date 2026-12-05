@@ -834,7 +834,7 @@ export async function toggleLikePost(
   if (!postId || !userId) throw new Error('Bəyənmək üçün profil tələb olunur.');
   const result = await sendSocialLikeRequest('post', postId, userId);
   if (result.liked && !result.alreadyLiked && result.ownerId) {
-    void sendPushNotification({ senderId: userId, targetProfileId: result.ownerId, type: 'like', targetId: postId, eventId: `post_like_${postId}_${userId}_${Date.now()}` })
+    void sendPushNotification({ senderId: userId, targetProfileId: result.ownerId, type: 'like', targetId: postId, postId, eventId: `post_like_${postId}_${userId}_${Date.now()}` })
       .catch((error) => console.warn('[Push] post-like notification failed:', error));
   }
   return {
