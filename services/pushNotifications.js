@@ -156,6 +156,7 @@ async function send(req, res) {
       type, title, body: message, senderId, senderName,
       route, eventId, createdAt: Date.now(), read: false, pushSentAt: false,
       ...(clean(body.targetId, 180) ? { targetId: clean(body.targetId, 180) } : {}),
+      ...(['like', 'comment', 'comment_like'].includes(type) && clean(body.postId, 180) ? { postId: clean(body.postId, 180) } : {}),
       ...(clean(body.callType, 12) ? { callType: clean(body.callType, 12) } : {}),
     };
     if (!existing.exists) await notificationRef.create(data);
