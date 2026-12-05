@@ -116,3 +116,20 @@
 .animate-call-wave-delayed {
   animation: call-wave-delayed 2.2s cubic-bezier(0.4, 0, 0.2, 1) infinite 0.55s;
 }
+
+
+/* Consistent neon finish for inline interface icons across GESBX.
+   Media artwork and standalone decorative SVGs are intentionally excluded. */
+button svg:not([data-keep-icon-color]),
+a[aria-label] svg:not([data-keep-icon-color]),
+[role="button"] svg:not([data-keep-icon-color]) {
+  filter: drop-shadow(0 0 3px rgba(56,189,248,.42)) drop-shadow(0 0 6px rgba(236,72,153,.28));
+  transition: filter .2s ease, transform .2s ease;
+}
+button:active svg:not([data-keep-icon-color]),
+a[aria-label]:active svg:not([data-keep-icon-color]) {
+  filter: drop-shadow(0 0 5px rgba(56,189,248,.62)) drop-shadow(0 0 8px rgba(236,72,153,.42));
+}
+@media (prefers-reduced-motion: reduce) {
+  button svg, a[aria-label] svg, [role="button"] svg { transition: none; }
+}
