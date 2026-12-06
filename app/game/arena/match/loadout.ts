@@ -1,5 +1,5 @@
 import { ARENA_CARD_MAX_USES, ARENA_LOADOUT_SIZE, isArenaCardId, officialArenaCardCost } from './catalog';
-import { ARENA_ENERGY_MAX } from './config';
+import { arenaEnergyMaxForMode } from './config';
 import { resolveArenaCardEffect } from './effects/engine';
 import { assertArenaMatchActive } from './policy';
 import { advanceMatchTurn, filledTurnQueue } from './turnOrder';
@@ -182,7 +182,8 @@ export function applyArenaCardPlay(input: {
   const cost = officialArenaCardCost(cardId);
   const player = match.players[playerId];
   const nextEnergy = player.energy - cost;
-  if (nextEnergy < 0 || nextEnergy > ARENA_ENERGY_MAX) reject('REJECT');
+  const energyMax = arenaEnergyMaxForMode(match.gameMode);
+  if (nextEnergy < 0 || nextEnergy > energyMax) reject('REJECT');
 
   const loadout = match.loadouts[playerId];
   const cards = loadout.cards.map((card) => {
@@ -202,7 +203,7 @@ export function applyArenaCardPlay(input: {
     ...match,
     players: {
       ...match.players,
-      [playerId]: { ...player, energy: nextEnergy, maxEnergy: ARENA_ENERGY_MAX },
+      [playerId]: { ...player, energy: nextEnergy, maxEnergy: energyMax },
     },
     loadouts: {
       ...match.loadouts,
