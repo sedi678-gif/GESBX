@@ -2104,10 +2104,11 @@ service cloud.firestore {
     }
 
     function arenaSlotEnergyOk(ids, i, side) {
+      let cap = request.resource.data.gameMode == '1v1' ? 35 : 30;
       return !(ids[i] is string)
         || (
-          request.resource.data.players[ids[i]].energy == 30
-          && request.resource.data.players[ids[i]].maxEnergy == 30
+          request.resource.data.players[ids[i]].energy == cap
+          && request.resource.data.players[ids[i]].maxEnergy == cap
           && request.resource.data.players[ids[i]].side == side
           && request.resource.data.players[ids[i]].slotIndex == i
           && request.resource.data.players[ids[i]].playerId == ids[i]
@@ -2158,8 +2159,9 @@ service cloud.firestore {
       return request.auth != null
         && d.status == 'active'
         && d.schemaVersion == 1
-        && d.energyStart == 30
-        && d.energyMax == 30
+        && d.gameMode in ['1v1', '5v5']
+        && d.energyStart == (d.gameMode == '1v1' ? 35 : 30)
+        && d.energyMax == (d.gameMode == '1v1' ? 35 : 30)
         && d.turnDuration == 15000
         && d.turnExpiresAt == d.turnStartedAt + 15000
         && d.turnIndex == 0
@@ -2190,8 +2192,8 @@ service cloud.firestore {
       let after = request.resource.data;
       return request.auth != null
         && after.players == before.players
-        && after.energyStart == 30
-        && after.energyMax == 30
+        && after.energyStart == before.energyStart
+        && after.energyMax == before.energyMax
         && after.homePlayerIds == before.homePlayerIds
         && after.awayPlayerIds == before.awayPlayerIds
         && after.createdBy == before.createdBy
@@ -2246,8 +2248,8 @@ service cloud.firestore {
       return request.auth != null
         && before.phase == 'loadout'
         && after.players == before.players
-        && after.energyStart == 30
-        && after.energyMax == 30
+        && after.energyStart == before.energyStart
+        && after.energyMax == before.energyMax
         && after.status == 'active'
         && after.homePlayerIds == before.homePlayerIds
         && after.awayPlayerIds == before.awayPlayerIds
@@ -2301,8 +2303,8 @@ service cloud.firestore {
         && after.phase == 'combat'
         && before.status == 'active'
         && after.status == 'active'
-        && after.energyStart == 30
-        && after.energyMax == 30
+        && after.energyStart == before.energyStart
+        && after.energyMax == before.energyMax
         && after.homePlayerIds == before.homePlayerIds
         && after.awayPlayerIds == before.awayPlayerIds
         && after.createdBy == before.createdBy
@@ -2372,8 +2374,8 @@ service cloud.firestore {
         && request.time.toMillis() < before.turnExpiresAt
         && after.players[pid].energy < before.players[pid].energy
         && after.players[pid].energy >= 0
-        && after.players[pid].energy <= 30
-        && after.players[pid].maxEnergy == 30
+        && after.players[pid].energy <= before.players[pid].maxEnergy
+        && after.players[pid].maxEnergy == before.players[pid].maxEnergy
         && after.diff(before).affectedKeys().hasOnly([
           'currentTurn',
           'turnSide',
