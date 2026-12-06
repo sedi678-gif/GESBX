@@ -2361,8 +2361,8 @@ service cloud.firestore {
         && after.phase == 'combat'
         && before.status == 'active'
         && after.status == 'active'
-        && after.energyStart == 30
-        && after.energyMax == 30
+        && after.energyStart == before.energyStart
+        && after.energyMax == before.energyMax
         && after.homePlayerIds == before.homePlayerIds
         && after.awayPlayerIds == before.awayPlayerIds
         && after.createdBy == before.createdBy
