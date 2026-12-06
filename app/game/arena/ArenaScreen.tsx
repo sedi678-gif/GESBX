@@ -28,7 +28,7 @@ import {
 import { ARENA_PRESENCE_HEARTBEAT_MS, canArenaPlayerControl, isArenaPlayerOffline } from './match/presencePolicy';
 import { matchToArenaView } from './match/matchView';
 import { officialArenaFinishReason } from './match/completion';
-import { arenaCardMeta, isArenaCardId } from './match/catalog';
+import { arenaCardMeta, isArenaCardId, officialArenaCardCost } from './match/catalog';
 import { EMPTY_ARENA_VIEW, type ArenaViewModel } from './types';
 import styles from '../table/gameTable.module.css';
 
@@ -47,6 +47,7 @@ export default function ArenaScreen({ onClose, view, matchId, playerId }: ArenaS
   const timeoutLock = useRef(false);
   const reactionLock = useRef(false);
   const offlineLoadoutLocks = useRef(new Set<string>());
+  const offlineAiTurnLocks = useRef(new Set<string>());
 
   const proxyTargetId = useMemo(() => {
     if (!match || !playerId || serverNow <= 0) return null;
@@ -109,6 +110,61 @@ export default function ArenaScreen({ onClose, view, matchId, playerId }: ArenaS
   }, [match, matchId, playerId, presence, serverNow, view]);
 
   useEffect(() => {
+    if (
+      view || !match || !matchId || !playerId || serverNow <= 0
+      || match.status !== 'active' || match.phase !== 'combat'
+      || match.matchType !== 'solo_random'
+      || !match.offlineOpponentId
+      || match.currentTurn !== match.offlineOpponentId
+      || !canArenaPlayerControl(match, playerId, match.offlineOpponentId, presence, serverNow)
+    ) return;
+
+    const targetId = match.offlineOpponentId;
+    const target = match.players[targetId];
+    const loadout = match.loadouts[targetId];
+    if (!target || !loadout) return;
+    const turnKey = `${matchId}:${match.turnSeq}:${targetId}`;
+    if (offlineAiTurnLocks.current.has(turnKey)) return;
+    offlineAiTurnLocks.current.add(turnKey);
+
+    const forced = match.effects.forcedReplay;
+    const cards = loadout.cards
+      .filter((card) => card.remaining > 0 && target.energy >= officialArenaCardCost(card.cardId))
+      .filter((card) => !forced || forced.playerId !== targetId || forced.cardId === card.cardId)
+      .filter((card) => card.cardId !== 'usyan' || Boolean(
+        match.effects.slave
+        && match.effects.slave.attackerId !== targetId
+        && ['failed', 'success'].includes(match.effects.slave.status)
+      ));
+
+    void (async () => {
+      for (const card of cards) {
+        const mode = card.cardId === 'felaket'
+          ? 'earthquake'
+          : card.cardId === 'qutb'
+            ? 'fire'
+            : undefined;
+        try {
+          await playArenaCard({
+            matchId,
+            playerId: targetId,
+            actorPlayerId: playerId,
+            cardId: card.cardId,
+            actionId: makeArenaActionId(),
+            mode,
+          });
+          return;
+        } catch {
+          // Try the next available defense card if this card's effect is not valid in the current state.
+        }
+      }
+      // If no legal card can be played, the normal 15-second turn timeout passes the turn.
+    })().catch((error) => {
+      console.warn('Offline 1v1 defense AI failed', error);
+    });
+  }, [match, matchId, playerId, presence, serverNow, view]);
+
+  useEffect(() => {
     if (view || !match || !matchId) return;
     if (match.status !== 'active') return;
     if (!officialArenaFinishReason(match)) return;
@@ -153,7 +209,7 @@ export default function ArenaScreen({ onClose, view, matchId, playerId }: ArenaS
     return matchToArenaView({
       match,
       viewerPlayerId: playerId,
-      actingPlayerId: proxyTargetId || playerId,
+      actingPlayerId: proxyTargetId && proxyTargetId !== match.offlineOpponentId ? proxyTargetId : playerId,
       serverNow,
       presence,
     });
@@ -219,7 +275,7 @@ export default function ArenaScreen({ onClose, view, matchId, playerId }: ArenaS
     !matchClosed &&
     match?.phase === 'combat' &&
     playerId &&
-    (playerId === match.currentTurn || Boolean(proxyTargetId) || match.players[playerId]?.role === 'CLICKER')
+    (playerId === match.currentTurn || Boolean(proxyTargetId && proxyTargetId !== match.offlineOpponentId) || match.players[playerId]?.role === 'CLICKER')
       ? onPlayCard
       : undefined;
 
@@ -233,7 +289,9 @@ export default function ArenaScreen({ onClose, view, matchId, playerId }: ArenaS
       ) : null}
       {canProxyTurn && match ? (
         <p role="status" className={styles.waiting}>
-          {match.displayNames[match.currentTurn] || 'Komanda yoldaşı'} offline görünür — onun kartları ilə oynayırsan.
+          {match.currentTurn === match.offlineOpponentId
+            ? 'Offline rəqibin müdafiə kartları avtomatik oynanılır.'
+            : `${match.displayNames[match.currentTurn] || 'Komanda yoldaşı'} offline görünür — onun kartları ilə oynayırsan.`}
         </p>
       ) : null}
       {matchId && playerId && !view ? (
