@@ -194,10 +194,9 @@ async function queueSoloArenaMatch({ uid, payload }) {
     const candidateUserSnaps = await Promise.all(
       candidates.map((doc) => tx.get(db.doc(`users/${doc.data().playerId}`)))
     );
-    const activeCooldownSnaps = await Promise.all(candidates.map(async (doc) => Promise.all([
-      tx.get(cooldownRef(own.playerId, String(doc.data().playerId))),
-      tx.get(cooldownRef(String(doc.data().playerId), own.playerId)),
-    ])));
+    const activeCooldownSnaps = await Promise.all(candidates.map((doc) =>
+      tx.get(cooldownRef(own.playerId, String(doc.data().playerId)))
+    ));
 
     const activeEligible = [];
     const ineligibleRefs = [];
@@ -220,7 +219,7 @@ async function queueSoloArenaMatch({ uid, payload }) {
         || user.frozen === true
         || player.proPanelActive === true
         || activeShields(player, now).length > 0
-        || activeCooldownSnaps[index].some((snap) => cooldownActive(snap, now))
+        || cooldownActive(activeCooldownSnaps[index], now)
       ) {
         ineligibleRefs.push(ticketSnap.ref);
         return;
@@ -270,10 +269,9 @@ async function queueSoloArenaMatch({ uid, payload }) {
           : '';
         return matchId ? tx.get(db.doc(`arena_matches/${matchId}`)) : Promise.resolve(null);
       }));
-      const offlineCooldownSnaps = await Promise.all(offlineCandidates.map(async (doc) => Promise.all([
-        tx.get(cooldownRef(own.playerId, doc.id)),
-        tx.get(cooldownRef(doc.id, own.playerId)),
-      ])));
+      const offlineCooldownSnaps = await Promise.all(offlineCandidates.map((doc) =>
+        tx.get(cooldownRef(own.playerId, doc.id))
+      ));
 
       const offlineEligible = [];
       offlineCandidates.forEach((playerSnap, index) => {
@@ -298,7 +296,7 @@ async function queueSoloArenaMatch({ uid, payload }) {
           || userSnap.data().frozen === true
           || activeOldMatch
           || freshWaiting
-          || offlineCooldownSnaps[index].some((snap) => cooldownActive(snap, now))
+          || cooldownActive(offlineCooldownSnaps[index], now)
         ) return;
         offlineEligible.push({
           ref: ticketSnap.ref,
@@ -352,13 +350,6 @@ async function queueSoloArenaMatch({ uid, payload }) {
     tx.set(cooldownRef(home.playerId, away.playerId), {
       attackerPlayerId: home.playerId,
       targetPlayerId: away.playerId,
-      matchId: matchRef.id,
-      cooldownUntil,
-      createdAt: now,
-    });
-    tx.set(cooldownRef(away.playerId, home.playerId), {
-      attackerPlayerId: away.playerId,
-      targetPlayerId: home.playerId,
       matchId: matchRef.id,
       cooldownUntil,
       createdAt: now,
