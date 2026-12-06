@@ -1,4 +1,4 @@
-import { ARENA_ENERGY_MAX, ARENA_ENERGY_START, ARENA_TURN_DURATION_MS } from './config';
+import { ARENA_ENERGY_MAX, ARENA_ENERGY_START, ARENA_1V1_ENERGY_MAX, ARENA_1V1_ENERGY_START, ARENA_TURN_DURATION_MS } from './config';
 import { energiesEqual } from './turnOrder';
 import type { ArenaMatchState, ArenaPlayerState } from './types';
 
@@ -63,13 +63,15 @@ export function assertEnergyUntouched(
   }
 }
 
-export function assertStartEnergy(players: Record<string, ArenaPlayerState>): void {
+export function assertStartEnergy(players: Record<string, ArenaPlayerState>, gameMode: '1v1' | '5v5' = '5v5'): void {
+  const expectedStart = gameMode === '1v1' ? ARENA_1V1_ENERGY_START : ARENA_ENERGY_START;
+  const expectedMax = gameMode === '1v1' ? ARENA_1V1_ENERGY_MAX : ARENA_ENERGY_MAX;
   for (const player of Object.values(players)) {
-    if (player.energy !== ARENA_ENERGY_START || player.maxEnergy !== ARENA_ENERGY_MAX) {
-      throw new Error('Energy yalnız 30/30 ilə başlaya bilər');
+    if (player.energy !== expectedStart || player.maxEnergy !== expectedMax) {
+      throw new Error(`Energy yalnız ${expectedStart}/${expectedMax} ilə başlaya bilər`);
     }
-    if (player.energy > ARENA_ENERGY_MAX) {
-      throw new Error('Energy 30-dan yuxarı ola bilməz');
+    if (player.energy > expectedMax) {
+      throw new Error(`Energy ${expectedMax}-dən yuxarı ola bilməz`);
     }
   }
 }
