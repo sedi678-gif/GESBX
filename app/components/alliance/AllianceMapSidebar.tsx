@@ -56,13 +56,20 @@ export default function AllianceMapSidebar() {
           <AllianceFlagPreview flag={hubVisuals.allianceFlag} size="hub" wave />
         </button>
         <div className={styles.allianceMapSidebarTitleBlock}>
-          <h1 className={styles.allianceMapSidebarTitle}>{hubVisuals.allianceName}</h1>
-          {activeAlliance && fortressHub.canManage ? (
-            <button type="button" className={styles.allianceRenameBtn} onClick={openRename} aria-label="İttifaqın adını dəyiş">
-              <span className={styles.allianceRenameIcon} aria-hidden="true">✎</span>
-              Adı dəyiş
-            </button>
-          ) : null}
+          <div className={styles.allianceMapSidebarTitleRow}>
+            <h1 className={styles.allianceMapSidebarTitle}>{hubVisuals.allianceName}</h1>
+            {activeAlliance && fortressHub.canManage ? (
+              <button
+                type="button"
+                className={styles.allianceRenameBtn}
+                onClick={openRename}
+                aria-label="İttifaqın adını redaktə et"
+                title="İttifaqın adını redaktə et"
+              >
+                ✎
+              </button>
+            ) : null}
+          </div>
           {activeAlliance ? (
             <>
               <p className={styles.allianceMapSidebarMeta}>Qala Lv.{hubVisuals.fortressLevel}</p>
