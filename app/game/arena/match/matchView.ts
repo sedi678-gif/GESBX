@@ -1,4 +1,4 @@
-import { ARENA_SLOT_COUNT } from './config';
+import { ARENA_SLOT_COUNT, arenaEnergyMaxForMode } from './config';
 import { arenaCardMeta, arenaCardTitle, isArenaCardId, officialArenaCardCost } from './catalog';
 import { remainingTurnSeconds, roleLabelAz, sideSlots, turnLabel } from './turnOrder';
 import type { ArenaMatchState, ArenaPresenceState } from './types';
@@ -63,7 +63,7 @@ export function matchToArenaView(input: {
   const actingPlayerId = input.actingPlayerId || viewerPlayerId;
   const viewer = match.players[actingPlayerId];
   const mode = match.gameMode === '1v1' ? '1v1' : '5v5';
-  const energyCap = 30;
+  const energyCap = arenaEnergyMaxForMode(mode);
   const energy = viewer?.energy ?? energyCap;
   const seconds = remainingTurnSeconds(match.turnExpiresAt, serverNow);
   const base = createPlaceholderArenaView();
