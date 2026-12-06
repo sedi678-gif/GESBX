@@ -1,10 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import {
-  ARENA_ENERGY_MAX,
-  ARENA_ENERGY_START,
-  ARENA_TURN_DURATION_MS,
-} from './config';
+import { ARENA_TURN_DURATION_MS } from './config';
 import {
   assertArenaActionAllowed,
   assertArenaTimeoutAllowed,
