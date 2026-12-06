@@ -10,8 +10,8 @@ const {
 
 const queueSchema = z.object({ userId: z.string().regex(/^\d{1,20}$/) }).strict();
 const QUEUE_FRESH_MS = 45_000;
-const MAX_QUEUE_SCAN = 100;
-const MAX_OFFLINE_SCAN = 40;
+const MAX_QUEUE_SCAN = 50;
+const MAX_OFFLINE_SCAN = 20;
 const ENERGY = 35;
 const ATTACK_COOLDOWN_MS = 3 * 60 * 60 * 1000;
 const ARENA_CARD_IDS = ['sehrbaz', '2x', 'qaya', 'casus', 'duman', 'joker', 'guzgu', 'qul', 'tikanli', 'usyan', 'ogru', 'felaket', 'qutb'];
@@ -329,6 +329,7 @@ async function queueSoloArenaMatch({ uid, payload }) {
       return { state: 'waiting' };
     }
 
+    ineligibleRefs.forEach((ref) => tx.update(ref, { state: 'ineligible', updatedAt: now }));
     const home = { uid, playerId: own.playerId, player: own.player };
     const away = { uid: opponent.uid, playerId: opponent.playerId, player: opponent.player };
     const match = makeMatch({
