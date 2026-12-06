@@ -3,7 +3,6 @@ export type GameMode = '1v1' | '5v5';
 export interface OneVOneSettings {
   playersPerSide: 1;
   hasClicker: false;
-  clicksPerClickCard: 3;
   energyMax: 35;
 }
 
