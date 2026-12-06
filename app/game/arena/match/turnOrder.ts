@@ -1,6 +1,8 @@
 import {
   ARENA_ENERGY_MAX,
   ARENA_ENERGY_START,
+  arenaEnergyMaxForMode,
+  arenaEnergyStartForMode,
   ARENA_SLOT_COUNT,
   ARENA_TURN_DURATION_MS,
   ARENA_TURN_ROLES,
@@ -99,8 +101,11 @@ export function remainingTurnSeconds(turnExpiresAt: number, serverNow: number): 
 
 export function buildPlayerMap(
   homePlayerIds: Array<string | null> | undefined,
-  awayPlayerIds: Array<string | null> | undefined
+  awayPlayerIds: Array<string | null> | undefined,
+  gameMode: '1v1' | '5v5' = '1v1'
 ): Record<string, ArenaPlayerState> {
+  const energyStart = arenaEnergyStartForMode(gameMode);
+  const energyMax = arenaEnergyMaxForMode(gameMode);
   const players: Record<string, ArenaPlayerState> = {};
   filledTurnQueue(homePlayerIds, awayPlayerIds).forEach((seat) => {
     players[seat.playerId] = {
@@ -108,8 +113,8 @@ export function buildPlayerMap(
       role: seat.role,
       side: seat.side,
       slotIndex: seat.slotIndex,
-      energy: ARENA_ENERGY_START,
-      maxEnergy: ARENA_ENERGY_MAX,
+      energy: energyStart,
+      maxEnergy: energyMax,
     };
   });
   return players;
@@ -130,7 +135,7 @@ export function applyArenaSeat(
   slots[empty] = id;
   const homePlayerIds = side === 'home' ? slots : match.homePlayerIds;
   const awayPlayerIds = side === 'away' ? slots : match.awayPlayerIds;
-  const rebuilt = buildPlayerMap(homePlayerIds, awayPlayerIds);
+  const rebuilt = buildPlayerMap(homePlayerIds, awayPlayerIds, match.gameMode);
   return {
     ...match,
     homePlayerIds,
@@ -171,7 +176,8 @@ export function createMatchSnapshot(input: {
   const homePlayerIds = padSlots(input.homePlayerIds);
   const awayPlayerIds = padSlots(input.awayPlayerIds);
   const first = firstFilledSeat(homePlayerIds, awayPlayerIds);
-  const players = buildPlayerMap(homePlayerIds, awayPlayerIds);
+  const gameMode = input.gameMode === '5v5' ? '5v5' : '1v1';
+  const players = buildPlayerMap(homePlayerIds, awayPlayerIds, gameMode);
   return {
     matchId: input.matchId,
     status: 'active',
@@ -184,7 +190,7 @@ export function createMatchSnapshot(input: {
     phase: 'combat',
     loadouts: {},
     usedActionIds: {},
-    gameMode: input.gameMode === '5v5' ? '5v5' : '1v1',
+    gameMode,
     homeAllianceId: input.homeAllianceId ?? '',
     awayAllianceId: input.awayAllianceId ?? '',
     sideScores: { home: 0, away: 0 },
