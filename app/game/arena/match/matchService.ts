@@ -279,6 +279,8 @@ export function matchFromData(matchId: string, raw: Record<string, unknown> | un
     loadouts,
     usedActionIds,
     gameMode,
+    matchType: raw.matchType === 'solo_random' ? 'solo_random' : raw.matchType === 'alliance' ? 'alliance' : undefined,
+    offlineOpponentId: asString(raw.offlineOpponentId) || null,
     homeAllianceId: asString(raw.homeAllianceId),
     awayAllianceId: asString(raw.awayAllianceId),
     reaction: parseReaction(raw.reaction),
