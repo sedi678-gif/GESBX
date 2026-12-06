@@ -2130,8 +2130,24 @@ service cloud.firestore {
         || (playerIds[4] is string && playerIds[4] != targetPlayerId && ownsProfileId(playerIds[4]));
     }
 
+    function arenaSoloOfflineOpponent(matchId, before, targetPlayerId) {
+      let proofPath = /databases/$(database)/documents/solo_arena_matches/$(matchId);
+      let presencePath = /databases/$(database)/documents/arena_matches/$(matchId)/presence/$(targetPlayerId);
+      return before.matchType == 'solo_random'
+        && before.offlineOpponentId == targetPlayerId
+        && exists(proofPath)
+        && get(proofPath).data.offlineOpponentId == targetPlayerId
+        && get(proofPath).data.authUids is list
+        && get(proofPath).data.authUids.size() == 2
+        && request.auth.uid == get(proofPath).data.authUids[0]
+        && (!exists(presencePath)
+          || get(presencePath).data.online != true
+          || request.time.toMillis() - get(presencePath).data.updatedAt > 12000);
+    }
+
     function arenaCanControlPlayer(matchId, before, targetPlayerId) {
       return ownsProfileId(targetPlayerId)
+        || arenaSoloOfflineOpponent(matchId, before, targetPlayerId)
         || (arenaPresenceOffline(matchId, targetPlayerId, before.createdAt)
           && ((targetPlayerId in before.homePlayerIds && arenaSideHasOtherOwner(before.homePlayerIds, targetPlayerId))
             || (targetPlayerId in before.awayPlayerIds && arenaSideHasOtherOwner(before.awayPlayerIds, targetPlayerId))));
