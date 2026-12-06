@@ -21,7 +21,8 @@ The notes state a planned daily maximum of 9,500 XP. The confirmed Shorts maximu
 
 ## Battle systems
 
-- 1v1: energy-based, maximum 30 energy; participants choose 5 cards; each card may be used up to 3 times.
+- 1v1: energy-based, maximum 35 energy; participants choose 5 cards; each card may be used up to 3 times. Click challenges are disabled in 1v1; click-triggered card effects resolve through their normal energy cost.
+- Alliance battle: team-based clicker, maximum 30 energy, 5 participants on each side, connected to the weekly alliance competition.
 - Alliance battle: team-based clicker, 5 participants on each side, connected to the weekly alliance competition.
 - Card energy costs:
   - 5 energy: Wizard, 2X, Stone Man, Spy, Zeus.
