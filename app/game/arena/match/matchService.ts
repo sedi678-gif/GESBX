@@ -16,8 +16,6 @@ import { replayBattleRequest } from '@/app/lib/battleReconnect/replayBattleReque
 import { finishBattle } from '@/app/lib/battleFinish';
 import { serverNowMs, syncServerClock } from '@/app/lib/battlePlay/battleServerClock';
 import {
-  ARENA_ENERGY_MAX,
-  ARENA_ENERGY_START,
   arenaEnergyMaxForMode,
   arenaEnergyStartForMode,
   ARENA_MATCH_COLLECTION,
@@ -530,7 +528,7 @@ export async function createArenaMatch(input: {
         loadouts: {},
         usedActionIds: {},
       });
-      assertStartEnergy(match.players);
+      assertStartEnergy(match.players, match.gameMode);
       tx.set(ref, matchWrite(match));
       return match;
     }),
