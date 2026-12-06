@@ -18,6 +18,8 @@ import { serverNowMs, syncServerClock } from '@/app/lib/battlePlay/battleServerC
 import {
   ARENA_ENERGY_MAX,
   ARENA_ENERGY_START,
+  arenaEnergyMaxForMode,
+  arenaEnergyStartForMode,
   ARENA_MATCH_COLLECTION,
   ARENA_PRESENCE_COLLECTION,
   ARENA_SLOT_COUNT,
@@ -210,7 +212,7 @@ function parseLoadout(raw: unknown, playerId: string, matchId: string): ArenaPla
   };
 }
 
-function parsePlayer(raw: unknown, fallbackId: string): ArenaPlayerState | null {
+function parsePlayer(raw: unknown, fallbackId: string, gameMode: '1v1' | '5v5'): ArenaPlayerState | null {
   if (!raw || typeof raw !== 'object') return null;
   const data = raw as Record<string, unknown>;
   const playerId = asString(data.playerId) || fallbackId;
@@ -222,17 +224,18 @@ function parsePlayer(raw: unknown, fallbackId: string): ArenaPlayerState | null 
     role: role === 'HELP_LIDER' || role === 'CLICKER' || role === 'MEMBER' ? role : 'LIDER',
     side: side === 'away' ? 'away' : 'home',
     slotIndex: asInt(data.slotIndex),
-    energy: asInt(data.energy, ARENA_ENERGY_START),
-    maxEnergy: asInt(data.maxEnergy, ARENA_ENERGY_MAX),
+    energy: asInt(data.energy, arenaEnergyStartForMode(gameMode)),
+    maxEnergy: asInt(data.maxEnergy, arenaEnergyMaxForMode(gameMode)),
   };
 }
 
 export function matchFromData(matchId: string, raw: Record<string, unknown> | undefined): ArenaMatchState {
   if (!raw) throw new Error('Match tapılmadı');
   const playersRaw = raw.players && typeof raw.players === 'object' ? (raw.players as Record<string, unknown>) : {};
+  const gameMode = raw.gameMode === '5v5' ? '5v5' : '1v1';
   const players: Record<string, ArenaPlayerState> = {};
   Object.entries(playersRaw).forEach(([id, value]) => {
-    const parsed = parsePlayer(value, id);
+    const parsed = parsePlayer(value, id, gameMode);
     if (parsed) players[id] = parsed;
   });
   const namesRaw =
@@ -277,7 +280,7 @@ export function matchFromData(matchId: string, raw: Record<string, unknown> | un
     lastActionTurnSeq: asInt(raw.lastActionTurnSeq, -1),
     loadouts,
     usedActionIds,
-    gameMode: raw.gameMode === '5v5' ? '5v5' : '1v1',
+    gameMode,
     homeAllianceId: asString(raw.homeAllianceId),
     awayAllianceId: asString(raw.awayAllianceId),
     reaction: parseReaction(raw.reaction),
@@ -336,8 +339,8 @@ function matchWrite(match: ArenaMatchState): Record<string, unknown> {
     sideScores: match.sideScores,
     scoreHistory: match.scoreHistory,
     effects: match.effects,
-    energyStart: ARENA_ENERGY_START,
-    energyMax: ARENA_ENERGY_MAX,
+    energyStart: arenaEnergyStartForMode(match.gameMode),
+    energyMax: arenaEnergyMaxForMode(match.gameMode),
     schemaVersion: 1,
     createdAt: match.createdAt,
     updatedAt: match.updatedAt,
