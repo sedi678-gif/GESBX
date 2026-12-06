@@ -11,7 +11,6 @@ export const MODE_SETTINGS: GameModeSettingsMap = {
   '1v1': {
     playersPerSide: 1,
     hasClicker: false,
-    clicksPerClickCard: 3,
     energyMax: 35,
   },
   '5v5': {},
