@@ -11,7 +11,7 @@ const {
 const queueSchema = z.object({ userId: z.string().regex(/^\d{1,20}$/) }).strict();
 const QUEUE_FRESH_MS = 45_000;
 const MAX_QUEUE_SCAN = 50;
-const ENERGY = 30;
+const ENERGY = 35;
 const TURN_MS = 15_000;
 const DAILY_XP_CAP = 100;
 const WIN_XP = 50;
