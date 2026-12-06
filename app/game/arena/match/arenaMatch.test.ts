@@ -152,12 +152,21 @@ describe('arena match energy + turn + timer', () => {
     assert.equal(viewA.timer.label, '11');
   });
 
-  it('TEST 11: Energy başlanğıcda bütün oyunçularda 30/30 olur', () => {
+  it('TEST 11: 1v1 enerji 35/35, 5v5 enerji 30/30 başlayır', () => {
     const match = matchWith(['A', 'B', 'C']);
-    assertStartEnergy(match.players);
+    assertStartEnergy(match.players, match.gameMode);
     for (const player of Object.values(match.players)) {
-      assert.equal(player.energy, ARENA_ENERGY_START);
-      assert.equal(player.maxEnergy, ARENA_ENERGY_MAX);
+      assert.equal(player.energy, 35);
+      assert.equal(player.maxEnergy, 35);
+    }
+    const allianceMatch = createMatchSnapshot({
+      matchId: 'm5', createdBy: 'A', homePlayerIds: ids('A'), awayPlayerIds: ids('B'),
+      displayNames: {}, serverNow: 1_000_000, gameMode: '5v5',
+    });
+    assertStartEnergy(allianceMatch.players, '5v5');
+    for (const player of Object.values(allianceMatch.players)) {
+      assert.equal(player.energy, 30);
+      assert.equal(player.maxEnergy, 30);
     }
   });
 
