@@ -1,6 +1,4 @@
 import {
-  ARENA_ENERGY_MAX,
-  ARENA_ENERGY_START,
   arenaEnergyMaxForMode,
   arenaEnergyStartForMode,
   ARENA_SLOT_COUNT,
