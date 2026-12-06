@@ -26,6 +26,17 @@ export function canArenaPlayerControl(
   if (actorPlayerId === targetPlayerId) return true;
   const actor = match.players[actorPlayerId];
   const target = match.players[targetPlayerId];
+  if (
+    match.matchType === 'solo_random'
+    && match.offlineOpponentId === targetPlayerId
+  ) {
+    const targetPresence = presence[targetPlayerId];
+    const offline = !targetPresence
+      || targetPresence.online !== true
+      || !Number.isFinite(targetPresence.updatedAt)
+      || now - Number(targetPresence.updatedAt) > ARENA_PRESENCE_STALE_MS;
+    return Boolean(actor && target && actor.side !== target.side && offline);
+  }
   return Boolean(
     actor && target && actor.side === target.side &&
     isArenaPlayerOffline(presence[targetPlayerId], now, match.createdAt)
