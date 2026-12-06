@@ -314,7 +314,6 @@ async function queueSoloArenaMatch({ uid, payload }) {
 
     if (!opponent) {
       ineligibleRefs.forEach((ref) => tx.update(ref, { state: 'ineligible', updatedAt: now }));
-      if (ownHasActiveShield) tx.update(own.playerRef, { activeShields: [], updatedAt: now });
       tx.set(ownTicketRef, {
         state: 'waiting',
         playerId: own.playerId,
