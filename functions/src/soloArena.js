@@ -85,7 +85,12 @@ function cooldownRef(attackerId, targetId) {
 }
 
 function cooldownActive(snapshot, now) {
-  return snapshot.exists && Number(snapshot.data()?.cooldownUntil) > now;
+  return Boolean(snapshot?.exists && Number(snapshot.data()?.cooldownUntil) > now);
+}
+
+function verifiedIdentity(value) {
+  const millis = value && typeof value.toMillis === 'function' ? value.toMillis() : Number(value);
+  return Number.isFinite(millis) && millis > 0;
 }
 
 function makeMatch({ matchId, home, away, now, offlineOpponent = false }) {
@@ -169,10 +174,7 @@ async function queueSoloArenaMatch({ uid, payload }) {
     }
 
     // A player who starts an attack gives up any currently active protection shield.
-    const ownActiveShields = activeShields(own.player, now);
-    if (ownActiveShields.length > 0) {
-      tx.update(own.playerRef, { activeShields: [], updatedAt: now });
-    }
+    const ownHasActiveShield = activeShields(own.player, now).length > 0;
 
     // First preference: a different player who is actively searching right now.
     // This query intentionally avoids a composite orderBy dependency.
@@ -192,9 +194,10 @@ async function queueSoloArenaMatch({ uid, payload }) {
     const candidateUserSnaps = await Promise.all(
       candidates.map((doc) => tx.get(db.doc(`users/${doc.data().playerId}`)))
     );
-    const activeCooldownSnaps = await Promise.all(candidates.map((doc) =>
-      tx.get(cooldownRef(own.playerId, String(doc.data().playerId)))
-    ));
+    const activeCooldownSnaps = await Promise.all(candidates.map(async (doc) => Promise.all([
+      tx.get(cooldownRef(own.playerId, String(doc.data().playerId))),
+      tx.get(cooldownRef(String(doc.data().playerId), own.playerId)),
+    ])));
 
     const activeEligible = [];
     const ineligibleRefs = [];
@@ -217,7 +220,7 @@ async function queueSoloArenaMatch({ uid, payload }) {
         || user.frozen === true
         || player.proPanelActive === true
         || activeShields(player, now).length > 0
-        || cooldownActive(activeCooldownSnaps[index], now)
+        || activeCooldownSnaps[index].some((snap) => cooldownActive(snap, now))
       ) {
         ineligibleRefs.push(ticketSnap.ref);
         return;
@@ -251,7 +254,7 @@ async function queueSoloArenaMatch({ uid, payload }) {
           && player.banned !== true
           && player.frozen !== true
           && player.proPanelActive !== true
-          && Number(player.identityVerifiedAt) > 0
+          && verifiedIdentity(player.identityVerifiedAt)
           && activeShields(player, now).length === 0;
       });
       const offlineUserSnaps = await Promise.all(
@@ -267,9 +270,10 @@ async function queueSoloArenaMatch({ uid, payload }) {
           : '';
         return matchId ? tx.get(db.doc(`arena_matches/${matchId}`)) : Promise.resolve(null);
       }));
-      const offlineCooldownSnaps = await Promise.all(offlineCandidates.map((doc) =>
-        tx.get(cooldownRef(own.playerId, doc.id))
-      ));
+      const offlineCooldownSnaps = await Promise.all(offlineCandidates.map(async (doc) => Promise.all([
+        tx.get(cooldownRef(own.playerId, doc.id)),
+        tx.get(cooldownRef(doc.id, own.playerId)),
+      ])));
 
       const offlineEligible = [];
       offlineCandidates.forEach((playerSnap, index) => {
@@ -294,7 +298,7 @@ async function queueSoloArenaMatch({ uid, payload }) {
           || userSnap.data().frozen === true
           || activeOldMatch
           || freshWaiting
-          || cooldownActive(offlineCooldownSnaps[index], now)
+          || offlineCooldownSnaps[index].some((snap) => cooldownActive(snap, now))
         ) return;
         offlineEligible.push({
           ref: ticketSnap.ref,
@@ -312,6 +316,7 @@ async function queueSoloArenaMatch({ uid, payload }) {
 
     if (!opponent) {
       ineligibleRefs.forEach((ref) => tx.update(ref, { state: 'ineligible', updatedAt: now }));
+      if (ownHasActiveShield) tx.update(own.playerRef, { activeShields: [], updatedAt: now });
       tx.set(ownTicketRef, {
         state: 'waiting',
         playerId: own.playerId,
@@ -334,6 +339,7 @@ async function queueSoloArenaMatch({ uid, payload }) {
       offlineOpponent: opponent.offline,
     });
     const cooldownUntil = now + ATTACK_COOLDOWN_MS;
+    if (ownHasActiveShield) tx.update(own.playerRef, { activeShields: [], updatedAt: now });
     tx.create(matchRef, match);
     tx.create(db.doc(`solo_arena_matches/${matchRef.id}`), {
       matchId: matchRef.id,
