@@ -77,6 +77,8 @@ export type ArenaMatchState = {
   loadouts: Record<string, ArenaPlayerLoadout>;
   usedActionIds: Record<string, boolean>;
   gameMode: '1v1' | '5v5';
+  matchType?: 'solo_random' | 'alliance';
+  offlineOpponentId?: string | null;
   homeAllianceId: string;
   awayAllianceId: string;
   sideScores: { home: number; away: number };
