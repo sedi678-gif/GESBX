@@ -10,8 +10,12 @@ const {
 
 const queueSchema = z.object({ userId: z.string().regex(/^\d{1,20}$/) }).strict();
 const QUEUE_FRESH_MS = 45_000;
-const MAX_QUEUE_SCAN = 50;
+const MAX_QUEUE_SCAN = 100;
+const MAX_OFFLINE_SCAN = 40;
 const ENERGY = 35;
+const ATTACK_COOLDOWN_MS = 3 * 60 * 60 * 1000;
+const ARENA_CARD_IDS = ['sehrbaz', '2x', 'qaya', 'casus', 'duman', 'joker', 'guzgu', 'qul', 'tikanli', 'usyan', 'ogru', 'felaket', 'qutb'];
+const DEFAULT_DEFENSE_LOADOUT = ['ogru', 'felaket', 'qutb', 'guzgu', 'duman'];
 const TURN_MS = 15_000;
 const DAILY_XP_CAP = 100;
 const WIN_XP = 50;
@@ -43,7 +47,48 @@ function arenaEffects() {
   };
 }
 
-function makeMatch({ matchId, home, away, now }) {
+function activeShields(player, now) {
+  return Array.isArray(player?.activeShields)
+    ? player.activeShields.filter((item) => Number(item?.expiresAt) > now)
+    : [];
+}
+
+function defenseLoadout(player, playerId, matchId) {
+  const selected = [];
+  for (const raw of Array.isArray(player?.defenseLoadout) ? player.defenseLoadout : []) {
+    const id = String(raw || '').trim();
+    if (ARENA_CARD_IDS.includes(id) && !selected.includes(id)) selected.push(id);
+    if (selected.length === 5) break;
+  }
+  for (const id of DEFAULT_DEFENSE_LOADOUT) {
+    if (selected.length === 5) break;
+    if (!selected.includes(id)) selected.push(id);
+  }
+  for (const id of ARENA_CARD_IDS) {
+    if (selected.length === 5) break;
+    if (!selected.includes(id)) selected.push(id);
+  }
+  return {
+    playerId,
+    matchId,
+    cards: selected.map((cardId) => ({
+      cardId,
+      maxUses: 3,
+      used: 0,
+      remaining: 3,
+    })),
+  };
+}
+
+function cooldownRef(attackerId, targetId) {
+  return db.doc(`solo_arena_attack_cooldowns/${attackerId}_${targetId}`);
+}
+
+function cooldownActive(snapshot, now) {
+  return snapshot.exists && Number(snapshot.data()?.cooldownUntil) > now;
+}
+
+function makeMatch({ matchId, home, away, now, offlineOpponent = false }) {
   const homePlayerIds = [home.playerId, null, null, null, null];
   const awayPlayerIds = [away.playerId, null, null, null, null];
   const playerState = (playerId, side) => ({
@@ -80,7 +125,7 @@ function makeMatch({ matchId, home, away, now }) {
     turnDuration: TURN_MS,
     lastActionId: null,
     lastActionTurnSeq: -1,
-    loadouts: {},
+    loadouts: offlineOpponent ? { [away.playerId]: defenseLoadout(away.player, away.playerId, matchId) } : {},
     usedActionIds: {},
     gameMode: '1v1',
     homeAllianceId: '',
@@ -94,6 +139,7 @@ function makeMatch({ matchId, home, away, now }) {
     energyMax: ENERGY,
     schemaVersion: 1,
     matchType: 'solo_random',
+    offlineOpponentId: offlineOpponent ? away.playerId : null,
     createdAt: now,
     updatedAt: now,
   };
@@ -122,33 +168,46 @@ async function queueSoloArenaMatch({ uid, payload }) {
       }
     }
 
+    // A player who starts an attack gives up any currently active protection shield.
+    const ownActiveShields = activeShields(own.player, now);
+    if (ownActiveShields.length > 0) {
+      tx.update(own.playerRef, { activeShields: [], updatedAt: now });
+    }
+
+    // First preference: a different player who is actively searching right now.
+    // This query intentionally avoids a composite orderBy dependency.
     const waitingQuery = db.collection('solo_arena_queue')
       .where('state', '==', 'waiting')
-      .orderBy('updatedAt', 'desc')
       .limit(MAX_QUEUE_SCAN);
     const waitingSnap = await tx.get(waitingQuery);
     const candidates = waitingSnap.docs.filter((doc) => {
       if (doc.id === uid) return false;
       const ticket = doc.data();
-      return ticket.state === 'waiting'
-        && Number(ticket.updatedAt) >= now - QUEUE_FRESH_MS
+      return Number(ticket.updatedAt) >= now - QUEUE_FRESH_MS
         && /^\d{1,20}$/.test(String(ticket.playerId || ''));
     });
-    const playerSnaps = await Promise.all(candidates.map((doc) => tx.get(db.doc(`players/${doc.data().playerId}`))));
-    const userSnaps = await Promise.all(candidates.map((doc) => tx.get(db.doc(`users/${doc.data().playerId}`))));
+    const candidatePlayerSnaps = await Promise.all(
+      candidates.map((doc) => tx.get(db.doc(`players/${doc.data().playerId}`)))
+    );
+    const candidateUserSnaps = await Promise.all(
+      candidates.map((doc) => tx.get(db.doc(`users/${doc.data().playerId}`)))
+    );
+    const activeCooldownSnaps = await Promise.all(candidates.map((doc) =>
+      tx.get(cooldownRef(own.playerId, String(doc.data().playerId)))
+    ));
 
-    const eligible = [];
+    const activeEligible = [];
     const ineligibleRefs = [];
     candidates.forEach((ticketSnap, index) => {
       const ticket = ticketSnap.data();
-      const candidatePlayer = playerSnaps[index];
-      const candidateUser = userSnaps[index];
-      if (!candidatePlayer.exists || !candidateUser.exists) {
+      const playerSnap = candidatePlayerSnaps[index];
+      const userSnap = candidateUserSnaps[index];
+      if (!playerSnap.exists || !userSnap.exists) {
         ineligibleRefs.push(ticketSnap.ref);
         return;
       }
-      const player = candidatePlayer.data();
-      const user = candidateUser.data();
+      const player = playerSnap.data();
+      const user = userSnap.data();
       if (
         player.firebaseUid !== ticketSnap.id
         || user.firebaseUid !== ticketSnap.id
@@ -156,21 +215,103 @@ async function queueSoloArenaMatch({ uid, payload }) {
         || player.frozen === true
         || user.banned === true
         || user.frozen === true
+        || player.proPanelActive === true
+        || activeShields(player, now).length > 0
+        || cooldownActive(activeCooldownSnaps[index], now)
       ) {
         ineligibleRefs.push(ticketSnap.ref);
         return;
       }
-      eligible.push({
+      activeEligible.push({
         ref: ticketSnap.ref,
         uid: ticketSnap.id,
         playerId: String(ticket.playerId),
         player,
         ticket,
+        offline: false,
       });
     });
 
-    ineligibleRefs.forEach((ref) => tx.update(ref, { state: 'ineligible', updatedAt: now }));
-    if (eligible.length === 0) {
+    let opponent = activeEligible.length
+      ? activeEligible[crypto.randomInt(activeEligible.length)]
+      : null;
+
+    // No active searcher: select a registered non-searching account and use
+    // its saved defense deck as the offline AI loadout.
+    if (!opponent) {
+      const registeredSnap = await tx.get(db.collection('players').limit(MAX_OFFLINE_SCAN));
+      const activeQueuePlayerIds = new Set(candidates.map((doc) => String(doc.data().playerId)));
+      const offlineCandidates = registeredSnap.docs.filter((doc) => {
+        const player = doc.data();
+        return doc.id !== own.playerId
+          && /^\d{1,20}$/.test(doc.id)
+          && !activeQueuePlayerIds.has(doc.id)
+          && typeof player.firebaseUid === 'string'
+          && player.firebaseUid
+          && player.banned !== true
+          && player.frozen !== true
+          && player.proPanelActive !== true
+          && Number(player.identityVerifiedAt) > 0
+          && activeShields(player, now).length === 0;
+      });
+      const offlineUserSnaps = await Promise.all(
+        offlineCandidates.map((doc) => tx.get(db.doc(`users/${doc.id}`)))
+      );
+      const offlineTicketSnaps = await Promise.all(
+        offlineCandidates.map((doc) => tx.get(db.doc(`solo_arena_queue/${doc.data().firebaseUid}`)))
+      );
+      const offlineMatchSnaps = await Promise.all(offlineCandidates.map((doc, index) => {
+        const ticket = offlineTicketSnaps[index];
+        const matchId = ticket.exists && ticket.data()?.state === 'matched'
+          ? String(ticket.data()?.matchId || '')
+          : '';
+        return matchId ? tx.get(db.doc(`arena_matches/${matchId}`)) : Promise.resolve(null);
+      }));
+      const offlineCooldownSnaps = await Promise.all(offlineCandidates.map((doc) =>
+        tx.get(cooldownRef(own.playerId, doc.id))
+      ));
+
+      const offlineEligible = [];
+      offlineCandidates.forEach((playerSnap, index) => {
+        const player = playerSnap.data();
+        const userSnap = offlineUserSnaps[index];
+        const ticketSnap = offlineTicketSnaps[index];
+        const oldMatchSnap = offlineMatchSnaps[index];
+        const ticket = ticketSnap.exists ? ticketSnap.data() : null;
+        const activeOldMatch = Boolean(
+          ticket?.state === 'matched'
+          && oldMatchSnap?.exists
+          && oldMatchSnap.data().status !== 'closed'
+        );
+        const freshWaiting = Boolean(
+          ticket?.state === 'waiting'
+          && Number(ticket.updatedAt) >= now - QUEUE_FRESH_MS
+        );
+        if (
+          !userSnap.exists
+          || userSnap.data().firebaseUid !== player.firebaseUid
+          || userSnap.data().banned === true
+          || userSnap.data().frozen === true
+          || activeOldMatch
+          || freshWaiting
+          || cooldownActive(offlineCooldownSnaps[index], now)
+        ) return;
+        offlineEligible.push({
+          ref: ticketSnap.ref,
+          uid: String(player.firebaseUid),
+          playerId: playerSnap.id,
+          player,
+          ticket,
+          offline: true,
+        });
+      });
+      if (offlineEligible.length > 0) {
+        opponent = offlineEligible[crypto.randomInt(offlineEligible.length)];
+      }
+    }
+
+    if (!opponent) {
+      ineligibleRefs.forEach((ref) => tx.update(ref, { state: 'ineligible', updatedAt: now }));
       tx.set(ownTicketRef, {
         state: 'waiting',
         playerId: own.playerId,
@@ -183,7 +324,6 @@ async function queueSoloArenaMatch({ uid, payload }) {
       return { state: 'waiting' };
     }
 
-    const opponent = eligible[crypto.randomInt(eligible.length)];
     const home = { uid, playerId: own.playerId, player: own.player };
     const away = { uid: opponent.uid, playerId: opponent.playerId, player: opponent.player };
     const match = makeMatch({
@@ -191,13 +331,30 @@ async function queueSoloArenaMatch({ uid, payload }) {
       home,
       away,
       now,
+      offlineOpponent: opponent.offline,
     });
+    const cooldownUntil = now + ATTACK_COOLDOWN_MS;
     tx.create(matchRef, match);
     tx.create(db.doc(`solo_arena_matches/${matchRef.id}`), {
       matchId: matchRef.id,
       playerIds: [home.playerId, away.playerId],
       authUids: [home.uid, away.uid],
+      offlineOpponentId: opponent.offline ? away.playerId : null,
       createdAt: FieldValue.serverTimestamp(),
+    });
+    tx.set(cooldownRef(home.playerId, away.playerId), {
+      attackerPlayerId: home.playerId,
+      targetPlayerId: away.playerId,
+      matchId: matchRef.id,
+      cooldownUntil,
+      createdAt: now,
+    });
+    tx.set(cooldownRef(away.playerId, home.playerId), {
+      attackerPlayerId: away.playerId,
+      targetPlayerId: home.playerId,
+      matchId: matchRef.id,
+      cooldownUntil,
+      createdAt: now,
     });
     tx.set(ownTicketRef, {
       state: 'matched',
@@ -208,13 +365,22 @@ async function queueSoloArenaMatch({ uid, payload }) {
       createdAt: ownTicket?.state === 'waiting' ? Number(ownTicket.createdAt) || now : now,
       updatedAt: now,
     });
-    tx.update(opponent.ref, {
+    if (opponent.ref) {
+      tx.set(opponent.ref, {
+        state: 'matched',
+        playerId: opponent.playerId,
+        playerName: displayName(opponent.player, opponent.playerId),
+        matchId: matchRef.id,
+        opponentName: displayName(own.player, own.playerId),
+        createdAt: opponent.ticket?.createdAt || now,
+        updatedAt: now,
+      }, { merge: true });
+    }
+    return {
       state: 'matched',
       matchId: matchRef.id,
-      opponentName: displayName(own.player, own.playerId),
-      updatedAt: now,
-    });
-    return { state: 'matched', matchId: matchRef.id, opponentName: displayName(opponent.player, opponent.playerId) };
+      opponentName: displayName(opponent.player, opponent.playerId),
+    };
   });
 }
 
