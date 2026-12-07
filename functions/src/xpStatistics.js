@@ -6,7 +6,7 @@ const {
 } = require('./security');
 
 const schema = z.object({
-  userId: z.string().regex(/^\\d{1,20}$/),
+  userId: z.string().regex(/^\d{1,20}$/),
 }).strict();
 
 const DAY_MS = 24 * 60 * 60 * 1000;
