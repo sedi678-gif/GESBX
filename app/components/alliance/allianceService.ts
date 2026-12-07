@@ -3,6 +3,7 @@ import {
   doc,
   setDoc,
   getDoc,
+  updateDoc,
   collection,
   addDoc,
   runTransaction,
@@ -284,7 +285,18 @@ export async function updateAllianceName(
   const previousName = data.name?.trim() || '';
   if (previousName === name) return name;
 
-  await callSecureFunction('updateAllianceName', { userId: actorId, allianceId, name });
+  // The Spark project cannot run Firebase Cloud Functions. Firestore rules
+  // already authorize this exact, leader-only field update, so write the
+  // alliance document directly instead of calling the unavailable function.
+  await withTimeout(
+    updateDoc(allianceRef, {
+      name,
+      previousName,
+      nameUpdatedAt: Date.now(),
+    }),
+    8_000,
+    'İttifaq adı serverdə yenilənmədi. İnterneti yoxlayıb yenidən cəhd edin.',
+  );
 
   return name;
 }
