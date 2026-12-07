@@ -162,7 +162,8 @@ async function queueSoloArenaMatch({ uid, payload }) {
   const now = Date.now();
   const ownTicketRef = db.doc(`solo_arena_queue/${uid}`);
   const matchRef = db.collection('arena_matches').doc();
-  return db.runTransaction(async (tx) => {
+  try {
+    return await db.runTransaction(async (tx) => {
     const own = await getOwnedPlayer(uid, payload.userId, tx);
     const ownTicketSnap = await tx.get(ownTicketRef);
     const ownTicket = ownTicketSnap.exists ? ownTicketSnap.data() : null;
@@ -378,7 +379,17 @@ async function queueSoloArenaMatch({ uid, payload }) {
       matchId: matchRef.id,
       opponentName: displayName(opponent.player, opponent.playerId),
     };
-  });
+    });
+  } catch (error) {
+    console.error('queueSoloArenaMatch failed', {
+      uid,
+      userId: payload?.userId || null,
+      errorCode: error?.code || null,
+      errorMessage: error?.message || String(error),
+      stack: error?.stack || null,
+    });
+    throw error;
+  }
 }
 
 async function cancelSoloArenaQueue({ uid, payload }) {
