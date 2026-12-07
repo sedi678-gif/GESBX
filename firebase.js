@@ -157,15 +157,24 @@ export function initializeNativeAppCheck() {
         const idToken = await current.getIdToken();
         const endpoint = `${apiBaseUrl}/api/mint-mobile-app-check-token`;
 
-        const response = await fetch(endpoint, {
-          method: "POST",
-          headers: {
-            Authorization: `Bearer ${idToken}`,
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({ challenge, ...(integrityToken ? { integrityToken } : {}), installationId }),
-          signal: AbortSignal.timeout(15_000),
-        });
+        // Android WebView versions may not implement AbortSignal.timeout().
+        // Use AbortController + setTimeout for compatible request cancellation.
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 15_000);
+        let response;
+        try {
+          response = await fetch(endpoint, {
+            method: "POST",
+            headers: {
+              Authorization: `Bearer ${idToken}`,
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({ challenge, ...(integrityToken ? { integrityToken } : {}), installationId }),
+            signal: controller.signal,
+          });
+        } finally {
+          clearTimeout(timeoutId);
+        }
 
         if (!response.ok) {
           const failure = await response.json().catch(() => ({}));
