@@ -16,6 +16,7 @@ const socialCounters = require('./src/socialCounters');
 const discoverBoost = require('./src/discoverBoost');
 const creatorAdRevenue = require('./src/creatorAdRevenue');
 const gameAdPools = require('./src/gameAdPools');
+const xpStatistics = require('./src/xpStatistics');
 const soloArena = require('./src/soloArena');
 
 exports.awardArenaMatchRewards = arenaRewards.awardArenaMatchRewards;
@@ -35,6 +36,7 @@ exports.onCreatorReelViewCreated = creatorAdRevenue.onCreatorReelViewCreated;
 exports.settleMonthlyCreatorAdRevenue = creatorAdRevenue.settleMonthlyCreatorAdRevenue;
 exports.settleDailyGamePlayerAdPool = gameAdPools.settleDailyGamePlayerAdPool;
 exports.settleWeeklyGameAllianceAdPool = gameAdPools.settleWeeklyGameAllianceAdPool;
+exports.getXpStatistics = xpStatistics.getXpStatistics;
 
 exports.purchaseBattleCard = economy.purchaseBattleCard;
 exports.purchaseShield = economy.purchaseShield;
