@@ -15,12 +15,6 @@ function bakuDayKey(timestampMs) {
   return new Date(timestampMs + BAKU_OFFSET_MS).toISOString().slice(0, 10);
 }
 
-function timestampMillis(value) {
-  if (value && typeof value.toMillis === 'function') return value.toMillis();
-  const numeric = Number(value);
-  return Number.isFinite(numeric) && numeric > 0 ? numeric : 0;
-}
-
 function positiveXp(value) {
   return Math.max(0, Math.trunc(Number(value) || 0));
 }
