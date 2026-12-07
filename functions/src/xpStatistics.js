@@ -6,7 +6,7 @@ const {
 } = require('./security');
 
 const schema = z.object({
-  userId: z.string().regex(/^\d{1,20}$/),
+  userId: z.string().regex(/^\\d{1,20}$/),
 }).strict();
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -24,9 +24,10 @@ function timestampMillis(value) {
 }
 
 /**
- * XP history is calculated on Firebase from the server-owned XP ledger.
- * Positive ledger entries count as XP earned; negative entries are XP spent
- * and are deliberately excluded from the earned-XP totals.
+ * XP statistics are calculated from server-owned records.
+ * Post rewards are read from xp_post_rewards (the canonical post-award
+ * record), while all other earned XP comes from xp_ledger. Post ledger
+ * entries are excluded to prevent counting the same post reward twice.
  */
 async function getXpStatistics({ uid, payload }) {
   const owned = await requireOwnedPlayer(uid, payload.userId);
@@ -39,23 +40,45 @@ async function getXpStatistics({ uid, payload }) {
   ));
   const dayTotals = new Map(dayKeys.map((key) => [key, 0]));
 
-  // Only the fields needed for the calculation are read from the ledger.
-  const ledgerSnapshot = await db.collection('xp_ledger')
-    .where('playerId', '==', owned.playerId)
-    .select('amount', 'createdAt')
-    .get();
+  const [ledgerSnapshot, postRewardsSnapshot] = await Promise.all([
+    db.collection('xp_ledger')
+      .where('playerId', '==', owned.playerId)
+      .select('amount', 'createdAt', 'type', 'source')
+      .get(),
+    db.collection('xp_post_rewards')
+      .where('userId', '==', owned.playerId)
+      .select('amount', 'createdAt', 'postId')
+      .get(),
+  ]);
 
   let lifetimeEarnedXp = 0;
+  const addEarnedXp = (rawAmount, createdAt) => {
+    const amount = Math.max(0, Math.trunc(Number(rawAmount) || 0));
+    if (amount <= 0) return;
+    lifetimeEarnedXp += amount;
+    const createdAtMs = timestampMillis(createdAt);
+    if (!createdAtMs) return;
+    const key = bakuDayKey(createdAtMs);
+    if (dayTotals.has(key)) dayTotals.set(key, dayTotals.get(key) + amount);
+  };
+
+  // Post rewards are counted from their own reward records so they remain
+  // visible even if an older/missing XP-ledger entry exists.
+  const rewardedPostIds = new Set();
+  for (const rewardDoc of postRewardsSnapshot.docs) {
+    const reward = rewardDoc.data() || {};
+    const postId = String(reward.postId || '');
+    if (postId) rewardedPostIds.add(postId);
+    addEarnedXp(reward.amount, reward.createdAt);
+  }
+
   for (const ledgerDoc of ledgerSnapshot.docs) {
     const entry = ledgerDoc.data() || {};
-    const amount = Math.trunc(Number(entry.amount) || 0);
-    if (amount <= 0) continue;
-
-    lifetimeEarnedXp += amount;
-    const createdAt = timestampMillis(entry.createdAt);
-    if (!createdAt) continue;
-    const key = bakuDayKey(createdAt);
-    if (dayTotals.has(key)) dayTotals.set(key, dayTotals.get(key) + amount);
+    // Post creation rewards were already counted from xp_post_rewards.
+    if (entry.type === 'post_create' || (entry.source && rewardedPostIds.has(String(entry.source)))) {
+      continue;
+    }
+    addEarnedXp(entry.amount, entry.createdAt);
   }
 
   const days = dayKeys.map((date) => ({
