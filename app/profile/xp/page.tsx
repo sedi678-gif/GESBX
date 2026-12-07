@@ -1,0 +1,128 @@
+"use client";
+
+import React, { useCallback, useEffect, useState } from 'react';
+import Link from 'next/link';
+import { useUser } from '@/context/UserContext';
+import { callSecureFunction } from '@/app/lib/secureFunctions';
+import styles from './xp.module.css';
+
+interface XpDay {
+  date: string;
+  xp: number;
+}
+
+interface XpStatistics {
+  playerId: string;
+  lifetimeEarnedXp: number;
+  periodEarnedXp: number;
+  periodDays: number;
+  days: XpDay[];
+  calculatedAt: number;
+}
+
+const numberFormat = new Intl.NumberFormat('az-AZ');
+
+function formatDay(dateKey: string) {
+  const [year, month, day] = dateKey.split('-').map(Number);
+  return new Intl.DateTimeFormat('az-AZ', {
+    day: '2-digit',
+    month: 'long',
+  }).format(new Date(Date.UTC(year, month - 1, day, 12)));
+}
+
+export default function XpStatisticsPage() {
+  const { userId, authReady } = useUser();
+  const [statistics, setStatistics] = useState<XpStatistics | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+
+  const loadStatistics = useCallback(async () => {
+    if (!/^\d{1,20}$/.test(userId)) {
+      setLoading(false);
+      setError('İstifadəçi profili tapılmadı. Hesaba yenidən daxil olun.');
+      return;
+    }
+
+    setLoading(true);
+    setError('');
+    try {
+      const result = await callSecureFunction<{ userId: string }, XpStatistics>(
+        'getXpStatistics',
+        { userId },
+      );
+      setStatistics(result);
+    } catch (loadError) {
+      console.error('[XP statistics] Firebase request failed:', loadError);
+      setError(loadError instanceof Error ? loadError.message : 'XP statistikası yüklənmədi. Yenidən cəhd edin.');
+    } finally {
+      setLoading(false);
+    }
+  }, [userId]);
+
+  useEffect(() => {
+    if (authReady) void loadStatistics();
+  }, [authReady, loadStatistics]);
+
+  const orderedDays = statistics ? [...statistics.days].reverse() : [];
+
+  return (
+    <main className={styles.page}>
+      <header className={styles.header}>
+        <Link href="/profile" className={styles.backLink} aria-label="Profilə qayıt">‹</Link>
+        <div>
+          <p className={styles.eyebrow}>GESBX • STATİSTİKA</p>
+          <h1>XP statistikası</h1>
+        </div>
+        <button type="button" className={styles.refreshButton} onClick={() => void loadStatistics()} disabled={loading}>
+          {loading ? '...' : 'Yenilə'}
+        </button>
+      </header>
+
+      <section className={styles.summaryGrid} aria-label="XP ümumi göstəriciləri">
+        <article className={styles.summaryCard}>
+          <span className={styles.summaryLabel}>Son 30 gündə qazanılan</span>
+          <strong>{statistics ? numberFormat.format(statistics.periodEarnedXp) : '—'}</strong>
+          <span className={styles.summaryUnit}>XP</span>
+        </article>
+        <article className={styles.summaryCard + ' ' + styles.lifetimeCard}>
+          <span className={styles.summaryLabel}>Ümumi qazanılan XP</span>
+          <strong>{statistics ? numberFormat.format(statistics.lifetimeEarnedXp) : '—'}</strong>
+          <span className={styles.summaryUnit}>Bütün dövr üzrə</span>
+        </article>
+      </section>
+
+      <section className={styles.historySection}>
+        <div className={styles.sectionHeading}>
+          <div>
+            <h2>Gündəlik XP tarixçəsi</h2>
+            <p>Son 30 gün • Bakı vaxtı ilə</p>
+          </div>
+          <span className={styles.daysBadge}>30 gün</span>
+        </div>
+
+        {loading ? (
+          <div className={styles.stateMessage}>Firebase-dən XP məlumatları yüklənir…</div>
+        ) : error ? (
+          <div className={styles.errorState}>
+            <p>{error}</p>
+            <button type="button" onClick={() => void loadStatistics()}>Yenidən yoxla</button>
+          </div>
+        ) : (
+          <div className={styles.dayList}>
+            {orderedDays.map((item) => (
+              <div className={styles.dayRow} key={item.date}>
+                <span className={styles.dayDate}>{formatDay(item.date)}</span>
+                <span className={styles.dayValue}>{numberFormat.format(item.xp)} XP</span>
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
+
+      <p className={styles.note}>
+        Yalnız qazanılmış XP hesablanır. Boost və digər əməliyyatlarda xərclənən XP ümumi qazanılmış XP-dən çıxılmır.
+        Məlumatlar Firebase-dəki XP əməliyyat tarixçəsindən hesablanır.
+      </p>
+    </main>
+  );
+}
