@@ -48,10 +48,18 @@ export default function AllianceMapSidebar() {
         <button
           type="button"
           className={styles.allianceFlagHeadBtn}
-          onClick={() => setFlagOpen(true)}
-          disabled={!activeAlliance}
-          title={activeAlliance ? 'Bayraq' : 'Bayraq üçün ittifaqda olmalısan'}
-          aria-label="Bayraq"
+          onClick={() => {
+            if (activeAlliance && fortressHub.canManage) setFlagOpen(true);
+          }}
+          disabled={!activeAlliance || !fortressHub.canManage}
+          title={
+            !activeAlliance
+              ? 'Bayraq üçün ittifaqda olmalısan'
+              : fortressHub.canManage
+                ? 'İttifaq bayrağını redaktə et'
+                : 'Bayrağı yalnız ittifaq lideri dəyişə bilər'
+          }
+          aria-label="İttifaq bayrağı"
         >
           <AllianceFlagPreview flag={hubVisuals.allianceFlag} size="hub" wave />
         </button>
@@ -92,14 +100,16 @@ export default function AllianceMapSidebar() {
         />
       </div>
 
-      <AllianceMapSheet
-        open={flagOpen}
-        onClose={() => setFlagOpen(false)}
-        title="Bayraq redaktoru"
-        icon={<IconMapFlag />}
-      >
-        <AllianceFlagEditor />
-      </AllianceMapSheet>
+      {activeAlliance && fortressHub.canManage ? (
+        <AllianceMapSheet
+          open={flagOpen}
+          onClose={() => setFlagOpen(false)}
+          title="Bayraq redaktoru"
+          icon={<IconMapFlag />}
+        >
+          <AllianceFlagEditor />
+        </AllianceMapSheet>
+      ) : null}
       <AllianceMapSheet open={defenseOpen} onClose={() => setDefenseOpen(false)} title="Müdafiə kartları">
         <DefenseLoadoutPanel />
       </AllianceMapSheet>
