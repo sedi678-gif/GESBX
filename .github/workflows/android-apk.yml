@@ -3,12 +3,13 @@ name: Build GESBX Android APK
 on:
   workflow_dispatch:
 
+# Do not cancel a running build when the button is pressed again.
 concurrency:
   group: gesbx-android-apk-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   build-apk:
@@ -29,25 +30,8 @@ jobs:
           distribution: temurin
           java-version: 21
 
-      - name: Regenerate and validate npm lockfile
-        run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
-
-      - name: Commit regenerated lockfile
-        run: |
-          if git diff --quiet -- package-lock.json; then
-            echo "package-lock.json is already synchronized"
-            exit 0
-          fi
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add package-lock.json
-          git commit -m "chore: synchronize npm lockfile"
-          TARGET_BRANCH="${GITHUB_HEAD_REF:-${GITHUB_REF_NAME}}"
-          git fetch origin "${TARGET_BRANCH}"
-          git rebase "origin/${TARGET_BRANCH}"
-          git push origin "HEAD:${TARGET_BRANCH}"
-      - name: Install dependencies
-        run: npm ci --no-audit --no-fund --prefer-offline
+      - name: Install dependencies from lockfile
+        run: npm ci --no-audit --no-fund
 
       - name: JavaScript syntax checks
         run: |
@@ -76,32 +60,13 @@ jobs:
       - name: Sync Capacitor Android
         run: npx cap sync android
 
-      - name: Prepare Android release signing
-        env:
-          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-        run: |
-          if [ -z "$ANDROID_KEYSTORE_BASE64" ] || [ -z "$ANDROID_KEYSTORE_PASSWORD" ] || [ -z "$ANDROID_KEY_ALIAS" ] || [ -z "$ANDROID_KEY_PASSWORD" ]; then
-            echo "::error::Release signing secrets are missing. Configure ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS and ANDROID_KEY_PASSWORD in GitHub Actions Secrets."
-            exit 1
-          fi
-          echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/gesbx-release.jks"
-          test -s "$RUNNER_TEMP/gesbx-release.jks"
-          echo "ANDROID_KEYSTORE_FILE=$RUNNER_TEMP/gesbx-release.jks" >> "$GITHUB_ENV"
-          echo "ANDROID_KEYSTORE_PASSWORD=$ANDROID_KEYSTORE_PASSWORD" >> "$GITHUB_ENV"
-          echo "ANDROID_KEY_ALIAS=$ANDROID_KEY_ALIAS" >> "$GITHUB_ENV"
-          echo "ANDROID_KEY_PASSWORD=$ANDROID_KEY_PASSWORD" >> "$GITHUB_ENV"
-
-      - name: Build debug and signed release APKs
+      - name: Build debug APK
         working-directory: android
         env:
           CAPACITOR_APP_ID: az.gesbx.app
         run: |
           chmod +x gradlew
-          ./gradlew assembleDebug assembleRelease --no-daemon
-          jarsigner -verify -verbose -certs app/build/outputs/apk/release/app-release.apk
+          ./gradlew assembleDebug --no-daemon
 
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
@@ -110,6 +75,76 @@ jobs:
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
+
+      - name: Prepare and validate Android release signing
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          if [ -z "${ANDROID_KEYSTORE_BASE64:-}" ] || [ -z "${ANDROID_KEYSTORE_PASSWORD:-}" ] || [ -z "${ANDROID_KEY_ALIAS:-}" ] || [ -z "${ANDROID_KEY_PASSWORD:-}" ]; then
+            echo "::error::Signing secrets are missing. Check the four ANDROID_* GitHub Actions secrets."
+            exit 1
+          fi
+
+          KEYSTORE="$RUNNER_TEMP/gesbx-release.jks"
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE"
+          if [ ! -s "$KEYSTORE" ]; then
+            echo "::error::Decoded keystore is empty. Recreate ANDROID_KEYSTORE_BASE64 from the original .jks file."
+            exit 1
+          fi
+
+          if ! keytool -list -keystore "$KEYSTORE" -storepass "$ANDROID_KEYSTORE_PASSWORD" > "$RUNNER_TEMP/keystore-aliases.txt" 2> "$RUNNER_TEMP/keystore-store-error.txt"; then
+            cat "$RUNNER_TEMP/keystore-store-error.txt"
+            echo "::error::Keystore could not be opened. ANDROID_KEYSTORE_BASE64 or ANDROID_KEYSTORE_PASSWORD is incorrect."
+            exit 1
+          fi
+
+          echo "Aliases present in the keystore (no passwords are displayed):"
+          grep -E '^[[:space:]]*[A-Za-z0-9_.-]+,[[:space:]]' "$RUNNER_TEMP/keystore-aliases.txt" || cat "$RUNNER_TEMP/keystore-aliases.txt"
+
+          if ! keytool -list -keystore "$KEYSTORE" -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS" > /dev/null 2> "$RUNNER_TEMP/keystore-alias-error.txt"; then
+            cat "$RUNNER_TEMP/keystore-alias-error.txt"
+            echo "::error::ANDROID_KEY_ALIAS does not match an alias in the keystore. Set it to the exact alias printed above."
+            exit 1
+          fi
+
+          mkdir -p "$RUNNER_TEMP/signing-check"
+          printf 'GESBX signing validation\n' > "$RUNNER_TEMP/signing-check/check.txt"
+          jar --create --file "$RUNNER_TEMP/unsigned-check.jar" -C "$RUNNER_TEMP/signing-check" .
+          if ! jarsigner -keystore "$KEYSTORE" -storepass "$ANDROID_KEYSTORE_PASSWORD" -keypass "$ANDROID_KEY_PASSWORD" -signedjar "$RUNNER_TEMP/signed-check.jar" "$RUNNER_TEMP/unsigned-check.jar" "$ANDROID_KEY_ALIAS" > "$RUNNER_TEMP/key-password-check.txt" 2>&1; then
+            cat "$RUNNER_TEMP/key-password-check.txt"
+            echo "::error::The keystore and alias were found, but ANDROID_KEY_PASSWORD could not unlock the private key. Correct that secret; never paste it into chat."
+            exit 1
+          fi
+          jarsigner -verify "$RUNNER_TEMP/signed-check.jar" > /dev/null
+
+          echo "ANDROID_KEYSTORE_FILE=$KEYSTORE" >> "$GITHUB_ENV"
+          echo "ANDROID_KEYSTORE_PASSWORD=$ANDROID_KEYSTORE_PASSWORD" >> "$GITHUB_ENV"
+          echo "ANDROID_KEY_ALIAS=$ANDROID_KEY_ALIAS" >> "$GITHUB_ENV"
+          echo "ANDROID_KEY_PASSWORD=$ANDROID_KEY_PASSWORD" >> "$GITHUB_ENV"
+          echo "Release keystore, alias and private-key password validated."
+
+      - name: Build signed release APK
+        working-directory: android
+        env:
+          CAPACITOR_APP_ID: az.gesbx.app
+        run: ./gradlew assembleRelease --no-daemon
+
+      - name: Verify Android APK signature
+        working-directory: android
+        run: |
+          set -euo pipefail
+          APK="app/build/outputs/apk/release/app-release.apk"
+          test -s "$APK"
+          APKSIGNER="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
+          if [ -z "$APKSIGNER" ]; then
+            echo "::error::Android apksigner was not found in the installed SDK build-tools."
+            exit 1
+          fi
+          "$APKSIGNER" verify --verbose --print-certs "$APK"
 
       - name: Upload signed release APK
         uses: actions/upload-artifact@v4
