@@ -53,7 +53,7 @@ import ProfilePhotoEditorModal from '@/app/components/profile/ProfilePhotoEditor
 import { ProfileCropKind } from '@/app/lib/profileImageCrop';
 import socialStyles from '@/app/components/social/social.module.css';
 import profileStyles from '@/app/components/profile/profile.module.css';
-import { collection, doc, getDoc, getDocs, query, setDoc, where } from 'firebase/firestore';
+import { collection, doc, getDoc, getDocs, onSnapshot, query, setDoc, where } from 'firebase/firestore';
 import { auth, db } from '@/firebase';
 import { setProPanelActive } from '@/app/lib/userPlan';
 import { callSecureApi, getFirebaseInstallationId } from '@/app/lib/secureFunctions';
@@ -336,6 +336,7 @@ function ProfilePageContent() {
   const language = settingsLang;
   const t = translations[language] ?? translations.az;
   const [stats, setStats] = useState<Stats>({ followers: 0, following: 0, likes: 0, viewsReceived: 0, activeSeasonScore: 0 });
+  const [dailyXp, setDailyXp] = useState(0);
   const [followListMode, setFollowListMode] = useState<'followers' | 'following' | null>(null);
 
   const [currentUser, setCurrentUser] = useState(DEFAULT_PROFILE_USER);
@@ -454,6 +455,50 @@ function ProfilePageContent() {
   useEffect(() => {
     if (isRegistered) void ensureFirebaseAuth();
   }, [isRegistered]);
+
+  useEffect(() => {
+    if (!currentUser.id || !isRegistered || viewUserId) {
+      setDailyXp(0);
+      return;
+    }
+
+    let unsubscribe: (() => void) | undefined;
+    let midnightTimer: ReturnType<typeof setTimeout> | undefined;
+    let cancelled = false;
+
+    const subscribeToToday = () => {
+      if (cancelled) return;
+      const bakuNow = new Date(Date.now() + 4 * 60 * 60 * 1000);
+      const dayKey = bakuNow.toISOString().slice(0, 10);
+      const entryRef = doc(db, 'xp_leaderboard_daily', dayKey, 'entries', currentUser.id);
+
+      setDailyXp(0);
+      unsubscribe = onSnapshot(entryRef, (snapshot) => {
+        const score = snapshot.exists() ? Number(snapshot.data().score) || 0 : 0;
+        setDailyXp(Math.max(0, Math.trunc(score)));
+      }, (error) => {
+        console.warn('[Profile daily XP] Listener failed:', error);
+        setDailyXp(0);
+      });
+
+      const nextBakuMidnightUtc = Date.UTC(
+        bakuNow.getUTCFullYear(),
+        bakuNow.getUTCMonth(),
+        bakuNow.getUTCDate() + 1
+      ) - 4 * 60 * 60 * 1000;
+      midnightTimer = setTimeout(() => {
+        unsubscribe?.();
+        subscribeToToday();
+      }, Math.max(1000, nextBakuMidnightUtc - Date.now() + 250));
+    };
+
+    subscribeToToday();
+    return () => {
+      cancelled = true;
+      unsubscribe?.();
+      if (midnightTimer) clearTimeout(midnightTimer);
+    };
+  }, [currentUser.id, isRegistered, viewUserId]);
 
   useEffect(() => {
     if (!currentUser.id || !isRegistered) return;
@@ -1597,6 +1642,10 @@ function ProfilePageContent() {
           <span className={profileStyles.actionIcon} aria-hidden="true"><svg width="23" height="23" viewBox="0 0 64 64" fill="none"><defs><linearGradient id="profileGiftGlyph" x1="6" y1="7" x2="58" y2="57"><stop stopColor="#38BDF8"/><stop offset=".52" stopColor="#818CF8"/><stop offset="1" stopColor="#EC4899"/></linearGradient></defs><path d="M8 26h48v30H8V26Z" fill="url(#profileGiftGlyph)" fillOpacity=".72" stroke="url(#profileGiftGlyph)" strokeWidth="3.5" strokeLinejoin="round"/><path d="M5 17h54v12H5V17Z" fill="url(#profileGiftGlyph)" stroke="url(#profileGiftGlyph)" strokeWidth="3.5" strokeLinejoin="round"/><path d="M32 17v39" stroke="#fff" strokeWidth="4"/><path d="M32 17c-15 0-20-2-18-9 2-7 13-4 18 9Zm0 0c15 0 20-2 18-9-2-7-13-4-18 9Z" fill="url(#profileGiftGlyph)" stroke="#fff" strokeWidth="2.5" strokeLinejoin="round"/></svg></span>
           <span className={profileStyles.actionLabel}>Hədiyyələr</span>
         </button>
+        <div className={`${profileStyles.profileQuickBtn} ${profileStyles.quickXp}`} aria-label={`Gündəlik XP: ${dailyXp.toLocaleString('az-AZ')}`}>
+          <span className={profileStyles.xpQuickMark} aria-hidden="true">XP</span>
+          <span className={profileStyles.xpQuickValue}>{dailyXp.toLocaleString('az-AZ')}</span>
+        </div>
       </div>
 
       <div className={profileStyles.contentStack}>
