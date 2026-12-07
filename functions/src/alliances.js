@@ -139,25 +139,61 @@ async function leaveAlliance({ uid, payload }) {
 }
 
 async function updateAllianceName({ uid, payload }) {
-  return db.runTransaction(async (tx) => {
-    const owned = await getOwnedPlayer(uid, payload.userId, tx);
-    const allianceRef = db.doc(`alliances/${payload.allianceId}`);
-    const allianceSnap = await tx.get(allianceRef);
-    if (!allianceSnap.exists) throw new HttpsError('not-found', 'İttifaq tapılmadı.');
-    const alliance = allianceSnap.data();
-    if (alliance.leaderId !== owned.playerId) throw new HttpsError('permission-denied', 'Yalnız ittifaq lideri adını dəyişə bilər.');
-    const previousName = String(alliance.name || '').trim();
-    if (previousName === payload.name) return { name: payload.name };
-    const members = [...new Set([...(Array.isArray(alliance.members) ? alliance.members : []), owned.playerId])];
-    const refs = members.map((id) => db.doc(`players/${id}`));
-    const snaps = await Promise.all(refs.map((ref) => tx.get(ref)));
-    const now = Date.now();
-    tx.update(allianceRef, { name: payload.name, previousName, nameUpdatedAt: now });
-    snaps.forEach((snap) => {
-      if (snap.exists) tx.update(snap.ref, { allianceName: payload.name, updatedAt: now });
+  try {
+    return await db.runTransaction(async (tx) => {
+      const owned = await getOwnedPlayer(uid, payload.userId, tx);
+      const allianceRef = db.doc(`alliances/${payload.allianceId}`);
+      const allianceSnap = await tx.get(allianceRef);
+      if (!allianceSnap.exists) throw new HttpsError('not-found', 'İttifaq tapılmadı.');
+
+      const alliance = allianceSnap.data();
+      if (String(alliance.leaderId || '') !== owned.playerId) {
+        throw new HttpsError('permission-denied', 'Yalnız ittifaq lideri adını dəyişə bilər.');
+      }
+
+      const nextName = String(payload.name || '').trim().replace(/\\s+/g, ' ');
+      if (nextName.length < 2 || nextName.length > 32) {
+        throw new HttpsError('invalid-argument', 'İttifaq adı 2–32 simvol arasında olmalıdır.');
+      }
+
+      const previousName = String(alliance.name || '').trim();
+      if (previousName === nextName) return { name: nextName };
+
+      // Ignore malformed legacy member IDs so one bad entry cannot abort the
+      // entire rename transaction while constructing a Firestore document path.
+      const members = [...new Set([
+        ...(Array.isArray(alliance.members) ? alliance.members : []),
+        owned.playerId,
+      ].map((id) => String(id || '').trim()).filter((id) => /^\\d{1,20}$/.test(id)))];
+
+      const refs = members.map((id) => db.doc(`players/${id}`));
+      const snaps = await Promise.all(refs.map((ref) => tx.get(ref)));
+      const now = Date.now();
+
+      tx.update(allianceRef, {
+        name: nextName,
+        previousName,
+        nameUpdatedAt: now,
+      });
+      snaps.forEach((snap) => {
+        if (snap.exists) {
+          tx.update(snap.ref, { allianceName: nextName, updatedAt: now });
+        }
+      });
+
+      return { name: nextName };
     });
-    return { name: payload.name };
-  });
+  } catch (error) {
+    console.error('updateAllianceName failed', {
+      uid,
+      userId: payload?.userId || null,
+      allianceId: payload?.allianceId || null,
+      errorCode: error?.code || null,
+      errorMessage: error?.message || String(error),
+      stack: error?.stack || null,
+    });
+    throw error;
+  }
 }
 
 async function updateAllianceFlag({ uid, payload }) {
