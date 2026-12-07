@@ -3,7 +3,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useUser } from '@/context/UserContext';
-import { callSecureFunction } from '@/app/lib/secureFunctions';
+import { callSecureApi } from '@/app/lib/secureFunctions';
 import styles from './xp.module.css';
 
 interface XpDay {
@@ -46,7 +46,8 @@ export default function XpStatisticsPage() {
     setLoading(true);
     setError('');
     try {
-      const result = await callSecureFunction<{ userId: string }, XpStatistics>(
+      const result = await callSecureApi<{ userId: string }, XpStatistics>(
+        '/api/xp-statistics',
         'getXpStatistics',
         { userId },
       );
