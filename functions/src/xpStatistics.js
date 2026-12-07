@@ -32,9 +32,10 @@ async function getXpStatistics({ uid, payload }) {
   const owned = await requireOwnedPlayer(uid, payload.userId);
   const now = Date.now();
   const todayKey = bakuDayKey(now);
-  const todayStartUtc = Date.parse(`${todayKey}T00:00:00.000Z`) - BAKU_OFFSET_MS;
   const dayKeys = Array.from({ length: PERIOD_DAYS }, (_, index) => (
-    bakuDayKey(todayStartUtc - (PERIOD_DAYS - 1 - index) * DAY_MS)
+    new Date(Date.parse(`${todayKey}T00:00:00.000Z`) - (PERIOD_DAYS - 1 - index) * DAY_MS)
+      .toISOString()
+      .slice(0, 10)
   ));
   const dayTotals = new Map(dayKeys.map((key) => [key, 0]));
 
