@@ -135,13 +135,19 @@ async function callSecureApiInternal<TPayload extends Record<string, unknown>, T
   const normalizedPath = path.startsWith('/') ? path : `/${path}`;
   let response: Response;
   try {
-    response = await fetch(`${apiBaseUrl}${normalizedPath}`, {
-      method: 'POST',
-      headers,
-      body: JSON.stringify(payload),
-      // Never leave Creator activation stuck on “Gözləyin...” forever.
-      signal: AbortSignal.timeout(25_000),
-    });
+    // Avoid AbortSignal.timeout(): it is missing in some Android WebViews.
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 25_000);
+    try {
+      response = await fetch(`${apiBaseUrl}${normalizedPath}`, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify(payload),
+        signal: controller.signal,
+      });
+    } finally {
+      clearTimeout(timeoutId);
+    }
   } catch (error) {
     const timedOut = error instanceof Error
       && (error.name === 'TimeoutError' || error.name === 'AbortError');
