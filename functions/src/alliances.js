@@ -151,7 +151,7 @@ async function updateAllianceName({ uid, payload }) {
         throw new HttpsError('permission-denied', 'Yalnız ittifaq lideri adını dəyişə bilər.');
       }
 
-      const nextName = String(payload.name || '').trim().replace(/\\s+/g, ' ');
+      const nextName = String(payload.name || '').trim().replace(/\s+/g, ' ');
       if (nextName.length < 2 || nextName.length > 32) {
         throw new HttpsError('invalid-argument', 'İttifaq adı 2–32 simvol arasında olmalıdır.');
       }
@@ -164,7 +164,7 @@ async function updateAllianceName({ uid, payload }) {
       const members = [...new Set([
         ...(Array.isArray(alliance.members) ? alliance.members : []),
         owned.playerId,
-      ].map((id) => String(id || '').trim()).filter((id) => /^\\d{1,20}$/.test(id)))];
+      ].map((id) => String(id || '').trim()).filter((id) => /^\d{1,20}$/.test(id)))];
 
       const refs = members.map((id) => db.doc(`players/${id}`));
       const snaps = await Promise.all(refs.map((ref) => tx.get(ref)));
