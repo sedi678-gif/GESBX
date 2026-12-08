@@ -47,7 +47,7 @@ export default function XpStatisticsPage() {
     setError('');
     try {
       const result = await callSecureApi<{ userId: string }, XpStatistics>(
-        '/api/xp-statistics',
+        '/api/referrals?action=getXpStatistics',
         'getXpStatistics',
         { userId },
       );
