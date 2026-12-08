@@ -6,7 +6,7 @@ const {
   verifySecureRequest,
 } = require('../services/apiSecurity');
 
-const USER_ID_PATTERN = /^\\d{1,20}$/;
+const USER_ID_PATTERN = /^\d{1,20}$/;
 const DAY_MS = 24 * 60 * 60 * 1000;
 const BAKU_OFFSET_MS = 4 * 60 * 60 * 1000;
 const PERIOD_DAYS = 30;
