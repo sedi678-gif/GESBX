@@ -2,6 +2,10 @@
   "framework": "nextjs",
   "rewrites": [
     {
+      "source": "/api/xp-statistics",
+      "destination": "/api/referrals?action=getXpStatistics"
+    },
+    {
       "source": "/api/payout/request",
       "destination": "/api/paypal?handler=request"
     },
