@@ -1,4 +1,5 @@
 const handlers = {
+  getXpStatistics: require('../services/xpStatisticsHandler'),
   getMyReferralCode: require('../services/referralHandlers/getMyReferralCode'),
   getMyReferrals: require('../services/referralHandlers/getMyReferrals'),
   applyReferral: require('../services/referralHandlers/applyReferral'),
