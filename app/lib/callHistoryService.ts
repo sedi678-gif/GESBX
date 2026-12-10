@@ -1,5 +1,7 @@
 import {
   collection,
+  deleteDoc,
+  doc,
   onSnapshot,
   query,
   where,
@@ -9,6 +11,7 @@ import { db } from '@/firebase';
 
 export interface CallHistoryItem {
   callId: string;
+  documentId: string;
   peerId: string;
   peerName: string;
   callType: 'voice' | 'video';
@@ -41,6 +44,7 @@ export function listenCallHistory(
         : String(data.callerName || 'İstifadəçi');
 
     map.set(id, {
+      documentId: id,
       callId: String(data.callId || id),
       peerId,
       peerName,
@@ -86,4 +90,11 @@ export function listenCallHistory(
     unsub1();
     unsub2();
   };
+}
+
+
+/** Deletes one call-history record owned by the current user's call session. */
+export async function deleteCallHistoryItem(documentId: string): Promise<void> {
+  if (!documentId) throw new Error('Zəng qeydi tapılmadı.');
+  await deleteDoc(doc(db, 'call_sessions', documentId));
 }
