@@ -4407,7 +4407,7 @@
   border-left: 4px solid #fbbf24;
   background:
     radial-gradient(ellipse at 0% 50%, rgba(251, 146, 60, .24), transparent 56%),
-    linear-gradient(112deg, rgba(91,  fifty, 24, .98), rgba(65, 49, 39, .98) 52%, rgba(35, 52, 69, .98));
+    linear-gradient(112deg, rgba(91, 55, 27, .98), rgba(66, 48, 40, .98) 48%, rgba(28, 55, 72, .98));
   background: linear-gradient(112deg, rgba(91, 55, 27, .98), rgba(66, 48, 40, .98) 48%, rgba(28, 55, 72, .98));
   box-shadow: 0 0 0 1px rgba(251, 191, 36, .16), 0 7px 22px rgba(245, 158, 11, .18), inset 0 1px 0 rgba(255,255,255,.09);
 }
