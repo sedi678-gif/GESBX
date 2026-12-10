@@ -1977,7 +1977,7 @@ export default function MessagesPageClient() {
                       {chatSelectionMode && <button type="button" className={styles.selectionBarBtn} onClick={(e) => { e.stopPropagation(); toggleChatSelection(chat.chatId); }}>{selectedChatIds.includes(chat.chatId) ? '☑' : '□'}</button>}
                       <div className={styles.msgChatBody}>
                         <div className={styles.msgChatTop}><span className={styles.msgChatName}>{chat.name}</span><span className={styles.msgChatTime}>{chat.time}</span></div>
-                        {(chat.unreadCount || 0) > 0 && <p className={styles.msgChatPreview}>{chat.unreadCount === 1 ? '1 yeni mesaj' : `${chat.unreadCount} yeni mesaj`}</p>}
+                        {(chat.unreadCount || 0) > 0 && <p className={styles.msgChatUnreadText}>{chat.unreadCount === 1 ? '1 yeni mesaj' : `${chat.unreadCount} yeni mesaj`}</p>}
                       </div>
 
                     </div>
@@ -1999,9 +1999,9 @@ export default function MessagesPageClient() {
                         <span className={styles.msgChatName}>{chat.name}</span>
                         <span className={styles.msgChatTime}>{chat.time}</span>
                       </div>
-                      {(chat.unreadCount || 0) > 0 && <p className={styles.msgChatPreview}>{chat.unreadCount === 1 ? '1 yeni mesaj' : `${chat.unreadCount} yeni mesaj`}</p>}
+                      {(chat.unreadCount || 0) > 0 && <p className={styles.msgChatUnreadText}>{chat.unreadCount === 1 ? '1 yeni mesaj' : `${chat.unreadCount} yeni mesaj`}</p>}
                     </div>
-                    {!chatSelectionMode && (chat.unreadCount || 0) > 0 && <span className={styles.unreadMessageBadge} aria-label={`${chat.unreadCount} oxunmamış mesaj`}>{chat.unreadCount! > 99 ? '99+' : chat.unreadCount}</span>}
+                    {!chatSelectionMode && (chat.unreadCount || 0) > 0 && }
 
 
                   </div>
