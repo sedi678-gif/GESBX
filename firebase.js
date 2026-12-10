@@ -63,7 +63,7 @@ const firebaseConfig = {
 export const PLAY_INTEGRITY_ENABLED = false;
 
 export const apiBaseUrl = (
-  process.env.NEXT_PUBLIC_API_BASE_URL || "https://gesbx.vercel.app"
+  process.env.NEXT_PUBLIC_API_BASE_URL || ""
 ).replace(/\/+$/, "");
 
 // Firebase tətbiqini başladırıq
