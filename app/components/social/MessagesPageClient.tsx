@@ -512,15 +512,28 @@ export default function MessagesPageClient() {
         if (resolvedAvatarRef.current.has(item.id) || avatarLookupRef.current.has(item.id)) return;
         avatarLookupRef.current.add(item.id);
         void getUserProfile(item.id).then((profile) => {
-          const avatar = profile?.avatar || '';
-          if (!avatar) return;
-          resolvedAvatarRef.current.add(item.id);
-          avatarCacheRef.current.set(item.id, avatar);
-          setChats((prev) => prev.map((chat) => chat.id === item.id ? { ...chat, avatar } : chat));
-          setSelectedChat((prev) => prev?.id === item.id ? { ...prev, avatar } : prev);
+          if (!profile) return;
+          const avatar = profile.avatar || '';
+          const name = [profile.name, profile.surname].filter(Boolean).join(' ').trim();
+          const username = profile.handle || '';
+          if (avatar) {
+            resolvedAvatarRef.current.add(item.id);
+            avatarCacheRef.current.set(item.id, avatar);
+          }
+          setChats((prev) => prev.map((chat) => chat.id === item.id ? {
+            ...chat,
+            name: name || chat.name,
+            username: username || chat.username,
+            avatar: avatar || chat.avatar,
+          } : chat));
+          setSelectedChat((prev) => prev?.id === item.id ? {
+            ...prev,
+            name: name || prev.name,
+            username: username || prev.username,
+            avatar: avatar || prev.avatar,
+          } : prev);
         }).catch((error) => {
-          // Leave this ID unresolved so opening the chat can retry the lookup.
-          console.debug('[Message] chat avatar refresh deferred:', item.id, error);
+          console.debug('[Message] chat profile refresh deferred:', item.id, error);
         }).finally(() => {
           avatarLookupRef.current.delete(item.id);
         });
@@ -574,12 +587,43 @@ export default function MessagesPageClient() {
           time,
           unreadCount: message.recipientId === String(myId) && selectedChatRef.current?.chatId !== message.chatId ? 1 : 0,
         };
-        void getUserProfile(otherId).then((profile) => {
-          if (!profile?.avatar) return;
-          avatarCacheRef.current.set(otherId, profile.avatar);
-          setChats((rows) => rows.map((row) => row.id === otherId ? { ...row, avatar: profile.avatar! } : row));
-          setSelectedChat((current) => current?.id === otherId ? { ...current, avatar: profile.avatar! } : current);
-        }).catch(() => undefined);
+        void getUserProfile(otherId).then(async (profile) => {
+          if (!profile) return;
+          const name = [profile.name, profile.surname].filter(Boolean).join(' ').trim();
+          const username = profile.handle || '';
+          const avatar = profile.avatar || '';
+          if (avatar) {
+            avatarCacheRef.current.set(otherId, avatar);
+            resolvedAvatarRef.current.add(otherId);
+          }
+          setChats((rows) => rows.map((row) => row.id === otherId ? {
+            ...row,
+            name: name || row.name,
+            username: username || row.username,
+            avatar: avatar || row.avatar,
+          } : row));
+          setSelectedChat((current) => current?.id === otherId ? {
+            ...current,
+            name: name || current.name,
+            username: username || current.username,
+            avatar: avatar || current.avatar,
+          } : current);
+          const myMeta = getMyProfileMeta();
+          try {
+            await ensurePrivateChat({
+              senderId: String(myId),
+              recipientId: otherId,
+              senderName: myMeta.name,
+              senderHandle: myMeta.handle,
+              senderAvatar: myMeta.avatar,
+              recipientName: name || 'İstifadəçi',
+              recipientHandle: username,
+              recipientAvatar: avatar,
+            });
+          } catch (error) {
+            console.debug('[Message] incoming conversation sync deferred:', error);
+          }
+        }).catch((error) => console.debug('[Message] incoming profile lookup deferred:', error));
         return [chat, ...prev];
       }
       const next = [...prev];
@@ -1933,7 +1977,7 @@ export default function MessagesPageClient() {
                       {chatSelectionMode && <button type="button" className={styles.selectionBarBtn} onClick={(e) => { e.stopPropagation(); toggleChatSelection(chat.chatId); }}>{selectedChatIds.includes(chat.chatId) ? '☑' : '□'}</button>}
                       <div className={styles.msgChatBody}>
                         <div className={styles.msgChatTop}><span className={styles.msgChatName}>{chat.name}</span><span className={styles.msgChatTime}>{chat.time}</span></div>
-                        <p className={styles.msgChatPreview}>{chat.lastMsg}</p>
+                        {(chat.unreadCount || 0) > 0 && <p className={styles.msgChatPreview}>{chat.unreadCount === 1 ? '1 yeni mesaj' : `${chat.unreadCount} yeni mesaj`}</p>}
                       </div>
 
                     </div>
@@ -1955,20 +1999,10 @@ export default function MessagesPageClient() {
                         <span className={styles.msgChatName}>{chat.name}</span>
                         <span className={styles.msgChatTime}>{chat.time}</span>
                       </div>
-                      <p className={styles.msgChatPreview}>{chat.lastMsg}</p>
+                      {(chat.unreadCount || 0) > 0 && <p className={styles.msgChatPreview}>{chat.unreadCount === 1 ? '1 yeni mesaj' : `${chat.unreadCount} yeni mesaj`}</p>}
                     </div>
                     {!chatSelectionMode && (chat.unreadCount || 0) > 0 && <span className={styles.unreadMessageBadge} aria-label={`${chat.unreadCount} oxunmamış mesaj`}>{chat.unreadCount! > 99 ? '99+' : chat.unreadCount}</span>}
-                    {!chatSelectionMode && (
-                      <button
-                        type="button"
-                        className={styles.chatArchiveAction}
-                        aria-label={`${chat.name} söhbətini arxivlə`}
-                        title="Söhbəti arxivlə"
-                        onClick={(event) => { event.stopPropagation(); void handleArchiveChat(chat, true); }}
-                      >
-                        {isAndroidApp ? '↓' : '↓ Arxivlə'}
-                      </button>
-                    )}
+
 
                   </div>
                 ))
