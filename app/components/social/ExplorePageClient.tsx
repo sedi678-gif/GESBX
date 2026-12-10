@@ -638,8 +638,7 @@ playsInline
               </>
             )}
             <div className={styles.mediaOverlayPremium} />
-            {media.mediaType === 'video' ? (
-              <div className={styles.exploreVideoTopActions}>
+            <div className={styles.exploreVideoTopActions}>
                 <button
                   type="button"
                   className={styles.videoTopActionBtn}
@@ -649,18 +648,20 @@ playsInline
                 >
                   <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8" /><path d="m16 16 5 5" /></svg>
                 </button>
-                <button
-                  type="button"
-                  className={styles.videoTopActionBtn}
-                  onClick={() => void toggleVideoSound()}
-                  aria-label={soundEnabled ? 'Səsi bağla' : 'Səsi aç'}
-                  title={soundEnabled ? 'Səsi bağla' : 'Səsi aç'}
-                >
-                  <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                    <path d="M11 5 6 9H3v6h3l5 4V5Z" />
-                    {soundEnabled ? <><path d="M15.5 8.5a5 5 0 0 1 0 7" /><path d="M19 5a10 10 0 0 1 0 14" /></> : <path d="m17 9 5 6m0-6-5 6" />}
-                  </svg>
-                </button>
+                {media.mediaType === 'video' ? (
+                  <button
+                    type="button"
+                    className={styles.videoTopActionBtn}
+                    onClick={() => void toggleVideoSound()}
+                    aria-label={soundEnabled ? 'Səsi bağla' : 'Səsi aç'}
+                    title={soundEnabled ? 'Səsi bağla' : 'Səsi aç'}
+                  >
+                    <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <path d="M11 5 6 9H3v6h3l5 4V5Z" />
+                      {soundEnabled ? <><path d="M15.5 8.5a5 5 0 0 1 0 7" /><path d="M19 5a10 10 0 0 1 0 14" /></> : <path d="m17 9 5 6m0-6-5 6" />}
+                    </svg>
+                  </button>
+                ) : null}
                 <div className={styles.videoTopMenuWrap}>
                   <button type="button" className={styles.videoTopActionBtn} onClick={() => setPostMenuOpen((open) => !open)} aria-label="Daha çox seçim" aria-expanded={postMenuOpen}>⋮</button>
                   {postMenuOpen && <div role="menu" className={styles.videoTopMenu}>
