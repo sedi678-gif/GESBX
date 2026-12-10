@@ -138,7 +138,6 @@ export default function ExplorePageClient() {
   const [soundEnabled, setSoundEnabled] = useState(false);
   const [currentUserAvatar, setCurrentUserAvatar] = useState<string | undefined>(undefined);
   const videoRef = useRef<HTMLVideoElement | null>(null);
-  const mediaWarmupRef = useRef<Array<HTMLImageElement | HTMLVideoElement>>([]);
   const [playbackFeedback, setPlaybackFeedback] = useState<'play' | 'pause' | null>(null);
   const playbackFeedbackTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
