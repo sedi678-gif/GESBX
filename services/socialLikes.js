@@ -281,89 +281,32 @@ module.exports = async function socialLikes(req, res) {
 
     if (kind === 'post') {
       const result = await db.runTransaction(async (tx) => {
-        const postRef = db.doc(`posts/${targetId}`);
-        const likeRef = db.doc(`post_likes/${targetId}_${profileId}`);
-        const [postSnap, likeSnap] = await Promise.all([tx.get(postRef), tx.get(likeRef)]);
-        if (!postSnap.exists) throw new ApiError(404, 'POST_NOT_FOUND');
-        const post = postSnap.data() || {};
-        const likes = Math.max(0, Number(post.likes) || 0);
-        if (likeSnap.exists) {
-          // İkinci toxunuş mövcud post bəyənməsini ləğv edir.
-          tx.delete(likeRef);
-          const nextLikes = Math.max(0, likes - 1);
-          tx.update(postRef, { likes: nextLikes });
-          return { liked: false, likes: nextLikes, alreadyLiked: false };
-        }
-
-        const ownerId = String(post.userId || '');
-        if (!ownerId) throw new ApiError(400, 'POST_OWNER_MISSING');
-        const ownerRef = db.doc(`users/${ownerId}`);
-        const ownerSnap = await tx.get(ownerRef);
-        const ownerLikes = Math.max(0, Number(ownerSnap.data()?.likesReceived) || 0);
-        tx.create(likeRef, {
-          postId: targetId,
-          userId: profileId,
-          ownerId,
-          createdAt: Date.now(),
-        });
-        tx.update(postRef, { likes: likes + 1, lastLikedBy: profileId });
-        // Profilin ümumi bəyənmə sayı post silindikdə və 24 saat bitdikdə də qalır.
-        tx.set(ownerRef, {
-          likesReceived: ownerLikes + 1,
-          likesReceivedUpdatedAt: Date.now(),
-        }, { merge: true });
-        return {
-          liked: true, likes: likes + 1, alreadyLiked: false, ownerId,
-          postExpiresAt: Number(post.expiresAt) || (Number(post.createdAt) ? Number(post.createdAt) + 24 * 60 * 60 * 1000 : 0),
-          mediaType: post.mediaType === 'video' ? 'video' : 'image',
-          mediaUrl: typeof post.mediaUrl === 'string' ? post.mediaUrl : '',
-          thumbnailUrl: typeof post.thumbnailUrl === 'string' ? post.thumbnailUrl : '',
-        };
-      });
-
-      // Bildiriş siyahısı bəyənmə əməliyyatının server tərəfində təsdiqlənmiş
-      // nəticəsinə əsaslanır; ayrıca push sorğusu uğursuz olsa belə itmir.
-      if (result.liked && result.ownerId && result.ownerId !== profileId) {
-        const notificationEventId = `post_like_${targetId}_${profileId}_${Date.now()}`;
-        const notificationId = crypto.createHash('sha256')
-          .update(`${notificationEventId}:${profileId}:${result.ownerId}:like`)
-          .digest('hex').slice(0, 40);
-        const senderName = String(profile.data()?.name || 'İstifadəçi').trim().slice(0, 100) || 'İstifadəçi';
-        try {
-          await db.doc(`user_notifications/${result.ownerId}/items/${notificationId}`).set({
-            type: 'like',
-            title: 'Yeni bəyənmə',
-            body: `${senderName} paylaşımını bəyəndi.`,
-            senderId: profileId,
-            senderName,
-            targetId,
-            postId: targetId,
-            postExpiresAt: Number(result.postExpiresAt) || 0,
-            mediaType: result.mediaType === 'video' ? 'video' : 'image',
-            // Keep only a compact remote preview URL in the notification.
-            // Large inline data URLs must not be copied into Firestore documents.
-            ...(result.mediaType === 'video'
-              ? {
-                  ...(typeof result.mediaUrl === 'string' && /^https?:\/\//i.test(result.mediaUrl) ? { mediaPreviewUrl: result.mediaUrl } : {}),
-                  ...(typeof result.thumbnailUrl === 'string' && /^https?:\/\//i.test(result.thumbnailUrl) ? { mediaPosterUrl: result.thumbnailUrl } : {}),
-                }
-              : typeof result.mediaUrl === 'string' && /^https?:\/\//i.test(result.mediaUrl)
-                ? { mediaPreviewUrl: result.mediaUrl }
-                : typeof result.thumbnailUrl === 'string' && /^https?:\/\//i.test(result.thumbnailUrl)
-                  ? { mediaPreviewUrl: result.thumbnailUrl }
-                  : {}),
-            route: '/notifications',
-            eventId: notificationEventId,
-            createdAt: Date.now(),
-            read: false,
-            pushSentAt: false,
-          }, { merge: true });
-          result.notificationEventId = notificationEventId;
-        } catch (notificationError) {
-          console.error('[Social Like] inbox notification write failed:', notificationError?.message || notificationError);
-        }
+      const commentRef = db.doc(`post_comments/${targetId}`);
+      const likeRef = db.doc(`post_comment_likes/${targetId}_${profileId}`);
+      const [commentSnap, likeSnap] = await Promise.all([tx.get(commentRef), tx.get(likeRef)]);
+      if (!commentSnap.exists) throw new ApiError(404, 'COMMENT_NOT_FOUND');
+      const comment = commentSnap.data();
+      if (likeSnap.exists) {
+        tx.delete(likeRef);
+        return { liked: false };
       }
-      return sendJson(res, 200, result);
+      tx.create(likeRef, {
+        commentId: targetId,
+        postId: String(comment.postId || ''),
+        userId: profileId,
+        createdAt: Date.now(),
+      });
+      return { liked: true };
+    });
+    // The count is read from Firestore's shared like records, not a client counter.
+    const countSnap = await db.collection('post_comment_likes')
+      .where('commentId', '==', targetId)
+      .count()
+      .get();
+    return sendJson(res, 200, {
+      liked: result.liked,
+      count: Math.max(0, Number(countSnap.data().count) || 0),
+    });
     }
 
     const result = await db.runTransaction(async (tx) => {
