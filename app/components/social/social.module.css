@@ -4207,3 +4207,56 @@
 @media (prefers-reduced-motion: reduce) {
   .msgHubPage .msgChatRow { transition: none; }
 }
+
+
+/* GESBX messenger inbox: unified violet identity and concise unread status. */
+.msgHubPage .msgChatRow {
+  border-color: rgba(196, 181, 253, .2);
+  background: linear-gradient(112deg, rgba(34, 24, 67, .97), rgba(55, 36, 91, .92));
+  box-shadow: 0 5px 18px rgba(20, 8, 44, .24), inset 0 1px 0 rgba(237, 233, 254, .045);
+}
+.msgHubPage .msgChatRow:active {
+  border-color: rgba(216, 180, 254, .55);
+  background: linear-gradient(112deg, rgba(91, 33, 182, .28), rgba(126, 34, 206, .24));
+}
+.msgHubPage .msgChatRow.msgChatUnread {
+  border-color: rgba(196, 181, 253, .56);
+  background: linear-gradient(112deg, rgba(76, 29, 149, .55), rgba(88, 28, 135, .48));
+  box-shadow: 0 5px 20px rgba(109, 40, 217, .2), inset 0 1px 0 rgba(237, 233, 254, .1);
+}
+.msgHubPage .msgChatRow.msgChatUnread::before {
+  background: linear-gradient(180deg, #e9d5ff, #a78bfa, #7c3aed);
+}
+.msgHubPage .msgChatRow .msgHubAvatar {
+  border-color: rgba(196, 181, 253, .78);
+  box-shadow: 0 0 0 3px rgba(167, 139, 250, .11), 0 4px 13px rgba(0,0,0,.24);
+}
+.msgHubPage .msgChatUnread .msgHubAvatar {
+  border-color: #ddd6fe;
+  box-shadow: 0 0 0 3px rgba(196, 181, 253, .18), 0 0 15px rgba(167, 139, 250, .24);
+}
+.msgHubPage .msgChatTime {
+  color: #d8b4fe;
+}
+.msgHubPage .msgChatPreview {
+  width: fit-content;
+  margin-top: 5px;
+  padding: 4px 9px;
+  border: 1px solid rgba(216, 180, 254, .22);
+  border-radius: 999px;
+  background: rgba(167, 139, 250, .13);
+  color: #e9d5ff;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .1px;
+}
+.msgHubPage .msgChatUnread .msgChatPreview {
+  border-color: rgba(221, 214, 254, .34);
+  background: linear-gradient(100deg, rgba(124, 58, 237, .3), rgba(192, 132, 252, .2));
+  color: #f3e8ff;
+}
+.msgHubPage .unreadMessageBadge {
+  border-color: rgba(233, 213, 255, .5);
+  background: linear-gradient(135deg, #7c3aed, #a855f7);
+  box-shadow: 0 2px 12px rgba(168, 85, 247, .26);
+}
