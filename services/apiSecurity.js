@@ -34,6 +34,8 @@ function allowedOrigins() {
     .split(',').map((value) => value.trim()).filter(Boolean);
   return new Set(configured.length ? configured : [
     'https://gesbx.vercel.app',
+    'https://gesbxs-yolustu.vercel.app',
+    'https://gesbxs-git-main-yolustu.vercel.app',
     'https://gesbx-c4312.web.app',
     'https://gesbx-c4312.firebaseapp.com',
     'https://gesbxs-git-feature-r2-post-media-yolustu.vercel.app',
