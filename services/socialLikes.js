@@ -312,7 +312,13 @@ module.exports = async function socialLikes(req, res) {
           likesReceived: ownerLikes + 1,
           likesReceivedUpdatedAt: Date.now(),
         }, { merge: true });
-        return { liked: true, likes: likes + 1, alreadyLiked: false, ownerId };
+        return {
+          liked: true, likes: likes + 1, alreadyLiked: false, ownerId,
+          postExpiresAt: Number(post.expiresAt) || (Number(post.createdAt) ? Number(post.createdAt) + 24 * 60 * 60 * 1000 : 0),
+          mediaType: post.mediaType === 'video' ? 'video' : 'image',
+          mediaUrl: typeof post.mediaUrl === 'string' ? post.mediaUrl : '',
+          thumbnailUrl: typeof post.thumbnailUrl === 'string' ? post.thumbnailUrl : '',
+        };
       });
 
       // Bildiriş siyahısı bəyənmə əməliyyatının server tərəfində təsdiqlənmiş
@@ -332,15 +338,20 @@ module.exports = async function socialLikes(req, res) {
             senderName,
             targetId,
             postId: targetId,
-            postExpiresAt: Number(post.expiresAt) || (Number(post.createdAt) ? Number(post.createdAt) + 24 * 60 * 60 * 1000 : 0),
-            mediaType: post.mediaType === 'video' ? 'video' : 'image',
+            postExpiresAt: Number(result.postExpiresAt) || 0,
+            mediaType: result.mediaType === 'video' ? 'video' : 'image',
             // Keep only a compact remote preview URL in the notification.
             // Large inline data URLs must not be copied into Firestore documents.
-            ...(typeof post.thumbnailUrl === 'string' && /^https?:\/\//i.test(post.thumbnailUrl)
-              ? { mediaPosterUrl: post.thumbnailUrl, mediaPreviewUrl: post.mediaType === 'video' ? post.thumbnailUrl : post.thumbnailUrl }
-              : typeof post.mediaUrl === 'string' && /^https?:\/\//i.test(post.mediaUrl)
-                ? { mediaPreviewUrl: post.mediaUrl }
-                : {}),
+            ...(result.mediaType === 'video'
+              ? {
+                  ...(typeof result.mediaUrl === 'string' && /^https?:\/\//i.test(result.mediaUrl) ? { mediaPreviewUrl: result.mediaUrl } : {}),
+                  ...(typeof result.thumbnailUrl === 'string' && /^https?:\/\//i.test(result.thumbnailUrl) ? { mediaPosterUrl: result.thumbnailUrl } : {}),
+                }
+              : typeof result.mediaUrl === 'string' && /^https?:\/\//i.test(result.mediaUrl)
+                ? { mediaPreviewUrl: result.mediaUrl }
+                : typeof result.thumbnailUrl === 'string' && /^https?:\/\//i.test(result.thumbnailUrl)
+                  ? { mediaPreviewUrl: result.thumbnailUrl }
+                  : {}),
             route: '/notifications',
             eventId: notificationEventId,
             createdAt: Date.now(),
