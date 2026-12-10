@@ -1875,7 +1875,21 @@ export default function MessagesPageClient() {
                 className={`${styles.msgTabBtn} ${inboxTab === tab ? styles.msgTabBtnActive : ''}`}
                 onClick={() => setInboxTab(tab)}
               >
-                {tab === 'chats' ? 'Mesajlar' : 'Zənglər'}
+                <span className={styles.msgTabContent}>
+                  <span className={styles.msgTabIcon} aria-hidden="true">
+                    {tab === 'chats' ? (
+                      <svg viewBox="0 0 24 24" fill="none">
+                        <path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H7l-3.5 2v-5A7.5 7.5 0 1 1 20 11.5Z" />
+                        <path d="M8 10h8M8 13.5h5" />
+                      </svg>
+                    ) : (
+                      <svg viewBox="0 0 24 24" fill="none">
+                        <path d="M7.1 3.8 9.4 3a1.7 1.7 0 0 1 2.1.9l1 2.4a1.7 1.7 0 0 1-.4 1.9l-1.3 1.1a14 14 0 0 0 4 4l1.1-1.3a1.7 1.7 0 0 1 1.9-.4l2.4 1a1.7 1.7 0 0 1 .9 2.1l-.8 2.3a2.5 2.5 0 0 1-2.5 1.7A15.8 15.8 0 0 1 5.4 6.3a2.5 2.5 0 0 1 1.7-2.5Z" />
+                      </svg>
+                    )}
+                  </span>
+                  <span>{tab === 'chats' ? 'Mesajlar' : 'Zənglər'}</span>
+                </span>
               </button>
             ))}
           </div>
