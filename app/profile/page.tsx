@@ -783,6 +783,7 @@ function ProfilePageContent() {
   const [showGiftsModal, setShowGiftsModal] = useState(false);
   const [xpModeToggling, setXpModeToggling] = useState(false);
   const [xpModeOn, setXpModeOn] = useState(true);
+  const [showXpModeModal, setShowXpModeModal] = useState(false);
   const [discoverBoostUntil, setDiscoverBoostUntil] = useState(0);
   const [showBoostOptions, setShowBoostOptions] = useState(false);
   const boostOptionsScrollRef = useRef<HTMLDivElement>(null);
@@ -1471,34 +1472,22 @@ function ProfilePageContent() {
           >
             ₼ {isBalanceVisible ? manat.toLocaleString('az-AZ') : '•••'}
           </button>
-          <div className={profileStyles.xpModeControl} aria-label="XP rejimi">
+          <button
+            type="button"
+            className={profileStyles.xpModeControl}
+            aria-label="XP rejimi parametrlərini aç"
+            aria-haspopup="dialog"
+            aria-expanded={showXpModeModal}
+            onClick={() => setShowXpModeModal(true)}
+            style={{ cursor: 'pointer' }}
+          >
             <svg className={profileStyles.xpModeIcon} width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
               <circle cx="9" cy="7" r="4" />
               <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
               <path d="M16 3.13a4 4 0 0 1 0 7.75" />
             </svg>
-            <div className={profileStyles.xpModeSwitch} role="group" aria-label="XP rejimini yandır və ya söndür">
-              <button type="button" className={`${profileStyles.xpModeOption} ${xpModeOn ? profileStyles.xpModeOptionActive : ''}`} aria-pressed={xpModeOn} disabled={xpModeToggling || !userId} onClick={() => {
-                if (!userId || xpModeToggling || xpModeOn) return;
-                setXpModeOn(true);
-                setXpModeToggling(true);
-                void setProPanelActive(userId, false).catch((err) => {
-                  setXpModeOn(false);
-                  alert(err instanceof Error ? err.message : 'XP rejimi dəyişmədi');
-                }).finally(() => setXpModeToggling(false));
-              }}>ON</button>
-              <button type="button" className={`${profileStyles.xpModeOption} ${!xpModeOn ? profileStyles.xpModeOptionActiveOff : ''}`} aria-pressed={!xpModeOn} disabled={xpModeToggling || !userId} onClick={() => {
-                if (!userId || xpModeToggling || !xpModeOn) return;
-                setXpModeOn(false);
-                setXpModeToggling(true);
-                void setProPanelActive(userId, true).catch((err) => {
-                  setXpModeOn(true);
-                  alert(err instanceof Error ? err.message : 'XP rejimi dəyişmədi');
-                }).finally(() => setXpModeToggling(false));
-              }}>OFF</button>
-            </div>
-          </div>
+          </button>
           <AppLink href="/settings" className={profileStyles.settingsBtn} title="Ayarlar">
             ⚙️
           </AppLink>
@@ -1815,6 +1804,100 @@ function ProfilePageContent() {
         currentUserName={`${currentUser.name || 'Sən'} ${currentUser.surname || ''}`.trim()}
         currentUserAvatar={currentUser.avatar}
       />
+
+      {showXpModeModal && (
+        <div
+          role="presentation"
+          onClick={() => !xpModeToggling && setShowXpModeModal(false)}
+          style={{
+            position: 'fixed',
+            inset: 0,
+            zIndex: 300,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: 20,
+            background: 'rgba(3, 7, 18, .34)',
+            backdropFilter: 'blur(9px)',
+            WebkitBackdropFilter: 'blur(9px)',
+          }}
+        >
+          <section
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="xp-mode-dialog-title"
+            onClick={(event) => event.stopPropagation()}
+            style={{
+              width: 'min(100%, 320px)',
+              padding: '22px 20px 20px',
+              borderRadius: 20,
+              border: '1px solid rgba(255,255,255,.16)',
+              background: 'linear-gradient(155deg, #172033, #090f1d)',
+              color: '#f8fafc',
+              boxShadow: '0 24px 80px rgba(0,0,0,.55)',
+              textAlign: 'center',
+            }}
+          >
+            <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+              <button type="button" onClick={() => setShowXpModeModal(false)} disabled={xpModeToggling} aria-label="Bağla" style={{ border: 0, background: 'transparent', color: '#cbd5e1', fontSize: 22, cursor: 'pointer' }}>×</button>
+            </div>
+            <div style={{ margin: '0 auto 10px', width: 48, height: 48, display: 'grid', placeItems: 'center', borderRadius: 15, background: 'rgba(99,102,241,.2)', color: '#c4b5fd' }}>
+              <svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M22 21v-2a4 4 0 0 0-3-3.87" /><path d="M16 3.13a4 4 0 0 1 0 7.75" />
+              </svg>
+            </div>
+            <h2 id="xp-mode-dialog-title" style={{ margin: '0 0 7px', fontSize: 19, fontWeight: 850 }}>XP rejimi</h2>
+            <p style={{ margin: '0 0 20px', color: '#aab6ca', fontSize: 12, lineHeight: 1.5 }}>XP hesablamalarını aktiv və ya deaktiv et.</p>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+              <button
+                type="button"
+                disabled={xpModeToggling || !userId}
+                aria-pressed={xpModeOn}
+                onClick={async () => {
+                  if (!userId || xpModeToggling) return;
+                  if (!xpModeOn) {
+                    setXpModeToggling(true);
+                    try {
+                      await setProPanelActive(userId, false);
+                      setXpModeOn(true);
+                    } catch (err) {
+                      alert(err instanceof Error ? err.message : 'XP rejimi dəyişmədi');
+                      return;
+                    } finally {
+                      setXpModeToggling(false);
+                    }
+                  }
+                  setShowXpModeModal(false);
+                }}
+                style={{ minHeight: 48, border: 0, borderRadius: 12, background: xpModeOn ? 'linear-gradient(120deg,#16a34a,#059669)' : '#243247', color: '#fff', fontWeight: 900, fontSize: 14, cursor: xpModeToggling ? 'wait' : 'pointer', opacity: xpModeToggling ? .65 : 1 }}
+              >{xpModeToggling ? '...' : 'ON'}</button>
+              <button
+                type="button"
+                disabled={xpModeToggling || !userId}
+                aria-pressed={!xpModeOn}
+                onClick={async () => {
+                  if (!userId || xpModeToggling) return;
+                  if (xpModeOn) {
+                    setXpModeToggling(true);
+                    try {
+                      await setProPanelActive(userId, true);
+                      setXpModeOn(false);
+                    } catch (err) {
+                      alert(err instanceof Error ? err.message : 'XP rejimi dəyişmədi');
+                      return;
+                    } finally {
+                      setXpModeToggling(false);
+                    }
+                  }
+                  setShowXpModeModal(false);
+                }}
+                style={{ minHeight: 48, border: 0, borderRadius: 12, background: !xpModeOn ? 'linear-gradient(120deg,#dc2626,#be123c)' : '#243247', color: '#fff', fontWeight: 900, fontSize: 14, cursor: xpModeToggling ? 'wait' : 'pointer', opacity: xpModeToggling ? .65 : 1 }}
+              >{xpModeToggling ? '...' : 'OFF'}</button>
+            </div>
+            {!userId && <p style={{ margin: '12px 0 0', color: '#fca5a5', fontSize: 11 }}>İstifadəçi hesabı yüklənir...</p>}
+          </section>
+        </div>
+      )}
 
       {showWalletModal && (
         <div className={socialStyles.modalOverlay} onClick={() => setShowWalletModal(false)}>
