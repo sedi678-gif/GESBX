@@ -1869,8 +1869,11 @@ function ProfilePageContent() {
                   }
                   setShowXpModeModal(false);
                 }}
-                style={{ minHeight: 48, border: 0, borderRadius: 12, background: xpModeOn ? 'linear-gradient(120deg,#16a34a,#059669)' : '#243247', color: '#fff', fontWeight: 900, fontSize: 14, cursor: xpModeToggling ? 'wait' : 'pointer', opacity: xpModeToggling ? .65 : 1 }}
-              >{xpModeToggling ? '...' : 'ON'}</button>
+                style={{ minHeight: 68, padding: '9px 6px', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 4, border: 0, borderRadius: 12, background: xpModeOn ? 'linear-gradient(120deg,#16a34a,#059669)' : '#243247', color: '#fff', fontWeight: 900, fontSize: 14, cursor: xpModeToggling ? 'wait' : 'pointer', opacity: xpModeToggling ? .65 : 1 }}
+              >
+                <span>{xpModeToggling ? '...' : 'ON'}</span>
+                <span style={{ fontSize: 11, fontWeight: 650, lineHeight: 1.2 }}>XP rejimi qoşuldu</span>
+              </button>
               <button
                 type="button"
                 disabled={xpModeToggling || !userId}
@@ -1891,8 +1894,11 @@ function ProfilePageContent() {
                   }
                   setShowXpModeModal(false);
                 }}
-                style={{ minHeight: 48, border: 0, borderRadius: 12, background: !xpModeOn ? 'linear-gradient(120deg,#dc2626,#be123c)' : '#243247', color: '#fff', fontWeight: 900, fontSize: 14, cursor: xpModeToggling ? 'wait' : 'pointer', opacity: xpModeToggling ? .65 : 1 }}
-              >{xpModeToggling ? '...' : 'OFF'}</button>
+                style={{ minHeight: 68, padding: '9px 6px', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 4, border: 0, borderRadius: 12, background: !xpModeOn ? 'linear-gradient(120deg,#dc2626,#be123c)' : '#243247', color: '#fff', fontWeight: 900, fontSize: 14, cursor: xpModeToggling ? 'wait' : 'pointer', opacity: xpModeToggling ? .65 : 1 }}
+              >
+                <span>{xpModeToggling ? '...' : 'OFF'}</span>
+                <span style={{ fontSize: 11, fontWeight: 650, lineHeight: 1.2 }}>XP rejimi söndürüldü</span>
+              </button>
             </div>
             {!userId && <p style={{ margin: '12px 0 0', color: '#fca5a5', fontSize: 11 }}>İstifadəçi hesabı yüklənir...</p>}
           </section>
