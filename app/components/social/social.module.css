@@ -4555,3 +4555,27 @@
     animation: none;
   }
 }
+
+
+/* Inbox message delivery state: compact status dot beside the latest message text. */
+.msgHubPage .inboxMessageStatus {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  flex: 0 0 7px;
+  margin: 0 7px 1px 0;
+  border-radius: 50%;
+  vertical-align: middle;
+}
+.msgHubPage .msgChatPreview {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  gap: 0;
+}
+.msgHubPage .msgChatPreview > span:last-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
