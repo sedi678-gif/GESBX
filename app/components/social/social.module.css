@@ -376,6 +376,12 @@
 
 .bubbleMine {
   align-self: flex-end;
+  box-sizing: border-box;
+  width: fit-content;
+  max-width: min(82%, calc(100vw - 76px));
+  min-width: 0;
+  overflow-wrap: anywhere;
+  word-break: break-word;
   background: #005c4b;
   color: #e9edef;
   border-bottom-right-radius: 4px;
@@ -384,6 +390,12 @@
 
 .bubbleTheirs {
   align-self: flex-start;
+  box-sizing: border-box;
+  width: fit-content;
+  max-width: min(82%, calc(100vw - 76px));
+  min-width: 0;
+  overflow-wrap: anywhere;
+  word-break: break-word;
   background: #202c33;
   color: #e9edef;
   border-bottom-left-radius: 4px;
@@ -2295,9 +2307,12 @@
 
 .msgHubPage .bubbleText {
   display: block;
+  max-width: 100%;
+  min-width: 0;
   font-size: 14px;
   line-height: 1.45;
   white-space: pre-wrap;
+  overflow-wrap: anywhere;
   word-break: break-word;
 }
 
@@ -4570,10 +4585,27 @@
 .msgHubPage .msgChatPreview {
   display: flex;
   align-items: center;
+  width: 100%;
   min-width: 0;
+  max-width: 100%;
   gap: 0;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.msgHubPage .msgChatPreview .inboxMessageStatus {
+  display: inline-block !important;
+  width: 8px;
+  height: 8px;
+  min-width: 8px;
+  flex: 0 0 8px;
+  margin: 0 7px 0 0;
+  border-radius: 50%;
+  opacity: 1;
+  visibility: visible;
 }
 .msgHubPage .msgChatPreview > span:last-child {
+  display: block;
+  flex: 1 1 0%;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
