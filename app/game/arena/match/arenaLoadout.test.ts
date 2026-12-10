@@ -126,6 +126,7 @@ describe('arena loadout + card play', () => {
   it('TEST 9: Kart oynanır → energy serverdə azalır', () => {
     const match = armedSolo();
     const cost = officialArenaCardCost('sehrbaz');
+    const energyBefore = match.players.A.energy;
     const next = applyArenaCardPlay({
       match,
       playerId: 'A',
@@ -133,8 +134,8 @@ describe('arena loadout + card play', () => {
       actionId: 'e1',
       serverNow: match.turnStartedAt + 10,
     });
-    assert.equal(next.players.A.energy, 30 - cost);
-    assert.equal(match.players.A.energy, 30);
+    assert.equal(next.players.A.energy, energyBefore - cost);
+    assert.equal(match.players.A.energy, energyBefore);
   });
 
   it('TEST 10: Kart oynanır → remainingUses serverdə 1 azalır', () => {
@@ -211,6 +212,7 @@ describe('arena loadout + card play', () => {
 
   it('TEST 14: Client saxta energy göndərir → server qəbul etmir', () => {
     const match = armedSolo();
+    const energyBefore = match.players.A.energy;
     const next = applyArenaCardPlay({
       match,
       playerId: 'A',
@@ -219,7 +221,7 @@ describe('arena loadout + card play', () => {
       serverNow: match.turnStartedAt + 10,
       energy: 1,
     } as never);
-    assert.equal(next.players.A.energy, 30 - officialArenaCardCost('ogru'));
+    assert.equal(next.players.A.energy, energyBefore - officialArenaCardCost('ogru'));
     assert.throws(() => rejectClientEnergyWrite());
   });
 
