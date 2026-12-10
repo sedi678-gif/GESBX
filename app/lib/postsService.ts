@@ -800,7 +800,7 @@ async function sendSocialLikeRequest(
   kind: 'post' | 'comment',
   targetId: string,
   userId: string,
-): Promise<{ liked: boolean; likes?: number; alreadyLiked?: boolean; ownerId?: string; notificationEventId?: string }> {
+): Promise<{ liked: boolean; likes?: number; count?: number; alreadyLiked?: boolean; ownerId?: string; notificationEventId?: string }> {
   const firebaseUser = await ensureFirebaseAuth();
   if (!firebaseUser || firebaseUser.isAnonymous) {
     throw new Error('Bəyənmək üçün qeydiyyatdan keçmiş hesaba daxil olun.');
