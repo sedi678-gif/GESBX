@@ -819,7 +819,10 @@ async function refreshPreview(db, chatId) {
   await db.doc(`private_chats/${chatId}`).set({
     lastMessage: latest ? messagePreview(latest) : '',
     lastMessageSenderId: latest ? String(latest.senderId || '') : '',
+    lastMessageId: latest ? String(latest.id || '') : '',
     lastMessageAt: latest ? Number(latest.createdAt) || 0 : 0,
+    lastMessageDeliveredAt: Number(latest?.deliveredAt) || 0,
+    lastMessageReadAt: Number(latest?.readAt) || 0,
     updatedAt: Date.now(),
   }, { merge: true });
 }
