@@ -356,6 +356,7 @@ export default function MessagesPageClient() {
   const [messageContacts, setMessageContacts] = useState<MessageContact[]>([]);
   const [callHistory, setCallHistory] = useState<CallHistoryItem[]>([]);
   const [selectedCallForDelete, setSelectedCallForDelete] = useState<string | null>(null);
+  const callLongPressTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [callFriends, setCallFriends] = useState<AppUserProfile[]>([]);
   const [listSearch, setListSearch] = useState('');
   const [showArchived, setShowArchived] = useState(false);
@@ -2035,10 +2036,21 @@ export default function MessagesPageClient() {
                       setSelectedCallForDelete((current) => current === call.documentId ? null : call.documentId);
                     }}
                     onTouchStart={() => {
+                      if (callLongPressTimerRef.current) clearTimeout(callLongPressTimerRef.current);
                       const targetId = call.documentId;
-                      window.setTimeout(() => setSelectedCallForDelete(targetId), 550);
+                      callLongPressTimerRef.current = setTimeout(() => {
+                        setSelectedCallForDelete(targetId);
+                        callLongPressTimerRef.current = null;
+                      }, 550);
                     }}
-                    onTouchEnd={() => undefined}
+                    onTouchEnd={() => {
+                      if (callLongPressTimerRef.current) clearTimeout(callLongPressTimerRef.current);
+                      callLongPressTimerRef.current = null;
+                    }}
+                    onTouchMove={() => {
+                      if (callLongPressTimerRef.current) clearTimeout(callLongPressTimerRef.current);
+                      callLongPressTimerRef.current = null;
+                    }}
                   >
                     <img
                       src={chats.find((chat) => chat.id === call.peerId)?.avatar || callFriends.find((friend) => friend.id === call.peerId)?.avatar || DEFAULT_AVATAR}
