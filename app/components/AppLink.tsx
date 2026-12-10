@@ -1,7 +1,6 @@
 "use client";
 
 import React from 'react';
-import Link from 'next/link';
 
 function normalizeHref(href: string): string {
   if (!href || href.startsWith('http') || href.startsWith('mailto:')) return href;
@@ -30,11 +29,10 @@ export default function AppLink({ href, children, onClick, ...rest }: AppLinkPro
     return <a href={path} onClick={onClick} {...rest}>{children}</a>;
   }
 
-  // Use Next.js client-side navigation instead of reloading the whole app
-  // on every tab change. This keeps the Firebase session and shared state warm.
-  return (
-    <Link href={path} prefetch={false} onClick={onClick} {...rest}>
-      {children}
-    </Link>
-  );
+  // Static export (output: 'export') hosts may not serve the App Router's
+  // client-side RSC navigation payload for every route. A normal document
+  // navigation requests the generated HTML file directly and avoids the
+  // blank "page couldn't load" state on route changes. Firebase auth persists
+  // in the browser, so the session survives this navigation.
+  return <a href={path} onClick={onClick} {...rest}>{children}</a>;
 }
