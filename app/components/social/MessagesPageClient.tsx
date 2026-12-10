@@ -1968,7 +1968,7 @@ export default function MessagesPageClient() {
                   <div className={styles.msgEmptyIcon}>👥</div>
                   <p>Qrup yoxdur</p>
                   <small>İttifaqdan qrup söhbətinə qoşula bilərsən</small>
-                  <AppLink href="/alliance" className={styles.secondaryBtn}>İttifaqə get</AppLink>
+                  <AppLink href="/alliance" className={styles.secondaryBtn}>İttifaqa get</AppLink>
                 </div>
               )}
             </div>
