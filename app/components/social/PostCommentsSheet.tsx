@@ -6,8 +6,6 @@ import { addPostComment, listenPostComments, listenPostCommentLikes, togglePostC
 import type { PostComment } from '@/app/lib/socialTypes';
 import styles from './social.module.css';
 
-const commentLikeCache = new Map<string, Record<string, { count: number; liked: boolean }>>();
-
 interface PostCommentsSheetProps {
   open: boolean;
   postId: string | null;
@@ -26,7 +24,7 @@ export default function PostCommentsSheet(props: PostCommentsSheetProps) {
   const [editingComment, setEditingComment] = useState<PostComment | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
-  const [likes, setLikes] = useState<Record<string, { count: number; liked: boolean }>>(() => commentLikeCache.get(`${postId || ''}:${currentUserId}`) || {});
+  const [likes, setLikes] = useState<Record<string, { count: number; liked: boolean }>>({});
   const [likeBusy, setLikeBusy] = useState<string | null>(null);
   const [activeCommentMenu, setActiveCommentMenu] = useState<string | null>(null);
   const commentHoldTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -39,13 +37,8 @@ export default function PostCommentsSheet(props: PostCommentsSheetProps) {
   }, [open, postId]);
 
   useEffect(() => {
-    const cached = commentLikeCache.get(`${postId || ''}:${currentUserId}`);
-    setLikes(cached || {});
+    setLikes({});
   }, [postId, currentUserId]);
-
-  useEffect(() => {
-    if (postId && currentUserId) commentLikeCache.set(`${postId}:${currentUserId}`, likes);
-  }, [likes, postId, currentUserId]);
 
   useEffect(() => {
     if (!open || !postId) return;
@@ -151,32 +144,19 @@ export default function PostCommentsSheet(props: PostCommentsSheetProps) {
                   pendingCommentLikesRef.current.add(comment.id);
                   setLikeBusy(comment.id);
                   likeActionAtRef.current[comment.id] = Date.now();
-                  const previous = likes[comment.id] || { count: 0, liked: false };
-                  const optimisticLiked = !previous.liked;
-                  setLikes((prev) => ({
-                    ...prev,
-                    [comment.id]: {
-                      count: Math.max(0, previous.count + (optimisticLiked ? 1 : -1)),
-                      liked: optimisticLiked,
-                    },
-                  }));
                   try {
-                    const confirmedLiked = await togglePostCommentLike(comment, currentUserId);
+                    const confirmed = await togglePostCommentLike(comment, currentUserId);
                     likeActionAtRef.current[comment.id] = Date.now();
-                    setLikes((prev) => ({
-                      ...prev,
-                      [comment.id]: { ...prev[comment.id], liked: confirmedLiked },
-                    }));
+                    setLikes((prev) => ({ ...prev, [comment.id]: { count: confirmed.count, liked: confirmed.liked } }));
                   } catch (err) {
                     delete likeActionAtRef.current[comment.id];
-                    setLikes((prev) => ({ ...prev, [comment.id]: previous }));
                     console.error('Şərh bəyənmə xətası:', err);
                     setError(err instanceof Error ? err.message : 'Şərhi bəyənmək alınmadı. Hesab icazəsini yoxlayın.');
                   } finally { pendingCommentLikesRef.current.delete(comment.id); setLikeBusy((active) => active === comment.id ? null : active); }
                 }}
               >
                 <span aria-hidden="true">{stats.liked ? '♥' : '♡'}</span>
-                {stats.liked ? 'Bəyənildi' : 'Bəyən'}
+                
                 {stats.count > 0 && <span className={styles.commentLikeCount}>{stats.count}</span>}
               </button>
               <button type="button" className={styles.commentReplyButton} onClick={() => { setActiveCommentMenu(null); setEditingComment(null); setReplyTo(comment); setText(''); setError(''); }} aria-label="Cavab yaz">↩</button>
