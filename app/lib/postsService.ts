@@ -1055,7 +1055,7 @@ export async function addPostComment(
   }
 }
 
-export async function togglePostCommentLike(comment: PostComment, userId: string): Promise<boolean> {
+export async function togglePostCommentLike(comment: PostComment, userId: string): Promise<{ liked: boolean; count: number }> {
   if (!comment.id || !comment.postId || !userId) {
     throw new Error('Şərhi bəyənmək üçün hesaba daxil olun.');
   }
@@ -1074,7 +1074,7 @@ export async function togglePostCommentLike(comment: PostComment, userId: string
       eventId: `comment_like_${comment.id}_${userId}_${Date.now()}`,
     }).catch((error) => console.warn('[Push] comment-like notification failed:', error));
   }
-  return liked;
+  return { liked, count: Math.max(0, Math.floor(Number(result.count) || 0)) };
 }
 
 export function listenPostCommentLikes(postId: string, userId: string, callback: (likes: Record<string, { count: number; liked: boolean }>) => void): Unsubscribe {
