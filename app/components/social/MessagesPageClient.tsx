@@ -115,6 +115,7 @@ interface ChatItem {
   avatar: string;
   isOnline: boolean;
   lastMsg: string;
+  lastMessageSenderId?: string;
   time: string;
   isArchived?: boolean;
   unreadCount?: number;
@@ -139,6 +140,7 @@ function chatSummaryToItem(chat: ChatSummary): ChatItem {
     avatar: chat.otherUserAvatar || '',
     isOnline: false,
     lastMsg: chat.lastMessage || 'Söhbət',
+    lastMessageSenderId: chat.lastMessageSenderId || '',
     time: formatTime(chat.lastMessageAt),
     isArchived: Boolean(chat.archived),
     unreadCount: Math.max(0, Number(chat.unreadCount) || 0),
@@ -1977,7 +1979,7 @@ export default function MessagesPageClient() {
                       {chatSelectionMode && <button type="button" className={styles.selectionBarBtn} onClick={(e) => { e.stopPropagation(); toggleChatSelection(chat.chatId); }}>{selectedChatIds.includes(chat.chatId) ? '☑' : '□'}</button>}
                       <div className={styles.msgChatBody}>
                         <div className={styles.msgChatTop}><span className={styles.msgChatName}>{chat.name}</span><span className={styles.msgChatTime}>{chat.time}</span></div>
-                        {(chat.unreadCount || 0) > 0 && <p className={styles.msgChatUnreadText}>{chat.unreadCount === 1 ? '1 yeni mesaj' : `${chat.unreadCount} yeni mesaj`}</p>}
+                        {chat.lastMessageSenderId === String(myId) ? <p className={styles.msgChatPreview}>{chat.lastMsg}</p> : (chat.unreadCount || 0) > 0 ? <p className={styles.msgChatUnreadText}>{chat.unreadCount === 1 ? '1 yeni mesaj' : `${chat.unreadCount} yeni mesaj`}</p> : chat.lastMessageSenderId ? <p className={styles.msgChatPreview}>Mesaj alındı</p> : null}
                       </div>
 
                     </div>
@@ -1999,7 +2001,7 @@ export default function MessagesPageClient() {
                         <span className={styles.msgChatName}>{chat.name}</span>
                         <span className={styles.msgChatTime}>{chat.time}</span>
                       </div>
-                      {(chat.unreadCount || 0) > 0 && <p className={styles.msgChatUnreadText}>{chat.unreadCount === 1 ? '1 yeni mesaj' : `${chat.unreadCount} yeni mesaj`}</p>}
+                      {chat.lastMessageSenderId === String(myId) ? <p className={styles.msgChatPreview}>{chat.lastMsg}</p> : (chat.unreadCount || 0) > 0 ? <p className={styles.msgChatUnreadText}>{chat.unreadCount === 1 ? '1 yeni mesaj' : `${chat.unreadCount} yeni mesaj`}</p> : chat.lastMessageSenderId ? <p className={styles.msgChatPreview}>Mesaj alındı</p> : null}
                     </div>
 
 
@@ -2323,7 +2325,7 @@ export default function MessagesPageClient() {
                 <img src={req.contactAvatar || DEFAULT_AVATAR} alt="" className={styles.msgHubAvatarSm} />
                 <div className={styles.msgChatBody}>
                   <strong>{req.contactName || 'İstifadəçi'}</strong>
-                  <p className={styles.msgChatPreview}>{req.lastPreview || 'Yeni mesaj'}</p>
+                  <p className={styles.msgChatPreview}>Yeni mesaj</p>
                 </div>
                 <button type="button" className={styles.msgAcceptBtn} onClick={() => void handleAcceptRequest(req.contactId)}>✓</button>
                 <button type="button" className={styles.msgDeclineBtn} onClick={() => void declineMessageRequest(myId, req.contactId)}>✕</button>
