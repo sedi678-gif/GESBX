@@ -2,6 +2,9 @@ name: Build GESBX Android APK
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - main
 
 # Do not cancel a running build when the button is pressed again.
 concurrency:
@@ -23,16 +26,13 @@ jobs:
         with:
           node-version: 22
           cache: npm
-
       - name: Set up Java
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: 21
-
       - name: Install dependencies from lockfile
         run: npm ci --no-audit --no-fund
-
       - name: JavaScript syntax checks
         run: |
           node --check server.js
@@ -41,10 +41,8 @@ jobs:
           node --check api/mint-mobile-app-check-token.js
           node --check services/apiSecurity.js
           node --check services/privateMessages.js
-
       - name: TypeScript check
         run: npx tsc --noEmit
-
       - name: Core regression tests
         run: |
           npm run test:battle-security
@@ -53,13 +51,10 @@ jobs:
           npm run test:battle-e2e
           npm run test:firestore-rules
           node --test services/apiSecurity.test.js services/verifiedAdminRecovery.test.js
-
       - name: Build web app
         run: npm run build
-
       - name: Sync Capacitor Android
         run: npx cap sync android
-
       - name: Build debug APK
         working-directory: android
         env:
@@ -67,7 +62,6 @@ jobs:
         run: |
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon
-
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
         with:
