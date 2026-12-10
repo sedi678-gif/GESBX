@@ -2021,3 +2021,91 @@
     animation: none;
   }
 }
+
+
+/* Mobile profile spacing and typography corrections */
+@media (max-width: 520px) {
+  .profileTopBar {
+    gap: 7px;
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+
+  .profileTopActions {
+    gap: 5px;
+    min-width: 0;
+  }
+
+  .walletPill {
+    gap: 3px;
+    padding: 6px 8px;
+    font-size: 10px;
+  }
+
+  .xpModeControl {
+    flex: 0 1 112px;
+    width: 112px;
+    max-width: 112px;
+    min-width: 0;
+    align-items: center;
+    gap: 3px;
+  }
+
+  .xpModeHint {
+    width: 100%;
+    max-width: 112px;
+    font-size: 8px;
+    line-height: 1.15;
+    text-align: center;
+    overflow-wrap: anywhere;
+  }
+
+  .settingsBtn {
+    width: 34px;
+    height: 34px;
+    flex: 0 0 34px;
+    font-size: 16px;
+  }
+
+  .profileQuickRow {
+    gap: 6px;
+    margin-left: 12px;
+    margin-right: 12px;
+    padding: 7px;
+  }
+
+  .profileQuickBtn {
+    min-height: 66px;
+    height: 66px;
+    gap: 4px;
+    padding: 6px 3px;
+  }
+
+  .profileQuickBtn .actionIcon,
+  .profileQuickBtn .xpQuickMark {
+    width: 28px;
+    height: 28px;
+    flex: 0 0 28px;
+    border-radius: 10px;
+    font-size: 15px;
+  }
+
+  .profileQuickBtn .actionLabel {
+    font-size: 9px;
+    line-height: 1.15;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .profileQuickBtn .xpQuickLabel {
+    font-size: 7px;
+  }
+
+  .profileQuickBtn .xpQuickValue {
+    font-size: 9px;
+  }
+
+  .profileTopTitle {
+    font-size: clamp(20px, 5.5vw, 25px);
+  }
+}
