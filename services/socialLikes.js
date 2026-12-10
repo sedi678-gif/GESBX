@@ -332,6 +332,15 @@ module.exports = async function socialLikes(req, res) {
             senderName,
             targetId,
             postId: targetId,
+            postExpiresAt: Number(post.expiresAt) || (Number(post.createdAt) ? Number(post.createdAt) + 24 * 60 * 60 * 1000 : 0),
+            mediaType: post.mediaType === 'video' ? 'video' : 'image',
+            // Keep only a compact remote preview URL in the notification.
+            // Large inline data URLs must not be copied into Firestore documents.
+            ...(typeof post.thumbnailUrl === 'string' && /^https?:\/\//i.test(post.thumbnailUrl)
+              ? { mediaPosterUrl: post.thumbnailUrl, mediaPreviewUrl: post.mediaType === 'video' ? post.thumbnailUrl : post.thumbnailUrl }
+              : typeof post.mediaUrl === 'string' && /^https?:\/\//i.test(post.mediaUrl)
+                ? { mediaPreviewUrl: post.mediaUrl }
+                : {}),
             route: '/notifications',
             eventId: notificationEventId,
             createdAt: Date.now(),
