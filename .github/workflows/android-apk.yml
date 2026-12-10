@@ -1,4 +1,5 @@
 name: Build GESBX Android APK
+# Rebuild after correcting arena energy regression test expectations.
 
 on:
   workflow_dispatch:
