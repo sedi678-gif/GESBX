@@ -65,7 +65,7 @@ export const PLAY_INTEGRITY_ENABLED = false;
 // Web uses same-origin API requests; native Android/iOS must call the deployed Vercel host.
 export const apiBaseUrl = (
   Capacitor.isNativePlatform() ? "https://gesbxs-yolustu.vercel.app" : ""
-).replace(/\\/+$/, "");
+).replace(/\/+$/, "");
 
 // Firebase tətbiqini başladırıq
 export const app = !getApps().length
