@@ -169,11 +169,11 @@ export default function NotificationsPage() {
               <strong id="expired-story-title" style={{ fontSize: 17 }}>Paylaşımın müddəti bitib</strong>
               <button type="button" onClick={() => setExpiredItem(null)} aria-label="Bağla" style={{ width: 34, height: 34, borderRadius: 12, border: '1px solid rgba(148,163,184,.22)', background: 'rgba(148,163,184,.1)', color: 'inherit', fontSize: 20 }}>×</button>
             </div>
-            {expiredItem.mediaPreviewUrl && (
+            {(expiredItem.mediaPreviewUrl || expiredItem.mediaPosterUrl) && (
               <div style={{ margin: '0 18px', overflow: 'hidden', borderRadius: 16, background: '#020617', maxHeight: 300 }}>
-                {expiredItem.mediaType === 'video'
+                {expiredItem.mediaType === 'video' && expiredItem.mediaPreviewUrl
                   ? <video src={expiredItem.mediaPreviewUrl} poster={expiredItem.mediaPosterUrl || undefined} controls playsInline style={{ display: 'block', width: '100%', maxHeight: 300, objectFit: 'contain' }} />
-                  : <img src={expiredItem.mediaPreviewUrl} alt="Bəyənilmiş paylaşım" style={{ display: 'block', width: '100%', maxHeight: 300, objectFit: 'contain' }} />}
+                  : <img src={expiredItem.mediaPreviewUrl || expiredItem.mediaPosterUrl || ''} alt={expiredItem.mediaType === 'video' ? 'Bəyənilmiş video' : 'Bəyənilmiş şəkil'} style={{ display: 'block', width: '100%', maxHeight: 300, objectFit: 'contain' }} />}
               </div>
             )}
             <div style={{ padding: 18 }}>
