@@ -17,6 +17,7 @@ export interface MessageContact {
   id: string;
   ownerId: string;
   contactId: string;
+  initiatedBy?: string;
   contactName?: string;
   contactAvatar?: string;
   contactHandle?: string;
@@ -61,6 +62,7 @@ export async function registerMessageContact(payload: {
   const recipientPatch: Record<string, unknown> = {
     ownerId: payload.ownerId,
     contactId: payload.contactId,
+    initiatedBy: payload.initiatedBy,
     contactName: payload.contactName || '',
     contactAvatar: payload.contactAvatar || '',
     contactHandle: payload.contactHandle || '',
@@ -108,6 +110,7 @@ export function listenMessageContacts(
         id: d.id,
         ownerId: data.ownerId as string,
         contactId: data.contactId as string,
+        initiatedBy: data.initiatedBy as string | undefined,
         contactName: data.contactName as string | undefined,
         contactAvatar: data.contactAvatar as string | undefined,
         contactHandle: data.contactHandle as string | undefined,
