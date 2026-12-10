@@ -4550,17 +4550,6 @@
   object-position: center;
 }
 
-@supports (height: 100svh) {
-  .exploreWorld {
-    height: 100svh;
-    max-height: 100svh;
-  }
-  .exploreWorld .feedStagePremium {
-    height: calc(100svh - var(--app-nav-total, 66px));
-    max-height: calc(100svh - var(--app-nav-total, 66px));
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
   .exploreWorld .mediaFramePremium {
     animation: none;
