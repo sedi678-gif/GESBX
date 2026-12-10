@@ -19,9 +19,10 @@ import { useUser } from '@/context/UserContext';
 import { getLocalProfileDisplayName } from '@/app/lib/userId';
 import { isSuperAdmin } from '@/app/lib/adminConfig';
 import { useAppStrings } from '@/app/lib/useAppStrings';
-const PostCommentsSheet = dynamic(() => import('./PostCommentsSheet'), { ssr: false });
 import PostActionIcon from './PostActionIcon';
 import styles from './social.module.css';
+
+const PostCommentsSheet = dynamic(() => import('./PostCommentsSheet'), { ssr: false });
 
 type NativeSharePlugin = { share(options: { title: string; text: string; url: string }): Promise<void> };
 const NativeShare = registerPlugin<NativeSharePlugin>('NativeShare');
@@ -237,7 +238,7 @@ export default function ExplorePageClient() {
       const item = queue[nextIndex++];
       const image = new Image();
       image.decoding = 'async';
-      image.fetchPriority = 'low';
+      image.setAttribute('fetchpriority', 'low');
       warmed.push(image);
       image.onload = warmNext;
       image.onerror = warmNext;
@@ -245,15 +246,19 @@ export default function ExplorePageClient() {
     };
 
     const begin = () => { if (!cancelled) warmNext(); };
-    if ('requestIdleCallback' in window) {
-      idleId = window.requestIdleCallback(begin, { timeout: 1800 });
+    const idleWindow = window as Window & {
+      requestIdleCallback?: (callback: () => void, options?: { timeout?: number }) => number;
+      cancelIdleCallback?: (handle: number) => void;
+    };
+    if (idleWindow.requestIdleCallback) {
+      idleId = idleWindow.requestIdleCallback(begin, { timeout: 1800 });
     } else {
       timeoutId = window.setTimeout(begin, 450);
     }
 
     return () => {
       cancelled = true;
-      if (idleId !== undefined && 'cancelIdleCallback' in window) window.cancelIdleCallback(idleId);
+      if (idleId !== undefined) idleWindow.cancelIdleCallback?.(idleId);
       if (timeoutId !== undefined) window.clearTimeout(timeoutId);
       warmed.forEach((image) => {
         image.onload = null;
