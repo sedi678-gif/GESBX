@@ -197,6 +197,8 @@ async function listChats(db, profileId) {
       lastMessage: text(data.lastMessage, 2000),
       lastMessageSenderId: text(data.lastMessageSenderId, 20),
       lastMessageAt: Number(data.lastMessageAt) || 0,
+      lastMessageDeliveredAt: Number(data.lastMessageDeliveredAt) || 0,
+      lastMessageReadAt: Number(data.lastMessageReadAt) || 0,
       // A message sent by this profile must never be presented as unread/incoming to its sender.
       unreadCount: String(data.lastMessageSenderId || '') === String(profileId)
         ? 0
@@ -473,7 +475,7 @@ async function handlePost(req, res, db, profileId, action, identity) {
           [senderId]: profileMeta({ name: meta.senderName || senderMeta.name, handle: meta.senderHandle || senderMeta.handle, avatar: meta.senderAvatar || senderMeta.avatar }),
           [recipientId]: profileMeta({ name: meta.recipientName || recipientMeta.name, handle: meta.recipientHandle || recipientMeta.handle, avatar: meta.recipientAvatar || recipientMeta.avatar }),
         },
-        unreadCounts, lastMessage: messagePreview(message), lastMessageSenderId: senderId, lastMessageAt: message.createdAt, updatedAt: now,
+        unreadCounts, lastMessage: messagePreview(message), lastMessageSenderId: senderId, lastMessageId: message.id, lastMessageAt: message.createdAt, lastMessageDeliveredAt: 0, lastMessageReadAt: 0, updatedAt: now,
       }, { merge: true });
       transaction.create(messageRef, message);
       return { message, created: true };
@@ -627,7 +629,10 @@ async function handlePost(req, res, db, profileId, action, identity) {
       },
       lastMessage: messagePreview(forwarded),
       lastMessageSenderId: profileId,
+      lastMessageId: forwarded.id,
       lastMessageAt: now,
+      lastMessageDeliveredAt: 0,
+      lastMessageReadAt: 0,
       updatedAt: now,
     }, { merge: true });
     batch.create(db.doc(`private_messages/${forwarded.id}`), forwarded);
@@ -688,6 +693,7 @@ async function handlePost(req, res, db, profileId, action, identity) {
     if (newest?.id === messageId) {
       await db.doc(`private_chats/${old.chatId}`).set({
         lastMessage: messagePreview({ ...old, text: nextText }),
+        lastMessageId: old.id,
         lastMessageAt: Number(old.createdAt) || editedAt,
         updatedAt: editedAt,
       }, { merge: true });
@@ -716,7 +722,7 @@ async function handlePost(req, res, db, profileId, action, identity) {
       snap.docs.slice(offset, offset + 450).forEach((doc) => batch.delete(doc.ref));
       await batch.commit();
     }
-    await db.doc(`private_chats/${chatId}`).set({ lastMessage: '', lastMessageSenderId: '', lastMessageAt: 0, updatedAt: Date.now() }, { merge: true });
+    await db.doc(`private_chats/${chatId}`).set({ lastMessage: '', lastMessageSenderId: '', lastMessageId: '', lastMessageAt: 0, lastMessageDeliveredAt: 0, lastMessageReadAt: 0, updatedAt: Date.now() }, { merge: true });
     return sendJson(res, 200, { success: true });
   }
 
@@ -751,8 +757,19 @@ async function handlePost(req, res, db, profileId, action, identity) {
     });
     if (updated) {
       await batch.commit();
+      const chatRef = db.doc(`private_chats/${chatId}`);
+      const latestSnap = await chatRef.get();
+      const latestData = latestSnap.exists ? (latestSnap.data() || {}) : {};
+      if (messageIds.includes(String(latestData.lastMessageId || ''))) {
+        const latestMessage = snaps.find((snap) => snap.exists && String(snap.id) === String(latestData.lastMessageId))?.data() || {};
+        if (latestMessage.senderId !== profileId) {
+          const statusPatch = { updatedAt: now };
+          if (Number(body.deliveredAt) > 0 || Number(body.readAt) > 0) statusPatch.lastMessageDeliveredAt = Number(latestMessage.deliveredAt) || patch.deliveredAt || now;
+          if (Number(body.readAt) > 0) statusPatch.lastMessageReadAt = Number(latestMessage.readAt) || patch.readAt || now;
+          await chatRef.set(statusPatch, { merge: true });
+        }
+      }
       if (Number(body.readAt) > 0) {
-        const chatRef = db.doc(`private_chats/${chatId}`);
         await db.runTransaction(async (transaction) => {
           const chatSnap = await transaction.get(chatRef);
           if (!chatSnap.exists) return;
@@ -777,7 +794,19 @@ async function handlePost(req, res, db, profileId, action, identity) {
       patch.readAt = Number(body.readAt);
       patch.deliveredAt = patch.deliveredAt || Number(body.deliveredAt) || Date.now();
     }
-    if (Object.keys(patch).length) await ref.update(patch);
+    if (Object.keys(patch).length) {
+      await ref.update(patch);
+      const message = { ...snap.data(), ...patch };
+      const chatRef = db.doc(`private_chats/${String(message.chatId)}`);
+      const chatSnap = await chatRef.get();
+      const chatData = chatSnap.exists ? (chatSnap.data() || {}) : {};
+      if (String(chatData.lastMessageId || '') === messageId && message.senderId !== profileId) {
+        const statusPatch = { updatedAt: Date.now() };
+        if (message.deliveredAt) statusPatch.lastMessageDeliveredAt = Number(message.deliveredAt) || 0;
+        if (message.readAt) statusPatch.lastMessageReadAt = Number(message.readAt) || 0;
+        await chatRef.set(statusPatch, { merge: true });
+      }
+    }
     return sendJson(res, 200, { success: true });
   }
 
