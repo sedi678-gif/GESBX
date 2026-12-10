@@ -4260,3 +4260,65 @@
   background: linear-gradient(135deg, #7c3aed, #a855f7);
   box-shadow: 0 2px 12px rgba(168, 85, 247, .26);
 }
+
+
+/* Refined GESBX inbox: calm deep-emerald / sea-glass palette, no message pills. */
+.msgHubPage .msgChatRow {
+  border: 1px solid rgba(116, 211, 181, .16);
+  border-radius: 19px;
+  background: linear-gradient(118deg, rgba(13, 31, 36, .98), rgba(17, 43, 45, .96) 58%, rgba(20, 48, 47, .94));
+  box-shadow: 0 7px 22px rgba(2, 12, 15, .22), inset 0 1px 0 rgba(221, 255, 243, .045);
+  transition: background .2s ease, border-color .2s ease, box-shadow .2s ease, transform .2s ease;
+}
+.msgHubPage .msgChatRow:active {
+  border-color: rgba(110, 231, 183, .5);
+  background: linear-gradient(118deg, rgba(17, 55, 53, .98), rgba(20, 67, 58, .96));
+  box-shadow: 0 5px 18px rgba(16, 185, 129, .12);
+  transform: scale(.993);
+}
+.msgHubPage .msgChatRow.msgChatUnread {
+  border-color: rgba(110, 231, 183, .34);
+  background: linear-gradient(118deg, rgba(15, 43, 44, .99), rgba(19, 57, 51, .97) 65%, rgba(24, 62, 52, .96));
+  box-shadow: 0 7px 22px rgba(5, 35, 29, .25), inset 0 1px 0 rgba(209, 250, 229, .07);
+}
+.msgHubPage .msgChatRow.msgChatUnread::before {
+  left: 0;
+  top: 17px;
+  bottom: 17px;
+  width: 3px;
+  background: linear-gradient(180deg, #a7f3d0, #34d399);
+}
+.msgHubPage .msgChatRow .msgHubAvatar {
+  border: 2px solid rgba(110, 231, 183, .58);
+  box-shadow: 0 0 0 3px rgba(52, 211, 153, .07), 0 5px 15px rgba(0,0,0,.25);
+}
+.msgHubPage .msgChatUnread .msgHubAvatar {
+  border-color: #86efac;
+  box-shadow: 0 0 0 3px rgba(110, 231, 183, .12), 0 0 16px rgba(52, 211, 153, .14);
+}
+.msgHubPage .msgChatName { color: #f1f8f5; }
+.msgHubPage .msgChatUnread .msgChatName { color: #ffffff; }
+.msgHubPage .msgChatTime { color: #9bb9ad; }
+.msgHubPage .msgChatUnreadText {
+  display: block;
+  width: fit-content;
+  max-width: 100%;
+  margin: 5px 0 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: #8ee5bb;
+  font-size: 12px;
+  line-height: 1.35;
+  font-weight: 650;
+  letter-spacing: .05px;
+  box-shadow: none;
+}
+.msgHubPage .msgChatRow.msgChatUnread .msgChatUnreadText {
+  color: #a7f3d0;
+}
+.msgHubPage .unreadMessageBadge { display: none !important; }
+@media (max-width: 420px) {
+  .msgHubPage .msgChatUnreadText { font-size: 11px; }
+}
