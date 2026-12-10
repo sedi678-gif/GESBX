@@ -112,6 +112,10 @@ export interface AppNotification {
   senderId?: string;
   targetId?: string;
   postId?: string;
+  postExpiresAt?: number;
+  mediaType?: 'image' | 'video';
+  mediaPreviewUrl?: string;
+  mediaPosterUrl?: string;
   route?: string;
   createdAt: number;
   read: boolean;
