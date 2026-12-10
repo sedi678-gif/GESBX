@@ -23,6 +23,8 @@ export interface ChatSummary {
   lastMessage: string;
   lastMessageAt: number;
   lastMessageSenderId?: string;
+  lastMessageDeliveredAt?: number;
+  lastMessageReadAt?: number;
   unreadCount?: number;
   archived?: boolean;
 }
