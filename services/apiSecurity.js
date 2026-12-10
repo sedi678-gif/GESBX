@@ -32,7 +32,7 @@ function header(req, name) {
 function allowedOrigins() {
   const configured = String(process.env.APP_CHECK_ALLOWED_ORIGINS || '')
     .split(',').map((value) => value.trim()).filter(Boolean);
-  return new Set(configured.length ? configured : [
+  const defaults = [
     'https://gesbx.vercel.app',
     'https://gesbxs-yolustu.vercel.app',
     'https://gesbxs-git-main-yolustu.vercel.app',
@@ -43,7 +43,8 @@ function allowedOrigins() {
     'capacitor://localhost',
     'http://localhost',
     'http://localhost:3000',
-  ]);
+  ];
+  return new Set([...defaults, ...configured]);
 }
 
 function applyCors(req, res, methods = 'POST, OPTIONS') {
