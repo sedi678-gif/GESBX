@@ -1336,6 +1336,8 @@ function ProfilePageContent() {
       : selectedFiles;
     setIsUploadingPost(true);
     setUploadProgress('Paylaşım hazırlanır...');
+    // Upload continues in the background; close the composer so the user can keep navigating.
+    setIsUploadModalOpen(false);
     try {
       const userProfile = {
         id: currentUser.id,
@@ -1367,7 +1369,6 @@ function ProfilePageContent() {
       setUploadReadyFiles([]);
       setFilePreviewUrl('');
       setIsUploadModalOpen(false);
-      alert('Paylaşım uğurla profilinizdə yayımlandı.');
     } finally {
       setIsUploadingPost(false);
       setUploadProgress('');
@@ -1442,6 +1443,15 @@ function ProfilePageContent() {
 
   return (
     <div className={profileStyles.profileWorld}>
+      {isUploadingPost && (
+        <div className={profileStyles.postUploadStatus} role="status" aria-live="polite">
+          <div className={profileStyles.postUploadTrack} aria-hidden="true">
+            <span className={profileStyles.postUploadTrackFill} />
+          </div>
+          <span className={profileStyles.postUploadSpinner} aria-hidden="true" />
+          <span className={profileStyles.postUploadStatusText}>Paylaşım yüklənir</span>
+        </div>
+      )}
       <div className={profileStyles.profileGlow} aria-hidden />
       <header className={profileStyles.profileTopBar}>
         <div className={profileStyles.profileTopLeft}>
