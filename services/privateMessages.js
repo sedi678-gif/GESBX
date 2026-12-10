@@ -155,6 +155,7 @@ async function updateChat(db, senderId, recipientId, meta, preview, at, existing
     participantMeta: { ...oldMeta, [senderId]: sender, [recipientId]: recipient },
     hiddenBy: [],
     lastMessage: preview,
+    lastMessageSenderId: String(existingData.lastMessageSenderId || ''),
     lastMessageAt: at,
     updatedAt: at,
   };
@@ -194,6 +195,7 @@ async function listChats(db, profileId) {
       otherUserHandle: text(meta.handle, 80),
       otherUserAvatar: profileAvatar(meta),
       lastMessage: text(data.lastMessage, 2000),
+      lastMessageSenderId: text(data.lastMessageSenderId, 20),
       lastMessageAt: Number(data.lastMessageAt) || 0,
       unreadCount: Math.max(0, Number(data.unreadCounts?.[profileId]) || 0),
       archived: Array.isArray(data.archivedBy) && data.archivedBy.map(String).includes(profileId),
@@ -468,7 +470,7 @@ async function handlePost(req, res, db, profileId, action, identity) {
           [senderId]: profileMeta({ name: meta.senderName || senderMeta.name, handle: meta.senderHandle || senderMeta.handle, avatar: meta.senderAvatar || senderMeta.avatar }),
           [recipientId]: profileMeta({ name: meta.recipientName || recipientMeta.name, handle: meta.recipientHandle || recipientMeta.handle, avatar: meta.recipientAvatar || recipientMeta.avatar }),
         },
-        unreadCounts, lastMessage: messagePreview(message), lastMessageAt: message.createdAt, updatedAt: now,
+        unreadCounts, lastMessage: messagePreview(message), lastMessageSenderId: senderId, lastMessageAt: message.createdAt, updatedAt: now,
       }, { merge: true });
       transaction.create(messageRef, message);
       return { message, created: true };
@@ -621,6 +623,7 @@ async function handlePost(req, res, db, profileId, action, identity) {
         [targetUserId]: recipientMeta,
       },
       lastMessage: messagePreview(forwarded),
+      lastMessageSenderId: profileId,
       lastMessageAt: now,
       updatedAt: now,
     }, { merge: true });
@@ -710,7 +713,7 @@ async function handlePost(req, res, db, profileId, action, identity) {
       snap.docs.slice(offset, offset + 450).forEach((doc) => batch.delete(doc.ref));
       await batch.commit();
     }
-    await db.doc(`private_chats/${chatId}`).set({ lastMessage: '', lastMessageAt: 0, updatedAt: Date.now() }, { merge: true });
+    await db.doc(`private_chats/${chatId}`).set({ lastMessage: '', lastMessageSenderId: '', lastMessageAt: 0, updatedAt: Date.now() }, { merge: true });
     return sendJson(res, 200, { success: true });
   }
 
@@ -783,6 +786,7 @@ async function refreshPreview(db, chatId) {
   const latest = messages[messages.length - 1];
   await db.doc(`private_chats/${chatId}`).set({
     lastMessage: latest ? messagePreview(latest) : '',
+    lastMessageSenderId: latest ? String(latest.senderId || '') : '',
     lastMessageAt: latest ? Number(latest.createdAt) || 0 : 0,
     updatedAt: Date.now(),
   }, { merge: true });
