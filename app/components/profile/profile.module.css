@@ -2109,3 +2109,76 @@
     font-size: clamp(20px, 5.5vw, 25px);
   }
 }
+
+
+/* Compact XP ON/OFF switch and tighter quick-action spacing on phones. */
+@media (max-width: 520px) {
+  .xpModeControl {
+    display: inline-flex;
+    flex: 0 0 auto;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    width: auto;
+    max-width: none;
+    min-width: 0;
+    gap: 4px;
+  }
+
+  .xpModeIcon {
+    width: 13px;
+    height: 13px;
+  }
+
+  .xpModeSwitch {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 2px;
+    border: 1px solid rgba(148, 163, 184, .3);
+    border-radius: 999px;
+    background: rgba(8, 12, 28, .78);
+    box-shadow: inset 0 1px 4px rgba(0, 0, 0, .28);
+  }
+
+  .xpModeOption {
+    min-width: 27px;
+    height: 21px;
+    padding: 0 5px;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: rgba(203, 213, 225, .72);
+    font-size: 9px;
+    font-weight: 800;
+    line-height: 1;
+    cursor: pointer;
+  }
+
+  .xpModeOptionActive {
+    background: #16a34a;
+    color: #fff;
+    box-shadow: 0 0 8px rgba(34, 197, 94, .38);
+  }
+
+  .xpModeOptionActiveOff {
+    background: #475569;
+    color: #fff;
+    box-shadow: 0 0 8px rgba(148, 163, 184, .25);
+  }
+
+  .xpModeOption:disabled {
+    opacity: .65;
+    cursor: wait;
+  }
+
+  .profileQuickRow {
+    gap: 3px;
+    padding: 6px;
+  }
+
+  .profileQuickBtn {
+    padding-left: 2px;
+    padding-right: 2px;
+  }
+}
