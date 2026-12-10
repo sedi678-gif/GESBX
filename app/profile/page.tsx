@@ -993,12 +993,6 @@ function ProfilePageContent() {
   }, [discoverBoostUntil]);
 
   useEffect(() => {
-    if (!xpModeNotice) return;
-    const timer = window.setTimeout(() => setXpModeNotice(null), 2400);
-    return () => window.clearTimeout(timer);
-  }, [xpModeNotice]);
-
-  useEffect(() => {
     setXpModeOn(playerProfile?.proPanelActive !== true);
   }, [playerProfile?.proPanelActive]);
   const [showProfileComments, setShowProfileComments] = useState(false);
@@ -2118,8 +2112,6 @@ function ProfilePageContent() {
                   const result = await activateDiscoverBoost(userId, selectedDiscoverBoostOption.durationMs);
                   setDiscoverBoostUntil(result.until);
                   setShowBoostOptions(false);
-                  const duration = formatDiscoverBoostDuration(result.durationMs);
-                  setXpModeNotice(`${duration} Kəşf boostu aktivdir · qalıq ${result.xpRemaining} XP`);
                 } catch (err) {
                   alert(err instanceof Error ? err.message : 'Kəşf boostu alınmadı');
                 } finally {
