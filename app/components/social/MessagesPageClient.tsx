@@ -1395,8 +1395,15 @@ export default function MessagesPageClient() {
     }
   };
 
-  const pendingIds = new Set(messageContacts.filter((c) => c.status === 'pending').map((c) => c.contactId));
-  const pendingRequests = messageContacts.filter((c) => c.status === 'pending');
+  // Only show requests that were genuinely initiated by the other person.
+  // This excludes the sender's own accepted contact record and malformed/stale self entries.
+  const pendingRequests = messageContacts.filter((c) =>
+    c.status === 'pending'
+    && c.ownerId === String(myId)
+    && c.contactId !== String(myId)
+    && c.initiatedBy === c.contactId
+  );
+  const pendingIds = new Set(pendingRequests.map((c) => c.contactId));
   const mainChats = chats.filter((c) => {
     if (c.isArchived) return false;
     if (isBlocked(blockedIds, c.id)) return false;
