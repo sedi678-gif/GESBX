@@ -62,9 +62,10 @@ const firebaseConfig = {
 // Temporary testing switch: Play Integrity is OFF; Firebase Auth and App Check stay ON.
 export const PLAY_INTEGRITY_ENABLED = false;
 
+// Web uses same-origin API requests; native Android/iOS must call the deployed Vercel host.
 export const apiBaseUrl = (
-  process.env.NEXT_PUBLIC_API_BASE_URL || ""
-).replace(/\/+$/, "");
+  Capacitor.isNativePlatform() ? "https://gesbxs-yolustu.vercel.app" : ""
+).replace(/\\/+$/, "");
 
 // Firebase tətbiqini başladırıq
 export const app = !getApps().length
