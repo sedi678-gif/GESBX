@@ -574,6 +574,16 @@ export default function MessagesPageClient() {
     const preview = messagePreview(message);
     const time = formatTime(message.createdAt);
 
+    // Our own sent messages can be echoed by realtime delivery. They may update
+    // an existing chat preview, but must never be processed as incoming messages
+    // or create an incoming conversation/request in the sender's inbox.
+    if (String(message.senderId) === String(myId)) {
+      setChats((prev) => prev.map((chat) => chat.chatId === message.chatId
+        ? { ...chat, lastMsg: preview, lastMessageSenderId: String(myId), time }
+        : chat));
+      return;
+    }
+
     setChats((prev) => {
       const idx = prev.findIndex((c) => c.chatId === message.chatId);
       if (idx === -1) {
