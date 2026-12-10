@@ -560,15 +560,6 @@ export default function ExplorePageClient() {
   return (
     <div className={`${styles.socialPage} ${styles.exploreWorld}`}>
       <div className={styles.exploreGlow} aria-hidden />
-      <header className={styles.exploreHeader}>
-        <div style={{ flex: 1, minWidth: 0, overflow: 'hidden' }}>
-          <h1 className={styles.exploreTitle}>GESBX</h1>
-        </div>
-        <button type="button" className={styles.exploreSearchBtn} onClick={() => setShowSearch(true)} aria-label={t.explore.searchTitle}>
-          🔍
-        </button>
-      </header>
-
       <div className={styles.feedStagePremium} onPointerDown={onFeedPointerDown} onPointerUp={onFeedPointerUp} onPointerCancel={onFeedPointerCancel}>
         {!current || !media ? (
           <div className={styles.emptyFeed}>
@@ -623,25 +614,7 @@ playsInline
                     )}
                   </div>
                 )}
-                <button
-                  type="button"
-                  className={styles.videoSoundToggle}
-                  onClick={() => void toggleVideoSound()}
-                  aria-label={soundEnabled ? 'Səsi bağla' : 'Səsi aç'}
-                  title={soundEnabled ? 'Səsi bağla' : 'Səsi aç'}
-                >
-                  <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                    <path d="M11 5 6 9H3v6h3l5 4V5Z" />
-                    {soundEnabled ? (
-                      <>
-                        <path d="M15.5 8.5a5 5 0 0 1 0 7" />
-                        <path d="M19 5a10 10 0 0 1 0 14" />
-                      </>
-                    ) : (
-                      <path d="m17 9 5 6m0-6-5 6" />
-                    )}
-                  </svg>
-                </button>
+
               </>
             ) : (
               <img src={media.mediaUrl} alt={media.title} className={styles.mediaFullPremium} loading="eager" fetchPriority="high" decoding="async" />
@@ -665,13 +638,38 @@ playsInline
               </>
             )}
             <div className={styles.mediaOverlayPremium} />
-            <div style={{ position: 'absolute', zIndex: 20, top: 14, right: 14 }}>
-              <button type="button" onClick={() => setPostMenuOpen((open) => !open)} aria-label="Daha çox seçim" aria-expanded={postMenuOpen} style={{ position: 'absolute', top: 0, right: 0, width: 38, height: 38, display: 'grid', placeItems: 'center', border: 0, borderRadius: 0, background: 'transparent', boxShadow: 'none', color: '#fff', fontSize: 29, lineHeight: 1, padding: 0 }}>⋮</button>
-              {postMenuOpen && <div role="menu" style={{ position: 'absolute', right: 0, top: 46, minWidth: 168, padding: 6, borderRadius: 12, background: '#111827', border: '1px solid rgba(255,255,255,.18)', boxShadow: '0 12px 32px rgba(0,0,0,.4)' }}>
-                <button type="button" role="menuitem" onClick={() => { setPostMenuOpen(false); setShowReport(true); }} style={{ width: '100%', padding: '11px 12px', border: 0, borderRadius: 8, background: 'transparent', color: '#fff', textAlign: 'left', fontWeight: 800 }}>⚑ Şikayət et</button>
-                {canDeleteCurrentPost && <button type="button" role="menuitem" disabled={deletingPost} onClick={() => { setPostMenuOpen(false); void handleDeleteCurrentPost(); }} style={{ width: '100%', padding: '11px 12px', border: 0, borderRadius: 8, background: 'transparent', color: '#fca5a5', textAlign: 'left', fontWeight: 800 }}>{deletingPost ? 'Silinir…' : '🗑 Sil'}</button>}
-              </div>}
-            </div>
+            {media.mediaType === 'video' ? (
+              <div className={styles.exploreVideoTopActions}>
+                <button
+                  type="button"
+                  className={styles.videoTopActionBtn}
+                  onClick={() => setShowSearch(true)}
+                  aria-label={t.explore.searchTitle}
+                  title={t.explore.searchTitle}
+                >
+                  <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8" /><path d="m16 16 5 5" /></svg>
+                </button>
+                <button
+                  type="button"
+                  className={styles.videoTopActionBtn}
+                  onClick={() => void toggleVideoSound()}
+                  aria-label={soundEnabled ? 'Səsi bağla' : 'Səsi aç'}
+                  title={soundEnabled ? 'Səsi bağla' : 'Səsi aç'}
+                >
+                  <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path d="M11 5 6 9H3v6h3l5 4V5Z" />
+                    {soundEnabled ? <><path d="M15.5 8.5a5 5 0 0 1 0 7" /><path d="M19 5a10 10 0 0 1 0 14" /></> : <path d="m17 9 5 6m0-6-5 6" />}
+                  </svg>
+                </button>
+                <div className={styles.videoTopMenuWrap}>
+                  <button type="button" className={styles.videoTopActionBtn} onClick={() => setPostMenuOpen((open) => !open)} aria-label="Daha çox seçim" aria-expanded={postMenuOpen}>⋮</button>
+                  {postMenuOpen && <div role="menu" className={styles.videoTopMenu}>
+                    <button type="button" role="menuitem" onClick={() => { setPostMenuOpen(false); setShowReport(true); }}>⚑ Şikayət et</button>
+                    {canDeleteCurrentPost && <button type="button" role="menuitem" disabled={deletingPost} onClick={() => { setPostMenuOpen(false); void handleDeleteCurrentPost(); }}>{deletingPost ? 'Silinir…' : '🗑 Sil'}</button>}
+                  </div>}
+                </div>
+              </div>
+            ) : null}
             <div className={styles.userChipPremium}>
               <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 2, width: '100%', minWidth: 0 }}>
                 {current.userId !== myId ? (
