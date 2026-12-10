@@ -4050,3 +4050,44 @@
   from { opacity: 0; transform: translateY(-16px); }
   to { opacity: 1; transform: translateY(0); }
 }
+
+
+/* Compact icon-and-label layout for the Messages / Calls switcher. */
+.msgTabContent {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  line-height: 1;
+}
+
+.msgTabIcon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 19px;
+  height: 19px;
+  flex: 0 0 19px;
+  opacity: 0.92;
+}
+
+.msgTabIcon svg {
+  display: block;
+  width: 19px;
+  height: 19px;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.msgTabBtnActive .msgTabIcon {
+  opacity: 1;
+  filter: drop-shadow(0 1px 4px rgba(255, 255, 255, 0.18));
+}
+
+@media (max-width: 380px) {
+  .msgTabContent { gap: 6px; }
+  .msgTabIcon, .msgTabIcon svg { width: 18px; height: 18px; }
+  .msgTabIcon { flex-basis: 18px; }
+}
