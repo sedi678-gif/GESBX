@@ -22,6 +22,7 @@ export interface ChatSummary {
   otherUserAvatar: string;
   lastMessage: string;
   lastMessageAt: number;
+  lastMessageSenderId?: string;
   unreadCount?: number;
   archived?: boolean;
 }
