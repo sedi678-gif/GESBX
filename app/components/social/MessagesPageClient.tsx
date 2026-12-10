@@ -105,7 +105,7 @@ const NativeDownloads = registerPlugin<NativeDownloadsBridge>('NativeDownloads')
 
 const DEFAULT_AVATAR = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='50' fill='%23334155'/%3E%3Ccircle cx='50' cy='37' r='18' fill='%2394a3b8'/%3E%3Cpath d='M18 91c3-20 15-30 32-30s29 10 32 30' fill='%2394a3b8'/%3E%3C/svg%3E";
 
-type InboxTab = 'chats' | 'groups' | 'calls';
+type InboxTab = 'chats' | 'calls';
 
 interface ChatItem {
   chatId: string;
@@ -1414,9 +1414,6 @@ export default function MessagesPageClient() {
     }
   };
 
-  const allianceName =
-    typeof window !== 'undefined' ? localStorage.getItem('app_user_alliance_name') || '' : '';
-
   const openRequestChat = (contact: MessageContact) => {
     const chat: ChatItem = {
       chatId: buildChatId(myId, contact.contactId),
@@ -1871,14 +1868,14 @@ export default function MessagesPageClient() {
             🛡️ {TEEN_SAFETY_RULES[0]}
           </div>
           <div className={styles.msgTabBar}>
-            {(['chats', 'groups', 'calls'] as InboxTab[]).map((tab) => (
+            {(['chats', 'calls'] as InboxTab[]).map((tab) => (
               <button
                 key={tab}
                 type="button"
                 className={`${styles.msgTabBtn} ${inboxTab === tab ? styles.msgTabBtnActive : ''}`}
                 onClick={() => setInboxTab(tab)}
               >
-                {tab === 'chats' ? 'Söhbətlər' : tab === 'groups' ? 'Qruplar' : 'Zənglər'}
+                {tab === 'chats' ? 'Mesajlar' : 'Zənglər'}
               </button>
             ))}
           </div>
@@ -1963,28 +1960,6 @@ export default function MessagesPageClient() {
                 ))
               )}
             </>
-          )}
-
-          {inboxTab === 'groups' && (
-            <div className={styles.msgGroupsPane}>
-              {allianceName ? (
-                <div className={styles.msgGroupCard}>
-                  <span className={styles.msgGroupIcon}>⚔️</span>
-                  <div>
-                    <strong>{allianceName}</strong>
-                    <p>İttifaq qrup söhbəti</p>
-                  </div>
-                  <AppLink href="/alliance" className={styles.msgGroupLink}>Aç</AppLink>
-                </div>
-              ) : (
-                <div className={styles.msgEmpty}>
-                  <div className={styles.msgEmptyIcon}>👥</div>
-                  <p>Qrup yoxdur</p>
-                  <small>İttifaqdan qrup söhbətinə qoşula bilərsən</small>
-                  <AppLink href="/alliance" className={styles.secondaryBtn}>İttifaqa get</AppLink>
-                </div>
-              )}
-            </div>
           )}
 
           {inboxTab === 'calls' && (
