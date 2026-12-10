@@ -1894,3 +1894,70 @@
 @media (prefers-reduced-motion: reduce) {
   .profileQuickBtn .actionIcon { animation: none; }
 }
+
+
+/* Non-blocking Instagram-style post upload indicator */
+.postUploadStatus {
+  position: fixed;
+  top: max(0px, env(safe-area-inset-top, 0px));
+  left: 0;
+  right: 0;
+  z-index: 50000;
+  height: 34px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 0 14px;
+  pointer-events: none;
+  color: #e2e8f0;
+  background: linear-gradient(90deg, rgba(8,15,32,.94), rgba(30,27,75,.88), rgba(8,15,32,.94));
+  border-bottom: 1px solid rgba(129,140,248,.16);
+  animation: postUploadStatusIn .18s ease-out both;
+}
+.postUploadTrack {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  overflow: hidden;
+  background: rgba(148,163,184,.14);
+}
+.postUploadTrackFill {
+  display: block;
+  width: 38%;
+  height: 100%;
+  border-radius: 0 99px 99px 0;
+  background: linear-gradient(90deg,#38bdf8,#818cf8,#ec4899);
+  box-shadow: 0 0 12px rgba(129,140,248,.75);
+  animation: postUploadTrackMove 1.15s ease-in-out infinite;
+}
+.postUploadSpinner {
+  width: 13px;
+  height: 13px;
+  flex: 0 0 13px;
+  border: 2px solid rgba(196,181,253,.25);
+  border-top-color: #a5b4fc;
+  border-right-color: #38bdf8;
+  border-radius: 50%;
+  animation: postUploadSpin .7s linear infinite;
+}
+.postUploadStatusText {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: .02em;
+  color: #c7d2fe;
+}
+@keyframes postUploadTrackMove {
+  0% { transform: translateX(-110%); }
+  100% { transform: translateX(280%); }
+}
+@keyframes postUploadSpin { to { transform: rotate(360deg); } }
+@keyframes postUploadStatusIn {
+  from { opacity: 0; transform: translateY(-5px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .postUploadTrackFill, .postUploadSpinner { animation-duration: 2.5s; }
+}
