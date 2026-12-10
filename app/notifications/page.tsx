@@ -39,6 +39,7 @@ export default function NotificationsPage() {
   const profileId = getAppUserId(userId);
   const [items, setItems] = useState<AppNotification[]>([]);
   const [loading, setLoading] = useState(true);
+  const [expiredItem, setExpiredItem] = useState<AppNotification | null>(null);
 
   useEffect(() => {
     if (!profileId || !/^\d{1,20}$/.test(profileId)) {
@@ -104,10 +105,28 @@ export default function NotificationsPage() {
       }
 
       if (postId) {
-        const params = new URLSearchParams({ post: postId });
-        if (item.type === 'comment' || item.type === 'comment_like') params.set('comments', '1');
-        router.push(`/profile?${params.toString()}`);
-        return;
+        try {
+          const postSnap = await getDoc(doc(db, 'posts', postId));
+          const postData = postSnap.exists() ? postSnap.data() : null;
+          const expiresAt = Number(postData?.expiresAt ?? item.postExpiresAt ?? 0);
+          const expired = Number.isFinite(expiresAt) && expiresAt > 0 && expiresAt <= Date.now();
+          if (expired || (!postSnap.exists() && Number(item.postExpiresAt || 0) > 0 && Number(item.postExpiresAt) <= Date.now())) {
+            setExpiredItem(item);
+            return;
+          }
+          if (!postSnap.exists()) {
+            window.alert('Bu paylaşım artıq mövcud deyil.');
+            return;
+          }
+          const params = new URLSearchParams({ post: postId });
+          if (item.type === 'comment' || item.type === 'comment_like') params.set('comments', '1');
+          router.push(`/profile?${params.toString()}`);
+          return;
+        } catch (error) {
+          console.warn('[Notifications] post availability lookup failed:', error);
+          window.alert('Paylaşımın vəziyyətini yoxlamaq mümkün olmadı. Yenidən cəhd edin.');
+          return;
+        }
       }
 
       window.alert('Bu paylaşım artıq mövcud deyil və ya bildirişdə paylaşım məlumatı tapılmadı.');
@@ -141,6 +160,33 @@ export default function NotificationsPage() {
               {!item.read && <span style={{ width: 8, height: 8, borderRadius: 99, background: '#22d3ee', marginTop: 6 }} />}
             </button>
           ))}
+        </div>
+      )}
+      {expiredItem && (
+        <div role="presentation" onClick={() => setExpiredItem(null)} style={{ position: 'fixed', inset: 0, zIndex: 1000, display: 'grid', placeItems: 'center', padding: 20, background: 'rgba(2,6,23,.78)', backdropFilter: 'blur(10px)' }}>
+          <section role="dialog" aria-modal="true" aria-labelledby="expired-story-title" onClick={(event) => event.stopPropagation()} style={{ width: 'min(100%, 390px)', overflow: 'hidden', borderRadius: 24, border: '1px solid rgba(148,163,184,.24)', background: 'var(--background, #0f172a)', color: 'var(--foreground, #f8fafc)', boxShadow: '0 24px 80px rgba(0,0,0,.5)' }}>
+            <div style={{ padding: '18px 18px 12px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              <strong id="expired-story-title" style={{ fontSize: 17 }}>Paylaşımın müddəti bitib</strong>
+              <button type="button" onClick={() => setExpiredItem(null)} aria-label="Bağla" style={{ width: 34, height: 34, borderRadius: 12, border: '1px solid rgba(148,163,184,.22)', background: 'rgba(148,163,184,.1)', color: 'inherit', fontSize: 20 }}>×</button>
+            </div>
+            {expiredItem.mediaPreviewUrl && (
+              <div style={{ margin: '0 18px', overflow: 'hidden', borderRadius: 16, background: '#020617', maxHeight: 300 }}>
+                {expiredItem.mediaType === 'video'
+                  ? <video src={expiredItem.mediaPreviewUrl} poster={expiredItem.mediaPosterUrl || undefined} controls playsInline style={{ display: 'block', width: '100%', maxHeight: 300, objectFit: 'contain' }} />
+                  : <img src={expiredItem.mediaPreviewUrl} alt="Bəyənilmiş paylaşım" style={{ display: 'block', width: '100%', maxHeight: 300, objectFit: 'contain' }} />}
+              </div>
+            )}
+            <div style={{ padding: 18 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 9, marginBottom: 10 }}>
+                <span style={{ width: 34, height: 34, display: 'grid', placeItems: 'center', borderRadius: 12, background: 'rgba(236,72,153,.14)', color: '#f472b6', fontSize: 19 }}>♥</span>
+                <strong>{expiredItem.mediaType === 'video' ? 'Video bəyənilib' : 'Şəkil bəyənilib'}</strong>
+              </div>
+              <p style={{ margin: 0, color: 'inherit', opacity: .78, fontSize: 14, lineHeight: 1.55 }}>
+                Bu paylaşımın 24 saatlıq müddəti tamamlandığı üçün artıq görüntülənməsi mümkün deyil.
+              </p>
+              <button type="button" onClick={() => setExpiredItem(null)} style={{ width: '100%', marginTop: 18, padding: '12px 16px', border: 0, borderRadius: 14, background: 'linear-gradient(100deg, #0891b2, #6366f1, #db2777)', color: '#fff', fontWeight: 800 }}>Bağla</button>
+            </div>
+          </section>
         </div>
       )}
     </main>
