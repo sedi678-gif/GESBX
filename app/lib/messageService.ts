@@ -517,7 +517,7 @@ export function listenUserChats(userId: string, callback: (chats: ChatSummary[])
       reportedError = false;
       if (cancelled) return;
       const chats = result.chats || [];
-      const signature = chats.map((chat) => [chat.chatId, chat.lastMessageAt, chat.unreadCount || 0, chat.archived ? 1 : 0].join(':')).join('|');
+      const signature = chats.map((chat) => [chat.chatId, chat.lastMessageAt, chat.lastMessage || '', chat.lastMessageSenderId || '', chat.lastMessageDeliveredAt || 0, chat.lastMessageReadAt || 0, chat.unreadCount || 0, chat.archived ? 1 : 0].join(':')).join('|');
       if (signature !== lastSignature) { lastSignature = signature; callback(chats); }
     } catch (error) {
       if (!cancelled && !reportedError) {
