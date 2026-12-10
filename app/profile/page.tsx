@@ -781,7 +781,6 @@ function ProfilePageContent() {
   const [showAllianceModal, setShowAllianceModal] = useState(false);
   const [showRankModal, setShowRankModal] = useState(false);
   const [showGiftsModal, setShowGiftsModal] = useState(false);
-  const [xpModeNotice, setXpModeNotice] = useState<string | null>(null);
   const [xpModeToggling, setXpModeToggling] = useState(false);
   const [xpModeOn, setXpModeOn] = useState(true);
   const [discoverBoostUntil, setDiscoverBoostUntil] = useState(0);
@@ -1478,37 +1477,33 @@ function ProfilePageContent() {
           >
             ₼ {isBalanceVisible ? manat.toLocaleString('az-AZ') : '•••'}
           </button>
-          <div className={profileStyles.xpModeControl}>
-            <button
-              type="button"
-              className={`${profileStyles.xpModeBtn} ${xpModeOn ? profileStyles.xpModeBtnOn : profileStyles.xpModeBtnOff}`}
-              aria-pressed={xpModeOn}
-              disabled={xpModeToggling || !userId}
-              aria-label={xpModeOn ? 'XP rejimi aktivdir' : 'XP rejimi sönülüdür'}
-              title={xpModeOn ? 'XP rejimi aktivdir' : 'XP rejimini aktiv et'}
-              onClick={() => {
-                if (!userId || xpModeToggling) return;
-                const next = !xpModeOn;
-                setXpModeOn(next);
+          <div className={profileStyles.xpModeControl} aria-label="XP rejimi">
+            <svg className={profileStyles.xpModeIcon} width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+              <circle cx="9" cy="7" r="4" />
+              <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+              <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+            </svg>
+            <div className={profileStyles.xpModeSwitch} role="group" aria-label="XP rejimini yandır və ya söndür">
+              <button type="button" className={`${profileStyles.xpModeOption} ${xpModeOn ? profileStyles.xpModeOptionActive : ''}`} aria-pressed={xpModeOn} disabled={xpModeToggling || !userId} onClick={() => {
+                if (!userId || xpModeToggling || xpModeOn) return;
+                setXpModeOn(true);
                 setXpModeToggling(true);
-                setXpModeNotice(next ? 'XP rejimi aktivləşdirildi' : 'XP rejimini söndürdünüz');
-                void setProPanelActive(userId, !next)
-                  .catch((err) => {
-                    setXpModeOn(!next);
-                    setXpModeNotice(null);
-                    alert(err instanceof Error ? err.message : 'XP rejimi dəyişmədi');
-                  })
-                  .finally(() => setXpModeToggling(false));
-              }}
-            >
-              <svg className={profileStyles.xpModeIcon} width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
-                <circle cx="9" cy="7" r="4" />
-                <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
-                <path d="M16 3.13a4 4 0 0 1 0 7.75" />
-              </svg>
-            </button>
-            {xpModeNotice ? <span className={profileStyles.xpModeHint} role="status" aria-live="polite">{xpModeNotice}</span> : null}
+                void setProPanelActive(userId, false).catch((err) => {
+                  setXpModeOn(false);
+                  alert(err instanceof Error ? err.message : 'XP rejimi dəyişmədi');
+                }).finally(() => setXpModeToggling(false));
+              }}>ON</button>
+              <button type="button" className={`${profileStyles.xpModeOption} ${!xpModeOn ? profileStyles.xpModeOptionActiveOff : ''}`} aria-pressed={!xpModeOn} disabled={xpModeToggling || !userId} onClick={() => {
+                if (!userId || xpModeToggling || !xpModeOn) return;
+                setXpModeOn(false);
+                setXpModeToggling(true);
+                void setProPanelActive(userId, true).catch((err) => {
+                  setXpModeOn(true);
+                  alert(err instanceof Error ? err.message : 'XP rejimi dəyişmədi');
+                }).finally(() => setXpModeToggling(false));
+              }}>OFF</button>
+            </div>
           </div>
           <AppLink href="/settings" className={profileStyles.settingsBtn} title="Ayarlar">
             ⚙️
