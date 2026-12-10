@@ -4462,3 +4462,107 @@
   .msgHubPage .msgChatRow { margin: 6px 7px; padding: 12px; }
   .msgHubPage .msgChatRow.msgChatUnread .msgChatUnreadText { font-size: 11px; }
 }
+
+
+/* Explore layout: keep the empty state centered and media inside every device viewport. */
+.exploreWorld {
+  box-sizing: border-box;
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;
+  min-height: 0;
+  max-height: 100dvh;
+  overflow: hidden;
+}
+
+.exploreWorld .feedStagePremium {
+  box-sizing: border-box;
+  flex: 1 1 0;
+  width: 100%;
+  height: calc(100vh - var(--app-nav-total, 66px));
+  height: calc(100dvh - var(--app-nav-total, 66px));
+  min-width: 0;
+  min-height: 0;
+  max-height: calc(100dvh - var(--app-nav-total, 66px));
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.exploreWorld .emptyFeed {
+  box-sizing: border-box;
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-width: 0;
+  min-height: 100%;
+  margin: auto;
+  padding: 24px clamp(20px, 6vw, 36px);
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.exploreWorld .emptyFeedTitle {
+  width: 100%;
+  max-width:  min(100%, 420px);
+  margin: 0;
+  text-align: center;
+  line-height: 1.35;
+}
+
+.exploreWorld .emptyFeed p {
+  max-width:  min(100%, 360px);
+  margin: 10px 0 0;
+  text-align: center;
+}
+
+.exploreWorld .mediaFramePremium {
+  position: relative;
+  box-sizing: border-box;
+  flex: 1 1 0;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  max-width: 100%;
+  max-height: 100%;
+  aspect-ratio: auto;
+  overflow: hidden;
+}
+
+.exploreWorld .mediaFullPremium {
+  position: absolute;
+  inset: 0;
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  object-position: center;
+}
+
+@supports (height: 100svh) {
+  .exploreWorld {
+    height: 100svh;
+    max-height: 100svh;
+  }
+  .exploreWorld .feedStagePremium {
+    height: calc(100svh - var(--app-nav-total, 66px));
+    max-height: calc(100svh - var(--app-nav-total, 66px));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .exploreWorld .mediaFramePremium {
+    animation: none;
+  }
+}
