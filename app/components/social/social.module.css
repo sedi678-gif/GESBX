@@ -4262,43 +4262,53 @@
 }
 
 
-/* Refined GESBX inbox: calm deep-emerald / sea-glass palette, no message pills. */
+/* GESBX Messenger — premium midnight / aurora palette. */
+.msgHubPage {
+  background:
+    radial-gradient(ellipse at 12% 0%, rgba(54, 111, 190, .20), transparent 42%),
+    radial-gradient(ellipse at 100% 28%, rgba(20, 184, 166, .11), transparent 38%),
+    linear-gradient(160deg, #080f20 0%, #0b1426 48%, #101b30 100%);
+}
 .msgHubPage .msgChatRow {
-  border: 1px solid rgba(116, 211, 181, .16);
-  border-radius: 19px;
-  background: linear-gradient(118deg, rgba(13, 31, 36, .98), rgba(17, 43, 45, .96) 58%, rgba(20, 48, 47, .94));
-  box-shadow: 0 7px 22px rgba(2, 12, 15, .22), inset 0 1px 0 rgba(221, 255, 243, .045);
-  transition: background .2s ease, border-color .2s ease, box-shadow .2s ease, transform .2s ease;
+  position: relative;
+  overflow: hidden;
+  border: 1px solid rgba(139, 170, 214, .17);
+  border-radius: 20px;
+  background: linear-gradient(112deg, rgba(22, 36, 61, .96), rgba(25, 45, 70, .93) 58%, rgba(25, 53, 70, .92));
+  box-shadow: 0 8px 24px rgba(1, 8, 22, .24), inset 0 1px 0 rgba(226, 239, 255, .055);
+  transition: transform .2s ease, border-color .2s ease, background .2s ease, box-shadow .2s ease;
 }
 .msgHubPage .msgChatRow:active {
-  border-color: rgba(110, 231, 183, .5);
-  background: linear-gradient(118deg, rgba(17, 55, 53, .98), rgba(20, 67, 58, .96));
-  box-shadow: 0 5px 18px rgba(16, 185, 129, .12);
-  transform: scale(.993);
+  transform: scale(.99);
+  border-color: rgba(103, 232, 249, .52);
+  background: linear-gradient(112deg, rgba(26, 55, 86, .98), rgba(22, 75, 88, .96));
+  box-shadow: 0 7px 22px rgba(14, 165, 233, .14);
 }
 .msgHubPage .msgChatRow.msgChatUnread {
-  border-color: rgba(110, 231, 183, .34);
-  background: linear-gradient(118deg, rgba(15, 43, 44, .99), rgba(19, 57, 51, .97) 65%, rgba(24, 62, 52, .96));
-  box-shadow: 0 7px 22px rgba(5, 35, 29, .25), inset 0 1px 0 rgba(209, 250, 229, .07);
+  border-color: rgba(94, 213, 224, .38);
+  background: linear-gradient(112deg, rgba(24, 49, 79, .99), rgba(22, 62, 78, .97) 62%, rgba(23, 72, 78, .95));
+  box-shadow: 0 8px 26px rgba(8, 35, 57, .32), inset 0 1px 0 rgba(207, 250, 254, .09);
 }
 .msgHubPage .msgChatRow.msgChatUnread::before {
   left: 0;
-  top: 17px;
-  bottom: 17px;
+  top: 16px;
+  bottom: 16px;
   width: 3px;
-  background: linear-gradient(180deg, #a7f3d0, #34d399);
+  border-radius: 0 4px 4px 0;
+  background: linear-gradient(180deg, #67e8f9, #38bdf8 55%, #818cf8);
+  box-shadow: 0 0 12px rgba(56, 189, 248, .4);
 }
 .msgHubPage .msgChatRow .msgHubAvatar {
-  border: 2px solid rgba(110, 231, 183, .58);
-  box-shadow: 0 0 0 3px rgba(52, 211, 153, .07), 0 5px 15px rgba(0,0,0,.25);
+  border: 2px solid rgba(125, 190, 218, .52);
+  box-shadow: 0 0 0 3px rgba(56, 189, 248, .07), 0 5px 16px rgba(0,0,0,.26);
 }
 .msgHubPage .msgChatUnread .msgHubAvatar {
-  border-color: #86efac;
-  box-shadow: 0 0 0 3px rgba(110, 231, 183, .12), 0 0 16px rgba(52, 211, 153, .14);
+  border-color: #8be5ef;
+  box-shadow: 0 0 0 3px rgba(103, 232, 249, .13), 0 0 17px rgba(56, 189, 248, .19);
 }
-.msgHubPage .msgChatName { color: #f1f8f5; }
+.msgHubPage .msgChatName { color: #f1f6ff; }
 .msgHubPage .msgChatUnread .msgChatName { color: #ffffff; }
-.msgHubPage .msgChatTime { color: #9bb9ad; }
+.msgHubPage .msgChatTime { color: #9dc8df; }
 .msgHubPage .msgChatUnreadText {
   display: block;
   width: fit-content;
@@ -4307,18 +4317,29 @@
   padding: 0;
   border: 0;
   border-radius: 0;
-  background: none;
-  color: #8ee5bb;
+  background: transparent;
+  color: #8bdbe8;
   font-size: 12px;
-  line-height: 1.35;
+  line-height: 1.4;
   font-weight: 650;
-  letter-spacing: .05px;
+  letter-spacing: .08px;
   box-shadow: none;
 }
-.msgHubPage .msgChatRow.msgChatUnread .msgChatUnreadText {
-  color: #a7f3d0;
-}
+.msgHubPage .msgChatRow.msgChatUnread .msgChatUnreadText { color: #a5f3fc; }
 .msgHubPage .unreadMessageBadge { display: none !important; }
+.msgHubPage .msgHubHeader {
+  background: linear-gradient(105deg, rgba(12, 25, 46, .96), rgba(15, 38, 58, .92));
+  border-bottom-color: rgba(103, 232, 249, .17);
+  box-shadow: 0 8px 24px rgba(1, 8, 22, .14);
+}
+.msgHubPage .msgHubHeader .glassTitle {
+  background: linear-gradient(90deg, #dbeafe, #a5f3fc 58%, #c4b5fd);
+  -webkit-background-clip: text;
+  background-clip: text;
+}
 @media (max-width: 420px) {
   .msgHubPage .msgChatUnreadText { font-size: 11px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .msgHubPage .msgChatRow { transition: none; }
 }
