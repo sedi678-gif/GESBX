@@ -197,7 +197,10 @@ async function listChats(db, profileId) {
       lastMessage: text(data.lastMessage, 2000),
       lastMessageSenderId: text(data.lastMessageSenderId, 20),
       lastMessageAt: Number(data.lastMessageAt) || 0,
-      unreadCount: Math.max(0, Number(data.unreadCounts?.[profileId]) || 0),
+      // A message sent by this profile must never be presented as unread/incoming to its sender.
+      unreadCount: String(data.lastMessageSenderId || '') === String(profileId)
+        ? 0
+        : Math.max(0, Number(data.unreadCounts?.[profileId]) || 0),
       archived: Array.isArray(data.archivedBy) && data.archivedBy.map(String).includes(profileId),
     });
   });
