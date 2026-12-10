@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from 'react';
+import dynamic from 'next/dynamic';
 import { Capacitor, registerPlugin } from '@capacitor/core';
 import AppLink from '@/app/components/AppLink';
 import AppBottomNav from '@/app/components/AppBottomNav';
@@ -18,7 +19,7 @@ import { useUser } from '@/context/UserContext';
 import { getLocalProfileDisplayName } from '@/app/lib/userId';
 import { isSuperAdmin } from '@/app/lib/adminConfig';
 import { useAppStrings } from '@/app/lib/useAppStrings';
-import PostCommentsSheet from './PostCommentsSheet';
+const PostCommentsSheet = dynamic(() => import('./PostCommentsSheet'), { ssr: false });
 import PostActionIcon from './PostActionIcon';
 import styles from './social.module.css';
 
@@ -219,68 +220,49 @@ export default function ExplorePageClient() {
     setCaptionExpanded(false);
   }, [media?.id]);
 
-  // Warm the first ten Explore posts after the visible item. Images are fetched
-  // at low priority; videos request metadata only, never ten full video files.
+  // Warm only the next two image thumbnails while the device is idle.
+  // Videos are excluded so background requests never compete with playback.
   useEffect(() => {
     let cancelled = false;
+    let idleId: number | undefined;
+    let timeoutId: number | undefined;
     const queue = filtered
-      .slice(0, 10)
+      .slice(userIndex + 1, userIndex + 3)
       .flatMap((item) => item.mediaList.slice(0, 1))
-      .filter((item) => item.id !== media?.id);
-    const warmed: Array<HTMLImageElement | HTMLVideoElement> = [];
+      .filter((item) => item.id !== media?.id && item.mediaType === 'image');
+    const warmed: HTMLImageElement[] = [];
     let nextIndex = 0;
 
     const warmNext = () => {
       if (cancelled || nextIndex >= queue.length) return;
       const item = queue[nextIndex++];
-      if (item.mediaType === 'video') {
-        const video = document.createElement('video');
-        video.preload = 'metadata';
-        video.muted = true;
-        warmed.push(video);
-        let settled = false;
-        const finish = () => {
-          if (settled) return;
-          settled = true;
-          video.removeEventListener('loadedmetadata', finish);
-          video.removeEventListener('error', finish);
-          warmNext();
-        };
-        video.addEventListener('loadedmetadata', finish, { once: true });
-        video.addEventListener('error', finish, { once: true });
-        video.src = item.mediaUrl;
-        window.setTimeout(finish, 7000);
-      } else {
-        const image = new Image();
-        image.decoding = 'async';
-        image.fetchPriority = 'low';
-        warmed.push(image);
-        image.onload = warmNext;
-        image.onerror = warmNext;
-        image.src = item.mediaUrl;
-      }
+      const image = new Image();
+      image.decoding = 'async';
+      image.fetchPriority = 'low';
+      warmed.push(image);
+      image.onload = warmNext;
+      image.onerror = warmNext;
+      image.src = item.thumbnailUrl || item.mediaUrl;
     };
 
-    // Two background requests at a time keep the current video responsive.
-    warmNext();
-    warmNext();
+    const begin = () => { if (!cancelled) warmNext(); };
+    if ('requestIdleCallback' in window) {
+      idleId = window.requestIdleCallback(begin, { timeout: 1800 });
+    } else {
+      timeoutId = window.setTimeout(begin, 450);
+    }
 
     return () => {
       cancelled = true;
-      warmed.forEach((element) => {
-        if (element instanceof HTMLVideoElement) {
-          element.pause();
-          element.removeAttribute('src');
-          element.load();
-        } else {
-          element.onload = null;
-          element.onerror = null;
-          element.src = '';
-        }
+      if (idleId !== undefined && 'cancelIdleCallback' in window) window.cancelIdleCallback(idleId);
+      if (timeoutId !== undefined) window.clearTimeout(timeoutId);
+      warmed.forEach((image) => {
+        image.onload = null;
+        image.onerror = null;
+        image.src = '';
       });
-      mediaWarmupRef.current = [];
     };
-  }, [filtered, media?.id]);
+  }, [filtered, userIndex, media?.id]);
 
   useEffect(() => {
     try {
@@ -839,7 +821,7 @@ playsInline
         </div>
       )}
 
-      <PostCommentsSheet
+      {commentsOpen && <PostCommentsSheet
         open={commentsOpen}
         postId={commentPostId}
         postTitle={commentPostTitle}
@@ -847,7 +829,7 @@ playsInline
         currentUserId={myId}
         currentUserName={displayName}
         currentUserAvatar={currentUserAvatar || user?.photoURL || undefined}
-      />
+      />}
 
       <AppBottomNav activeTab="explore" />
     </div>
