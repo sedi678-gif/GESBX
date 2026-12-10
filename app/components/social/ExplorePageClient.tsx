@@ -670,7 +670,6 @@ playsInline
                   </div>}
                 </div>
               </div>
-            ) : null}
             <div className={styles.userChipPremium}>
               <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 2, width: '100%', minWidth: 0 }}>
                 {current.userId !== myId ? (
