@@ -42,7 +42,7 @@ import {
   registerMessageContact,
   MessageContact,
 } from '@/app/lib/messageRequestService';
-import { listenCallHistory, CallHistoryItem } from '@/app/lib/callHistoryService';
+import { listenCallHistory, deleteCallHistoryItem, CallHistoryItem } from '@/app/lib/callHistoryService';
 import { getFollowerProfiles, getFollowingProfiles } from '@/app/lib/suggestedProfiles';
 import { TEEN_SAFETY_RULES, getCallSettings } from '@/app/lib/callSettings';
 import {
@@ -355,6 +355,7 @@ export default function MessagesPageClient() {
   const [showRequests, setShowRequests] = useState(false);
   const [messageContacts, setMessageContacts] = useState<MessageContact[]>([]);
   const [callHistory, setCallHistory] = useState<CallHistoryItem[]>([]);
+  const [selectedCallForDelete, setSelectedCallForDelete] = useState<string | null>(null);
   const [callFriends, setCallFriends] = useState<AppUserProfile[]>([]);
   const [listSearch, setListSearch] = useState('');
   const [showArchived, setShowArchived] = useState(false);
@@ -1251,6 +1252,17 @@ export default function MessagesPageClient() {
     }
   };
 
+  const handleDeleteCallHistory = async (call: CallHistoryItem) => {
+    if (!window.confirm('Bu zəng qeydini silmək istəyirsiniz?')) return;
+    try {
+      await deleteCallHistoryItem(call.documentId);
+      setSelectedCallForDelete(null);
+    } catch (error) {
+      console.error('[Call] tarixçə qeydi silinmədi:', error);
+      window.alert('Zəng qeydi silinə bilmədi. İcazələri yoxlayın və yenidən cəhd edin.');
+    }
+  };
+
   const handleStartCall = async (callType: CallType, targetChat = selectedChat) => {
     if (!targetChat) {
       alert('Zəng üçün söhbət seçin.');
@@ -2015,7 +2027,19 @@ export default function MessagesPageClient() {
                 </div>
               ) : (
                 callHistory.map((call) => (
-                  <div key={call.callId} className={styles.msgCallRow}>
+                  <div
+                    key={call.callId}
+                    className={styles.msgCallRow}
+                    onContextMenu={(event) => {
+                      event.preventDefault();
+                      setSelectedCallForDelete((current) => current === call.documentId ? null : call.documentId);
+                    }}
+                    onTouchStart={() => {
+                      const targetId = call.documentId;
+                      window.setTimeout(() => setSelectedCallForDelete(targetId), 550);
+                    }}
+                    onTouchEnd={() => undefined}
+                  >
                     <img
                       src={chats.find((chat) => chat.id === call.peerId)?.avatar || callFriends.find((friend) => friend.id === call.peerId)?.avatar || DEFAULT_AVATAR}
                       alt=""
@@ -2029,6 +2053,16 @@ export default function MessagesPageClient() {
                         {call.callType === 'video' ? '📹' : '📞'} {call.status} · {formatTime(call.createdAt)}
                       </p>
                     </div>
+                    {selectedCallForDelete === call.documentId && (
+                      <button
+                        type="button"
+                        className={styles.msgCallDeleteBtn}
+                        onClick={() => void handleDeleteCallHistory(call)}
+                        aria-label="Zəng qeydini sil"
+                      >
+                        Sil
+                      </button>
+                    )}
                     <button
                       type="button"
                       className={`${styles.msgHubIconBtn} ${styles.msgHubIconBtnAccent}`}
