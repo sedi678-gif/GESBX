@@ -3915,3 +3915,107 @@
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
 }
+
+
+/* Explore video feed: immersive full-screen media and a unified top action row. */
+.exploreWorld {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  height: 100svh;
+  min-height: 0;
+  padding-bottom: 0;
+  overflow: hidden;
+}
+.exploreWorld .exploreHeader {
+  display: none;
+}
+.exploreWorld .feedStagePremium {
+  flex: 1 1 auto;
+  width: 100%;
+  height: calc(100dvh - var(--app-nav-total, 66px));
+  height: calc(100svh - var(--app-nav-total, 66px));
+  max-height: calc(100dvh - var(--app-nav-total, 66px));
+  max-height: calc(100svh - var(--app-nav-total, 66px));
+  min-height: 0;
+  padding: 0;
+  align-items: stretch;
+  justify-content: stretch;
+}
+.exploreWorld .mediaFramePremium {
+  flex: 1 1 100%;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  aspect-ratio: auto;
+  border-radius: 0;
+  box-shadow: none;
+}
+.exploreWorld .mediaFullPremium {
+  object-fit: cover;
+}
+.exploreVideoTopActions {
+  position: absolute;
+  z-index: 24;
+  top: max(12px, var(--app-safe-top, 0px));
+  right: max(14px, var(--app-safe-right, 0px));
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  animation: exploreTopActionsEnter 360ms cubic-bezier(.2,.8,.2,1) both;
+}
+.videoTopActionBtn {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  min-width: 42px;
+  min-height: 42px;
+  padding: 0;
+  border: 1px solid rgba(255,255,255,.22);
+  border-radius: 50%;
+  color: #fff;
+  background: rgba(8,12,24,.42);
+  box-shadow: 0 4px 18px rgba(0,0,0,.2);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  font-size: 27px;
+  line-height: 1;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.videoTopMenuWrap {
+  position: relative;
+}
+.videoTopMenu {
+  position: absolute;
+  top: 50px;
+  right: 0;
+  min-width: 168px;
+  padding: 6px;
+  border-radius: 12px;
+  background: #111827;
+  border: 1px solid rgba(255,255,255,.18);
+  box-shadow: 0 12px 32px rgba(0,0,0,.4);
+}
+.videoTopMenu button {
+  display: block;
+  width: 100%;
+  padding: 11px 12px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #fff;
+  text-align: left;
+  font-weight: 800;
+}
+.videoTopMenu button:disabled {
+  opacity: .6;
+}
+@keyframes exploreTopActionsEnter {
+  from { opacity: 0; transform: translateY(-16px); }
+  to { opacity: 1; transform: translateY(0); }
+}
