@@ -2001,7 +2001,6 @@ export default function MessagesPageClient() {
                       </div>
                       {(chat.unreadCount || 0) > 0 && <p className={styles.msgChatUnreadText}>{chat.unreadCount === 1 ? '1 yeni mesaj' : `${chat.unreadCount} yeni mesaj`}</p>}
                     </div>
-                    {!chatSelectionMode && (chat.unreadCount || 0) > 0 && }
 
 
                   </div>
