@@ -583,7 +583,7 @@ export default function MessagesPageClient() {
     // or create an incoming conversation/request in the sender's inbox.
     if (String(message.senderId) === String(myId)) {
       setChats((prev) => prev.map((chat) => chat.chatId === message.chatId
-        ? { ...chat, lastMsg: preview, lastMessageSenderId: String(myId), time }
+        ? { ...chat, lastMsg: preview, lastMessageSenderId: String(myId), lastMessageDeliveredAt: Number(message.deliveredAt) || 0, lastMessageReadAt: Number(message.readAt) || 0, time }
         : chat));
       return;
     }
@@ -1107,6 +1107,7 @@ export default function MessagesPageClient() {
       });
 
       setMessages((prev) => prev.map((item) => item.id === optimisticId ? message : item));
+      setChats((prev) => prev.map((chat) => chat.chatId === message.chatId ? { ...chat, lastMsg: messagePreview(message), lastMessageSenderId: String(myId), lastMessageDeliveredAt: Number(message.deliveredAt) || 0, lastMessageReadAt: Number(message.readAt) || 0, time: formatTime(message.createdAt) } : chat));
       setReplyTarget(null);
       relayMessage(String(selectedChat.id), message);
       void trackMessageContact(selectedChat.id, text).catch((contactError) => {
