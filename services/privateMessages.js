@@ -370,9 +370,10 @@ async function listChats(db, profileId) {
 
   const needsLookup = result
     .filter((chat) => chat.otherUserName === 'İstifadəçi' || !chat.otherUserAvatar)
-    .slice(0, 40);
-  // Bir sorğuda yüzlərlə profil oxumaq Vercel funksiyasını gecikdirə bilər.
-  // Əsas söhbət siyahısı dərhal qaytarılır, yalnız ilk 40 profil zənginləşdirilir.
+    .slice(0, 10);
+  // Köhnə söhbətlərdə profil metadatası çatışmadıqda yalnız ən son 10 söhbəti
+  // zənginləşdir. 40 söhbət üçün hər dəfə 80 Firestore sənədi oxumaq kvotanı
+  // lazımsız artırır; qalan köhnə qeydlər təhlükəsiz placeholder ilə göstərilir.
   await Promise.allSettled(needsLookup.map(async (chat) => {
     try {
       const profile = await getChatProfile(db, chat.otherUserId);
