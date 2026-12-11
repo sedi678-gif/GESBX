@@ -109,7 +109,7 @@ export function matchToArenaView(input: {
     clickEvent: {
       visible: Boolean(click),
       cardTitle: click ? arenaCardTitle(click.cardId) : 'Klik kartı',
-      shareable: Boolean(click) && viewerRole === 'CLICKER' && !click?.chatForwarded,
+      shareable: Boolean(click) && (match.players[viewerPlayerId]?.canClick === true || viewerRole === 'CLICKER') && !click?.chatForwarded,
       modeLabel,
       remainingSeconds: click ? remainingTurnSeconds(click.expiresAt, serverNow) : 0,
       currentClicks: click?.currentClicks ?? 0,
