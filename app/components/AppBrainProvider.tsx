@@ -7,12 +7,12 @@ import { AllianceBrainProvider } from '@/app/components/alliance/AllianceBrainCo
 import { CallProvider } from '@/context/CallContext';
 
 /** Tətbiq səviyyəsində tək mərkəzi beyin — bütün səhifələr eyni state paylaşır */
-export default function AppBrainProvider({ children, enabled = true }: { children: React.ReactNode; enabled?: boolean }) {
+export default function AppBrainProvider({ children }: { children: React.ReactNode }) {
   const { userId, user } = useUser();
   const userName = user?.displayName || user?.email || getLocalProfileDisplayName();
 
   return (
-    <AllianceBrainProvider userId={userId} userName={userName} firebaseUid={user?.uid ?? null} enabled={enabled}>
+    <AllianceBrainProvider userId={userId} userName={userName} firebaseUid={user?.uid ?? null}>
       <CallProvider>
         {children}
       </CallProvider>
