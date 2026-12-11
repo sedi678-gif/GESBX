@@ -179,6 +179,38 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   }, [router]);
 
   useEffect(() => {
+    // Warm common destinations only after Explore has rendered and only when
+    // the connection is not marked as data-saver/2G. This keeps startup media
+    // requests ahead of secondary route chunks.
+    if (pathname !== '/explore') return;
+    const connection = (navigator as Navigator & {
+      connection?: { saveData?: boolean; effectiveType?: string };
+    }).connection;
+    if (connection?.saveData || connection?.effectiveType === 'slow-2g' || connection?.effectiveType === '2g') return;
+
+    const routes = ['/messages', '/profile', '/notifications', '/alliance', '/settings'];
+    let index = 0;
+    let cancelled = false;
+    let timer: number | undefined;
+    let idleHandle: number | undefined;
+    const prefetchNext = () => {
+      if (cancelled || index >= routes.length) return;
+      router.prefetch(routes[index++]);
+      timer = window.setTimeout(prefetchNext, 1100);
+    };
+    if ('requestIdleCallback' in window) {
+      idleHandle = window.requestIdleCallback(prefetchNext, { timeout: 5000 });
+    } else {
+      timer = window.setTimeout(prefetchNext, 4200);
+    }
+    return () => {
+      cancelled = true;
+      if (timer !== undefined) window.clearTimeout(timer);
+      if (idleHandle !== undefined && 'cancelIdleCallback' in window) window.cancelIdleCallback(idleHandle);
+    };
+  }, [pathname, router]);
+
+  useEffect(() => {
     detectPlatform();
     const stopViewport = syncViewportMetrics();
     const stopKeyboard = listenNativeKeyboard();
