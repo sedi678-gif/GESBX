@@ -19,6 +19,7 @@ export interface ArenaSlotPlayer {
   id: string;
   name: string;
   role: GameRole;
+  canClick?: boolean;
   online: boolean;
   avatarUrl?: string;
 }
