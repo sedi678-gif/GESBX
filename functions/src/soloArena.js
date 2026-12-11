@@ -9,7 +9,7 @@ const {
 } = require('./security');
 
 const queueSchema = z.object({ userId: z.string().regex(/^\d{1,20}$/) }).strict();
-const QUEUE_FRESH_MS = 45_000;
+const QUEUE_FRESH_MS = 20_000;
 const MAX_QUEUE_SCAN = 50;
 const MAX_OFFLINE_SCAN = 20;
 const ENERGY = 35;
