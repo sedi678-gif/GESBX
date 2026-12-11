@@ -592,7 +592,7 @@ export function AllianceBrainProvider({ userId, userName, firebaseUid = null, en
   ]);
 
   useEffect(() => {
-    if (!activeAlliance?.id || !activeAlliance.members?.length) return;
+    if (!enabled || !activeAlliance?.id || !activeAlliance.members?.length) return;
 
     const countOnlineInAlliance = () =>
       activeAlliance.members.filter((m) => Boolean(realtimeHub.onlineUserIds[m])).length;
@@ -609,7 +609,7 @@ export function AllianceBrainProvider({ userId, userName, firebaseUid = null, en
     runTick();
     const timer = window.setInterval(runTick, 60_000);
     return () => window.clearInterval(timer);
-  }, [activeAlliance?.id, activeAlliance?.members, realtimeHub.onlineUserIds]);
+  }, [activeAlliance?.id, activeAlliance?.members, realtimeHub.onlineUserIds, enabled]);
 
   const handleCreateAlliance = useCallback(
     async (name: string, region: string) => {
