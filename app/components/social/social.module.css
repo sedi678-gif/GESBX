@@ -755,8 +755,8 @@
   box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.12);
 }
 
-.messageStatusSent { background: #ef4444; }
-.messageStatusDelivered { background: #facc15; }
+.messageStatusSent,
+.messageStatusDelivered { background: #ef4444; }
 .messageStatusRead { background: #22c55e; }
 
 .messageInfoRow {
@@ -4603,7 +4603,7 @@
   opacity: 1;
   visibility: visible;
 }
-.msgHubPage .msgChatPreview > span:last-child {
+.msgHubPage .msgChatPreview > span:first-child {
   display: block;
   flex: 1 1 0%;
   min-width: 0;
@@ -4696,7 +4696,7 @@
   margin-left: auto !important;
   flex: 0 0 8px;
 }
-.msgHubPage .msgChatPreview > span:last-child {
+.msgHubPage .msgChatPreview > span:first-child {
   order: 1;
   flex: 1 1 auto;
   min-width: 0;
