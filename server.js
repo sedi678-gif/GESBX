@@ -263,7 +263,7 @@ io.on('connection', (socket) => {
     const senderId = onlineUsers.get(socket.id);
     const recipient = String(recipientId || '').trim();
     const normalizedChatId = String(chatId || '').trim();
-    if (!senderId || !/^\\d{1,20}$/.test(recipient) || recipient === senderId
+    if (!senderId || !/^[0-9]{1,20}$/.test(recipient) || recipient === senderId
       || normalizedChatId !== [senderId, recipient].sort().join('__')) return null;
     const chatSnap = await getAdminFirestore().doc(`private_chats/${normalizedChatId}`).get();
     if (!chatSnap.exists) return null;
