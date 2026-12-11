@@ -204,9 +204,16 @@ async function listChats(db, profileId) {
 
   const unreadByChat = new Map();
   const messageRowsById = new Map();
+  // Inbox üçün mesajların media/base64 sahələri lazım deyil. Əvvəlki
+  // tam oxunuş böyük söhbət tarixçələrində server funksiyasını yükləyib
+  // timeout/500 xətasına sala bilirdi.
   const messageQueries = profileIdVariants.flatMap((value) => [
-    db.collection('private_messages').where('recipientId', '==', value).get(),
-    db.collection('private_messages').where('senderId', '==', value).get(),
+    db.collection('private_messages').where('recipientId', '==', value)
+      .select('senderId', 'recipientId', 'chatId', 'readAt', 'createdAt', 'type', 'text', 'fileName', 'deliveredAt')
+      .limit(500).get(),
+    db.collection('private_messages').where('senderId', '==', value)
+      .select('senderId', 'recipientId', 'chatId', 'readAt', 'createdAt', 'type', 'text', 'fileName', 'deliveredAt')
+      .limit(500).get(),
   ]);
   const messageResults = await Promise.allSettled(messageQueries);
   messageResults.forEach((outcome) => {
@@ -302,8 +309,11 @@ async function listChats(db, profileId) {
   result.push(...recovered.values());
   result.sort((a, b) => b.lastMessageAt - a.lastMessageAt);
 
-  const needsLookup = result.filter((chat) => chat.otherUserName === 'İstifadəçi' || !chat.otherUserAvatar);
-  // Profil metadatası uğursuz olsa belə söhbət siyahısını qaytar.
+  const needsLookup = result
+    .filter((chat) => chat.otherUserName === 'İstifadəçi' || !chat.otherUserAvatar)
+    .slice(0, 40);
+  // Bir sorğuda yüzlərlə profil oxumaq Vercel funksiyasını gecikdirə bilər.
+  // Əsas söhbət siyahısı dərhal qaytarılır, yalnız ilk 40 profil zənginləşdirilir.
   await Promise.allSettled(needsLookup.map(async (chat) => {
     try {
       const profile = await getChatProfile(db, chat.otherUserId);
