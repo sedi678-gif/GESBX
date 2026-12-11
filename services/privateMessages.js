@@ -233,11 +233,9 @@ async function listChats(db, profileId) {
 
   const result = [];
   const knownOtherIds = new Set();
-  const hiddenOtherIds = new Set();
   chatDocs.forEach((doc) => {
     const data = doc.data() || {};
     const participants = Array.isArray(data.participants) ? data.participants.map(String) : [];
-    const hiddenBy = Array.isArray(data.hiddenBy) ? data.hiddenBy.map(String) : [];
     const otherId = participants.find((id) => id !== String(profileId)) || '';
     if (!otherId) return;
     knownOtherIds.add(otherId);
@@ -260,15 +258,15 @@ async function listChats(db, profileId) {
     });
   });
 
-  // If a chat index document is missing, rebuild only its list entry from the
-  // messages belonging to this account. Existing hidden/deleted chats remain hidden.
+  // If a chat index document is missing, rebuild its list entry from existing
+  // message records so a stale/missing index cannot hide a real conversation.
   const recovered = new Map();
   messageRows.forEach((message) => {
     const senderId = String(message.senderId || '');
     const recipientId = String(message.recipientId || '');
     const otherId = senderId === String(profileId) ? recipientId
       : recipientId === String(profileId) ? senderId : '';
-    if (!/^\d{1,20}$/.test(otherId) || otherId === String(profileId) || knownOtherIds.has(otherId) || hiddenOtherIds.has(otherId)) return;
+    if (!/^\d{1,20}$/.test(otherId) || otherId === String(profileId) || knownOtherIds.has(otherId)) return;
     const chatId = String(message.chatId || chatIdFor(profileId, otherId));
     const createdAt = Number(message.createdAt) || 0;
     const current = recovered.get(otherId);
