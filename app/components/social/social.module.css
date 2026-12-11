@@ -4652,3 +4652,38 @@
   border: 1px solid rgba(116, 190, 211, 0.34) !important;
   box-shadow: 0 2px 10px rgba(0, 0, 0, 0.16) !important;
 }
+
+
+/* Inbox conversation cards: one consistent vivid deep-teal finish.
+   Unread state remains communicated by its gold count label, not by a
+   different card background or a gold contact name. */
+.msgHubPage .msgChatRow,
+.msgHubPage .msgChatRow:nth-child(3n + 2),
+.msgHubPage .msgChatRow:nth-child(3n),
+.msgHubPage .msgChatRow.msgChatUnread {
+  background: linear-gradient(112deg, #123f55 0%, #164b60 100%) !important;
+  border: 1px solid rgba(83, 205, 220, .38) !important;
+  border-left: 1px solid rgba(83, 205, 220, .38) !important;
+  box-shadow: 0 6px 18px rgba(2, 20, 34, .28), inset 0 1px 0 rgba(225, 250, 255, .08) !important;
+}
+.msgHubPage .msgChatRow:active {
+  background: linear-gradient(112deg, #164b60 0%, #19576b 100%) !important;
+  border-color: rgba(103, 232, 249, .62) !important;
+}
+.msgHubPage .msgChatRow.msgChatUnread::before {
+  display: none !important;
+}
+.msgHubPage .msgChatRow .msgChatName,
+.msgHubPage .msgChatRow.msgChatUnread .msgChatName {
+  color: #f3fbff !important;
+  text-shadow: none !important;
+}
+.msgHubPage .msgChatRow .msgChatTime,
+.msgHubPage .msgChatRow.msgChatUnread .msgChatTime {
+  color: #a9dce7 !important;
+}
+.msgHubPage .msgChatRow .msgHubAvatar,
+.msgHubPage .msgChatRow.msgChatUnread .msgHubAvatar {
+  border-color: rgba(115, 220, 231, .72) !important;
+  box-shadow: 0 0 0 3px rgba(83, 205, 220, .10), 0 4px 13px rgba(0,0,0,.24) !important;
+}
