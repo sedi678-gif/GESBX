@@ -203,26 +203,40 @@ async function listChats(db, profileId) {
   const chatDocs = [...chatDocsById.values()];
 
   const unreadByChat = new Map();
+  const unreadCountsByChat = new Map();
   const messageRowsById = new Map();
-  // Inbox üçün mesajların media/base64 sahələri lazım deyil. Əvvəlki
-  // tam oxunuş böyük söhbət tarixçələrində server funksiyasını yükləyib
-  // timeout/500 xətasına sala bilirdi.
-  const messageQueries = profileIdVariants.flatMap((value) => [
-    db.collection('private_messages').where('recipientId', '==', value)
-      .select('senderId', 'recipientId', 'chatId', 'readAt', 'createdAt', 'type', 'text', 'fileName', 'deliveredAt')
-      .limit(500).get(),
-    db.collection('private_messages').where('senderId', '==', value)
-      .select('senderId', 'recipientId', 'chatId', 'readAt', 'createdAt', 'type', 'text', 'fileName', 'deliveredAt')
-      .limit(500).get(),
-  ]);
-  const messageResults = await Promise.allSettled(messageQueries);
-  messageResults.forEach((outcome) => {
-    if (outcome.status !== 'fulfilled') {
-      console.warn('[PrivateMessages] message lookup failed:', outcome.reason?.code || outcome.reason?.message || outcome.reason);
-      return;
-    }
-    (outcome.value.docs || []).forEach((doc) => messageRowsById.set(doc.id, doc.data() || {}));
+  // Newer chat documents maintain unreadCounts atomically when messages are
+  // written/read. Trust that index for normal inbox loads instead of scanning
+  // up to 2,000 message documents on every request. Scan only for absent or
+  // incomplete legacy counters, then backfill both participants once.
+  const needsLegacyMessageScan = chatDocs.length === 0 || chatDocs.some((doc) => {
+    const data = doc.data() || {};
+    const counts = data.unreadCounts;
+    if (!counts || typeof counts !== 'object' || Array.isArray(counts)) return true;
+    const participants = Array.isArray(data.participants) ? data.participants.map(String) : [];
+    return participants.some((participantId) =>
+      !Object.prototype.hasOwnProperty.call(counts, participantId)
+    );
   });
+  let messageResults = [];
+  if (needsLegacyMessageScan) {
+    const messageQueries = profileIdVariants.flatMap((value) => [
+      db.collection('private_messages').where('recipientId', '==', value)
+        .select('senderId', 'recipientId', 'chatId', 'readAt', 'createdAt', 'type', 'text', 'fileName', 'deliveredAt')
+        .limit(500).get(),
+      db.collection('private_messages').where('senderId', '==', value)
+        .select('senderId', 'recipientId', 'chatId', 'readAt', 'createdAt', 'type', 'text', 'fileName', 'deliveredAt')
+        .limit(500).get(),
+    ]);
+    messageResults = await Promise.allSettled(messageQueries);
+    messageResults.forEach((outcome) => {
+      if (outcome.status !== 'fulfilled') {
+        console.warn('[PrivateMessages] message lookup failed:', outcome.reason?.code || outcome.reason?.message || outcome.reason);
+        return;
+      }
+      (outcome.value.docs || []).forEach((doc) => messageRowsById.set(doc.id, doc.data() || {}));
+    });
+  }
   const messageRows = [...messageRowsById.values()];
   const successfulChatReads = chatSnapshots.filter((outcome) => outcome.status === 'fulfilled').length;
   const successfulMessageReads = messageResults.filter((outcome) => outcome.status === 'fulfilled').length;
@@ -231,12 +245,53 @@ async function listChats(db, profileId) {
     throw failure?.reason || new Error('PRIVATE_MESSAGES_READ_FAILED');
   }
   messageRows.forEach((message) => {
-    if (String(message.recipientId || '') !== profileKey && Number(message.recipientId) !== numericProfileId) return;
-    if (!message.readAt && message.chatId) {
-      const key = String(message.chatId);
-      unreadByChat.set(key, (unreadByChat.get(key) || 0) + 1);
+    const recipientId = String(message.recipientId || '');
+    if (!message.readAt && message.chatId && recipientId) {
+      const chatKey = String(message.chatId);
+      const counts = unreadCountsByChat.get(chatKey) || new Map();
+      counts.set(recipientId, (counts.get(recipientId) || 0) + 1);
+      unreadCountsByChat.set(chatKey, counts);
+      if (recipientId === profileKey || Number(recipientId) === numericProfileId) {
+        unreadByChat.set(chatKey, (unreadByChat.get(chatKey) || 0) + 1);
+      }
     }
   });
+
+  if (needsLegacyMessageScan && chatDocs.length && messageResults.length > 0
+    && successfulMessageReads === messageResults.length) {
+    const legacyDocs = chatDocs.filter((doc) => {
+      const data = doc.data() || {};
+      const counts = data.unreadCounts;
+      if (!counts || typeof counts !== 'object' || Array.isArray(counts)) return true;
+      const participants = Array.isArray(data.participants) ? data.participants.map(String) : [];
+      return participants.some((participantId) =>
+        !Object.prototype.hasOwnProperty.call(counts, participantId)
+      );
+    });
+    // Backfill in bounded batches so old conversations stop triggering full
+    // message-history scans on every inbox refresh. A failed backfill never
+    // prevents the current inbox response from being returned.
+    for (let offset = 0; offset < legacyDocs.length; offset += 450) {
+      const batch = db.batch();
+      legacyDocs.slice(offset, offset + 450).forEach((doc) => {
+        const participants = Array.isArray(doc.data()?.participants)
+          ? doc.data().participants.map(String) : [];
+        const counts = unreadCountsByChat.get(doc.id) || new Map();
+        batch.set(doc.ref, {
+          unreadCounts: Object.fromEntries(participants.map((participantId) => [
+            participantId,
+            counts.get(participantId) || 0,
+          ])),
+        }, { merge: true });
+      });
+      try {
+        await batch.commit();
+      } catch (error) {
+        console.warn('[PrivateMessages] legacy unread counter backfill failed:', error?.code || error?.message || error);
+        break;
+      }
+    }
+  }
 
   const result = [];
   const knownOtherIds = new Set();
@@ -264,7 +319,11 @@ async function listChats(db, profileId) {
       lastMessageAt: Number(data.lastMessageAt) || 0,
       lastMessageDeliveredAt: Number(data.lastMessageDeliveredAt) || 0,
       lastMessageReadAt: Number(data.lastMessageReadAt) || 0,
-      unreadCount: unreadByChat.get(String(data.chatId || doc.id)) || 0,
+      unreadCount: data.unreadCounts && typeof data.unreadCounts === 'object'
+        && !Array.isArray(data.unreadCounts)
+        && Object.prototype.hasOwnProperty.call(data.unreadCounts, profileKey)
+        ? Math.max(0, Number(data.unreadCounts[profileKey]) || 0)
+        : (unreadByChat.get(String(data.chatId || doc.id)) || 0),
       archived: Array.isArray(data.archivedBy) && data.archivedBy.map(String).includes(String(profileId)),
     });
   });
@@ -311,9 +370,10 @@ async function listChats(db, profileId) {
 
   const needsLookup = result
     .filter((chat) => chat.otherUserName === 'İstifadəçi' || !chat.otherUserAvatar)
-    .slice(0, 40);
-  // Bir sorğuda yüzlərlə profil oxumaq Vercel funksiyasını gecikdirə bilər.
-  // Əsas söhbət siyahısı dərhal qaytarılır, yalnız ilk 40 profil zənginləşdirilir.
+    .slice(0, 10);
+  // Köhnə söhbətlərdə profil metadatası çatışmadıqda yalnız ən son 10 söhbəti
+  // zənginləşdir. 40 söhbət üçün hər dəfə 80 Firestore sənədi oxumaq kvotanı
+  // lazımsız artırır; qalan köhnə qeydlər təhlükəsiz placeholder ilə göstərilir.
   await Promise.allSettled(needsLookup.map(async (chat) => {
     try {
       const profile = await getChatProfile(db, chat.otherUserId);
@@ -970,14 +1030,38 @@ async function handlePost(req, res, db, profileId, action, identity) {
         await chatRef.set(statusPatch, { merge: true });
       }
     }
-    if (Number(body.readAt) > 0) {
-      // Recount even when the message docs were already read but the old counter was stale.
-      const received = await db.collection('private_messages').where('chatId', '==', chatId).get();
-      const actualUnread = received.docs.reduce((count, doc) => {
-        const message = doc.data() || {};
-        return count + (String(message.recipientId || '') === String(profileId) && !message.readAt ? 1 : 0);
-      }, 0);
-      await chatRef.set({ unreadCounts: { [profileId]: actualUnread }, updatedAt: now }, { merge: true });
+    if (Number(body.readAt) > 0 && updated > 0) {
+      // Do not scan the entire message history on every read receipt. New chats
+      // maintain unreadCounts transactionally when a message is created/read.
+      // Only legacy chats without a counter need a one-time backfill.
+      const initialChat = await chatRef.get();
+      const initialCounts = initialChat.exists && initialChat.data()?.unreadCounts
+        && typeof initialChat.data().unreadCounts === 'object'
+        && !Array.isArray(initialChat.data().unreadCounts)
+        ? initialChat.data().unreadCounts : {};
+      const hasCounter = Object.prototype.hasOwnProperty.call(initialCounts, String(profileId));
+      let legacyUnread = null;
+      if (!hasCounter) {
+        const received = await db.collection('private_messages').where('chatId', '==', chatId).get();
+        legacyUnread = received.docs.reduce((count, doc) => {
+          const message = doc.data() || {};
+          return count + (String(message.recipientId || '') === String(profileId) && !message.readAt ? 1 : 0);
+        }, 0);
+      }
+      await db.runTransaction(async (transaction) => {
+        const freshChat = await transaction.get(chatRef);
+        const freshData = freshChat.exists ? (freshChat.data() || {}) : {};
+        const freshCounts = freshData.unreadCounts && typeof freshData.unreadCounts === 'object'
+          && !Array.isArray(freshData.unreadCounts) ? freshData.unreadCounts : {};
+        const current = Math.max(0, Number(freshCounts[String(profileId)]) || 0);
+        const next = Object.prototype.hasOwnProperty.call(freshCounts, String(profileId))
+          ? Math.max(0, current - updated)
+          : Math.max(0, Number(legacyUnread) || 0);
+        transaction.set(chatRef, {
+          unreadCounts: { [profileId]: next },
+          updatedAt: now,
+        }, { merge: true });
+      });
     }
     return sendJson(res, 200, { updated });
   }
