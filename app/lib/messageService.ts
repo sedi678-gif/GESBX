@@ -62,7 +62,7 @@ const DEFAULT_AVATAR =
 const INLINE_LIMIT = 650_000;
 /** Kiçik səs mesajları üçün Storage əvəzinə inline saxlama */
 const VOICE_INLINE_PREFER = 350_000;
-async function privateMessagesRequest<T = any>(
+export async function privateMessagesRequest<T = any>(
   action: string,
   profileId: string,
   method: 'GET' | 'POST' = 'GET',
