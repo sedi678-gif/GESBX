@@ -22,76 +22,84 @@ export interface CallHistoryItem {
 
 export function listenCallHistory(
   userId: string,
-  callback: (items: CallHistoryItem[]) => void
+  callback: (items: CallHistoryItem[]) => void,
+  onError?: (error: Error) => void
 ): Unsubscribe {
-  const map = new Map<string, CallHistoryItem>();
+  const profileKey = String(userId).trim();
+  const numericId = Number(profileKey);
+  const idVariants: Array<string | number> =
+    /^\\d+$/.test(profileKey) && Number.isSafeInteger(numericId)
+      ? [profileKey, numericId]
+      : [profileKey];
+  const snapshots = new Map<number, Map<string, Record<string, unknown>>>();
+  const unsubscribers: Unsubscribe[] = [];
 
   const merge = () => {
-    const items = Array.from(map.values()).sort((a, b) => b.createdAt - a.createdAt);
+    const documents = new Map<string, Record<string, unknown>>();
+    snapshots.forEach((rows) => rows.forEach((data, id) => documents.set(id, data)));
+    const items: CallHistoryItem[] = [];
+
+    documents.forEach((data, id) => {
+      const callerId = String(data.callerId ?? '');
+      const calleeId = String(data.calleeId ?? '');
+      if (callerId !== profileKey && calleeId !== profileKey) return;
+
+      const direction = callerId === profileKey ? 'outgoing' : 'incoming';
+      const peerId = direction === 'outgoing' ? calleeId : callerId;
+      const peerName = direction === 'outgoing'
+        ? String(data.calleeName || 'İstifadəçi')
+        : String(data.callerName || 'İstifadəçi');
+      const raw = data.createdAt ?? data.startedAt ?? data.startTime ?? data.timestamp;
+      let createdAt = 0;
+      if (typeof raw === 'number' && Number.isFinite(raw)) {
+        createdAt = raw > 0 && raw < 100_000_000_000 ? raw * 1000 : raw;
+      } else if (raw && typeof raw === 'object') {
+        const timestamp = raw as { toMillis?: () => number; seconds?: number; _seconds?: number };
+        if (typeof timestamp.toMillis === 'function') createdAt = timestamp.toMillis();
+        else {
+          const seconds = Number(timestamp.seconds ?? timestamp._seconds);
+          if (Number.isFinite(seconds) && seconds > 0) createdAt = seconds * 1000;
+        }
+      } else if (typeof raw === 'string') {
+        const parsed = Date.parse(raw);
+        if (Number.isFinite(parsed)) createdAt = parsed;
+      }
+
+      items.push({
+        documentId: id,
+        callId: String(data.callId || id),
+        peerId,
+        peerName,
+        callType: data.callType === 'video' ? 'video' : 'voice',
+        direction,
+        status: String(data.status || 'ended'),
+        createdAt,
+      });
+    });
+
+    items.sort((a, b) => b.createdAt - a.createdAt);
     callback(items.slice(0, 50));
   };
 
-  const ingest = (data: Record<string, unknown>, id: string) => {
-    const callerId = String(data.callerId || '');
-    const calleeId = String(data.calleeId || '');
-    if (callerId !== userId && calleeId !== userId) return;
-
-    const direction = callerId === userId ? 'outgoing' : 'incoming';
-    const peerId = direction === 'outgoing' ? calleeId : callerId;
-    const peerName =
-      direction === 'outgoing'
-        ? String(data.calleeName || 'İstifadəçi')
-        : String(data.callerName || 'İstifadəçi');
-
-    map.set(id, {
-      documentId: id,
-      callId: String(data.callId || id),
-      peerId,
-      peerName,
-      callType: (data.callType as 'voice' | 'video') || 'voice',
-      direction,
-      status: String(data.status || 'ended'),
-      createdAt: (() => {
-        const raw = data.createdAt ?? data.startedAt ?? data.startTime ?? data.timestamp;
-        if (typeof raw === 'number' && Number.isFinite(raw)) {
-          return raw > 0 && raw < 100_000_000_000 ? raw * 1000 : raw;
-        }
-        if (raw && typeof raw === 'object') {
-          const timestamp = raw as { toMillis?: () => number; seconds?: number; _seconds?: number };
-          if (typeof timestamp.toMillis === 'function') return timestamp.toMillis();
-          const seconds = Number(timestamp.seconds ?? timestamp._seconds);
-          if (Number.isFinite(seconds) && seconds > 0) return seconds * 1000;
-        }
-        if (typeof raw === 'string') {
-          const parsed = Date.parse(raw);
-          if (Number.isFinite(parsed)) return parsed;
-        }
-        return 0;
-      })(),
+  let sourceIndex = 0;
+  idVariants.forEach((value) => {
+    (['callerId', 'calleeId'] as const).forEach((field) => {
+      const index = sourceIndex++;
+      const q = query(collection(db, 'call_sessions'), where(field, '==', value));
+      unsubscribers.push(onSnapshot(q, (snap) => {
+        const rows = new Map<string, Record<string, unknown>>();
+        snap.forEach((d) => rows.set(d.id, d.data() as Record<string, unknown>));
+        snapshots.set(index, rows);
+        merge();
+      }, (cause) => {
+        console.error('[Calls] call history query failed:', field, value, cause);
+        onError?.(cause instanceof Error ? cause : new Error(String(cause)));
+      }));
     });
-    merge();
-  };
+  });
 
-  const unsub1 = onSnapshot(
-    query(collection(db, 'call_sessions'), where('callerId', '==', userId)),
-    (snap) => {
-      snap.forEach((d) => ingest(d.data(), d.id));
-    }
-  );
-
-  const unsub2 = onSnapshot(
-    query(collection(db, 'call_sessions'), where('calleeId', '==', userId)),
-    (snap) => {
-      snap.forEach((d) => ingest(d.data(), d.id));
-    }
-  );
-
-  return () => {
-    unsub1();
-    unsub2();
-  };
+  return () => unsubscribers.forEach((unsubscribe) => unsubscribe());
 }
-
 
 /** Deletes one call-history record owned by the current user's call session. */
 export async function deleteCallHistoryItem(documentId: string): Promise<void> {
