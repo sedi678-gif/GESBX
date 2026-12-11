@@ -5031,3 +5031,69 @@
   border-top-color: rgba(151, 132, 202, .28);
   box-shadow: 0 -8px 24px rgba(0, 0, 0, .18);
 }
+
+
+/* Keep the Calls tab visually identical to the Messages list palette. */
+.msgHubPage .msgCallsPane {
+  padding: 8px 0;
+  background: transparent;
+  color: #f1f2fa;
+}
+.msgHubPage .msgCallsPane > div:first-child {
+  margin: 0 12px 14px;
+  padding: 14px 12px !important;
+  border: 1px solid rgba(150, 136, 198, .18);
+  border-radius: 16px;
+  background: rgba(18, 23, 40, .62);
+}
+.msgHubPage .msgCallsPane h3 {
+  color: #f1f2fa;
+}
+.msgHubPage .msgCallsPane h4 {
+  color: #c0b4df !important;
+  border-top-color: rgba(150, 148, 178, .12) !important;
+}
+.msgHubPage .msgCallsPane p {
+  color: #aeb5c9;
+}
+.msgHubPage .msgCallsPane .msgCallRow {
+  min-height: 76px;
+  border-bottom: 1px solid rgba(150, 148, 178, .12);
+  background: rgba(18, 23, 40, .62);
+  color: #f1f2fa;
+  box-shadow: none;
+}
+.msgHubPage .msgCallsPane .msgCallRow:active {
+  background: rgba(69, 57, 104, .34);
+}
+.msgHubPage .msgCallsPane .msgChatName {
+  color: #f3f3fa;
+}
+.msgHubPage .msgCallsPane .msgChatPreview {
+  color: #aeb5c9;
+}
+.msgHubPage .msgCallsPane .avatar {
+  border: 2px solid rgba(142, 119, 198, .68);
+  box-shadow: 0 0 0 2px rgba(142, 119, 198, .07);
+}
+.msgHubPage .msgCallsPane .msgHubIconBtn {
+  border-color: rgba(151, 132, 202, .32);
+  background: rgba(28, 29, 52, .84);
+  color: #d7d0ee;
+  box-shadow: none;
+}
+.msgHubPage .msgCallsPane .msgHubIconBtnAccent {
+  color: #e0d5ff;
+  border-color: rgba(153, 129, 211, .42);
+  background: rgba(75, 58, 113, .34);
+}
+.msgHubPage .msgCallsPane .msgCallDir {
+  color: #c0a9ed;
+  text-shadow: none;
+}
+.msgHubPage .msgCallsPane .msgEmpty {
+  color: #aeb5c9;
+}
+.msgHubPage .msgCallsPane .msgEmptyIcon {
+  filter: grayscale(.35);
+}
