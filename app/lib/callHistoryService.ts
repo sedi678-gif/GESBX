@@ -26,11 +26,11 @@ export function listenCallHistory(
   onError?: (error: Error) => void
 ): Unsubscribe {
   const profileKey = String(userId).trim();
-  const numericId = Number(profileKey);
-  const idVariants: Array<string | number> =
-    /^\d+$/.test(profileKey) && Number.isSafeInteger(numericId)
-      ? [profileKey, numericId]
-      : [profileKey];
+  // callService writes callerId/calleeId as strings, and Firestore rules
+  // authorize only string profile IDs. A parallel numeric query is therefore
+  // guaranteed to fail with permission-denied and incorrectly raises the
+  // "call history failed" alert even when the string queries succeed.
+  const idVariants: string[] = profileKey ? [profileKey] : [];
   const snapshots = new Map<number, Map<string, Record<string, unknown>>>();
   const unsubscribers: Unsubscribe[] = [];
 
