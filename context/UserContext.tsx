@@ -6,7 +6,7 @@ import React, { createContext, useContext, useEffect, useState, useCallback, use
 
 import { onAuthStateChanged, User } from 'firebase/auth';
 
-import { doc, onSnapshot, runTransaction } from 'firebase/firestore';
+import { collection, doc, getDocs, limit, onSnapshot, query, runTransaction, where } from 'firebase/firestore';
 
 import { auth, db } from '@/firebase';
 
@@ -72,6 +72,34 @@ function resolveUserId(firebaseUser: User | null): string {
 
 }
 
+/**
+ * Recover the numeric public profile ID if the local cache is missing or
+ * belongs to a different Firebase account. Never substitute the Firebase UID.
+ */
+async function recoverProfileUserId(firebaseUser: User): Promise<string | null> {
+  const cached = getLocalProfileUserId(firebaseUser.uid);
+  if (cached && /^\\d{1,20}$/.test(cached)) return cached;
+
+  const profiles = await getDocs(query(
+    collection(db, 'users'),
+    where('firebaseUid', '==', firebaseUser.uid),
+    limit(1)
+  ));
+  const profile = profiles.docs.find((item) => /^\\d{1,20}$/.test(item.id));
+  if (!profile) return null;
+
+  const profileId = profile.id;
+  try {
+    localStorage.setItem('app_current_user_v6', JSON.stringify({
+      id: profileId,
+      firebaseUid: firebaseUser.uid,
+    }));
+  } catch {
+    // The in-memory identity remains usable if browser storage is unavailable.
+  }
+  return profileId;
+}
+
 
 
 function resolveDisplayName(firebaseUser: User | null): string {
@@ -135,6 +163,15 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
       const currentUser = auth.currentUser;
       const localId = currentUser?.uid ? getLocalProfileUserId(currentUser.uid) : null;
       setUserId(localId || 'anonim_user_id');
+      if (currentUser?.uid && !localId) {
+        void recoverProfileUserId(currentUser).then((restoredId) => {
+          if (active && auth.currentUser?.uid === currentUser.uid) {
+            setUserId(restoredId || 'anonim_user_id');
+          }
+        }).catch((error) => {
+          console.error('Profil ID-si bərpa edilmədi:', error);
+        });
+      }
     };
 
     applyId();
@@ -146,6 +183,15 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
       setUser(firebaseUser);
       const localId = firebaseUser?.uid ? getLocalProfileUserId(firebaseUser.uid) : null;
       setUserId(localId || resolveUserId(firebaseUser));
+      if (firebaseUser?.uid && !localId) {
+        void recoverProfileUserId(firebaseUser).then((restoredId) => {
+          if (active && auth.currentUser?.uid === firebaseUser.uid) {
+            setUserId(restoredId || 'anonim_user_id');
+          }
+        }).catch((error) => {
+          console.error('Profil ID-si bərpa edilmədi:', error);
+        });
+      }
     });
 
     // Wait for persisted Gmail auth (or completed anonymous auth) before
@@ -157,6 +203,15 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
         const localId = firebaseUser?.uid ? getLocalProfileUserId(firebaseUser.uid) : null;
         setUserId(localId || resolveUserId(firebaseUser));
         setAuthInitialized(true);
+        if (firebaseUser?.uid && !localId) {
+          void recoverProfileUserId(firebaseUser).then((restoredId) => {
+            if (active && auth.currentUser?.uid === firebaseUser.uid) {
+              setUserId(restoredId || 'anonim_user_id');
+            }
+          }).catch((error) => {
+            console.error('Profil ID-si bərpa edilmədi:', error);
+          });
+        }
       })
       .catch((error) => {
         console.error('Firebase Auth ilkinləşdirilmədi:', error);
