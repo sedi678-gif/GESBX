@@ -111,10 +111,11 @@ interface ProviderProps {
   userId: string;
   userName: string;
   firebaseUid?: string | null;
+  enabled?: boolean;
   children: React.ReactNode;
 }
 
-export function AllianceBrainProvider({ userId, userName, firebaseUid = null, children }: ProviderProps) {
+export function AllianceBrainProvider({ userId, userName, firebaseUid = null, enabled = true, children }: ProviderProps) {
   const [alliances, setAlliances] = useState<AllianceData[]>([]);
   const [players, setPlayers] = useState<PlayerProfile[]>([]);
   const [activeAlliance, setActiveAlliance] = useState<AllianceData | null>(null);
@@ -139,8 +140,12 @@ export function AllianceBrainProvider({ userId, userName, firebaseUid = null, ch
     });
   }, []);
 
-  // Firebase: ittifaqlar
+  // Firebase: ittifaqlar — only subscribe while alliance/arena UI is active.
   useEffect(() => {
+    if (!enabled) {
+      setAlliancesReady(false);
+      return;
+    }
     const unsub = onSnapshot(query(collection(db, 'alliances')), (snapshot) => {
       const list: AllianceData[] = [];
       snapshot.forEach((docSnap) => {
@@ -164,11 +169,11 @@ export function AllianceBrainProvider({ userId, userName, firebaseUid = null, ch
       }
     });
     return () => unsub();
-  }, [userId]);
+  }, [userId, enabled]);
 
   // Yalnız öz profil + aktiv ittifaq üzvləri (bütün players kolleksiyası donma yaradır)
   useEffect(() => {
-    if (!userId) return;
+    if (!enabled || !userId) return;
     const unsubMe = onSnapshot(doc(db, 'players', userId), (snap) => {
       if (!snap.exists()) {
         setMyProfile(null);
@@ -185,10 +190,10 @@ export function AllianceBrainProvider({ userId, userName, firebaseUid = null, ch
       });
     });
     return () => unsubMe();
-  }, [userId]);
+  }, [userId, enabled]);
 
   useEffect(() => {
-    if (!activeAlliance?.id) return;
+    if (!enabled || !activeAlliance?.id) return;
     const allianceId = activeAlliance.id;
     const unsub = onSnapshot(
       query(collection(db, 'public_players'), where('allianceId', '==', allianceId)),
@@ -216,10 +221,11 @@ export function AllianceBrainProvider({ userId, userName, firebaseUid = null, ch
       }
     );
     return () => unsub();
-  }, [activeAlliance?.id, userId]);
+  }, [activeAlliance?.id, userId, enabled]);
 
   // Firebase: qlobal çat (hamı görür/yazar)
   useEffect(() => {
+    if (!enabled) return;
     const unsub = onSnapshot(
       query(collection(db, 'global_chat'), orderBy('createdAt', 'desc'), limit(80)),
       (snapshot) => {
@@ -244,11 +250,11 @@ export function AllianceBrainProvider({ userId, userName, firebaseUid = null, ch
       );
     });
     return () => unsub();
-  }, []);
+  }, [enabled]);
 
   // Firebase: ittifaq daxili çat (yalnız həmin ittifaq üzvləri)
   useEffect(() => {
-    if (!activeAlliance?.id) {
+    if (!enabled || !activeAlliance?.id) {
       setAllianceMessages([]);
       return;
     }
@@ -291,10 +297,10 @@ export function AllianceBrainProvider({ userId, userName, firebaseUid = null, ch
       unsub();
       fallbackUnsub?.();
     };
-  }, [activeAlliance?.id, activeAlliance?.name]);
+  }, [activeAlliance?.id, activeAlliance?.name, enabled]);
 
   useEffect(() => {
-    if (!activeAlliance?.id) return;
+    if (!enabled || !activeAlliance?.id) return;
 
     const allianceId = activeAlliance.id;
     let primed = false;
@@ -334,7 +340,7 @@ export function AllianceBrainProvider({ userId, userName, firebaseUid = null, ch
       unsub();
       fallbackUnsub?.();
     };
-  }, [activeAlliance?.id, userId]);
+  }, [activeAlliance?.id, userId, enabled]);
 
   useEffect(() => {
     if (!allianceNotifyToast) return;
@@ -344,6 +350,7 @@ export function AllianceBrainProvider({ userId, userName, firebaseUid = null, ch
 
   // Socket.IO: mərkəzi beyin sinxronizasiyası
   useEffect(() => {
+    if (!enabled) return;
     if (!isSocketConfigured()) {
       void ensurePlayerProfile(userId, userName, firebaseUid);
       try {
@@ -399,7 +406,7 @@ export function AllianceBrainProvider({ userId, userName, firebaseUid = null, ch
       socket.off('hub_stats_updated', onHubRefresh);
       socket.emit('leave_alliance_hub', { userId });
     };
-  }, [userId, userName]);
+  }, [userId, userName, enabled]);
 
   // Tətbiq Socket.io — mesaj, zəng, onlayn status (vahid hub)
   useEffect(() => {
@@ -585,7 +592,7 @@ export function AllianceBrainProvider({ userId, userName, firebaseUid = null, ch
   ]);
 
   useEffect(() => {
-    if (!activeAlliance?.id || !activeAlliance.members?.length) return;
+    if (!enabled || !activeAlliance?.id || !activeAlliance.members?.length) return;
 
     const countOnlineInAlliance = () =>
       activeAlliance.members.filter((m) => Boolean(realtimeHub.onlineUserIds[m])).length;
@@ -602,7 +609,7 @@ export function AllianceBrainProvider({ userId, userName, firebaseUid = null, ch
     runTick();
     const timer = window.setInterval(runTick, 60_000);
     return () => window.clearInterval(timer);
-  }, [activeAlliance?.id, activeAlliance?.members, realtimeHub.onlineUserIds]);
+  }, [activeAlliance?.id, activeAlliance?.members, realtimeHub.onlineUserIds, enabled]);
 
   const handleCreateAlliance = useCallback(
     async (name: string, region: string) => {
