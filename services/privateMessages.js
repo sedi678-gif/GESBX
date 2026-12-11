@@ -178,40 +178,52 @@ async function listChats(db, profileId) {
   // Chat documents are the preferred index, but older message records are
   // also sufficient to rebuild a missing conversation row without changing
   // or deleting any stored messages.
-  let chatDocs = [];
-  try {
-    const snap = await db.collection('private_chats')
-      .where('participants', 'array-contains', String(profileId))
-      .limit(100)
-      .get();
-    chatDocs = snap.docs || [];
-  } catch (error) {
-    console.warn('[PrivateMessages] chat index lookup failed; rebuilding from messages:', error?.code || error?.message || error);
-  }
+  const profileKey = String(profileId);
+  const numericProfileId = Number(profileKey);
+  const profileIdVariants = Number.isSafeInteger(numericProfileId)
+    ? [profileKey, numericProfileId]
+    : [profileKey];
+
+  // Older records may contain numeric IDs while current writes use strings.
+  // Query both representations and deduplicate documents by their Firestore ID.
+  const chatSnapshots = await Promise.allSettled(profileIdVariants.map((value) =>
+    db.collection('private_chats')
+      .where('participants', 'array-contains', value)
+      .limit(500)
+      .get()
+  ));
+  const chatDocsById = new Map();
+  chatSnapshots.forEach((outcome) => {
+    if (outcome.status === 'fulfilled') {
+      (outcome.value.docs || []).forEach((doc) => chatDocsById.set(doc.id, doc));
+    } else {
+      console.warn('[PrivateMessages] chat index lookup failed:', outcome.reason?.code || outcome.reason?.message || outcome.reason);
+    }
+  });
+  const chatDocs = [...chatDocsById.values()];
 
   const unreadByChat = new Map();
-  const messageRows = [];
-  const [receivedResult, sentResult] = await Promise.allSettled([
-    db.collection('private_messages').where('recipientId', '==', String(profileId)).get(),
-    db.collection('private_messages').where('senderId', '==', String(profileId)).get(),
+  const messageRowsById = new Map();
+  const messageQueries = profileIdVariants.flatMap((value) => [
+    db.collection('private_messages').where('recipientId', '==', value).get(),
+    db.collection('private_messages').where('senderId', '==', value).get(),
   ]);
-  if (receivedResult.status === 'fulfilled') {
-    receivedResult.value.forEach((doc) => {
-      const message = doc.data() || {};
-      if (!message.readAt && message.chatId) {
-        const key = String(message.chatId);
-        unreadByChat.set(key, (unreadByChat.get(key) || 0) + 1);
-      }
-      messageRows.push(message);
-    });
-  } else {
-    console.warn('[PrivateMessages] received message lookup failed:', receivedResult.reason?.code || receivedResult.reason?.message || receivedResult.reason);
-  }
-  if (sentResult.status === 'fulfilled') {
-    sentResult.value.forEach((doc) => messageRows.push(doc.data() || {}));
-  } else {
-    console.warn('[PrivateMessages] sent message lookup failed:', sentResult.reason?.code || sentResult.reason?.message || sentResult.reason);
-  }
+  const messageResults = await Promise.allSettled(messageQueries);
+  messageResults.forEach((outcome) => {
+    if (outcome.status !== 'fulfilled') {
+      console.warn('[PrivateMessages] message lookup failed:', outcome.reason?.code || outcome.reason?.message || outcome.reason);
+      return;
+    }
+    (outcome.value.docs || []).forEach((doc) => messageRowsById.set(doc.id, doc.data() || {}));
+  });
+  const messageRows = [...messageRowsById.values()];
+  messageRows.forEach((message) => {
+    if (String(message.recipientId || '') !== profileKey && Number(message.recipientId) !== numericProfileId) return;
+    if (!message.readAt && message.chatId) {
+      const key = String(message.chatId);
+      unreadByChat.set(key, (unreadByChat.get(key) || 0) + 1);
+    }
+  });
 
   const result = [];
   const knownOtherIds = new Set();
