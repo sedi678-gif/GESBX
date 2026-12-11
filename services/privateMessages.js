@@ -303,13 +303,18 @@ async function listChats(db, profileId) {
   result.sort((a, b) => b.lastMessageAt - a.lastMessageAt);
 
   const needsLookup = result.filter((chat) => chat.otherUserName === 'İstifadəçi' || !chat.otherUserAvatar);
-  await Promise.all(needsLookup.map(async (chat) => {
-    const profile = await getChatProfile(db, chat.otherUserId);
-    chat.otherUserName = chat.otherUserName !== 'İstifadəçi'
-      ? chat.otherUserName
-      : profile.name || 'İstifadəçi';
-    chat.otherUserHandle = chat.otherUserHandle || profile.handle;
-    chat.otherUserAvatar = chat.otherUserAvatar || profile.avatar;
+  // Profil metadatası uğursuz olsa belə söhbət siyahısını qaytar.
+  await Promise.allSettled(needsLookup.map(async (chat) => {
+    try {
+      const profile = await getChatProfile(db, chat.otherUserId);
+      chat.otherUserName = chat.otherUserName !== 'İstifadəçi'
+        ? chat.otherUserName
+        : profile.name || 'İstifadəçi';
+      chat.otherUserHandle = chat.otherUserHandle || profile.handle;
+      chat.otherUserAvatar = chat.otherUserAvatar || profile.avatar;
+    } catch (error) {
+      console.warn('[PrivateMessages] chat profile lookup failed:', chat.otherUserId, error?.code || error?.message || error);
+    }
   }));
   return result;
 }
