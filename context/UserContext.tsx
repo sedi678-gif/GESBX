@@ -78,14 +78,14 @@ function resolveUserId(firebaseUser: User | null): string {
  */
 async function recoverProfileUserId(firebaseUser: User): Promise<string | null> {
   const cached = getLocalProfileUserId(firebaseUser.uid);
-  if (cached && /^\\d{1,20}$/.test(cached)) return cached;
+  if (cached && /^\d{1,20}$/.test(cached)) return cached;
 
   const profiles = await getDocs(query(
     collection(db, 'users'),
     where('firebaseUid', '==', firebaseUser.uid),
     limit(1)
   ));
-  const profile = profiles.docs.find((item) => /^\\d{1,20}$/.test(item.id));
+  const profile = profiles.docs.find((item) => /^\d{1,20}$/.test(item.id));
   if (!profile) return null;
 
   const profileId = profile.id;
