@@ -192,25 +192,15 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
     let index = 0;
     let cancelled = false;
     let timer: number | undefined;
-    let idleHandle: number | undefined;
-    const idleWindow = window as Window & {
-      requestIdleCallback?: (callback: () => void, options?: { timeout: number }) => number;
-      cancelIdleCallback?: (handle: number) => void;
-    };
     const prefetchNext = () => {
       if (cancelled || index >= routes.length) return;
       router.prefetch(routes[index++]);
       timer = window.setTimeout(prefetchNext, 1100);
     };
-    if (typeof idleWindow.requestIdleCallback === 'function') {
-      idleHandle = idleWindow.requestIdleCallback(prefetchNext, { timeout: 5000 });
-    } else {
-      timer = window.setTimeout(prefetchNext, 4200);
-    }
+    timer = window.setTimeout(prefetchNext, 4200);
     return () => {
       cancelled = true;
       if (timer !== undefined) window.clearTimeout(timer);
-      if (idleHandle !== undefined) idleWindow.cancelIdleCallback?.(idleHandle);
     };
   }, [pathname, router]);
 
