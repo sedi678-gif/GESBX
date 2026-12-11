@@ -175,6 +175,18 @@ async function assertNotBlocked(db, senderId, recipientId) {
 }
 
 async function listChats(db, profileId) {
+  // Reconcile badges against actual unread message documents, not stale counters.
+  const unreadByChat = new Map();
+  const receivedSnap = await db.collection('private_messages')
+    .where('recipientId', '==', String(profileId))
+    .get();
+  receivedSnap.forEach((messageDoc) => {
+    const message = messageDoc.data() || {};
+    if (!message.readAt && message.chatId) {
+      const chatKey = String(message.chatId);
+      unreadByChat.set(chatKey, (unreadByChat.get(chatKey) || 0) + 1);
+    }
+  });
   const snap = await db.collection('private_chats')
     .where('participants', 'array-contains', profileId)
     .limit(100)
@@ -199,10 +211,8 @@ async function listChats(db, profileId) {
       lastMessageAt: Number(data.lastMessageAt) || 0,
       lastMessageDeliveredAt: Number(data.lastMessageDeliveredAt) || 0,
       lastMessageReadAt: Number(data.lastMessageReadAt) || 0,
-      // A message sent by this profile must never be presented as unread/incoming to its sender.
-      unreadCount: String(data.lastMessageSenderId || '') === String(profileId)
-        ? 0
-        : Math.max(0, Number(data.unreadCounts?.[profileId]) || 0),
+      // Message documents are the source of truth; stale chat counters are ignored.
+      unreadCount: unreadByChat.get(String(data.chatId || doc.id)) || 0,
       archived: Array.isArray(data.archivedBy) && data.archivedBy.map(String).includes(profileId),
     });
   });
@@ -770,13 +780,13 @@ async function handlePost(req, res, db, profileId, action, identity) {
         }
       }
       if (Number(body.readAt) > 0) {
-        await db.runTransaction(async (transaction) => {
-          const chatSnap = await transaction.get(chatRef);
-          if (!chatSnap.exists) return;
-          const counts = { ...(chatSnap.data()?.unreadCounts || {}) };
-          counts[profileId] = Math.max(0, (Number(counts[profileId]) || 0) - updated);
-          transaction.set(chatRef, { unreadCounts: counts, updatedAt: now }, { merge: true });
-        });
+        // Recount after readAt writes, including cases where the old counter was already stale.
+        const received = await db.collection('private_messages').where('chatId', '==', chatId).get();
+        const actualUnread = received.docs.reduce((count, doc) => {
+          const message = doc.data() || {};
+          return count + (String(message.recipientId || '') === String(profileId) && !message.readAt ? 1 : 0);
+        }, 0);
+        await chatRef.set({ unreadCounts: { [profileId]: actualUnread }, updatedAt: now }, { merge: true });
       }
     }
     return sendJson(res, 200, { updated });
