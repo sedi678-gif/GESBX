@@ -220,6 +220,7 @@ function parsePlayer(raw: unknown, fallbackId: string, gameMode: '1v1' | '5v5'):
   return {
     playerId,
     role: role === 'HELP_LIDER' || role === 'CLICKER' || role === 'MEMBER' ? role : 'LIDER',
+    canClick: data.canClick === true || role === 'CLICKER',
     side: side === 'away' ? 'away' : 'home',
     slotIndex: asInt(data.slotIndex),
     energy: asInt(data.energy, arenaEnergyStartForMode(gameMode)),
