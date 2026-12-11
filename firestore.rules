@@ -2164,7 +2164,7 @@ service cloud.firestore {
 
     function arenaCardChangedFor(matchId, before, after, playerId) {
       return playerId is string
-        && before.players[playerId].role == 'CLICKER'
+        && (before.players[playerId].canClick == true || before.players[playerId].role == 'CLICKER')
         && after.players[playerId].energy < before.players[playerId].energy
         && after.loadouts[playerId] != before.loadouts[playerId]
         && arenaCanControlPlayer(matchId, before, playerId);
