@@ -202,7 +202,8 @@ function parseLoadout(raw: unknown, playerId: string, matchId: string): ArenaPla
   const cardsRaw = Array.isArray(data.cards) ? data.cards : [];
   const cards = cardsRaw.map(parseLoadoutCard).filter((card): card is ArenaLoadoutCard => Boolean(card));
   const clickerUsyan = cards.length === 1 && cards[0]?.cardId === 'usyan';
-  if (!clickerUsyan && cards.length !== 5) return null;
+  const combinedClickerLoadout = cards.length === 6 && cards.some((card) => card.cardId === 'usyan');
+  if (!clickerUsyan && cards.length !== 5 && !combinedClickerLoadout) return null;
   return {
     playerId: asString(data.playerId) || playerId,
     matchId: asString(data.matchId) || matchId,
