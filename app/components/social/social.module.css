@@ -4897,3 +4897,137 @@
   border-top-color: rgba(196, 181, 253, .38);
   box-shadow: 0 -12px 36px rgba(139, 92, 246, .12);
 }
+
+
+/* Final approved messenger palette: calm midnight navy with restrained violet accents. */
+.msgHubPage {
+  background:
+    radial-gradient(ellipse 70% 28% at 0% 0%, rgba(108, 86, 170, .10), transparent 58%),
+    radial-gradient(ellipse 55% 24% at 100% 100%, rgba(92, 72, 145, .08), transparent 60%),
+    linear-gradient(160deg, #0b1020 0%, #0d1222 54%, #101426 100%);
+  color: #f1f2fa;
+}
+.msgHubPage .msgHubHeader {
+  background: rgba(11, 16, 32, .94);
+  border-bottom-color: rgba(151, 133, 211, .16);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, .16);
+}
+.msgHubPage .msgHubTitle {
+  background-image: linear-gradient(90deg, #e5e2f5, #c9c0e8);
+}
+.msgHubPage .msgHubSubtitle,
+.msgHubPage .msgHubChatSub { color: #aeb4ca; }
+.msgHubPage .msgSafetyStrip {
+  background: rgba(20, 25, 43, .86);
+  border-color: rgba(150, 136, 198, .22);
+  color: #c9c9dc;
+  box-shadow: none;
+}
+.msgHubPage .msgTabBar {
+  background: rgba(18, 23, 41, .94);
+  border-color: rgba(146, 130, 198, .20);
+  box-shadow: 0 5px 16px rgba(0, 0, 0, .16), inset 0 1px 0 rgba(255,255,255,.025);
+}
+.msgHubPage .msgTabBtn { color: #aeb4c8; }
+.msgHubPage .msgTabBtnActive {
+  color: #fff;
+  border-color: rgba(177, 157, 235, .42);
+  background: linear-gradient(110deg, #51417f, #665397);
+  box-shadow: 0 3px 10px rgba(81, 65, 127, .22);
+}
+.msgHubPage .msgSearchInput {
+  background: rgba(18, 23, 41, .94);
+  border-color: rgba(146, 130, 198, .22);
+  color: #f1f2fa;
+  box-shadow: none;
+}
+.msgHubPage .msgSearchInput:focus {
+  border-color: rgba(173, 153, 229, .58);
+  box-shadow: 0 0 0 2px rgba(130, 108, 188, .10);
+}
+.msgHubPage .msgChatRow {
+  border-bottom-color: rgba(150, 148, 178, .11);
+  background: rgba(18, 23, 40, .62);
+  box-shadow: none;
+}
+.msgHubPage .msgChatRow:active {
+  background: rgba(69, 57, 104, .42);
+  border-color: rgba(164, 145, 219, .30);
+}
+.msgHubPage .msgChatRow.msgChatUnread {
+  background: rgba(54, 45, 82, .46);
+  border-color: rgba(159, 139, 213, .30);
+  box-shadow: none;
+}
+.msgHubPage .msgChatName { color: #f3f3fa; }
+.msgHubPage .msgChatTime { color: #bcb4d8; }
+.msgHubPage .msgChatPreview { color: #aeb5c9; }
+.msgHubPage .msgChatUnread .msgChatPreview { color: #d8d4e7; }
+.msgHubPage .unreadMessageBadge {
+  border-color: rgba(177, 157, 235, .38);
+  background: #7359aa;
+  color: #fff;
+  box-shadow: none;
+}
+.msgHubPage .msgHubIconBtn {
+  border-color: rgba(151, 132, 202, .32);
+  background: rgba(28, 29, 52, .84);
+  color: #d7d0ee;
+  box-shadow: none;
+}
+.msgHubPage .msgHubIconBtn:hover {
+  background: rgba(92, 74, 139, .36);
+  border-color: rgba(181, 161, 232, .55);
+  color: #fff;
+  box-shadow: none;
+}
+.msgHubPage .msgHubIconBtnAccent {
+  color: #e0d5ff;
+  border-color: rgba(153, 129, 211, .42);
+  background: rgba(75, 58, 113, .34);
+  box-shadow: none;
+}
+.msgHubPage .msgHubIconBtnAccent:hover {
+  background: rgba(92, 74, 139, .48);
+  border-color: rgba(181, 161, 232, .58);
+}
+.msgHubPage .msgHubIconBtnPrimary {
+  color: #fff;
+  border-color: rgba(177, 157, 235, .42);
+  background: linear-gradient(135deg, #594783, #705a9d);
+  box-shadow: none;
+}
+.msgHubPage .msgHubAvatar {
+  border-color: rgba(142, 119, 198, .78);
+  box-shadow: 0 0 0 2px rgba(142, 119, 198, .08);
+}
+.msgHubPage .msgHubAvatarSm {
+  border-color: rgba(142, 119, 198, .62);
+  box-shadow: none;
+}
+.msgHubPage .msgCallRow {
+  border-bottom-color: rgba(150, 148, 178, .12);
+  background: rgba(18, 23, 40, .62);
+}
+.msgHubPage .msgCallDir {
+  color: #c0a9ed;
+  text-shadow: none;
+}
+.msgHubPage .msgCallDeleteBtn {
+  border-color: rgba(225, 115, 157, .38);
+  background: rgba(130, 38, 75, .16);
+  color: #f1bfd2;
+}
+.msgHubPage .msgCallsPane { background: transparent; }
+.msgHubPage .msgRequestBanner {
+  border-color: rgba(151, 132, 202, .28);
+  background: rgba(51, 42, 76, .28);
+  box-shadow: none;
+}
+.msgHubPage .msgRequestText small,
+.msgHubPage .msgRequestChevron { color: #aeb5c9; }
+.msgHubPage .msgSettingsSheet {
+  background: linear-gradient(180deg, #171b30, #101426);
+  border-top-color: rgba(151, 132, 202, .28);
+  box-shadow: 0 -8px 24px rgba(0, 0, 0, .18);
+}
