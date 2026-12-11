@@ -995,6 +995,14 @@ export default function MessagesPageClient() {
   }, [searchParams, blockedIds, myId]);
 
   useEffect(() => {
+    const messageId = String(searchParams.get('messageId') || '').trim();
+    if (!messageId || !messages.some((message) => message.id === messageId)) return;
+    const target = document.getElementById(`gesbx-message-${messageId}`);
+    if (!target) return;
+    target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }, [messages, searchParams]);
+
+  useEffect(() => {
     const el = scrollRef.current;
     if (!el || !keepChatAtBottomRef.current) return;
     el.scrollTo({ top: el.scrollHeight, behavior: 'auto' });
@@ -2195,8 +2203,8 @@ export default function MessagesPageClient() {
           >
             <ChatSystemPill>Təhlükəsiz söhbət · Blokla və ya şikayət et</ChatSystemPill>
             {messages.map((m) => (
+              <div key={m.id} id={`gesbx-message-${m.id}`} style={{ display: 'contents' }}>
               <ChatMessageRow
-                key={m.id}
                 message={m}
                 myId={myId}
                 avatar={m.senderId === String(myId) ? myAvatar : selectedChat.avatar}
@@ -2218,6 +2226,7 @@ export default function MessagesPageClient() {
                   </div>
                 )}
               </ChatMessageRow>
+              </div>
             ))}
           </div>
           {replyTarget && !editingMessage && (
