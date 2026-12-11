@@ -41,6 +41,7 @@ export type ArenaPlayerLoadout = {
 export type ArenaPlayerState = {
   playerId: string;
   role: ArenaTurnRole;
+  canClick?: boolean;
   side: ArenaSide;
   slotIndex: number;
   energy: number;
