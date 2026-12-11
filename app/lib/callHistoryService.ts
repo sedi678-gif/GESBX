@@ -28,7 +28,7 @@ export function listenCallHistory(
   const profileKey = String(userId).trim();
   const numericId = Number(profileKey);
   const idVariants: Array<string | number> =
-    /^\\d+$/.test(profileKey) && Number.isSafeInteger(numericId)
+    /^\d+$/.test(profileKey) && Number.isSafeInteger(numericId)
       ? [profileKey, numericId]
       : [profileKey];
   const snapshots = new Map<number, Map<string, Record<string, unknown>>>();
