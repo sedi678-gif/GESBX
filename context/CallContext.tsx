@@ -314,6 +314,7 @@ export function CallProvider({ children }: { children: React.ReactNode }) {
           calleeId,
           callType: params.callType,
           callerName: myMeta.name,
+          calleeName: params.calleeName,
           callerAvatar: myMeta.avatar,
         });
 
