@@ -1003,6 +1003,8 @@ export default function MessagesPageClient() {
   }, [messages, searchParams]);
 
   useEffect(() => {
+    const targetMessageId = String(searchParams.get('messageId') || '').trim();
+    if (targetMessageId && messages.some((message) => message.id === targetMessageId)) return;
     const el = scrollRef.current;
     if (!el || !keepChatAtBottomRef.current) return;
     el.scrollTo({ top: el.scrollHeight, behavior: 'auto' });
@@ -2203,7 +2205,7 @@ export default function MessagesPageClient() {
           >
             <ChatSystemPill>Təhlükəsiz söhbət · Blokla və ya şikayət et</ChatSystemPill>
             {messages.map((m) => (
-              <div key={m.id} id={`gesbx-message-${m.id}`} style={{ display: 'contents' }}>
+              <div key={m.id} id={`gesbx-message-${m.id}`} style={{ display: 'block' }}>
               <ChatMessageRow
                 message={m}
                 myId={myId}
