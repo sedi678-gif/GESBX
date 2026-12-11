@@ -340,6 +340,8 @@ export default function MessagesPageClient() {
   const { relayPrivateMessage, subscribePrivateMessages, realtimeHub, ensureAppSocket } = useAppBrain();
 
   const [chats, setChats] = useState<ChatItem[]>([]);
+  const processedIncomingMessageIdsRef = useRef(new Set<string>());
+  const readReconciledChatIdsRef = useRef(new Set<string>());
   const [selectedChat, setSelectedChat] = useState<ChatItem | null>(null);
   const [myAvatar, setMyAvatar] = useState(() => getMyProfileMeta().avatar);
   const avatarLookupRef = useRef(new Set<string>());
@@ -559,14 +561,18 @@ export default function MessagesPageClient() {
     return listenChatMessages(activeChatId, String(myId), (nextMessages) => {
       setMessages(nextMessages);
       const visible = typeof document !== 'undefined' && document.visibilityState === 'visible';
-      const unread = nextMessages.filter((message) =>
-        message.recipientId === String(myId) && (!message.deliveredAt || (visible && !message.readAt))
-      );
-      if (unread.length) {
+      const receivedByMe = nextMessages.filter((message) => String(message.recipientId) === String(myId));
+      const unread = receivedByMe.filter((message) => !message.deliveredAt || (visible && !message.readAt));
+      const shouldReconcileRead = visible && !readReconciledChatIdsRef.current.has(activeChatId);
+      if (unread.length || shouldReconcileRead) {
         const status: { deliveredAt?: number; readAt?: number } = { deliveredAt: Date.now() };
         if (visible) status.readAt = Date.now();
-        void markMessagesReceived(activeChatId, unread.map((message) => message.id), status, String(myId))
-          .catch((err) => console.warn('[Message] bulk status update failed:', err));
+        const ids = shouldReconcileRead ? receivedByMe.map((message) => message.id) : unread.map((message) => message.id);
+        if (shouldReconcileRead) readReconciledChatIdsRef.current.add(activeChatId);
+        void markMessagesReceived(activeChatId, ids, status, String(myId)).catch((err) => {
+          if (shouldReconcileRead) readReconciledChatIdsRef.current.delete(activeChatId);
+          console.warn('[Message] bulk status update failed:', err);
+        });
       }
     }, (error) => {
       console.error('[Message] mesaj tarixçəsi yüklənmədi:', error);
@@ -577,6 +583,10 @@ export default function MessagesPageClient() {
   const applyIncomingMessage = useCallback((message: StoredMessage) => {
     const preview = messagePreview(message);
     const time = formatTime(message.createdAt);
+    const isUnreadIncoming = String(message.recipientId) === String(myId)
+      && selectedChatRef.current?.chatId !== message.chatId
+      && !processedIncomingMessageIdsRef.current.has(String(message.id));
+    if (String(message.recipientId) === String(myId) && message.id) processedIncomingMessageIdsRef.current.add(String(message.id));
 
     // Our own sent messages can be echoed by realtime delivery. They may update
     // an existing chat preview, but must never be processed as incoming messages
@@ -601,7 +611,7 @@ export default function MessagesPageClient() {
           isOnline: false,
           lastMsg: preview,
           time,
-          unreadCount: message.recipientId === String(myId) && selectedChatRef.current?.chatId !== message.chatId ? 1 : 0,
+          unreadCount: isUnreadIncoming ? 1 : 0,
         };
         void getUserProfile(otherId).then(async (profile) => {
           if (!profile) return;
@@ -643,7 +653,7 @@ export default function MessagesPageClient() {
         return [chat, ...prev];
       }
       const next = [...prev];
-      const item = { ...next[idx], lastMsg: preview, time, unreadCount: message.recipientId === String(myId) && selectedChatRef.current?.chatId !== message.chatId ? (next[idx].unreadCount || 0) + 1 : next[idx].unreadCount };
+      const item = { ...next[idx], lastMsg: preview, time, unreadCount: isUnreadIncoming ? (next[idx].unreadCount || 0) + 1 : next[idx].unreadCount };
       next.splice(idx, 1);
       return [item, ...next];
     });
@@ -2004,7 +2014,7 @@ export default function MessagesPageClient() {
                         {chat.lastMessageSenderId ? (
                           <p className={styles.msgChatPreview}>
                             {chat.lastMessageSenderId === String(myId) && <span className={`${styles.inboxMessageStatus} ${chat.lastMessageReadAt ? styles.messageStatusRead : chat.lastMessageDeliveredAt ? styles.messageStatusDelivered : styles.messageStatusSent}`} aria-label={chat.lastMessageReadAt ? 'Oxunub' : chat.lastMessageDeliveredAt ? 'Çatdırılıb' : 'Göndərilib'} title={chat.lastMessageReadAt ? 'Oxunub' : chat.lastMessageDeliveredAt ? 'Çatdırılıb' : 'Göndərilib'} />}
-                            <span>{chat.lastMsg}</span>
+                            <span>{(chat.unreadCount || 0) > 0 && chat.lastMessageSenderId !== String(myId) ? `${chat.unreadCount} yeni mesaj` : chat.lastMsg}</span>
                           </p>
                         ) : null}
                       </div>
@@ -2031,7 +2041,7 @@ export default function MessagesPageClient() {
                       {chat.lastMessageSenderId ? (
                           <p className={styles.msgChatPreview}>
                             {chat.lastMessageSenderId === String(myId) && <span className={`${styles.inboxMessageStatus} ${chat.lastMessageReadAt ? styles.messageStatusRead : chat.lastMessageDeliveredAt ? styles.messageStatusDelivered : styles.messageStatusSent}`} aria-label={chat.lastMessageReadAt ? 'Oxunub' : chat.lastMessageDeliveredAt ? 'Çatdırılıb' : 'Göndərilib'} title={chat.lastMessageReadAt ? 'Oxunub' : chat.lastMessageDeliveredAt ? 'Çatdırılıb' : 'Göndərilib'} />}
-                            <span>{chat.lastMsg}</span>
+                            <span>{(chat.unreadCount || 0) > 0 && chat.lastMessageSenderId !== String(myId) ? `${chat.unreadCount} yeni mesaj` : chat.lastMsg}</span>
                           </p>
                         ) : null}
                     </div>
