@@ -187,6 +187,17 @@ async function send(req, res) {
         ttl: isIncomingCall ? 60_000 : 24 * 60 * 60 * 1000,
         ...(isIncomingCall ? { collapseKey: 'gesbx-incoming-call' } : {}),
       },
+      // Keep visible social alerts on iOS while Android uses data-only intents.
+      ...(!isIncomingCall ? {
+        apns: {
+          payload: {
+            aps: {
+              alert: { title, body: message },
+              sound: 'default',
+            },
+          },
+        },
+      } : {}),
     });
     const stale = [];
     response.responses.forEach((result, index) => {
