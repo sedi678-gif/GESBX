@@ -681,3 +681,61 @@
   font-weight: 800;
   padding: 0 12px;
 }
+
+
+/* Alliance arena visual refresh — presentation only; battle logic is unchanged. */
+.table {
+  isolation: isolate;
+  border: 1px solid rgba(148, 163, 184, 0.34);
+  border-radius: 26px;
+  padding: 12px;
+  background:
+    radial-gradient(ellipse at 50% 48%, rgba(245, 158, 11, 0.13), transparent 44%),
+    radial-gradient(ellipse at 15% 50%, rgba(239, 68, 68, 0.16), transparent 38%),
+    radial-gradient(ellipse at 85% 50%, rgba(56, 189, 248, 0.16), transparent 38%),
+    repeating-linear-gradient(135deg, rgba(255,255,255,.018) 0 2px, transparent 2px 7px),
+    linear-gradient(145deg, #202b3b 0%, #111827 48%, #0b1220 100%);
+  box-shadow: inset 0 0 0 3px rgba(148, 163, 184, .13), inset 0 0 28px rgba(0, 0, 0, .72), 0 14px 34px rgba(0, 0, 0, .48);
+}
+.table::before {
+  content: "";
+  position: absolute;
+  inset: 12px;
+  z-index: 0;
+  border: 1px solid rgba(245, 158, 11, .25);
+  border-radius: 18px;
+  background: linear-gradient(90deg, transparent 49.7%, rgba(245,158,11,.18) 50%, transparent 50.3%), radial-gradient(ellipse at center, transparent 0 27%, rgba(245,158,11,.14) 27.3% 27.8%, transparent 28.1%);
+  pointer-events: none;
+}
+.table::after {
+  content: "⚔";
+  position: absolute;
+  z-index: 0;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  display: grid;
+  place-items: center;
+  width: 62px;
+  height: 62px;
+  border: 1px solid rgba(245, 158, 11, .22);
+  border-radius: 50%;
+  color: rgba(251, 191, 36, .18);
+  font-size: 30px;
+  box-shadow: 0 0 28px rgba(245,158,11,.08), inset 0 0 18px rgba(245,158,11,.06);
+  pointer-events: none;
+}
+.tableInner { z-index: 1; }
+.played { border: 2px solid rgba(251, 191, 36, .78); border-radius: 12px; box-shadow: 0 0 0 4px rgba(251,191,36,.10), 0 12px 26px rgba(0,0,0,.55); }
+.avatar { border: 2px solid rgba(56, 189, 248, .56); background: linear-gradient(145deg, #334155, #0f172a 72%); box-shadow: 0 5px 14px rgba(0,0,0,.35); }
+.avatarCurrent { border-color: #fbbf24; box-shadow: 0 0 0 2px rgba(251,191,36,.2), 0 0 20px rgba(251,191,36,.55); }
+.card { border: 1px solid rgba(148,163,184,.28); border-radius: 12px; background: linear-gradient(180deg, #1e293b, #0b1220); box-shadow: 0 8px 18px rgba(0,0,0,.42); transition: transform .16s ease, border-color .16s ease, box-shadow .16s ease; }
+.cardPlayable { border-color: rgba(56,189,248,.72); box-shadow: 0 0 0 1px rgba(56,189,248,.16), 0 8px 20px rgba(0,0,0,.42); }
+.cardBtn:active { transform: translateY(1px) scale(.985); }
+.cardMeta { border-top: 1px solid rgba(148,163,184,.16); background: linear-gradient(180deg, rgba(15,23,42,.96), rgba(2,6,23,.98)); }
+.energyTrack { height: 8px; border: 1px solid rgba(125,211,252,.22); background: rgba(2,6,23,.8); }
+.energyFill { background: linear-gradient(90deg, #0ea5e9, #22d3ee, #fbbf24); box-shadow: 0 0 12px rgba(34,211,238,.4); }
+.vsChip { border: 1px solid rgba(251,191,36,.32); background: linear-gradient(180deg, rgba(180,83,9,.32), rgba(120,53,15,.2)); box-shadow: 0 0 14px rgba(245,158,11,.12); }
+.close { border-color: rgba(148,163,184,.3); background: linear-gradient(145deg, #1e293b, #0b1220); box-shadow: 0 4px 12px rgba(0,0,0,.28); }
+.primaryBtn { background: linear-gradient(180deg, #f97316 0%, #c2410c 55%, #7c2d12 100%); border: 1px solid rgba(253,186,116,.55); box-shadow: 0 5px 18px rgba(194,65,12,.28), inset 0 1px 0 rgba(255,255,255,.18); }
+@media (prefers-reduced-motion: reduce) { .card { transition: none; } }
