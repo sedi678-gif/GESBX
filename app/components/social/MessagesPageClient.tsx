@@ -1432,7 +1432,6 @@ export default function MessagesPageClient() {
     && c.contactId !== String(myId)
     && c.initiatedBy === c.contactId
   );
-  const pendingIds = new Set(pendingRequests.map((c) => c.contactId));
   const mainChats = chats.filter((c) => {
     if (c.isArchived) return false;
     if (isBlocked(blockedIds, c.id)) return false;
