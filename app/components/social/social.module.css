@@ -5119,3 +5119,31 @@
   border-color: rgba(177, 166, 211, .72) !important;
   box-shadow: 0 0 0 2px rgba(177, 166, 211, .07), 0 3px 10px rgba(0,0,0,.18) !important;
 }
+
+
+/* Match the approved soft-lavender reference mockup precisely:
+   muted violet/slate cards, gentle borders, and no saturated purple fill. */
+.msgHubPage {
+  background:
+    radial-gradient(ellipse 82% 42% at 5% 2%, rgba(119, 105, 190, .25), transparent 62%),
+    radial-gradient(ellipse 68% 38% at 100% 82%, rgba(111, 96, 181, .20), transparent 64%),
+    linear-gradient(155deg, #202343 0%, #171c37 58%, #202044 100%) !important;
+}
+.msgHubPage .msgChatRow,
+.msgHubPage .msgChatRow:nth-child(3n + 2),
+.msgHubPage .msgChatRow:nth-child(3n),
+.msgHubPage .msgChatRow.msgChatUnread {
+  background: linear-gradient(112deg, #343064 0%, #3e3b69 56%, #393663 100%) !important;
+  border: 1px solid rgba(190, 180, 230, .34) !important;
+  border-left: 1px solid rgba(190, 180, 230, .34) !important;
+  box-shadow: 0 4px 13px rgba(2, 8, 20, .16), inset 0 1px 0 rgba(245, 240, 255, .08) !important;
+}
+.msgHubPage .msgChatRow:active {
+  background: linear-gradient(112deg, #45417a 0%, #504b82 100%) !important;
+  border-color: rgba(211, 202, 244, .48) !important;
+}
+.msgHubPage .msgChatRow .msgHubAvatar,
+.msgHubPage .msgChatRow.msgChatUnread .msgHubAvatar {
+  border-color: rgba(190, 180, 230, .78) !important;
+  box-shadow: 0 0 0 2px rgba(190, 180, 230, .09), 0 3px 10px rgba(0,0,0,.16) !important;
+}
