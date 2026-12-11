@@ -333,11 +333,11 @@ async function listMessages(db, chatId, participants = []) {
     }
   }
 
-  // Köhnə versiyalarda mesajlar eyni iştirakçılarla, lakin fərqli chatId
-  // formatında yazılmış ola bilər. Yalnız cari söhbət boşdursa iştirakçı
-  // cütlüyünə görə bərpa et; başqa söhbətlərin mesajlarını qarışdırma.
-  let rows = exactRows;
-  if (!rows.length && participants.length === 2) {
+  // Köhnə versiyalarda eyni iştirakçılarla yazılmış mesajların chatId-si
+  // fərqli ola bilər. Cari chatId nəticələrini saxla və iştirakçı cütlüyünə
+  // aid köhnə qeydləri də onlara birləşdir; başqa söhbətləri heç vaxt qatma.
+  const rowsById = new Map(exactRows.map((doc) => [doc.id, doc]));
+  if (participants.length === 2) {
     const variants = participants.map((id) => {
       const numeric = Number(id);
       return Number.isSafeInteger(numeric) ? [...new Set([String(id), numeric])] : [String(id)];
@@ -349,20 +349,22 @@ async function listMessages(db, chatId, participants = []) {
       ...variants[0].map((id) => collection.where('recipientId', '==', id).get()),
     ];
     const outcomes = await Promise.allSettled(queries);
-    const recovered = new Map();
     outcomes.forEach((outcome) => {
-      if (outcome.status !== 'fulfilled') return;
+      if (outcome.status !== 'fulfilled') {
+        console.warn('[PrivateMessages] participant history lookup failed:', outcome.reason?.code || outcome.reason?.message || outcome.reason);
+        return;
+      }
       outcome.value.docs.forEach((doc) => {
         const data = doc.data() || {};
         const sender = String(data.senderId || '');
         const recipient = String(data.recipientId || '');
         const allowed = (sender === String(participants[0]) && recipient === String(participants[1]))
           || (sender === String(participants[1]) && recipient === String(participants[0]));
-        if (allowed) recovered.set(doc.id, doc);
+        if (allowed) rowsById.set(doc.id, doc);
       });
     });
-    rows = [...recovered.values()];
   }
+  const rows = [...rowsById.values()];
 
   return rows
     .map((doc) => ({ ...doc.data(), id: String(doc.data()?.id || doc.id), chatId }))
