@@ -480,10 +480,14 @@ export function listenExploreFeed(
   // requiring a composite index.
   const q = query(collection(db, 'posts'), where('moderationStatus', '==', 'approved'), limit(20));
   let posts: SocialPost[] = [];
+  let postsReady = false;
   let boosts = new Map<string, number>();
   let expireTimer: ReturnType<typeof setTimeout> | null = null;
 
   const emit = () => {
+    // Boost metadata may arrive before the first posts snapshot; never publish
+    // an artificial empty feed while the primary request is still in flight.
+    if (!postsReady) return;
     const now = Date.now();
     callback(rankExploreFeed(postsToFeed(posts), boosts, now));
     if (expireTimer) {
@@ -508,12 +512,14 @@ export function listenExploreFeed(
         next.push(mapped);
       });
       posts = next;
+      postsReady = true;
       emit();
     },
     (err) => {
       console.error('Kəşf et feed xətası:', err);
       onError?.('Paylaşımlar yüklənmədi. İnternet bağlantısını yoxlayın.');
       posts = [];
+      postsReady = true;
       callback([]);
     }
   );
