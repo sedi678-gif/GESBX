@@ -480,7 +480,7 @@ async function listCallHistory(db, profileId) {
     successfulReads += 1;
     outcome.value.docs.forEach((doc) => {
       const data = doc.data() || {};
-      if (data.callId && data.callerId != null && data.calleeId != null) {
+      if (data.callerId != null && data.calleeId != null) {
         const callerId = String(data.callerId);
         const calleeId = String(data.calleeId);
         if (callerId === String(profileId) || calleeId === String(profileId)) {
