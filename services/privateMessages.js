@@ -203,14 +203,20 @@ async function listChats(db, profileId) {
   const chatDocs = [...chatDocsById.values()];
 
   const unreadByChat = new Map();
+  const unreadCountsByChat = new Map();
   const messageRowsById = new Map();
   // Newer chat documents maintain unreadCounts atomically when messages are
   // written/read. Trust that index for normal inbox loads instead of scanning
-  // up to 2,000 message documents on every request. Keep the legacy scan only
-  // for accounts whose chat index is absent or still predates unreadCounts.
+  // up to 2,000 message documents on every request. Scan only for absent or
+  // incomplete legacy counters, then backfill both participants once.
   const needsLegacyMessageScan = chatDocs.length === 0 || chatDocs.some((doc) => {
-    const counts = doc.data()?.unreadCounts;
-    return !counts || typeof counts !== 'object' || Array.isArray(counts);
+    const data = doc.data() || {};
+    const counts = data.unreadCounts;
+    if (!counts || typeof counts !== 'object' || Array.isArray(counts)) return true;
+    const participants = Array.isArray(data.participants) ? data.participants.map(String) : [];
+    return participants.some((participantId) =>
+      !Object.prototype.hasOwnProperty.call(counts, participantId)
+    );
   });
   let messageResults = [];
   if (needsLegacyMessageScan) {
@@ -239,12 +245,52 @@ async function listChats(db, profileId) {
     throw failure?.reason || new Error('PRIVATE_MESSAGES_READ_FAILED');
   }
   messageRows.forEach((message) => {
-    if (String(message.recipientId || '') !== profileKey && Number(message.recipientId) !== numericProfileId) return;
-    if (!message.readAt && message.chatId) {
-      const key = String(message.chatId);
-      unreadByChat.set(key, (unreadByChat.get(key) || 0) + 1);
+    const recipientId = String(message.recipientId || '');
+    if (!message.readAt && message.chatId && recipientId) {
+      const chatKey = String(message.chatId);
+      const counts = unreadCountsByChat.get(chatKey) || new Map();
+      counts.set(recipientId, (counts.get(recipientId) || 0) + 1);
+      unreadCountsByChat.set(chatKey, counts);
+      if (recipientId === profileKey || Number(recipientId) === numericProfileId) {
+        unreadByChat.set(chatKey, (unreadByChat.get(chatKey) || 0) + 1);
+      }
     }
   });
+
+  if (needsLegacyMessageScan && chatDocs.length) {
+    const legacyDocs = chatDocs.filter((doc) => {
+      const data = doc.data() || {};
+      const counts = data.unreadCounts;
+      if (!counts || typeof counts !== 'object' || Array.isArray(counts)) return true;
+      const participants = Array.isArray(data.participants) ? data.participants.map(String) : [];
+      return participants.some((participantId) =>
+        !Object.prototype.hasOwnProperty.call(counts, participantId)
+      );
+    });
+    // Backfill in bounded batches so old conversations stop triggering full
+    // message-history scans on every inbox refresh. A failed backfill never
+    // prevents the current inbox response from being returned.
+    for (let offset = 0; offset < legacyDocs.length; offset += 450) {
+      const batch = db.batch();
+      legacyDocs.slice(offset, offset + 450).forEach((doc) => {
+        const participants = Array.isArray(doc.data()?.participants)
+          ? doc.data().participants.map(String) : [];
+        const counts = unreadCountsByChat.get(doc.id) || new Map();
+        batch.set(doc.ref, {
+          unreadCounts: Object.fromEntries(participants.map((participantId) => [
+            participantId,
+            counts.get(participantId) || 0,
+          ])),
+        }, { merge: true });
+      });
+      try {
+        await batch.commit();
+      } catch (error) {
+        console.warn('[PrivateMessages] legacy unread counter backfill failed:', error?.code || error?.message || error);
+        break;
+      }
+    }
+  }
 
   const result = [];
   const knownOtherIds = new Set();
@@ -272,7 +318,9 @@ async function listChats(db, profileId) {
       lastMessageAt: Number(data.lastMessageAt) || 0,
       lastMessageDeliveredAt: Number(data.lastMessageDeliveredAt) || 0,
       lastMessageReadAt: Number(data.lastMessageReadAt) || 0,
-      unreadCount: data.unreadCounts && typeof data.unreadCounts === 'object' && !Array.isArray(data.unreadCounts)
+      unreadCount: data.unreadCounts && typeof data.unreadCounts === 'object'
+        && !Array.isArray(data.unreadCounts)
+        && Object.prototype.hasOwnProperty.call(data.unreadCounts, profileKey)
         ? Math.max(0, Number(data.unreadCounts[profileKey]) || 0)
         : (unreadByChat.get(String(data.chatId || doc.id)) || 0),
       archived: Array.isArray(data.archivedBy) && data.archivedBy.map(String).includes(String(profileId)),
