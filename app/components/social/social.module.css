@@ -5097,3 +5097,25 @@
 .msgHubPage .msgCallsPane .msgEmptyIcon {
   filter: grayscale(.35);
 }
+
+
+/* Corrective pass: soften the overly saturated purple inbox cards.
+   Keep the navy app background; use muted lavender/slate surfaces. */
+.msgHubPage .msgChatRow,
+.msgHubPage .msgChatRow:nth-child(3n + 2),
+.msgHubPage .msgChatRow:nth-child(3n),
+.msgHubPage .msgChatRow.msgChatUnread {
+  background: linear-gradient(112deg, #343449 0%, #403b55 56%, #39364f 100%) !important;
+  border: 1px solid rgba(190, 177, 220, .26) !important;
+  border-left: 1px solid rgba(190, 177, 220, .26) !important;
+  box-shadow: 0 4px 13px rgba(2, 8, 20, .18), inset 0 1px 0 rgba(245, 240, 255, .055) !important;
+}
+.msgHubPage .msgChatRow:active {
+  background: linear-gradient(112deg, #45415e 0%, #504968 100%) !important;
+  border-color: rgba(201, 190, 229, .40) !important;
+}
+.msgHubPage .msgChatRow .msgHubAvatar,
+.msgHubPage .msgChatRow.msgChatUnread .msgHubAvatar {
+  border-color: rgba(177, 166, 211, .72) !important;
+  box-shadow: 0 0 0 2px rgba(177, 166, 211, .07), 0 3px 10px rgba(0,0,0,.18) !important;
+}
