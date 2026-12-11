@@ -161,7 +161,7 @@ export function forwardArenaReactionChat(match: ArenaMatchState, playerId: strin
   assertArenaMatchActive(match);
   const reaction = match.reaction;
   if (!reaction || !reaction.active) reject('REJECT');
-  if (match.players[playerId]?.role !== 'CLICKER') reject('REJECT');
+  if (match.players[playerId]?.canClick !== true && match.players[playerId]?.role !== 'CLICKER') reject('REJECT');
   if (!playerOnSide(match, playerId, reaction.targetSide) && !playerOnSide(match, playerId, match.players[reaction.sourcePlayerId]?.side ?? 'home')) {
     reject('REJECT');
   }
