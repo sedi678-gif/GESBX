@@ -108,7 +108,7 @@ export function buildPlayerMap(
   filledTurnQueue(homePlayerIds, awayPlayerIds).forEach((seat) => {
     const sideIds = seat.side === 'home' ? padSlots(homePlayerIds) : padSlots(awayPlayerIds);
     const sideCount = sideIds.filter(Boolean).length;
-    const clickerSlot = sideCount <= 2 ? sideCount - 1 : 2;
+    const clickerSlot = gameMode === '5v5' ? (sideCount <= 2 ? sideCount - 1 : 2) : -1;
     players[seat.playerId] = {
       playerId: seat.playerId,
       role: seat.role,
