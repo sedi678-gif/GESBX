@@ -5196,3 +5196,66 @@
 .msgHubPage .msgHubIconBtnPrimary {
   box-shadow: 0 0 16px rgba(167, 139, 250, .30) !important;
 }
+
+ 
+/* Build #342: restore richer, more vivid violet tones in the Messages hub. */
+.msgHubPage {
+  background:
+    radial-gradient(ellipse 82% 42% at 5% 2%, rgba(139, 110, 255, .30), transparent 62%),
+    radial-gradient(ellipse 68% 38% at 100% 82%, rgba(126, 91, 235, .24), transparent 64%),
+    linear-gradient(155deg, #242044 0%, #191b38 58%, #242044 100%) !important;
+}
+.msgHubPage .msgChatRow,
+.msgHubPage .msgChatRow:nth-child(3n + 2),
+.msgHubPage .msgChatRow:nth-child(3n),
+.msgHubPage .msgChatRow.msgChatUnread {
+  background: linear-gradient(112deg, #49366f 0%, #594582 56%, #4c3b78 100%) !important;
+  border-color: rgba(218, 198, 255, .72) !important;
+  border-left-color: rgba(218, 198, 255, .72) !important;
+  box-shadow:
+    0 0 0 1px rgba(190, 160, 255, .16),
+    0 0 18px rgba(147, 105, 255, .28),
+    0 5px 16px rgba(2, 8, 20, .22),
+    inset 0 1px 0 rgba(255, 255, 255, .18) !important;
+}
+.msgHubPage .msgChatRow.msgChatUnread {
+  background: linear-gradient(112deg, #594181 0%, #6a4b98 56%, #5b4387 100%) !important;
+  border-color: rgba(231, 215, 255, .88) !important;
+  box-shadow: 0 0 20px rgba(167, 139, 250, .38), inset 0 1px 0 rgba(255,255,255,.22) !important;
+}
+.msgHubPage .msgChatRow:active {
+  background: linear-gradient(112deg, #654b9a 0%, #7659ad 100%) !important;
+  border-color: rgba(239, 228, 255, .96) !important;
+}
+.msgHubPage .msgTabBar {
+  background: linear-gradient(120deg, #30264f, #3b2d60) !important;
+  border-color: rgba(211, 190, 255, .68) !important;
+  box-shadow: 0 0 17px rgba(157, 125, 255, .24), 0 5px 16px rgba(0,0,0,.20) !important;
+}
+.msgHubPage .msgTabBtn { color: #ded3ff !important; }
+.msgHubPage .msgTabBtnActive {
+  color: #211536 !important;
+  background: linear-gradient(110deg, #c4a5ff, #dfb8ff) !important;
+  border-color: #eadcff !important;
+  box-shadow: 0 4px 16px rgba(177, 130, 255, .38) !important;
+}
+.msgHubPage .msgSearchInput {
+  background: rgba(48, 38, 78, .96) !important;
+  border-color: rgba(211, 190, 255, .68) !important;
+  color: #fff !important;
+  box-shadow: 0 0 14px rgba(157, 125, 255, .20), inset 0 1px 7px rgba(8,6,26,.12) !important;
+}
+.msgHubPage .msgHubIconBtn {
+  background: rgba(67, 49, 105, .92) !important;
+  border-color: rgba(218, 198, 255, .76) !important;
+  color: #f0e7ff !important;
+  box-shadow: 0 0 14px rgba(157, 125, 255, .26) !important;
+}
+.msgHubPage .msgHubAvatar,
+.msgHubPage .msgHubAvatarSm {
+  border-color: rgba(229, 211, 255, .98) !important;
+  box-shadow: 0 0 0 2px rgba(196, 181, 253, .24), 0 0 15px rgba(167, 139, 250, .40) !important;
+}
+.msgHubPage .msgChatName { color: #fff !important; }
+.msgHubPage .msgChatTime { color: #e0c9ff !important; }
+.msgHubPage .msgChatPreview { color: #ded5f5 !important; }
