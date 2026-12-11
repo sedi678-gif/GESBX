@@ -575,8 +575,9 @@ export default function MessagesPageClient() {
         });
       }
     }, (error) => {
-      console.error('[Message] mesaj tarixçəsi yüklənmədi:', error);
-      alert('Mesaj tarixçəsi yüklənmədi: ' + error.message);
+      // Tarixçə sorğusu şəbəkə/Firestore səbəbindən müvəqqəti alınmasa,
+      // istifadəçini popup ilə narahat etmə; listener avtomatik yenidən cəhd edir.
+      console.warn('[Message] history load will retry automatically:', error);
     });
   }, [selectedChat?.chatId]);
 
