@@ -44,16 +44,8 @@ export async function registerNativePushDevice(profileId: string): Promise<boole
     throw new Error(`Push token qeydiyyatı alınmadı: ${response.status} ${String(payload.error || '')}`);
   }
 
-  // Request lock-screen/full-screen call access only after FCM registration
-  // has succeeded; failure here must not undo the registered push device.
-  try {
-    const fullScreen = await PushBridge.requestFullScreenPermission();
-    if (!fullScreen.granted) {
-      console.info('[GESBX Push] Zəngin tam ekran icazəsi ayrıca Android ayarlarından aktivləşdirilməlidir.');
-    }
-  } catch (error) {
-    console.warn('[GESBX Push] Tam ekran zəng icazəsi alınmadı; adi bildirişlər aktiv qalır.', error);
-  }
+  // Full-screen call access is optional and must never open Android Settings
+  // automatically during ordinary app startup. FCM/social notifications work without it.
   return true;
 }
 
