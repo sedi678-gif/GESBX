@@ -755,7 +755,7 @@
   box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.12);
 }
 
-.messageStatusSent,
+.messageStatusSent { background: #facc15; }
 .messageStatusDelivered { background: #ef4444; }
 .messageStatusRead { background: #22c55e; }
 
