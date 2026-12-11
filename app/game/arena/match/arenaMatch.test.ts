@@ -11,6 +11,7 @@ import {
 import { matchToArenaView } from './matchView';
 import {
   advanceMatchTurn,
+  buildPlayerMap,
   createMatchSnapshot,
   filledTurnQueue,
   nextFilledSeat,
@@ -72,6 +73,19 @@ describe('arena match energy + turn + timer', () => {
     const match = matchWith(['solo']);
     assert.equal(Object.keys(match.players).length, 1);
     assert.equal(match.players.solo.role, 'LIDER');
+  });
+
+  it('TEST 5A: ittifaqda 1–5 iştirakçı üçün klik funksiyası dinamik bölüşdürülür', () => {
+    const expectedClickerSlots = [0, 1, 2, 2, 2];
+    for (let count = 1; count <= 5; count += 1) {
+      const idsOnSide = ids('A', 'B', 'C', 'D', 'E').map((id, index) => index < count ? id : null);
+      const players = buildPlayerMap(idsOnSide, ids(), '5v5');
+      const clickers = Object.values(players).filter((player) => player.canClick === true);
+      assert.equal(clickers.length, 1);
+      assert.equal(clickers[0].slotIndex, expectedClickerSlots[count - 1]);
+    }
+    const soloPlayers = buildPlayerMap(ids('solo'), ids(), '1v1');
+    assert.equal(Object.values(soloPlayers).some((player) => player.canClick === true), false);
   });
 
   it('TEST 6: 15 saniyə bitir → server timeout edir və növbəti oyunçuya keçir', () => {
