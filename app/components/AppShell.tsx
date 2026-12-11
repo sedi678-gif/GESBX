@@ -6,7 +6,6 @@ import { useSettings } from '@/context/SettingsContext';
 import { titleForPath } from '@/app/lib/appI18n';
 import { ensureFirebaseAuth } from '@/app/lib/firebaseAuth';
 import AccountAccessGate from '@/app/components/AccountAccessGate';
-import AppBrainProvider from '@/app/components/AppBrainProvider';
 import AllianceNotifyToast from '@/app/components/alliance/AllianceNotifyToast';
 import PushNotificationsBootstrap from '@/app/components/PushNotificationsBootstrap';
 
@@ -253,13 +252,11 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   }, [settings?.appearance.theme]);
 
   return (
-    <AppBrainProvider enabled={pathname.startsWith('/alliance') || pathname.startsWith('/arena')}>
-      <div className="appViewport">
-        {children}
-        <AllianceNotifyToast />
-        <PushNotificationsBootstrap />
-        <AccountAccessGate />
-      </div>
-    </AppBrainProvider>
+    <div className="appViewport">
+      {children}
+      <AllianceNotifyToast />
+      <PushNotificationsBootstrap />
+      <AccountAccessGate />
+    </div>
   );
 }
