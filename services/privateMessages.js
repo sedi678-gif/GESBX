@@ -314,40 +314,60 @@ async function listChats(db, profileId) {
   return result;
 }
 
-async function listMessages(db, chatId) {
+async function listMessages(db, chatId, participants = []) {
   const collection = db.collection('private_messages');
+  let exactRows = [];
   try {
-    // Ən son 500 mesajı indeksli sorğu ilə oxu.
+    // Əvvəlcə cari chatId üzrə standart tarixçəni oxu.
     const snap = await collection.where('chatId', '==', chatId)
       .orderBy('createdAt', 'desc').limit(500).get();
-    return snap.docs
-      .map((doc) => ({ ...doc.data(), id: String(doc.data()?.id || doc.id) }))
-      .reverse();
+    exactRows = snap.docs;
   } catch (error) {
-    // İndeks problemi olduqda sıralamasız sorğuya keç; müvəqqəti Firestore
-    // xətalarında da bir neçə dəfə yenidən yoxla ki, tarixçə boş qayıtmasın.
+    // İndeks problemi olduqda sıralamasız sorğuya keç.
     console.warn('[PrivateMessages] ordered history query failed; using fallback:', error?.code || error?.message || error);
-    let fallback;
-    let fallbackError;
-    for (let attempt = 0; attempt < 4; attempt += 1) {
-      try {
-        fallback = await collection.where('chatId', '==', chatId).get();
-        fallbackError = null;
-        break;
-      } catch (retryError) {
-        fallbackError = retryError;
-        const code = String(retryError?.code || '');
-        const transient = ['unavailable', 'deadline-exceeded', 'resource-exhausted', 'aborted', 'internal'].some((part) => code.includes(part));
-        if (!transient || attempt === 3) break;
-        await new Promise((resolve) => setTimeout(resolve, 250 * (2 ** attempt)));
-      }
+    try {
+      const fallback = await collection.where('chatId', '==', chatId).get();
+      exactRows = fallback.docs;
+    } catch (fallbackError) {
+      console.warn('[PrivateMessages] exact history fallback failed:', fallbackError?.code || fallbackError?.message || fallbackError);
     }
-    if (!fallback) throw fallbackError || error;
-    return fallback.docs
-      .map((doc) => ({ ...doc.data(), id: String(doc.data()?.id || doc.id) }))
-      .sort((a, b) => (Number(a.createdAt) || 0) - (Number(b.createdAt) || 0))
-      .slice(-500);
   }
+
+  // Köhnə versiyalarda mesajlar eyni iştirakçılarla, lakin fərqli chatId
+  // formatında yazılmış ola bilər. Yalnız cari söhbət boşdursa iştirakçı
+  // cütlüyünə görə bərpa et; başqa söhbətlərin mesajlarını qarışdırma.
+  let rows = exactRows;
+  if (!rows.length && participants.length === 2) {
+    const variants = participants.map((id) => {
+      const numeric = Number(id);
+      return Number.isSafeInteger(numeric) ? [...new Set([String(id), numeric])] : [String(id)];
+    });
+    const queries = [
+      ...variants[0].map((id) => collection.where('senderId', '==', id).get()),
+      ...variants[1].map((id) => collection.where('recipientId', '==', id).get()),
+      ...variants[1].map((id) => collection.where('senderId', '==', id).get()),
+      ...variants[0].map((id) => collection.where('recipientId', '==', id).get()),
+    ];
+    const outcomes = await Promise.allSettled(queries);
+    const recovered = new Map();
+    outcomes.forEach((outcome) => {
+      if (outcome.status !== 'fulfilled') return;
+      outcome.value.docs.forEach((doc) => {
+        const data = doc.data() || {};
+        const sender = String(data.senderId || '');
+        const recipient = String(data.recipientId || '');
+        const allowed = (sender === String(participants[0]) && recipient === String(participants[1]))
+          || (sender === String(participants[1]) && recipient === String(participants[0]));
+        if (allowed) recovered.set(doc.id, doc);
+      });
+    });
+    rows = [...recovered.values()];
+  }
+
+  return rows
+    .map((doc) => ({ ...doc.data(), id: String(doc.data()?.id || doc.id), chatId }))
+    .sort((a, b) => (Number(a.createdAt) || 0) - (Number(b.createdAt) || 0))
+    .slice(-500);
 }
 
 async function sendMessagePush(db, message, meta) {
@@ -428,7 +448,7 @@ async function handleGet(req, res, db, profileId, action, identity) {
     const chatId = text(req.query?.chatId, 180);
     const chat = await requireChat(db, chatId, profileId);
     await ensureChatParticipantUids(db, chat, profileId, identity);
-    return sendJson(res, 200, { messages: await listMessages(db, chatId) });
+    return sendJson(res, 200, { messages: await listMessages(db, chatId, chat.participants) });
   }
   if (action === 'blocked') {
     const snap = await db.collection('blocks').where('blockerId', '==', profileId).get();
