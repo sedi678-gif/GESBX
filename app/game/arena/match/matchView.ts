@@ -25,6 +25,7 @@ function slotsFromMatch(
       id,
       name: match.displayNames[id]?.trim() || id.slice(0, 8),
       role: player?.role ?? (i === 0 ? 'LIDER' : i === 1 ? 'HELP_LIDER' : i === 2 ? 'CLICKER' : 'MEMBER'),
+      canClick: player?.canClick === true,
       online: presence[id]?.online === true,
     });
   }
