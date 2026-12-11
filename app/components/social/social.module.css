@@ -4613,3 +4613,31 @@
   white-space: nowrap;
   overflow-wrap: normal;
 }
+
+
+/* Inbox: outgoing message preview is plain text, not a pill/bubble.
+   Keep the separate gold unread-message label for incoming messages. */
+.msgHubPage .msgChatPreview {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  margin: 5px 0 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  color: #c3d2e4;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.msgHubPage .msgChatRow.msgChatUnread .msgChatPreview {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
