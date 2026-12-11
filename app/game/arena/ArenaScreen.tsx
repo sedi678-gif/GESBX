@@ -222,7 +222,7 @@ export default function ArenaScreen({ onClose, view, matchId, playerId }: ArenaS
   const waitingLoadout = Boolean(match && playerId && match.phase === 'loadout' && (match.loadouts[playerId] || match.players[playerId]?.canClick === true || match.players[playerId]?.role === 'CLICKER'));
   const loading = Boolean(matchId && !match && !view);
   const reactionActive = Boolean(match?.reaction?.status === 'ACTIVE' && ui.clickEvent.visible);
-  const isClicker = Boolean(playerId && match?.players[playerId]?.role === 'CLICKER');
+  const isClicker = Boolean(playerId && (match?.players[playerId]?.canClick === true || match?.players[playerId]?.role === 'CLICKER'));
 
   const last = match?.effects?.lastPlay;
   const hideLast = Boolean(last?.hidden && last.playerId !== playerId);
