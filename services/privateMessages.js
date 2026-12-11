@@ -175,23 +175,31 @@ async function assertNotBlocked(db, senderId, recipientId) {
 }
 
 async function listChats(db, profileId) {
-  // Reconcile badges against actual unread message documents, not stale counters.
-  const unreadByChat = new Map();
-  const receivedSnap = await db.collection('private_messages')
-    .where('recipientId', '==', String(profileId))
-    .get();
-  receivedSnap.forEach((messageDoc) => {
-    const message = messageDoc.data() || {};
-    if (!message.readAt && message.chatId) {
-      const chatKey = String(message.chatId);
-      unreadByChat.set(chatKey, (unreadByChat.get(chatKey) || 0) + 1);
-    }
-  });
+  // Söhbət pəncərələri əsas məlumatdır: əvvəlcə onları oxu ki, oxunmamış
+  // mesaj sayının hesablanmasındakı problem bütün söhbət siyahısını gizlətməsin.
   const snap = await db.collection('private_chats')
-    .where('participants', 'array-contains', profileId)
+    .where('participants', 'array-contains', String(profileId))
     .limit(100)
     .get();
   const result = [];
+
+  // Badge hesablanması yalnız əlavə məlumatdır; bu sorğu alınmasa belə
+  // istifadəçinin söhbətləri mütləq siyahıda qalmalıdır.
+  const unreadByChat = new Map();
+  try {
+    const receivedSnap = await db.collection('private_messages')
+      .where('recipientId', '==', String(profileId))
+      .get();
+    receivedSnap.forEach((messageDoc) => {
+      const message = messageDoc.data() || {};
+      if (!message.readAt && message.chatId) {
+        const chatKey = String(message.chatId);
+        unreadByChat.set(chatKey, (unreadByChat.get(chatKey) || 0) + 1);
+      }
+    });
+  } catch (error) {
+    console.warn('[PrivateMessages] unread badge reconciliation skipped; keeping chat list:', error?.code || error?.message || error);
+  }
   snap.forEach((doc) => {
     const data = doc.data() || {};
     const participants = Array.isArray(data.participants) ? data.participants.map(String) : [];
