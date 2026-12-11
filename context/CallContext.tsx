@@ -147,6 +147,9 @@ export function CallProvider({ children }: { children: React.ReactNode }) {
   }, [myId]);
 
   useEffect(() => {
+    // Invite contacts are not needed on app startup; fetch them only when
+    // the user opens the call-invite panel.
+    if (!showInvite) return;
     let alive = true;
     if (!myId || myId === 'guest' || myId === 'anonim_user_id') {
       setInviteFollowers([]);
@@ -164,7 +167,7 @@ export function CallProvider({ children }: { children: React.ReactNode }) {
         if (alive) setInviteError('İzləyici siyahısı yüklənmədi. İnternet bağlantısını yoxla.');
       });
     return () => { alive = false; };
-  }, [myId]);
+  }, [myId, showInvite]);
 
   const canReceiveFrom = useCallback((callerId: string, callType: CallType, conferenceInvite = false) => {
     const settings = getCallSettings();
