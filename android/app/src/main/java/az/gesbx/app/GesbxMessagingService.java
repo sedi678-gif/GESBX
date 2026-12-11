@@ -35,6 +35,7 @@ public class GesbxMessagingService extends FirebaseMessagingService {
         String title = value(data, "title", "GESBX");
         String body = value(data, "body", "Yeni bildirişiniz var.");
         String route = value(data, "route", call ? "/messages" : "/notifications");
+        if (!route.startsWith("/") || route.startsWith("//")) route = call ? "/messages" : "/notifications";
         String eventId = value(data, "eventId", String.valueOf(System.currentTimeMillis()));
 
         createChannels();
