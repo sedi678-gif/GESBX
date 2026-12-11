@@ -4687,3 +4687,36 @@
   border-color: rgba(115, 220, 231, .72) !important;
   box-shadow: 0 0 0 3px rgba(83, 205, 220, .10), 0 4px 13px rgba(0,0,0,.24) !important;
 }
+
+
+/* Inbox alignment: message status dots sit at the far right; unread text stays plain. */
+.msgHubPage .msgChatPreview .inboxMessageStatus {
+  order: 2;
+  margin: 0 0 0 9px !important;
+  margin-left: auto !important;
+  flex: 0 0 8px;
+}
+.msgHubPage .msgChatPreview > span:last-child {
+  order: 1;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.msgHubPage .msgChatUnreadText {
+  display: block;
+  width: auto;
+  max-width: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: inherit;
+  font-size: inherit;
+  line-height: inherit;
+  font-weight: 400;
+  letter-spacing: normal;
+  box-shadow: none;
+}
+.msgHubPage .msgChatRow.msgChatUnread .msgChatUnreadText {
+  color: inherit;
+}
