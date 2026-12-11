@@ -217,9 +217,9 @@ export default function ArenaScreen({ onClose, view, matchId, playerId }: ArenaS
 
   const ui = view ?? liveView ?? EMPTY_ARENA_VIEW;
   const needsLoadout = Boolean(
-    match && playerId && match.phase === 'loadout' && !match.loadouts[playerId] && match.players[playerId]?.role !== 'CLICKER'
+    match && playerId && match.phase === 'loadout' && !match.loadouts[playerId] && match.players[playerId]?.canClick !== true && match.players[playerId]?.role !== 'CLICKER'
   );
-  const waitingLoadout = Boolean(match && playerId && match.phase === 'loadout' && (match.loadouts[playerId] || match.players[playerId]?.role === 'CLICKER'));
+  const waitingLoadout = Boolean(match && playerId && match.phase === 'loadout' && (match.loadouts[playerId] || match.players[playerId]?.canClick === true || match.players[playerId]?.role === 'CLICKER'));
   const loading = Boolean(matchId && !match && !view);
   const reactionActive = Boolean(match?.reaction?.status === 'ACTIVE' && ui.clickEvent.visible);
   const isClicker = Boolean(playerId && match?.players[playerId]?.role === 'CLICKER');
@@ -275,7 +275,7 @@ export default function ArenaScreen({ onClose, view, matchId, playerId }: ArenaS
     !matchClosed &&
     match?.phase === 'combat' &&
     playerId &&
-    (playerId === match.currentTurn || Boolean(proxyTargetId && proxyTargetId !== match.offlineOpponentId) || match.players[playerId]?.role === 'CLICKER')
+    (playerId === match.currentTurn || Boolean(proxyTargetId && proxyTargetId !== match.offlineOpponentId) || match.players[playerId]?.canClick === true || match.players[playerId]?.role === 'CLICKER')
       ? onPlayCard
       : undefined;
 
