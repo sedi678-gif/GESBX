@@ -175,38 +175,58 @@ async function assertNotBlocked(db, senderId, recipientId) {
 }
 
 async function listChats(db, profileId) {
-  // Söhbət pəncərələri əsas məlumatdır: əvvəlcə onları oxu ki, oxunmamış
-  // mesaj sayının hesablanmasındakı problem bütün söhbət siyahısını gizlətməsin.
-  const snap = await db.collection('private_chats')
-    .where('participants', 'array-contains', String(profileId))
-    .limit(100)
-    .get();
-  const result = [];
-
-  // Badge hesablanması yalnız əlavə məlumatdır; bu sorğu alınmasa belə
-  // istifadəçinin söhbətləri mütləq siyahıda qalmalıdır.
-  const unreadByChat = new Map();
+  // Chat documents are the preferred index, but older message records are
+  // also sufficient to rebuild a missing conversation row without changing
+  // or deleting any stored messages.
+  let chatDocs = [];
   try {
-    const receivedSnap = await db.collection('private_messages')
-      .where('recipientId', '==', String(profileId))
+    const snap = await db.collection('private_chats')
+      .where('participants', 'array-contains', String(profileId))
+      .limit(100)
       .get();
-    receivedSnap.forEach((messageDoc) => {
-      const message = messageDoc.data() || {};
-      if (!message.readAt && message.chatId) {
-        const chatKey = String(message.chatId);
-        unreadByChat.set(chatKey, (unreadByChat.get(chatKey) || 0) + 1);
-      }
-    });
+    chatDocs = snap.docs || [];
   } catch (error) {
-    console.warn('[PrivateMessages] unread badge reconciliation skipped; keeping chat list:', error?.code || error?.message || error);
+    console.warn('[PrivateMessages] chat index lookup failed; rebuilding from messages:', error?.code || error?.message || error);
   }
-  snap.forEach((doc) => {
+
+  const unreadByChat = new Map();
+  const messageRows = [];
+  const [receivedResult, sentResult] = await Promise.allSettled([
+    db.collection('private_messages').where('recipientId', '==', String(profileId)).get(),
+    db.collection('private_messages').where('senderId', '==', String(profileId)).get(),
+  ]);
+  if (receivedResult.status === 'fulfilled') {
+    receivedResult.value.forEach((doc) => {
+      const message = doc.data() || {};
+      if (!message.readAt && message.chatId) {
+        const key = String(message.chatId);
+        unreadByChat.set(key, (unreadByChat.get(key) || 0) + 1);
+      }
+      messageRows.push(message);
+    });
+  } else {
+    console.warn('[PrivateMessages] received message lookup failed:', receivedResult.reason?.code || receivedResult.reason?.message || receivedResult.reason);
+  }
+  if (sentResult.status === 'fulfilled') {
+    sentResult.value.forEach((doc) => messageRows.push(doc.data() || {}));
+  } else {
+    console.warn('[PrivateMessages] sent message lookup failed:', sentResult.reason?.code || sentResult.reason?.message || sentResult.reason);
+  }
+
+  const result = [];
+  const knownOtherIds = new Set();
+  const hiddenOtherIds = new Set();
+  chatDocs.forEach((doc) => {
     const data = doc.data() || {};
     const participants = Array.isArray(data.participants) ? data.participants.map(String) : [];
     const hiddenBy = Array.isArray(data.hiddenBy) ? data.hiddenBy.map(String) : [];
-    if (hiddenBy.includes(profileId)) return;
-    const otherId = participants.find((id) => id !== profileId) || '';
+    const otherId = participants.find((id) => id !== String(profileId)) || '';
     if (!otherId) return;
+    knownOtherIds.add(otherId);
+    if (hiddenBy.includes(String(profileId))) {
+      hiddenOtherIds.add(otherId);
+      return;
+    }
     const meta = data.participantMeta?.[otherId] || {};
     result.push({
       chatId: String(data.chatId || doc.id),
@@ -219,17 +239,52 @@ async function listChats(db, profileId) {
       lastMessageAt: Number(data.lastMessageAt) || 0,
       lastMessageDeliveredAt: Number(data.lastMessageDeliveredAt) || 0,
       lastMessageReadAt: Number(data.lastMessageReadAt) || 0,
-      // Message documents are the source of truth; stale chat counters are ignored.
       unreadCount: unreadByChat.get(String(data.chatId || doc.id)) || 0,
-      archived: Array.isArray(data.archivedBy) && data.archivedBy.map(String).includes(profileId),
+      archived: Array.isArray(data.archivedBy) && data.archivedBy.map(String).includes(String(profileId)),
     });
   });
+
+  // If a chat index document is missing, rebuild only its list entry from the
+  // messages belonging to this account. Existing hidden/deleted chats remain hidden.
+  const recovered = new Map();
+  messageRows.forEach((message) => {
+    const senderId = String(message.senderId || '');
+    const recipientId = String(message.recipientId || '');
+    const otherId = senderId === String(profileId) ? recipientId
+      : recipientId === String(profileId) ? senderId : '';
+    if (!/^\\d{1,20}$/.test(otherId) || otherId === String(profileId) || knownOtherIds.has(otherId) || hiddenOtherIds.has(otherId)) return;
+    const chatId = String(message.chatId || chatIdFor(profileId, otherId));
+    const createdAt = Number(message.createdAt) || 0;
+    const current = recovered.get(otherId);
+    if (!current) {
+      recovered.set(otherId, {
+        chatId,
+        otherUserId: otherId,
+        otherUserName: 'İstifadəçi',
+        otherUserHandle: '',
+        otherUserAvatar: '',
+        lastMessage: messagePreview(message),
+        lastMessageSenderId: senderId,
+        lastMessageAt: createdAt,
+        lastMessageDeliveredAt: Number(message.deliveredAt) || 0,
+        lastMessageReadAt: Number(message.readAt) || 0,
+        unreadCount: unreadByChat.get(chatId) || 0,
+        archived: false,
+      });
+    } else if (createdAt >= current.lastMessageAt) {
+      current.chatId = chatId;
+      current.lastMessage = messagePreview(message);
+      current.lastMessageSenderId = senderId;
+      current.lastMessageAt = createdAt;
+      current.lastMessageDeliveredAt = Number(message.deliveredAt) || 0;
+      current.lastMessageReadAt = Number(message.readAt) || 0;
+      current.unreadCount = unreadByChat.get(chatId) || 0;
+    }
+  });
+  result.push(...recovered.values());
   result.sort((a, b) => b.lastMessageAt - a.lastMessageAt);
 
-  // Legacy chat metadata is recovered once per profile per warm instance,
-  // rather than issuing up to 200 profile reads on every chat-list refresh.
-  const visible = result;
-  const needsLookup = visible.filter((chat) => chat.otherUserName === 'İstifadəçi' || !chat.otherUserAvatar);
+  const needsLookup = result.filter((chat) => chat.otherUserName === 'İstifadəçi' || !chat.otherUserAvatar);
   await Promise.all(needsLookup.map(async (chat) => {
     const profile = await getChatProfile(db, chat.otherUserId);
     chat.otherUserName = chat.otherUserName !== 'İstifadəçi'
@@ -238,7 +293,7 @@ async function listChats(db, profileId) {
     chat.otherUserHandle = chat.otherUserHandle || profile.handle;
     chat.otherUserAvatar = chat.otherUserAvatar || profile.avatar;
   }));
-  return visible;
+  return result;
 }
 
 async function listMessages(db, chatId) {
