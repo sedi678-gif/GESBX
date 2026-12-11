@@ -193,9 +193,9 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
     const prefetchNext = () => {
       if (cancelled || index >= routes.length) return;
       router.prefetch(routes[index++]);
-      timer = window.setTimeout(prefetchNext, 1100);
+      timer = window.setTimeout(prefetchNext, 1500);
     };
-    timer = window.setTimeout(prefetchNext, 4200);
+    timer = window.setTimeout(prefetchNext, 6000);
     return () => {
       cancelled = true;
       if (timer !== undefined) window.clearTimeout(timer);
