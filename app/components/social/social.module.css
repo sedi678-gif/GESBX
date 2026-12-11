@@ -5147,3 +5147,52 @@
   border-color: rgba(190, 180, 230, .78) !important;
   box-shadow: 0 0 0 2px rgba(190, 180, 230, .09), 0 3px 10px rgba(0,0,0,.16) !important;
 }
+
+
+/* Build #341: clearer lavender frames and more visible soft glow. */
+.msgHubPage .msgChatRow,
+.msgHubPage .msgChatRow:nth-child(3n + 2),
+.msgHubPage .msgChatRow:nth-child(3n),
+.msgHubPage .msgChatRow.msgChatUnread {
+  border: 1.5px solid rgba(211, 198, 255, .62) !important;
+  border-left: 1.5px solid rgba(211, 198, 255, .62) !important;
+  box-shadow:
+    0 0 0 1px rgba(175, 151, 255, .12),
+    0 0 16px rgba(157, 125, 255, .24),
+    0 5px 16px rgba(2, 8, 20, .20),
+    inset 0 1px 0 rgba(255, 255, 255, .16) !important;
+}
+.msgHubPage .msgChatRow.msgChatUnread {
+  border-color: rgba(226, 211, 255, .82) !important;
+  box-shadow:
+    0 0 0 1px rgba(190, 163, 255, .20),
+    0 0 20px rgba(167, 139, 250, .34),
+    0 5px 18px rgba(2, 8, 20, .20),
+    inset 0 1px 0 rgba(255, 255, 255, .20) !important;
+}
+.msgHubPage .msgChatRow:active {
+  border-color: rgba(235, 225, 255, .92) !important;
+  box-shadow: 0 0 20px rgba(196, 181, 253, .38), inset 0 1px 0 rgba(255,255,255,.20) !important;
+}
+.msgHubPage .msgHubAvatar,
+.msgHubPage .msgHubAvatarSm {
+  border-width: 2px !important;
+  border-color: rgba(218, 203, 255, .92) !important;
+  box-shadow: 0 0 0 2px rgba(196, 181, 253, .20), 0 0 13px rgba(167, 139, 250, .32) !important;
+}
+.msgHubPage .msgTabBar {
+  border-color: rgba(211, 198, 255, .48) !important;
+  box-shadow: 0 0 15px rgba(157, 125, 255, .18), 0 5px 16px rgba(0,0,0,.18) !important;
+}
+.msgHubPage .msgSearchInput {
+  border-color: rgba(211, 198, 255, .48) !important;
+  box-shadow: 0 0 12px rgba(157, 125, 255, .14), inset 0 1px 7px rgba(8,6,26,.14) !important;
+}
+.msgHubPage .msgHubIconBtn {
+  border-color: rgba(211, 198, 255, .58) !important;
+  box-shadow: 0 0 12px rgba(157, 125, 255, .20) !important;
+}
+.msgHubPage .msgHubIconBtnAccent,
+.msgHubPage .msgHubIconBtnPrimary {
+  box-shadow: 0 0 16px rgba(167, 139, 250, .30) !important;
+}
