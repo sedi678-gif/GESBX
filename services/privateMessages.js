@@ -217,6 +217,12 @@ async function listChats(db, profileId) {
     (outcome.value.docs || []).forEach((doc) => messageRowsById.set(doc.id, doc.data() || {}));
   });
   const messageRows = [...messageRowsById.values()];
+  const successfulChatReads = chatSnapshots.filter((outcome) => outcome.status === 'fulfilled').length;
+  const successfulMessageReads = messageResults.filter((outcome) => outcome.status === 'fulfilled').length;
+  if (successfulChatReads === 0 && successfulMessageReads === 0) {
+    const failure = [...chatSnapshots, ...messageResults].find((outcome) => outcome.status === 'rejected');
+    throw failure?.reason || new Error('PRIVATE_MESSAGES_READ_FAILED');
+  }
   messageRows.forEach((message) => {
     if (String(message.recipientId || '') !== profileKey && Number(message.recipientId) !== numericProfileId) return;
     if (!message.readAt && message.chatId) {
