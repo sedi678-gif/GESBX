@@ -54,6 +54,8 @@ export interface CallSessionData {
 
   callerName?: string;
 
+  calleeName?: string;
+
   callerAvatar?: string;
 
   createdAt: number;
@@ -94,6 +96,8 @@ export async function createCallSession(params: {
 
   callerName?: string;
 
+  calleeName?: string;
+
   callerAvatar?: string;
 
 }): Promise<void> {
@@ -113,6 +117,8 @@ export async function createCallSession(params: {
     callType: params.callType,
 
     callerName: params.callerName || '',
+
+    calleeName: params.calleeName || '',
 
     callerAvatar: params.callerAvatar || '',
 
