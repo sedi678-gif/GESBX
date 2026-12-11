@@ -80,8 +80,8 @@ function defenseLoadout(player, playerId, matchId) {
   };
 }
 
-function cooldownRef(attackerId, targetId) {
-  return db.doc(`solo_arena_attack_cooldowns/${attackerId}_${targetId}`);
+function cooldownRef(targetId) {
+  return db.doc(`solo_arena_attack_cooldowns/${targetId}`);
 }
 
 function cooldownActive(snapshot, now) {
@@ -196,7 +196,7 @@ async function queueSoloArenaMatch({ uid, payload }) {
       candidates.map((doc) => tx.get(db.doc(`users/${doc.data().playerId}`)))
     );
     const activeCooldownSnaps = await Promise.all(candidates.map((doc) =>
-      tx.get(cooldownRef(own.playerId, String(doc.data().playerId)))
+      tx.get(cooldownRef(String(doc.data().playerId)))
     ));
 
     const activeEligible = [];
@@ -271,7 +271,7 @@ async function queueSoloArenaMatch({ uid, payload }) {
         return matchId ? tx.get(db.doc(`arena_matches/${matchId}`)) : Promise.resolve(null);
       }));
       const offlineCooldownSnaps = await Promise.all(offlineCandidates.map((doc) =>
-        tx.get(cooldownRef(own.playerId, doc.id))
+        tx.get(cooldownRef(doc.id))
       ));
 
       const offlineEligible = [];
@@ -347,7 +347,7 @@ async function queueSoloArenaMatch({ uid, payload }) {
       offlineOpponentId: opponent.offline ? away.playerId : null,
       createdAt: FieldValue.serverTimestamp(),
     });
-    tx.set(cooldownRef(home.playerId, away.playerId), {
+    tx.set(cooldownRef(away.playerId), {
       attackerPlayerId: home.playerId,
       targetPlayerId: away.playerId,
       matchId: matchRef.id,
