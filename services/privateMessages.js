@@ -204,25 +204,33 @@ async function listChats(db, profileId) {
 
   const unreadByChat = new Map();
   const messageRowsById = new Map();
-  // Inbox üçün mesajların media/base64 sahələri lazım deyil. Əvvəlki
-  // tam oxunuş böyük söhbət tarixçələrində server funksiyasını yükləyib
-  // timeout/500 xətasına sala bilirdi.
-  const messageQueries = profileIdVariants.flatMap((value) => [
-    db.collection('private_messages').where('recipientId', '==', value)
-      .select('senderId', 'recipientId', 'chatId', 'readAt', 'createdAt', 'type', 'text', 'fileName', 'deliveredAt')
-      .limit(500).get(),
-    db.collection('private_messages').where('senderId', '==', value)
-      .select('senderId', 'recipientId', 'chatId', 'readAt', 'createdAt', 'type', 'text', 'fileName', 'deliveredAt')
-      .limit(500).get(),
-  ]);
-  const messageResults = await Promise.allSettled(messageQueries);
-  messageResults.forEach((outcome) => {
-    if (outcome.status !== 'fulfilled') {
-      console.warn('[PrivateMessages] message lookup failed:', outcome.reason?.code || outcome.reason?.message || outcome.reason);
-      return;
-    }
-    (outcome.value.docs || []).forEach((doc) => messageRowsById.set(doc.id, doc.data() || {}));
+  // Newer chat documents maintain unreadCounts atomically when messages are
+  // written/read. Trust that index for normal inbox loads instead of scanning
+  // up to 2,000 message documents on every request. Keep the legacy scan only
+  // for accounts whose chat index is absent or still predates unreadCounts.
+  const needsLegacyMessageScan = chatDocs.length === 0 || chatDocs.some((doc) => {
+    const counts = doc.data()?.unreadCounts;
+    return !counts || typeof counts !== 'object' || Array.isArray(counts);
   });
+  let messageResults = [];
+  if (needsLegacyMessageScan) {
+    const messageQueries = profileIdVariants.flatMap((value) => [
+      db.collection('private_messages').where('recipientId', '==', value)
+        .select('senderId', 'recipientId', 'chatId', 'readAt', 'createdAt', 'type', 'text', 'fileName', 'deliveredAt')
+        .limit(500).get(),
+      db.collection('private_messages').where('senderId', '==', value)
+        .select('senderId', 'recipientId', 'chatId', 'readAt', 'createdAt', 'type', 'text', 'fileName', 'deliveredAt')
+        .limit(500).get(),
+    ]);
+    messageResults = await Promise.allSettled(messageQueries);
+    messageResults.forEach((outcome) => {
+      if (outcome.status !== 'fulfilled') {
+        console.warn('[PrivateMessages] message lookup failed:', outcome.reason?.code || outcome.reason?.message || outcome.reason);
+        return;
+      }
+      (outcome.value.docs || []).forEach((doc) => messageRowsById.set(doc.id, doc.data() || {}));
+    });
+  }
   const messageRows = [...messageRowsById.values()];
   const successfulChatReads = chatSnapshots.filter((outcome) => outcome.status === 'fulfilled').length;
   const successfulMessageReads = messageResults.filter((outcome) => outcome.status === 'fulfilled').length;
@@ -264,7 +272,9 @@ async function listChats(db, profileId) {
       lastMessageAt: Number(data.lastMessageAt) || 0,
       lastMessageDeliveredAt: Number(data.lastMessageDeliveredAt) || 0,
       lastMessageReadAt: Number(data.lastMessageReadAt) || 0,
-      unreadCount: unreadByChat.get(String(data.chatId || doc.id)) || 0,
+      unreadCount: data.unreadCounts && typeof data.unreadCounts === 'object' && !Array.isArray(data.unreadCounts)
+        ? Math.max(0, Number(data.unreadCounts[profileKey]) || 0)
+        : (unreadByChat.get(String(data.chatId || doc.id)) || 0),
       archived: Array.isArray(data.archivedBy) && data.archivedBy.map(String).includes(String(profileId)),
     });
   });
