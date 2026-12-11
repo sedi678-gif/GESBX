@@ -223,9 +223,9 @@ export const functions = getFunctions(app, "us-central1");
 function scheduleOptionalFirebaseSdk(task) {
   if (typeof window === "undefined") return;
   if (typeof window.requestIdleCallback === "function") {
-    window.requestIdleCallback(() => void task(), { timeout: 5000 });
+    window.requestIdleCallback(() => void task(), { timeout: 8000 });
   } else {
-    window.setTimeout(() => void task(), 2500);
+    window.setTimeout(() => void task(), 5000);
   }
 }
 
