@@ -179,6 +179,30 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   }, [router]);
 
   useEffect(() => {
+    // Warm common destinations after Explore has rendered. Avoid prefetching on
+    // data-saver/2G connections so first-video requests keep priority.
+    if (pathname !== '/explore') return;
+    const connection = (navigator as Navigator & {
+      connection?: { saveData?: boolean; effectiveType?: string };
+    }).connection;
+    if (connection?.saveData || connection?.effectiveType === 'slow-2g' || connection?.effectiveType === '2g') return;
+    const routes = ['/messages', '/profile', '/notifications', '/alliance', '/settings'];
+    let index = 0;
+    let cancelled = false;
+    let timer: number | undefined;
+    const prefetchNext = () => {
+      if (cancelled || index >= routes.length) return;
+      router.prefetch(routes[index++]);
+      timer = window.setTimeout(prefetchNext, 1100);
+    };
+    timer = window.setTimeout(prefetchNext, 4200);
+    return () => {
+      cancelled = true;
+      if (timer !== undefined) window.clearTimeout(timer);
+    };
+  }, [pathname, router]);
+
+  useEffect(() => {
     detectPlatform();
     const stopViewport = syncViewportMetrics();
     const stopKeyboard = listenNativeKeyboard();
