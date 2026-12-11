@@ -2,7 +2,6 @@ import './globals.css';
 import type { Metadata, Viewport } from 'next';
 import { UserProvider } from '@/context/UserContext';
 import { SettingsProvider } from '@/context/SettingsContext';
-import AppBrainProvider from '@/app/components/AppBrainProvider';
 import AppShell from '@/app/components/AppShell';
 import { ThemeInitScript } from '@/app/components/ThemeInitScript';
 
@@ -40,9 +39,7 @@ export default function RootLayout({
         <ThemeInitScript />
         <UserProvider>
           <SettingsProvider>
-            <AppBrainProvider>
-              <AppShell>{children}</AppShell>
-            </AppBrainProvider>
+            <AppShell>{children}</AppShell>
           </SettingsProvider>
         </UserProvider>
         <div id="call-overlay-root" aria-hidden="true" />
