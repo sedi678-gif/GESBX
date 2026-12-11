@@ -33,8 +33,12 @@ export function buildArenaLoadout(input: {
   playerId: string;
   matchId: string;
   cardIds: unknown;
+  includeClickerUsyan?: boolean;
 }): ArenaPlayerLoadout {
-  const cardIds = validateArenaLoadoutIds(input.cardIds);
+  const selectedIds = validateArenaLoadoutIds(input.cardIds);
+  const cardIds = input.includeClickerUsyan && !selectedIds.includes('usyan')
+    ? [...selectedIds, 'usyan']
+    : selectedIds;
   return {
     playerId: input.playerId,
     matchId: input.matchId,
@@ -66,7 +70,7 @@ export function fillClickerUsyanLoadouts(match: ArenaMatchState): ArenaMatchStat
   const loadouts = { ...match.loadouts };
   let changed = false;
   for (const player of Object.values(match.players)) {
-    if (player.canClick !== true) continue;
+    if (player.role !== 'CLICKER') continue;
     if (loadouts[player.playerId]) continue;
     loadouts[player.playerId] = clickerUsyanLoadout(player.playerId, match.matchId);
     changed = true;
@@ -83,15 +87,20 @@ export function assertArenaLoadoutLockAllowed(input: {
   assertArenaMatchActive(match);
   if (match.phase !== 'loadout') reject('REJECT');
   if (!playerInMatch(match, playerId)) reject('REJECT');
-  if (match.players[playerId]?.canClick === true) reject('REJECT');
+  if (match.players[playerId]?.role === 'CLICKER') reject('REJECT');
   if (match.loadouts[playerId]) reject('REJECT');
-  return buildArenaLoadout({ playerId, matchId: match.matchId, cardIds: input.cardIds });
+  return buildArenaLoadout({
+    playerId,
+    matchId: match.matchId,
+    cardIds: input.cardIds,
+    includeClickerUsyan: match.players[playerId]?.canClick === true,
+  });
 }
 
 export function allSeatedLoadoutsReady(match: ArenaMatchState): boolean {
   const seats = filledTurnQueue(match.homePlayerIds, match.awayPlayerIds);
   return seats.every((seat) => {
-    if (match.players[seat.playerId]?.canClick === true) return true;
+    if (match.players[seat.playerId]?.role === 'CLICKER') return true;
     return Boolean(match.loadouts[seat.playerId]);
   });
 }
@@ -143,15 +152,17 @@ export function assertArenaCardPlayAllowed(input: {
   if (!playerInMatch(match, playerId)) reject('REJECT');
   if (!actionId.trim()) reject('Action id yoxdur');
   if (match.usedActionIds[actionId]) return 'duplicate';
-  const isClicker = match.players[playerId]?.canClick === true;
-  if (isClicker && cardId !== 'usyan') reject('REJECT');
-  if (!isClicker && match.currentTurn !== playerId) reject('REJECT');
-  if (!isClicker && serverNow >= match.turnExpiresAt) reject('REJECT');
-  if (!isClicker && match.lastActionTurnSeq === match.turnSeq) {
+  const isDedicatedClicker = match.players[playerId]?.role === 'CLICKER';
+  const canClick = match.players[playerId]?.canClick === true || isDedicatedClicker;
+  if (isDedicatedClicker && cardId !== 'usyan') reject('REJECT');
+  const offTurnClicker = canClick && cardId === 'usyan' && match.currentTurn !== playerId;
+  if (!isDedicatedClicker && match.currentTurn !== playerId && !offTurnClicker) reject('REJECT');
+  if (!offTurnClicker && serverNow >= match.turnExpiresAt) reject('REJECT');
+  if (!offTurnClicker && match.lastActionTurnSeq === match.turnSeq) {
     if (match.lastActionId === actionId) return 'duplicate';
     reject('REJECT');
   }
-  if (isClicker && match.lastActionId === actionId) return 'duplicate';
+  if (offTurnClicker && match.lastActionId === actionId) return 'duplicate';
   const loadout = match.loadouts[playerId];
   if (!loadout) reject('REJECT');
   const forced = match.effects?.forcedReplay;
@@ -197,7 +208,7 @@ export function applyArenaCardPlay(input: {
     };
   });
 
-  const clickerUsyan = player.canClick === true && cardId === 'usyan';
+  const clickerUsyan = (player.canClick === true || player.role === 'CLICKER') && cardId === 'usyan';
   const offTurnClicker = clickerUsyan && match.currentTurn !== playerId;
   const spent: ArenaMatchState = {
     ...match,
