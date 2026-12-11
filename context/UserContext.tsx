@@ -64,7 +64,7 @@ function resolveUserId(firebaseUser: User | null): string {
 
   const localId = firebaseUser?.uid ? getLocalProfileUserId(firebaseUser.uid) : null;
 
-  if (localId) return localId;
+  if (localId && /^\d{1,20}$/.test(localId)) return localId;
 
   // A Firebase UID is not a public GESBX profile ID. Until a numeric
   // profile is restored or created, keep the app in the unregistered state.
@@ -162,8 +162,9 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
     const applyId = () => {
       const currentUser = auth.currentUser;
       const localId = currentUser?.uid ? getLocalProfileUserId(currentUser.uid) : null;
-      setUserId(localId || 'anonim_user_id');
-      if (currentUser?.uid && !localId) {
+      const validLocalId = localId && /^\d{1,20}$/.test(localId) ? localId : null;
+      setUserId(validLocalId || 'anonim_user_id');
+      if (currentUser?.uid && !validLocalId) {
         void recoverProfileUserId(currentUser).then((restoredId) => {
           if (active && auth.currentUser?.uid === currentUser.uid) {
             setUserId(restoredId || 'anonim_user_id');
@@ -182,8 +183,9 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
       if (!active) return;
       setUser(firebaseUser);
       const localId = firebaseUser?.uid ? getLocalProfileUserId(firebaseUser.uid) : null;
-      setUserId(localId || resolveUserId(firebaseUser));
-      if (firebaseUser?.uid && !localId) {
+      const validLocalId = localId && /^\d{1,20}$/.test(localId) ? localId : null;
+      setUserId(validLocalId || resolveUserId(firebaseUser));
+      if (firebaseUser?.uid && !validLocalId) {
         void recoverProfileUserId(firebaseUser).then((restoredId) => {
           if (active && auth.currentUser?.uid === firebaseUser.uid) {
             setUserId(restoredId || 'anonim_user_id');
@@ -201,9 +203,10 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
         if (!active) return;
         setUser(firebaseUser);
         const localId = firebaseUser?.uid ? getLocalProfileUserId(firebaseUser.uid) : null;
-        setUserId(localId || resolveUserId(firebaseUser));
+        const validLocalId = localId && /^\d{1,20}$/.test(localId) ? localId : null;
+        setUserId(validLocalId || resolveUserId(firebaseUser));
         setAuthInitialized(true);
-        if (firebaseUser?.uid && !localId) {
+        if (firebaseUser?.uid && !validLocalId) {
           void recoverProfileUserId(firebaseUser).then((restoredId) => {
             if (active && auth.currentUser?.uid === firebaseUser.uid) {
               setUserId(restoredId || 'anonim_user_id');
