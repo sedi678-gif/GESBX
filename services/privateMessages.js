@@ -257,7 +257,8 @@ async function listChats(db, profileId) {
     }
   });
 
-  if (needsLegacyMessageScan && chatDocs.length) {
+  if (needsLegacyMessageScan && chatDocs.length && messageResults.length > 0
+    && successfulMessageReads === messageResults.length) {
     const legacyDocs = chatDocs.filter((doc) => {
       const data = doc.data() || {};
       const counts = data.unreadCounts;
