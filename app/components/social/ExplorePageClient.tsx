@@ -635,6 +635,10 @@ playsInline
               </>
             )}
             <div className={styles.mediaOverlayPremium} />
+            <AppLink href="/explore/featured" className={styles.exploreFeaturedShortcut} aria-label="Önə çıxanlar">
+              <span className={styles.exploreFeaturedShortcutIcon} aria-hidden="true">▦</span>
+              <span>Önə çıxanlar</span>
+            </AppLink>
             <div className={styles.exploreVideoTopActions}>
                 <button
                   type="button"
