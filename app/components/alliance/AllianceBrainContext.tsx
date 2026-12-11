@@ -258,7 +258,7 @@ export function AllianceBrainProvider({ userId, userName, firebaseUid = null, en
       );
     });
     return () => unsub();
-  }, [enabled]);
+  }, [listenersEnabled]);
 
   // Firebase: ittifaq daxili çat (yalnız həmin ittifaq üzvləri)
   useEffect(() => {
