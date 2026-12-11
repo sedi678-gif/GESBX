@@ -2,8 +2,8 @@ import './globals.css';
 import type { Metadata, Viewport } from 'next';
 import { UserProvider } from '@/context/UserContext';
 import { SettingsProvider } from '@/context/SettingsContext';
-import AppBrainProvider from '@/app/components/AppBrainProvider';
 import AppShell from '@/app/components/AppShell';
+import AppBrainProvider from '@/app/components/AppBrainProvider';
 import { ThemeInitScript } from '@/app/components/ThemeInitScript';
 
 export const viewport: Viewport = {

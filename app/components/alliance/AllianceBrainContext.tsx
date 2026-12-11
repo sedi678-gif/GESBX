@@ -111,10 +111,11 @@ interface ProviderProps {
   userId: string;
   userName: string;
   firebaseUid?: string | null;
+  enabled?: boolean;
   children: React.ReactNode;
 }
 
-export function AllianceBrainProvider({ userId, userName, firebaseUid = null, children }: ProviderProps) {
+export function AllianceBrainProvider({ userId, userName, firebaseUid = null, enabled = true, children }: ProviderProps) {
   const [alliances, setAlliances] = useState<AllianceData[]>([]);
   const [players, setPlayers] = useState<PlayerProfile[]>([]);
   const [activeAlliance, setActiveAlliance] = useState<AllianceData | null>(null);
@@ -129,6 +130,14 @@ export function AllianceBrainProvider({ userId, userName, firebaseUid = null, ch
   const [realtimeHub, setRealtimeHub] = useState<RealtimeHubState>(EMPTY_REALTIME_HUB);
   const [alliancesReady, setAlliancesReady] = useState(false);
   const [allianceNotifyToast, setAllianceNotifyToast] = useState<string | null>(null);
+  const [backgroundReady, setBackgroundReady] = useState(false);
+  const listenersEnabled = enabled && backgroundReady;
+
+  useEffect(() => {
+    // Give Explore and its first video the network/CPU priority on cold start.
+    const timer = window.setTimeout(() => setBackgroundReady(true), 5000);
+    return () => window.clearTimeout(timer);
+  }, []);
 
   const privateMessageListenersRef = useRef(new Set<(message: StoredMessage) => void>());
 
@@ -139,8 +148,12 @@ export function AllianceBrainProvider({ userId, userName, firebaseUid = null, ch
     });
   }, []);
 
-  // Firebase: ittifaqlar
+  // Firebase: ittifaqlar — only subscribe while alliance/arena UI is active.
   useEffect(() => {
+    if (!listenersEnabled) {
+      setAlliancesReady(false);
+      return;
+    }
     const unsub = onSnapshot(query(collection(db, 'alliances')), (snapshot) => {
       const list: AllianceData[] = [];
       snapshot.forEach((docSnap) => {
@@ -164,11 +177,11 @@ export function AllianceBrainProvider({ userId, userName, firebaseUid = null, ch
       }
     });
     return () => unsub();
-  }, [userId]);
+  }, [userId, listenersEnabled]);
 
   // Yalnız öz profil + aktiv ittifaq üzvləri (bütün players kolleksiyası donma yaradır)
   useEffect(() => {
-    if (!userId) return;
+    if (!listenersEnabled || !userId) return;
     const unsubMe = onSnapshot(doc(db, 'players', userId), (snap) => {
       if (!snap.exists()) {
         setMyProfile(null);
@@ -185,10 +198,10 @@ export function AllianceBrainProvider({ userId, userName, firebaseUid = null, ch
       });
     });
     return () => unsubMe();
-  }, [userId]);
+  }, [userId, listenersEnabled]);
 
   useEffect(() => {
-    if (!activeAlliance?.id) return;
+    if (!listenersEnabled || !activeAlliance?.id) return;
     const allianceId = activeAlliance.id;
     const unsub = onSnapshot(
       query(collection(db, 'public_players'), where('allianceId', '==', allianceId)),
@@ -216,10 +229,11 @@ export function AllianceBrainProvider({ userId, userName, firebaseUid = null, ch
       }
     );
     return () => unsub();
-  }, [activeAlliance?.id, userId]);
+  }, [activeAlliance?.id, userId, listenersEnabled]);
 
   // Firebase: qlobal çat (hamı görür/yazar)
   useEffect(() => {
+    if (!listenersEnabled) return;
     const unsub = onSnapshot(
       query(collection(db, 'global_chat'), orderBy('createdAt', 'desc'), limit(80)),
       (snapshot) => {
@@ -244,11 +258,11 @@ export function AllianceBrainProvider({ userId, userName, firebaseUid = null, ch
       );
     });
     return () => unsub();
-  }, []);
+  }, [listenersEnabled]);
 
   // Firebase: ittifaq daxili çat (yalnız həmin ittifaq üzvləri)
   useEffect(() => {
-    if (!activeAlliance?.id) {
+    if (!listenersEnabled || !activeAlliance?.id) {
       setAllianceMessages([]);
       return;
     }
@@ -291,10 +305,10 @@ export function AllianceBrainProvider({ userId, userName, firebaseUid = null, ch
       unsub();
       fallbackUnsub?.();
     };
-  }, [activeAlliance?.id, activeAlliance?.name]);
+  }, [activeAlliance?.id, activeAlliance?.name, listenersEnabled]);
 
   useEffect(() => {
-    if (!activeAlliance?.id) return;
+    if (!listenersEnabled || !activeAlliance?.id) return;
 
     const allianceId = activeAlliance.id;
     let primed = false;
@@ -334,7 +348,7 @@ export function AllianceBrainProvider({ userId, userName, firebaseUid = null, ch
       unsub();
       fallbackUnsub?.();
     };
-  }, [activeAlliance?.id, userId]);
+  }, [activeAlliance?.id, userId, listenersEnabled]);
 
   useEffect(() => {
     if (!allianceNotifyToast) return;
@@ -344,6 +358,7 @@ export function AllianceBrainProvider({ userId, userName, firebaseUid = null, ch
 
   // Socket.IO: mərkəzi beyin sinxronizasiyası
   useEffect(() => {
+    if (!listenersEnabled) return;
     if (!isSocketConfigured()) {
       void ensurePlayerProfile(userId, userName, firebaseUid);
       try {
@@ -399,7 +414,7 @@ export function AllianceBrainProvider({ userId, userName, firebaseUid = null, ch
       socket.off('hub_stats_updated', onHubRefresh);
       socket.emit('leave_alliance_hub', { userId });
     };
-  }, [userId, userName]);
+  }, [userId, userName, listenersEnabled]);
 
   // Tətbiq Socket.io — mesaj, zəng, onlayn status (vahid hub)
   useEffect(() => {
@@ -585,7 +600,7 @@ export function AllianceBrainProvider({ userId, userName, firebaseUid = null, ch
   ]);
 
   useEffect(() => {
-    if (!activeAlliance?.id || !activeAlliance.members?.length) return;
+    if (!listenersEnabled || !activeAlliance?.id || !activeAlliance.members?.length) return;
 
     const countOnlineInAlliance = () =>
       activeAlliance.members.filter((m) => Boolean(realtimeHub.onlineUserIds[m])).length;
@@ -602,7 +617,7 @@ export function AllianceBrainProvider({ userId, userName, firebaseUid = null, ch
     runTick();
     const timer = window.setInterval(runTick, 60_000);
     return () => window.clearInterval(timer);
-  }, [activeAlliance?.id, activeAlliance?.members, realtimeHub.onlineUserIds]);
+  }, [activeAlliance?.id, activeAlliance?.members, realtimeHub.onlineUserIds, listenersEnabled]);
 
   const handleCreateAlliance = useCallback(
     async (name: string, region: string) => {

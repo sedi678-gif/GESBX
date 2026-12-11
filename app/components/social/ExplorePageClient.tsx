@@ -113,6 +113,7 @@ export default function ExplorePageClient() {
   const [feed, setFeed] = useState<UserFeedItem[]>([]);
   const [filtered, setFiltered] = useState<UserFeedItem[]>([]);
   const [feedError, setFeedError] = useState('');
+  const [feedLoading, setFeedLoading] = useState(true);
   const [blockedIds, setBlockedIds] = useState<string[]>([]);
   const [userIndex, setUserIndex] = useState(0);
   const [mediaIndex, setMediaIndex] = useState(0);
@@ -175,11 +176,15 @@ export default function ExplorePageClient() {
     setFeedError('');
     return listenExploreFeed(
       (items) => {
+        setFeedLoading(false);
         setFeed(items);
         setFiltered(items);
       },
       blockedIds,
-      setFeedError
+      (message) => {
+        setFeedLoading(false);
+        setFeedError(message);
+      }
     );
   }, [blockedIds]);
 
@@ -548,13 +553,19 @@ export default function ExplorePageClient() {
       <div className={styles.exploreGlow} aria-hidden />
       <div className={styles.feedStagePremium} onPointerDown={onFeedPointerDown} onPointerUp={onFeedPointerUp} onPointerCancel={onFeedPointerCancel}>
         {!current || !media ? (
-          <div className={styles.emptyFeed}>
-            <div className={styles.emptyFeedTitle}>{feedError || t.explore.empty}</div>
-            {feedError ? <p>İnternet bağlantısını yoxlayın və yenidən cəhd edin.</p> : null}
-            <AppLink href="/profile" className={styles.primaryBtn} style={{ display: 'inline-block', marginTop: 16, textDecoration: 'none', width: 'auto', padding: '12px 24px' }}>
-              {t.explore.goProfile}
-            </AppLink>
-          </div>
+          feedLoading ? (
+            <div className={styles.emptyFeed} role="status" aria-label="Videolar yüklənir">
+              <div style={{ width: 'min(76vw, 300px)', display: 'grid', gap: 12 }}>
+                <div style={{ height: 18, width: '46%', borderRadius: 9, background: 'rgba(148,163,184,.22)' }} />
+                <div style={{ height: 12, width: '72%', borderRadius: 9, background: 'rgba(148,163,184,.16)' }} />
+                <div style={{ height: 12, width: '58%', borderRadius: 9, background: 'rgba(148,163,184,.16)' }} />
+              </div>
+            </div>
+          ) : (
+            <div className={styles.emptyFeed}>
+              {feedError ? <><div className={styles.emptyFeedTitle}>{feedError}</div><p>İnternet bağlantısını yoxlayın və yenidən cəhd edin.</p></> : null}
+            </div>
+          )
         ) : (
           <div key={`${current.userId}:${media.id}`} className={styles.mediaFramePremium}>
             {current.mediaList.length > 1 && current.mediaList.every((entry) => entry.mediaType !== 'video') ? (
@@ -576,7 +587,7 @@ export default function ExplorePageClient() {
                   poster={media.thumbnailUrl}
                   className={styles.mediaFullPremium}
                   autoPlay
-                  preload="auto"
+                  preload="metadata"
                   loop
                   muted={!soundEnabled}
 playsInline
