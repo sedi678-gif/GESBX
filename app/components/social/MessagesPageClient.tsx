@@ -567,6 +567,21 @@ export default function MessagesPageClient() {
     }
     return listenChatMessages(activeChatId, String(myId), (nextMessages) => {
       setMessages(nextMessages);
+
+      // Keep the inbox dot in sync when the server changes delivery/read
+      // timestamps on our latest outgoing message while this chat is open.
+      const latestMessage = nextMessages[nextMessages.length - 1];
+      if (latestMessage && String(latestMessage.senderId) === String(myId)) {
+        setChats((prev) => prev.map((chat) => chat.chatId === activeChatId
+          ? {
+              ...chat,
+              lastMessageSenderId: String(myId),
+              lastMessageDeliveredAt: Number(latestMessage.deliveredAt) || 0,
+              lastMessageReadAt: Number(latestMessage.readAt) || 0,
+            }
+          : chat));
+      }
+
       const visible = typeof document !== 'undefined' && document.visibilityState === 'visible';
       const receivedByMe = nextMessages.filter((message) => String(message.recipientId) === String(myId));
       const unread = receivedByMe.filter((message) => !message.deliveredAt || (visible && !message.readAt));
