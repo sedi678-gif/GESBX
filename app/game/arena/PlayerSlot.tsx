@@ -27,7 +27,7 @@ export default function PlayerSlot({ player, current }: PlayerSlotProps) {
         {player?.online ? <span className={styles.onlineDot} /> : null}
       </div>
       <p className={styles.name}>{empty ? 'Boş' : player.name}</p>
-      <p className={styles.role}>{empty ? 'Slot' : ARENA_ROLE_LABEL[player.role]}</p>
+      <p className={styles.role}>{empty ? 'Slot' : `${ARENA_ROLE_LABEL[player.role]}${player.canClick && player.role !== 'CLICKER' ? ' · Kliker' : ''}`}</p>
     </div>
   );
 }
