@@ -478,7 +478,7 @@ export function listenExploreFeed(
   // Firestore rules require the approved status to be constrained in the query.
   // Limit the result set for faster Explore loading, then sort locally to avoid
   // requiring a composite index.
-  const q = query(collection(db, 'posts'), where('moderationStatus', '==', 'approved'), limit(50));
+  const q = query(collection(db, 'posts'), where('moderationStatus', '==', 'approved'), limit(20));
   let posts: SocialPost[] = [];
   let boosts = new Map<string, number>();
   let expireTimer: ReturnType<typeof setTimeout> | null = null;
