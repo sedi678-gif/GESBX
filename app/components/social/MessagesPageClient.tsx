@@ -234,7 +234,7 @@ function MessageBubble({
   const timeLabel = formatTime(m.createdAt);
   const editedLabel = m.editedAt ? ' · redaktə olunub' : '';
   const statusMark = mine ? (m.readAt ? 'Oxunub' : m.deliveredAt ? 'Çatdırılıb' : 'Göndərilib') : '';
-  const statusClass = m.readAt ? styles.messageStatusRead : m.deliveredAt ? styles.messageStatusDelivered : styles.messageStatusSent;
+  const statusClass = m.readAt ? styles.messageStatusRead : styles.messageStatusSent;
 
   if (m.type === 'audio' && m.audioUrl) {
     return (
@@ -2025,7 +2025,7 @@ export default function MessagesPageClient() {
 
                             <span className={(chat.unreadCount || 0) > 0 && chat.lastMessageSenderId !== String(myId) ? styles.msgChatUnreadText : undefined}>{(chat.unreadCount || 0) > 0 && chat.lastMessageSenderId !== String(myId) ? `${chat.unreadCount} yeni mesaj` : chat.lastMsg}</span>
 
-                            {chat.lastMessageSenderId === String(myId) && <span className={`${styles.inboxMessageStatus} ${chat.lastMessageReadAt ? styles.messageStatusRead : chat.lastMessageDeliveredAt ? styles.messageStatusDelivered : styles.messageStatusSent}`} aria-label={chat.lastMessageReadAt ? 'Oxunub' : chat.lastMessageDeliveredAt ? 'Çatdırılıb' : 'Göndərilib'} title={chat.lastMessageReadAt ? 'Oxunub' : chat.lastMessageDeliveredAt ? 'Çatdırılıb' : 'Göndərilib'} />}
+                            {chat.lastMessageSenderId === String(myId) && <span className={`${styles.inboxMessageStatus} ${chat.lastMessageReadAt ? styles.messageStatusRead : styles.messageStatusSent}`} aria-label={chat.lastMessageReadAt ? 'Oxunub' : chat.lastMessageDeliveredAt ? 'Çatdırılıb' : 'Göndərilib'} title={chat.lastMessageReadAt ? 'Oxunub' : chat.lastMessageDeliveredAt ? 'Çatdırılıb' : 'Göndərilib'} />}
                           </p>
                         ) : null}
                       </div>
@@ -2054,7 +2054,7 @@ export default function MessagesPageClient() {
 
                             <span className={(chat.unreadCount || 0) > 0 && chat.lastMessageSenderId !== String(myId) ? styles.msgChatUnreadText : undefined}>{(chat.unreadCount || 0) > 0 && chat.lastMessageSenderId !== String(myId) ? `${chat.unreadCount} yeni mesaj` : chat.lastMsg}</span>
 
-                            {chat.lastMessageSenderId === String(myId) && <span className={`${styles.inboxMessageStatus} ${chat.lastMessageReadAt ? styles.messageStatusRead : chat.lastMessageDeliveredAt ? styles.messageStatusDelivered : styles.messageStatusSent}`} aria-label={chat.lastMessageReadAt ? 'Oxunub' : chat.lastMessageDeliveredAt ? 'Çatdırılıb' : 'Göndərilib'} title={chat.lastMessageReadAt ? 'Oxunub' : chat.lastMessageDeliveredAt ? 'Çatdırılıb' : 'Göndərilib'} />}
+                            {chat.lastMessageSenderId === String(myId) && <span className={`${styles.inboxMessageStatus} ${chat.lastMessageReadAt ? styles.messageStatusRead : styles.messageStatusSent}`} aria-label={chat.lastMessageReadAt ? 'Oxunub' : chat.lastMessageDeliveredAt ? 'Çatdırılıb' : 'Göndərilib'} title={chat.lastMessageReadAt ? 'Oxunub' : chat.lastMessageDeliveredAt ? 'Çatdırılıb' : 'Göndərilib'} />}
                           </p>
                         ) : null}
                     </div>
