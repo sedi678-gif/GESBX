@@ -1436,7 +1436,6 @@ export default function MessagesPageClient() {
   const mainChats = chats.filter((c) => {
     if (c.isArchived) return false;
     if (isBlocked(blockedIds, c.id)) return false;
-    if (pendingIds.has(c.id)) return false;
     if (listSearch.trim()) {
       const q = listSearch.toLowerCase();
       return c.name.toLowerCase().includes(q) || c.username.toLowerCase().includes(q);
