@@ -62,7 +62,24 @@ jobs:
           CAPACITOR_APP_ID: az.gesbx.app
         run: |
           chmod +x gradlew
-          ./gradlew assembleDebug --no-daemon
+          set +e
+          for attempt in 1 2 3; do
+            echo "Android build attempt $attempt/3"
+            ./gradlew assembleDebug --no-daemon 2>&1 | tee /tmp/gradle-build.log
+            build_status=${PIPESTATUS[0]}
+            if [ "$build_status" -eq 0 ]; then
+              exit 0
+            fi
+            if ! grep -Eqi '429|Too Many Requests|5[0-9]{2} Server Error' /tmp/gradle-build.log; then
+              exit "$build_status"
+            fi
+            if [ "$attempt" -lt 3 ]; then
+              delay=$((attempt * 30))
+              echo "Maven repository is rate-limiting requests; retrying in ${delay}s."
+              sleep "$delay"
+            fi
+          done
+          exit 1
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
         with:
