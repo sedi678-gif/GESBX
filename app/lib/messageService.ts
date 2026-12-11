@@ -93,9 +93,10 @@ async function privateMessagesRequest<T = any>(
   let refreshedToken = false;
   let lastNetworkError: unknown = null;
 
-  // Zəif mobil internetdə sorğu yarıda kəsilə bilər. Server send əməliyyatını
-  // message ID ilə idempotent saxlayır, buna görə eyni POST təhlükəsiz təkrarlana bilər.
-  for (let attempt = 0; attempt < 3; attempt += 1) {
+  // Mobil şəbəkə və API limitlənməsi zamanı tarixçə sorğusunu bir neçə dəfə
+  // yenidən yoxla. GET təhlükəsiz təkrarlana bilər; POST da message ID ilə qorunur.
+  const maxAttempts = method === 'GET' ? 5 : 3;
+  for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
     try {
       response = await send(refreshedToken);
       result = await response.json().catch(() => ({}));
@@ -108,12 +109,16 @@ async function privateMessagesRequest<T = any>(
         response = await send(true);
         result = await response.json().catch(() => ({}));
       }
-      if (response.ok || response.status < 500 || attempt === 2) break;
+      const retryableStatus = response.status === 408
+        || response.status === 425
+        || response.status === 429
+        || response.status >= 500;
+      if (response.ok || !retryableStatus || attempt === maxAttempts - 1) break;
     } catch (error) {
       lastNetworkError = error;
-      if (attempt === 2) throw error;
+      if (attempt === maxAttempts - 1) throw error;
     }
-    await new Promise((resolve) => window.setTimeout(resolve, 300 * (attempt + 1)));
+    await new Promise((resolve) => window.setTimeout(resolve, Math.min(250 * (2 ** attempt), 3000)));
   }
 
   if (!response) {
