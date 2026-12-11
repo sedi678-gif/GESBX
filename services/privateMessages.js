@@ -741,7 +741,7 @@ async function handlePost(req, res, db, profileId, action, identity) {
     const messageIds = Array.isArray(body.messageIds)
       ? [...new Set(body.messageIds.map((id) => text(id, 180)).filter((id) => ID_PATTERN.test(id)))].slice(0, 100)
       : [];
-    if (!messageIds.length) return sendJson(res, 200, { updated: 0 });
+    if (!messageIds.length && !(Number(body.readAt) > 0)) return sendJson(res, 200, { updated: 0 });
     await requireChat(db, chatId, profileId);
     const refs = messageIds.map((id) => db.doc(`private_messages/${id}`));
     const snaps = await Promise.all(refs.map((ref) => ref.get()));
@@ -765,29 +765,27 @@ async function handlePost(req, res, db, profileId, action, identity) {
         updated += 1;
       }
     });
-    if (updated) {
-      await batch.commit();
-      const chatRef = db.doc(`private_chats/${chatId}`);
-      const latestSnap = await chatRef.get();
-      const latestData = latestSnap.exists ? (latestSnap.data() || {}) : {};
-      if (messageIds.includes(String(latestData.lastMessageId || ''))) {
-        const latestMessage = snaps.find((snap) => snap.exists && String(snap.id) === String(latestData.lastMessageId))?.data() || {};
-        if (latestMessage.senderId !== profileId) {
-          const statusPatch = { updatedAt: now };
-          if (Number(body.deliveredAt) > 0 || Number(body.readAt) > 0) statusPatch.lastMessageDeliveredAt = Number(latestMessage.deliveredAt) || patch.deliveredAt || now;
-          if (Number(body.readAt) > 0) statusPatch.lastMessageReadAt = Number(latestMessage.readAt) || patch.readAt || now;
-          await chatRef.set(statusPatch, { merge: true });
-        }
+    const chatRef = db.doc(`private_chats/${chatId}`);
+    if (updated) await batch.commit();
+    const latestSnap = await chatRef.get();
+    const latestData = latestSnap.exists ? (latestSnap.data() || {}) : {};
+    if (messageIds.includes(String(latestData.lastMessageId || ''))) {
+      const latestMessage = snaps.find((snap) => snap.exists && String(snap.id) === String(latestData.lastMessageId))?.data() || {};
+      if (latestMessage.senderId !== profileId) {
+        const statusPatch = { updatedAt: now };
+        if (Number(body.deliveredAt) > 0 || Number(body.readAt) > 0) statusPatch.lastMessageDeliveredAt = Number(latestMessage.deliveredAt) || patch.deliveredAt || now;
+        if (Number(body.readAt) > 0) statusPatch.lastMessageReadAt = Number(latestMessage.readAt) || patch.readAt || now;
+        await chatRef.set(statusPatch, { merge: true });
       }
-      if (Number(body.readAt) > 0) {
-        // Recount after readAt writes, including cases where the old counter was already stale.
-        const received = await db.collection('private_messages').where('chatId', '==', chatId).get();
-        const actualUnread = received.docs.reduce((count, doc) => {
-          const message = doc.data() || {};
-          return count + (String(message.recipientId || '') === String(profileId) && !message.readAt ? 1 : 0);
-        }, 0);
-        await chatRef.set({ unreadCounts: { [profileId]: actualUnread }, updatedAt: now }, { merge: true });
-      }
+    }
+    if (Number(body.readAt) > 0) {
+      // Recount even when the message docs were already read but the old counter was stale.
+      const received = await db.collection('private_messages').where('chatId', '==', chatId).get();
+      const actualUnread = received.docs.reduce((count, doc) => {
+        const message = doc.data() || {};
+        return count + (String(message.recipientId || '') === String(profileId) && !message.readAt ? 1 : 0);
+      }, 0);
+      await chatRef.set({ unreadCounts: { [profileId]: actualUnread }, updatedAt: now }, { merge: true });
     }
     return sendJson(res, 200, { updated });
   }
