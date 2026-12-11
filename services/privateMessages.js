@@ -1029,14 +1029,38 @@ async function handlePost(req, res, db, profileId, action, identity) {
         await chatRef.set(statusPatch, { merge: true });
       }
     }
-    if (Number(body.readAt) > 0) {
-      // Recount even when the message docs were already read but the old counter was stale.
-      const received = await db.collection('private_messages').where('chatId', '==', chatId).get();
-      const actualUnread = received.docs.reduce((count, doc) => {
-        const message = doc.data() || {};
-        return count + (String(message.recipientId || '') === String(profileId) && !message.readAt ? 1 : 0);
-      }, 0);
-      await chatRef.set({ unreadCounts: { [profileId]: actualUnread }, updatedAt: now }, { merge: true });
+    if (Number(body.readAt) > 0 && updated > 0) {
+      // Do not scan the entire message history on every read receipt. New chats
+      // maintain unreadCounts transactionally when a message is created/read.
+      // Only legacy chats without a counter need a one-time backfill.
+      const initialChat = await chatRef.get();
+      const initialCounts = initialChat.exists && initialChat.data()?.unreadCounts
+        && typeof initialChat.data().unreadCounts === 'object'
+        && !Array.isArray(initialChat.data().unreadCounts)
+        ? initialChat.data().unreadCounts : {};
+      const hasCounter = Object.prototype.hasOwnProperty.call(initialCounts, String(profileId));
+      let legacyUnread = null;
+      if (!hasCounter) {
+        const received = await db.collection('private_messages').where('chatId', '==', chatId).get();
+        legacyUnread = received.docs.reduce((count, doc) => {
+          const message = doc.data() || {};
+          return count + (String(message.recipientId || '') === String(profileId) && !message.readAt ? 1 : 0);
+        }, 0);
+      }
+      await db.runTransaction(async (transaction) => {
+        const freshChat = await transaction.get(chatRef);
+        const freshData = freshChat.exists ? (freshChat.data() || {}) : {};
+        const freshCounts = freshData.unreadCounts && typeof freshData.unreadCounts === 'object'
+          && !Array.isArray(freshData.unreadCounts) ? freshData.unreadCounts : {};
+        const current = Math.max(0, Number(freshCounts[String(profileId)]) || 0);
+        const next = Object.prototype.hasOwnProperty.call(freshCounts, String(profileId))
+          ? Math.max(0, current - updated)
+          : Math.max(0, Number(legacyUnread) || 0);
+        transaction.set(chatRef, {
+          unreadCounts: { [profileId]: next },
+          updatedAt: now,
+        }, { merge: true });
+      });
     }
     return sendJson(res, 200, { updated });
   }
