@@ -128,6 +128,41 @@ function formatTime(ts: number): string {
   return new Date(ts).toLocaleString('az-AZ', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 }
 
+function callDateKey(ts: number): string {
+  const date = new Date(ts);
+  return `${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`;
+}
+
+function formatCallTime(ts: number): string {
+  if (!ts) return '';
+  return new Date(ts).toLocaleTimeString('az-AZ', { hour: '2-digit', minute: '2-digit' });
+}
+
+function formatCallDateHeading(ts: number, now = new Date()): string {
+  const date = new Date(ts);
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+  const target = new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
+  const daysAgo = Math.round((today - target) / 86400000);
+  if (daysAgo === 0) return 'Bu gün';
+  if (daysAgo === 1) return 'Dünən';
+  return date.toLocaleDateString('az-AZ', { day: '2-digit', month: '2-digit', year: 'numeric' });
+}
+
+function groupCallHistoryByDate(items: CallHistoryItem[]): Array<{ key: string; label: string; calls: CallHistoryItem[] }> {
+  const groups = new Map<string, { key: string; label: string; calls: CallHistoryItem[] }>();
+  const now = new Date();
+  items.forEach((call) => {
+    const key = callDateKey(call.createdAt);
+    let group = groups.get(key);
+    if (!group) {
+      group = { key, label: formatCallDateHeading(call.createdAt, now), calls: [] };
+      groups.set(key, group);
+    }
+    group.calls.push(call);
+  });
+  return [...groups.values()];
+}
+
 function formatDuration(ms: number): string {
   const sec = Math.max(1, Math.round(ms / 1000));
   return `${sec}s`;
@@ -476,6 +511,28 @@ export default function MessagesPageClient() {
       }
     });
   }, [myId]);
+
+  // Repair legacy call records that did not persist the peer's display name.
+  useEffect(() => {
+    let active = true;
+    const missingNames = [...new Set(callHistory
+      .filter((call) => !call.peerName || call.peerName === 'İstifadəçi' || call.peerName === 'User')
+      .map((call) => call.peerId)
+      .filter(Boolean))];
+    missingNames.forEach((peerId) => {
+      void getUserProfile(peerId).then((profile) => {
+        if (!active || !profile) return;
+        const fullName = [profile.name, profile.surname].filter(Boolean).join(' ').trim() || profile.handle || '';
+        if (!fullName) return;
+        setCallHistory((current) => current.map((call) =>
+          call.peerId === peerId && (!call.peerName || call.peerName === 'İstifadəçi' || call.peerName === 'User')
+            ? { ...call, peerName: fullName }
+            : call
+        ));
+      }).catch((error) => console.debug('[Calls] peer name lookup deferred:', peerId, error));
+    });
+    return () => { active = false; };
+  }, [callHistory]);
 
   useEffect(() => {
     let active = true;
@@ -2121,76 +2178,83 @@ export default function MessagesPageClient() {
                   <p>Zəng tarixçəsi boşdur</p>
                 </div>
               ) : (
-                callHistory.map((call) => (
-                  <div
-                    key={call.callId}
-                    className={styles.msgCallRow}
-                    onContextMenu={(event) => {
-                      event.preventDefault();
-                      setSelectedCallForDelete((current) => current === call.documentId ? null : call.documentId);
-                    }}
-                    onTouchStart={() => {
-                      if (callLongPressTimerRef.current) clearTimeout(callLongPressTimerRef.current);
-                      const targetId = call.documentId;
-                      callLongPressTimerRef.current = setTimeout(() => {
-                        setSelectedCallForDelete(targetId);
-                        callLongPressTimerRef.current = null;
-                      }, 550);
-                    }}
-                    onTouchEnd={() => {
-                      if (callLongPressTimerRef.current) clearTimeout(callLongPressTimerRef.current);
-                      callLongPressTimerRef.current = null;
-                    }}
-                    onTouchMove={() => {
-                      if (callLongPressTimerRef.current) clearTimeout(callLongPressTimerRef.current);
-                      callLongPressTimerRef.current = null;
-                    }}
-                  >
-                    <img
-                      src={chats.find((chat) => chat.id === call.peerId)?.avatar || callFriends.find((friend) => friend.id === call.peerId)?.avatar || DEFAULT_AVATAR}
-                      alt=""
-                      className={styles.avatar}
-                      onError={(event) => { event.currentTarget.onerror = null; event.currentTarget.src = DEFAULT_AVATAR; }}
-                    />
-                    <span className={styles.msgCallDir}>{call.direction === 'incoming' ? '↓' : '↑'}</span>
-                    <div className={styles.msgChatBody}>
-                      <span className={styles.msgChatName}>{call.peerName}</span>
-                      <p className={styles.msgChatPreview}>
-                        {call.callType === 'video' ? '📹' : '📞'} {call.status} · {formatTime(call.createdAt)}
-                      </p>
-                    </div>
-                    {selectedCallForDelete === call.documentId && (
-                      <button
-                        type="button"
-                        className={styles.msgCallDeleteBtn}
-                        onClick={() => void handleDeleteCallHistory(call)}
-                        aria-label="Zəng qeydini sil"
+                groupCallHistoryByDate(callHistory).map((group) => (
+                  <React.Fragment key={group.key}>
+                    <h4 style={{ padding: '12px 16px 6px', margin: 0, color: '#8fdff0', fontSize: 13, fontWeight: 800, letterSpacing: '0.04em', borderTop: '1px solid rgba(120, 190, 210, 0.14)' }}>
+                      {group.label}
+                    </h4>
+                    {group.calls.map((call) => (
+                      <div
+                        key={call.documentId}
+                        className={styles.msgCallRow}
+                        onContextMenu={(event) => {
+                          event.preventDefault();
+                          setSelectedCallForDelete((current) => current === call.documentId ? null : call.documentId);
+                        }}
+                        onTouchStart={() => {
+                          if (callLongPressTimerRef.current) clearTimeout(callLongPressTimerRef.current);
+                          const targetId = call.documentId;
+                          callLongPressTimerRef.current = setTimeout(() => {
+                            setSelectedCallForDelete(targetId);
+                            callLongPressTimerRef.current = null;
+                          }, 550);
+                        }}
+                        onTouchEnd={() => {
+                          if (callLongPressTimerRef.current) clearTimeout(callLongPressTimerRef.current);
+                          callLongPressTimerRef.current = null;
+                        }}
+                        onTouchMove={() => {
+                          if (callLongPressTimerRef.current) clearTimeout(callLongPressTimerRef.current);
+                          callLongPressTimerRef.current = null;
+                        }}
                       >
-                        Sil
-                      </button>
-                    )}
-                    <button
-                      type="button"
-                      className={`${styles.msgHubIconBtn} ${styles.msgHubIconBtnAccent}`}
-                      onClick={() => {
-                        const chat = chats.find((c) => c.id === call.peerId) || {
-                          chatId: buildChatId(myId, call.peerId),
-                          id: call.peerId,
-                          name: call.peerName,
-                          username: '',
-                          avatar: '',
-                          isOnline: false,
-                          lastMsg: '',
-                          time: '',
-                        };
-                        setSelectedChat(chat);
-                        void handleStartCall(call.callType);
-                      }}
-                      aria-label="Zəng et"
-                    >
-                      <IconPhone />
-                    </button>
-                  </div>
+                        <img
+                          src={chats.find((chat) => chat.id === call.peerId)?.avatar || callFriends.find((friend) => friend.id === call.peerId)?.avatar || DEFAULT_AVATAR}
+                          alt=""
+                          className={styles.avatar}
+                          onError={(event) => { event.currentTarget.onerror = null; event.currentTarget.src = DEFAULT_AVATAR; }}
+                        />
+                        <span className={styles.msgCallDir}>{call.direction === 'incoming' ? '↓' : '↑'}</span>
+                        <div className={styles.msgChatBody}>
+                          <span className={styles.msgChatName}>{call.peerName}</span>
+                          <p className={styles.msgChatPreview}>
+                            {call.callType === 'video' ? '📹' : '📞'} {call.status} · {formatCallTime(call.createdAt)}
+                          </p>
+                        </div>
+                        {selectedCallForDelete === call.documentId && (
+                          <button
+                            type="button"
+                            className={styles.msgCallDeleteBtn}
+                            onClick={() => void handleDeleteCallHistory(call)}
+                            aria-label="Zəng qeydini sil"
+                          >
+                            Sil
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          className={`${styles.msgHubIconBtn} ${styles.msgHubIconBtnAccent}`}
+                          onClick={() => {
+                            const chat = chats.find((c) => c.id === call.peerId) || {
+                              chatId: buildChatId(myId, call.peerId),
+                              id: call.peerId,
+                              name: call.peerName,
+                              username: '',
+                              avatar: '',
+                              isOnline: false,
+                              lastMsg: '',
+                              time: '',
+                            };
+                            setSelectedChat(chat);
+                            void handleStartCall(call.callType);
+                          }}
+                          aria-label="Zəng et"
+                        >
+                          <IconPhone />
+                        </button>
+                      </div>
+                    ))}
+                  </React.Fragment>
                 ))
               )}
             </div>
