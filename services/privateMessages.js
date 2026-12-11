@@ -354,11 +354,13 @@ async function listMessages(db, chatId, participants = []) {
       ...variants[0].map((id) => collection.where('recipientId', '==', id).get()),
     ];
     const outcomes = await Promise.allSettled(queries);
+    let successfulParticipantReads = 0;
     outcomes.forEach((outcome) => {
       if (outcome.status !== 'fulfilled') {
         console.warn('[PrivateMessages] participant history lookup failed:', outcome.reason?.code || outcome.reason?.message || outcome.reason);
         return;
       }
+      successfulParticipantReads += 1;
       outcome.value.docs.forEach((doc) => {
         const data = doc.data() || {};
         const sender = String(data.senderId || '');
@@ -368,6 +370,10 @@ async function listMessages(db, chatId, participants = []) {
         if (allowed) rowsById.set(doc.id, doc);
       });
     });
+    // Oxuma sorğularının hamısı uğursuz olubsa, bunu boş tarixçə kimi göstərmə.
+    if (rowsById.size === 0 && successfulParticipantReads === 0) {
+      throw new Error('PRIVATE_MESSAGE_HISTORY_READ_FAILED');
+    }
   }
   const rows = [...rowsById.values()];
 
