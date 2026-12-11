@@ -144,7 +144,16 @@ async function send(req, res) {
       message: `${senderName} sənə mesaj göndərdi.`,
       call: `${senderName} sənə zəng edir.`,
     })[type];
-    const route = type === 'message' || type === 'call' ? '/messages' : ROUTES[type];
+    // Notification taps should open the actual destination, not the generic inbox.
+    const route = type === 'message'
+      ? `/messages?user=${encodeURIComponent(senderId)}&messageId=${encodeURIComponent(targetRef)}`
+      : type === 'call'
+        ? `/messages?user=${encodeURIComponent(senderId)}`
+        : type === 'like'
+          ? `/profile?post=${encodeURIComponent(clean(body.postId, 180) || targetRef)}`
+          : type === 'comment' || type === 'comment_like'
+            ? `/profile?post=${encodeURIComponent(clean(body.postId, 180))}&comments=1`
+            : ROUTES[type];
     const notificationId = crypto.createHash('sha256').update(`${eventId}:${senderId}:${targetId}:${type}`).digest('hex').slice(0, 40);
     const notificationRef = db.doc(`user_notifications/${targetId}/items/${notificationId}`);
     const existing = await notificationRef.get();
@@ -170,28 +179,14 @@ async function send(req, res) {
     const isIncomingCall = type === 'call';
     const response = await messaging.sendEachForMulticast({
       tokens: tokens.map((item) => item.token),
-      // Android does not call FirebaseMessagingService.onMessageReceived for
-      // notification-payload messages while the app is backgrounded. Calls
-      // must therefore be DATA-ONLY so GesbxMessagingService can create the
-      // high-priority full-screen incoming-call notification on the lockscreen.
-      // Message/social alerts keep a notification payload so Android always
-      // displays them even when the app process is stopped.
-      ...(!isIncomingCall ? { notification: { title, body: message } } : {}),
+      // All Android pushes are data-only so GesbxMessagingService owns the
+      // notification tap intent and can deep-link to the exact chat or post.
+      // This avoids Android's default launcher intent dropping the route data.
       data: Object.fromEntries(Object.entries(data).map(([key, value]) => [key, String(value)])),
       android: {
         priority: 'high',
         ttl: isIncomingCall ? 60_000 : 24 * 60 * 60 * 1000,
         ...(isIncomingCall ? { collapseKey: 'gesbx-incoming-call' } : {}),
-        ...(!isIncomingCall ? {
-          notification: {
-            channelId: 'gesbx_social_v2',
-            priority: 'max',
-            visibility: 'public',
-            defaultSound: true,
-            defaultVibrateTimings: true,
-            tag: `gesbx-${type}-${eventId}`,
-          },
-        } : {}),
       },
     });
     const stale = [];
