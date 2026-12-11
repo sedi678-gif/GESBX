@@ -236,17 +236,32 @@ async function listChats(db, profileId) {
 async function listMessages(db, chatId) {
   const collection = db.collection('private_messages');
   try {
-    // Ən son 500 mesajı oxu; serverdəki mesajlar silinmir və tarixçə böyüdükcə köhnə mesajlar saxlanır.
+    // Ən son 500 mesajı indeksli sorğu ilə oxu.
     const snap = await collection.where('chatId', '==', chatId)
       .orderBy('createdAt', 'desc').limit(500).get();
     return snap.docs
       .map((doc) => ({ ...doc.data(), id: String(doc.data()?.id || doc.id) }))
       .reverse();
   } catch (error) {
-    // Sıralanmış sorğu indeks/keçici Firestore xətası verərsə,
-    // söhbət tarixçəsini sadə chatId sorğusu ilə yenidən oxu.
+    // İndeks problemi olduqda sıralamasız sorğuya keç; müvəqqəti Firestore
+    // xətalarında da bir neçə dəfə yenidən yoxla ki, tarixçə boş qayıtmasın.
     console.warn('[PrivateMessages] ordered history query failed; using fallback:', error?.code || error?.message || error);
-    const fallback = await collection.where('chatId', '==', chatId).get();
+    let fallback;
+    let fallbackError;
+    for (let attempt = 0; attempt < 4; attempt += 1) {
+      try {
+        fallback = await collection.where('chatId', '==', chatId).get();
+        fallbackError = null;
+        break;
+      } catch (retryError) {
+        fallbackError = retryError;
+        const code = String(retryError?.code || '');
+        const transient = ['unavailable', 'deadline-exceeded', 'resource-exhausted', 'aborted', 'internal'].some((part) => code.includes(part));
+        if (!transient || attempt === 3) break;
+        await new Promise((resolve) => setTimeout(resolve, 250 * (2 ** attempt)));
+      }
+    }
+    if (!fallback) throw fallbackError || error;
     return fallback.docs
       .map((doc) => ({ ...doc.data(), id: String(doc.data()?.id || doc.id) }))
       .sort((a, b) => (Number(a.createdAt) || 0) - (Number(b.createdAt) || 0))
