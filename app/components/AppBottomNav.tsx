@@ -60,10 +60,10 @@ export default function AppBottomNav({ activeTab }: AppBottomNavProps) {
   const [unreadMessages, setUnreadMessages] = useState(0);
 
   useEffect(() => {
-    // MessagesPageClient already owns the chat-list subscription on /messages.
-    // Do not create a second identical polling loop from its bottom navigation.
+    // The messages screen owns its list subscription; elsewhere the bottom nav
+    // reads the same server-reconciled unread total for the badge.
     if (!myId || activeTab === 'messages') {
-      if (!myId) setUnreadMessages(0);
+      setUnreadMessages(0);
       return;
     }
     return listenUserChats(myId, (chats) => {
@@ -72,7 +72,7 @@ export default function AppBottomNav({ activeTab }: AppBottomNavProps) {
     }, (error) => {
       console.warn('[Message badge] Oxunmamış mesaj sayı yüklənmədi:', error);
     });
-  }, [myId]);
+  }, [myId, activeTab]);
 
   return (
     <nav className={styles.bottomNav} aria-label={t.nav.main}>
