@@ -106,9 +106,13 @@ export function buildPlayerMap(
   const energyMax = arenaEnergyMaxForMode(gameMode);
   const players: Record<string, ArenaPlayerState> = {};
   filledTurnQueue(homePlayerIds, awayPlayerIds).forEach((seat) => {
+    const sideIds = seat.side === 'home' ? padSlots(homePlayerIds) : padSlots(awayPlayerIds);
+    const sideCount = sideIds.filter(Boolean).length;
+    const clickerSlot = sideCount <= 2 ? sideCount - 1 : 2;
     players[seat.playerId] = {
       playerId: seat.playerId,
       role: seat.role,
+      canClick: seat.slotIndex === clickerSlot,
       side: seat.side,
       slotIndex: seat.slotIndex,
       energy: energyStart,
@@ -138,7 +142,7 @@ export function applyArenaSeat(
     ...match,
     homePlayerIds,
     awayPlayerIds,
-    players: { ...match.players, [id]: rebuilt[id] },
+    players: rebuilt,
     participantIds: filledParticipantIds(homePlayerIds, awayPlayerIds),
     displayNames: displayName?.trim()
       ? { ...match.displayNames, [id]: displayName.trim().slice(0, 32) }
