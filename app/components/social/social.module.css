@@ -5259,3 +5259,83 @@
 .msgHubPage .msgChatName { color: #fff !important; }
 .msgHubPage .msgChatTime { color: #e0c9ff !important; }
 .msgHubPage .msgChatPreview { color: #ded5f5 !important; }
+
+
+/* Build #343: balanced vivid violet palette with comfortable contrast. */
+.msgHubPage {
+  background:
+    radial-gradient(ellipse 78% 38% at 4% 0%, rgba(104, 78, 174, .18), transparent 62%),
+    radial-gradient(ellipse 62% 34% at 100% 90%, rgba(82, 65, 145, .14), transparent 64%),
+    linear-gradient(155deg, #17172f 0%, #14182d 58%, #1b1934 100%) !important;
+  color: #f2effa !important;
+}
+.msgHubPage .msgHubHeader {
+  background: rgba(20, 20, 42, .96) !important;
+  border-bottom-color: rgba(177, 151, 232, .22) !important;
+  box-shadow: 0 5px 18px rgba(0, 0, 0, .18) !important;
+}
+.msgHubPage .msgChatRow,
+.msgHubPage .msgChatRow:nth-child(3n + 2),
+.msgHubPage .msgChatRow:nth-child(3n),
+.msgHubPage .msgChatRow.msgChatUnread {
+  background: linear-gradient(112deg, #383052 0%, #44375f 56%, #393253 100%) !important;
+  border: 1px solid rgba(190, 166, 235, .48) !important;
+  border-left: 1px solid rgba(190, 166, 235, .48) !important;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, .20), inset 0 1px 0 rgba(255,255,255,.07) !important;
+}
+.msgHubPage .msgChatRow.msgChatUnread {
+  background: linear-gradient(112deg, #493765 0%, #574174 56%, #493864 100%) !important;
+  border-color: rgba(211, 188, 250, .70) !important;
+}
+.msgHubPage .msgChatRow:active {
+  background: linear-gradient(112deg, #514071 0%, #604b82 100%) !important;
+}
+.msgHubPage .msgChatName { color: #fbfaff !important; }
+.msgHubPage .msgChatTime { color: #d8c9f3 !important; }
+.msgHubPage .msgChatPreview { color: #d0c9df !important; }
+.msgHubPage .msgChatUnread .msgChatPreview { color: #eee8f8 !important; }
+.msgHubPage .msgTabBar {
+  background: linear-gradient(120deg, #292440, #342a50) !important;
+  border-color: rgba(190, 166, 235, .42) !important;
+  box-shadow: 0 4px 13px rgba(0,0,0,.18) !important;
+}
+.msgHubPage .msgTabBtn { color: #d1c8e2 !important; }
+.msgHubPage .msgTabBtnActive {
+  color: #211a31 !important;
+  background: linear-gradient(110deg, #b99be9, #c9a9e8) !important;
+  border-color: rgba(235, 220, 255, .76) !important;
+  box-shadow: 0 3px 10px rgba(158, 121, 211, .22) !important;
+}
+.msgHubPage .msgSearchInput {
+  background: #24213a !important;
+  border-color: rgba(190, 166, 235, .44) !important;
+  color: #fbfaff !important;
+  box-shadow: none !important;
+}
+.msgHubPage .msgSearchInput:focus {
+  border-color: rgba(211, 188, 250, .78) !important;
+  box-shadow: 0 0 0 2px rgba(177, 151, 232, .12) !important;
+}
+.msgHubPage .msgHubIconBtn {
+  background: #302747 !important;
+  border-color: rgba(190, 166, 235, .50) !important;
+  color: #eee5ff !important;
+  box-shadow: none !important;
+}
+.msgHubPage .msgHubAvatar,
+.msgHubPage .msgHubAvatarSm {
+  border-color: rgba(205, 184, 242, .82) !important;
+  box-shadow: 0 0 0 1px rgba(190, 166, 235, .12) !important;
+}
+.msgHubPage .msgCallRow {
+  background: rgba(35, 31, 55, .82) !important;
+  border-bottom-color: rgba(190, 166, 235, .18) !important;
+}
+.msgHubPage .msgCallDir { color: #cdb5ed !important; text-shadow: none !important; }
+.msgHubPage .msgSafetyStrip,
+.msgHubPage .msgRequestBanner {
+  background: rgba(43, 36, 65, .72) !important;
+  border-color: rgba(190, 166, 235, .34) !important;
+  color: #e6dff1 !important;
+  box-shadow: none !important;
+}
