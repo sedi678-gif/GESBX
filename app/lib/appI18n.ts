@@ -235,7 +235,7 @@ const STRINGS: Record<AppLanguage, AppStrings> = {
     },
     explore: {
       title: 'Kəşf et',
-      empty: 'Hələ paylaşım yoxdur',
+      empty: 'Paylaşım yoxdur',
       emptyHint: 'Profildən şəkil və ya video paylaş — burada görünəcək.',
       goProfile: 'Profilə get',
       searchTitle: 'İstifadəçi axtar',
