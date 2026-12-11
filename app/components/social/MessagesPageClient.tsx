@@ -467,7 +467,14 @@ export default function MessagesPageClient() {
 
   useEffect(() => {
     if (!myId || myId === 'guest') return;
-    return listenCallHistory(myId, setCallHistory);
+    let errorShown = false;
+    return listenCallHistory(myId, setCallHistory, (error) => {
+      console.error('[Calls] zəng tarixçəsi yüklənmədi:', error);
+      if (!errorShown) {
+        errorShown = true;
+        alert('Zəng tarixçəsi yüklənmədi: ' + error.message);
+      }
+    });
   }, [myId]);
 
   useEffect(() => {
