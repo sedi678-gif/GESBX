@@ -47,8 +47,8 @@ export function listenCallHistory(
       const direction = callerId === profileKey ? 'outgoing' : 'incoming';
       const peerId = direction === 'outgoing' ? calleeId : callerId;
       const peerName = direction === 'outgoing'
-        ? String(data.calleeName || 'İstifadəçi')
-        : String(data.callerName || 'İstifadəçi');
+        ? String(data.calleeName || data.peerName || 'İstifadəçi')
+        : String(data.callerName || data.peerName || 'İstifadəçi');
       const raw = data.createdAt ?? data.startedAt ?? data.startTime ?? data.timestamp;
       let createdAt = 0;
       if (typeof raw === 'number' && Number.isFinite(raw)) {
