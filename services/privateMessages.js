@@ -241,10 +241,8 @@ async function listChats(db, profileId) {
     const otherId = participants.find((id) => id !== String(profileId)) || '';
     if (!otherId) return;
     knownOtherIds.add(otherId);
-    if (hiddenBy.includes(String(profileId))) {
-      hiddenOtherIds.add(otherId);
-      return;
-    }
+    // Keep prior conversations visible during recovery. The hiddenBy marker
+    // must not make an existing chat and its message history disappear.
     const meta = data.participantMeta?.[otherId] || {};
     result.push({
       chatId: String(data.chatId || doc.id),
@@ -441,7 +439,7 @@ async function handleGet(req, res, db, profileId, action, identity) {
   if (action === 'search-users') {
     const query = text(req.query?.q, 80).toLowerCase();
     if (query.length < 1) return sendJson(res, 200, { users: [] });
-    const snap = await db.collection('users').limit(1500).get();
+    const snap = await db.collection('users').get();
     const users = [];
     snap.forEach((doc) => {
       if (doc.id === profileId) return;
