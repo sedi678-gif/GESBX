@@ -610,6 +610,9 @@ export default function MessagesPageClient() {
           avatar: '',
           isOnline: false,
           lastMsg: preview,
+          lastMessageSenderId: String(message.senderId),
+          lastMessageDeliveredAt: Number(message.deliveredAt) || 0,
+          lastMessageReadAt: Number(message.readAt) || 0,
           time,
           unreadCount: isUnreadIncoming ? 1 : 0,
         };
@@ -653,7 +656,7 @@ export default function MessagesPageClient() {
         return [chat, ...prev];
       }
       const next = [...prev];
-      const item = { ...next[idx], lastMsg: preview, time, unreadCount: isUnreadIncoming ? (next[idx].unreadCount || 0) + 1 : next[idx].unreadCount };
+      const item = { ...next[idx], lastMsg: preview, lastMessageSenderId: String(message.senderId), lastMessageDeliveredAt: Number(message.deliveredAt) || 0, lastMessageReadAt: Number(message.readAt) || 0, time, unreadCount: isUnreadIncoming ? (next[idx].unreadCount || 0) + 1 : next[idx].unreadCount };
       next.splice(idx, 1);
       return [item, ...next];
     });
@@ -2014,7 +2017,7 @@ export default function MessagesPageClient() {
                         {chat.lastMessageSenderId ? (
                           <p className={styles.msgChatPreview}>
                             {chat.lastMessageSenderId === String(myId) && <span className={`${styles.inboxMessageStatus} ${chat.lastMessageReadAt ? styles.messageStatusRead : chat.lastMessageDeliveredAt ? styles.messageStatusDelivered : styles.messageStatusSent}`} aria-label={chat.lastMessageReadAt ? 'Oxunub' : chat.lastMessageDeliveredAt ? 'Çatdırılıb' : 'Göndərilib'} title={chat.lastMessageReadAt ? 'Oxunub' : chat.lastMessageDeliveredAt ? 'Çatdırılıb' : 'Göndərilib'} />}
-                            <span>{(chat.unreadCount || 0) > 0 && chat.lastMessageSenderId !== String(myId) ? `${chat.unreadCount} yeni mesaj` : chat.lastMsg}</span>
+                            <span className={(chat.unreadCount || 0) > 0 && chat.lastMessageSenderId !== String(myId) ? styles.msgChatUnreadText : undefined}>{(chat.unreadCount || 0) > 0 && chat.lastMessageSenderId !== String(myId) ? `${chat.unreadCount} yeni mesaj` : chat.lastMsg}</span>
                           </p>
                         ) : null}
                       </div>
@@ -2041,7 +2044,7 @@ export default function MessagesPageClient() {
                       {chat.lastMessageSenderId ? (
                           <p className={styles.msgChatPreview}>
                             {chat.lastMessageSenderId === String(myId) && <span className={`${styles.inboxMessageStatus} ${chat.lastMessageReadAt ? styles.messageStatusRead : chat.lastMessageDeliveredAt ? styles.messageStatusDelivered : styles.messageStatusSent}`} aria-label={chat.lastMessageReadAt ? 'Oxunub' : chat.lastMessageDeliveredAt ? 'Çatdırılıb' : 'Göndərilib'} title={chat.lastMessageReadAt ? 'Oxunub' : chat.lastMessageDeliveredAt ? 'Çatdırılıb' : 'Göndərilib'} />}
-                            <span>{(chat.unreadCount || 0) > 0 && chat.lastMessageSenderId !== String(myId) ? `${chat.unreadCount} yeni mesaj` : chat.lastMsg}</span>
+                            <span className={(chat.unreadCount || 0) > 0 && chat.lastMessageSenderId !== String(myId) ? styles.msgChatUnreadText : undefined}>{(chat.unreadCount || 0) > 0 && chat.lastMessageSenderId !== String(myId) ? `${chat.unreadCount} yeni mesaj` : chat.lastMsg}</span>
                           </p>
                         ) : null}
                     </div>
