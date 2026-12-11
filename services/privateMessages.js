@@ -243,8 +243,9 @@ async function listMessages(db, chatId) {
       .map((doc) => ({ ...doc.data(), id: String(doc.data()?.id || doc.id) }))
       .reverse();
   } catch (error) {
-    // Index hələ Firebase-ə deploy edilməyibsə tarixçə yenə açılsın.
-    if (Number(error?.code) !== 9 && !['failed-precondition', 'FAILED_PRECONDITION'].includes(String(error?.code || ''))) throw error;
+    // Sıralanmış sorğu indeks/keçici Firestore xətası verərsə,
+    // söhbət tarixçəsini sadə chatId sorğusu ilə yenidən oxu.
+    console.warn('[PrivateMessages] ordered history query failed; using fallback:', error?.code || error?.message || error);
     const fallback = await collection.where('chatId', '==', chatId).get();
     return fallback.docs
       .map((doc) => ({ ...doc.data(), id: String(doc.data()?.id || doc.id) }))
