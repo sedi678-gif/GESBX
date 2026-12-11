@@ -3,8 +3,6 @@ import { getAuth } from "firebase/auth";
 import { getFirestore } from "firebase/firestore";
 import { getStorage } from "firebase/storage";
 import { getId, getInstallations } from "firebase/installations";
-import { getAnalytics, isSupported } from "firebase/analytics";
-import { getPerformance } from "firebase/performance";
 import { getFunctions } from "firebase/functions";
 import { Capacitor, registerPlugin } from "@capacitor/core";
 import {
@@ -218,29 +216,36 @@ export const db = getFirestore(app);
 export const storage = getStorage(app);
 export const functions = getFunctions(app, "us-central1");
 
-// Analitika yalnız brauzerdə başladılır
-export let analytics = null;
-
-if (typeof window !== "undefined") {
-  isSupported()
-    .then((supported) => {
-      if (supported) {
-        analytics = getAnalytics(app);
-      }
-    })
-    .catch((error) => {
-      console.error("Firebase Analytics başladılmadı:", error);
-    });
+// Analitika və Web Performance SDK-ları ilkin tətbiq paketinə daxil edilmir.
+// İlk ekran çəkildikdən sonra brauzerin boş vaxtında ayrıca yüklənirlər.
+function scheduleOptionalFirebaseSdk(task) {
+  if (typeof window === "undefined") return;
+  if (typeof window.requestIdleCallback === "function") {
+    window.requestIdleCallback(() => void task(), { timeout: 5000 });
+  } else {
+    window.setTimeout(() => void task(), 2500);
+  }
 }
 
-// Web Performance Monitoring: yalnız adi brauzerdə başladılır.
+export let analytics = null;
+scheduleOptionalFirebaseSdk(async () => {
+  if (Capacitor.isNativePlatform()) return;
+  try {
+    const { getAnalytics, isSupported } = await import("firebase/analytics");
+    if (await isSupported()) analytics = getAnalytics(app);
+  } catch (error) {
+    console.error("Firebase Analytics başladılmadı:", error);
+  }
+});
+
 // Capacitor Android üçün native Firebase Performance SDK istifadə olunur.
 export let performanceMonitoring = null;
-
-if (typeof window !== "undefined" && !Capacitor.isNativePlatform()) {
+scheduleOptionalFirebaseSdk(async () => {
+  if (Capacitor.isNativePlatform()) return;
   try {
+    const { getPerformance } = await import("firebase/performance");
     performanceMonitoring = getPerformance(app);
   } catch (error) {
     console.error("Firebase Performance Monitoring başladılmadı:", error);
   }
-}
+});
