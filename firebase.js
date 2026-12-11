@@ -231,7 +231,6 @@ function scheduleOptionalFirebaseSdk(task) {
 
 export let analytics = null;
 scheduleOptionalFirebaseSdk(async () => {
-  if (Capacitor.isNativePlatform()) return;
   try {
     const { getAnalytics, isSupported } = await import("firebase/analytics");
     if (await isSupported()) analytics = getAnalytics(app);
