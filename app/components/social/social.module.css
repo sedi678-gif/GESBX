@@ -4654,21 +4654,19 @@
 }
 
 
-/* Inbox conversation cards: one consistent vivid deep-teal finish.
-   Unread state remains communicated by its gold count label, not by a
-   different card background or a gold contact name. */
+/* Inbox conversation cards: consistent deep-purple finish. */
 .msgHubPage .msgChatRow,
 .msgHubPage .msgChatRow:nth-child(3n + 2),
 .msgHubPage .msgChatRow:nth-child(3n),
 .msgHubPage .msgChatRow.msgChatUnread {
-  background: linear-gradient(112deg, #123f55 0%, #164b60 100%) !important;
-  border: 1px solid rgba(83, 205, 220, .38) !important;
-  border-left: 1px solid rgba(83, 205, 220, .38) !important;
-  box-shadow: 0 6px 18px rgba(2, 20, 34, .28), inset 0 1px 0 rgba(225, 250, 255, .08) !important;
+  background: linear-gradient(112deg, #351653 0%, #51277b 55%, #402064 100%) !important;
+  border: 1px solid rgba(196, 150, 255, .48) !important;
+  border-left: 1px solid rgba(196, 150, 255, .48) !important;
+  box-shadow: 0 6px 18px rgba(2, 10, 24, .28), inset 0 1px 0 rgba(245, 230, 255, .12) !important;
 }
 .msgHubPage .msgChatRow:active {
-  background: linear-gradient(112deg, #164b60 0%, #19576b 100%) !important;
-  border-color: rgba(103, 232, 249, .62) !important;
+  background: linear-gradient(112deg, #51277b 0%, #65359a 100%) !important;
+  border-color: rgba(216, 180, 254, .72) !important;
 }
 .msgHubPage .msgChatRow.msgChatUnread::before {
   display: none !important;
@@ -4746,19 +4744,19 @@
 }
 
 
-/* FINAL inbox card palette override — scoped to the actual messages hub. */
+/* FINAL inbox card palette override — purple, scoped to the actual messages hub. */
 .msgHubPage .msgChatRow,
 .msgHubPage .msgChatRow:nth-child(3n + 2),
 .msgHubPage .msgChatRow:nth-child(3n),
 .msgHubPage .msgChatRow.msgChatUnread {
   background:
-    radial-gradient(ellipse at 8% 0%, rgba(45, 212, 191, .16), transparent 55%),
-    linear-gradient(112deg, #10465a 0%, #15536a 55%, #17465e 100%) !important;
-  border: 1px solid rgba(94, 234, 212, .42) !important;
-  border-left: 1px solid rgba(94, 234, 212, .42) !important;
-  box-shadow: 0 7px 20px rgba(1, 12, 25, .28), inset 0 1px 0 rgba(207, 250, 254, .12), 0 0 15px rgba(34, 211, 238, .09) !important;
+    radial-gradient(ellipse at 8% 0%, rgba(196, 150, 255, .15), transparent 55%),
+    linear-gradient(112deg, #351653 0%, #51277b 55%, #402064 100%) !important;
+  border: 1px solid rgba(196, 150, 255, .48) !important;
+  border-left: 1px solid rgba(196, 150, 255, .48) !important;
+  box-shadow: 0 7px 20px rgba(1, 12, 25, .28), inset 0 1px 0 rgba(245, 230, 255, .12), 0 0 15px rgba(168, 85, 247, .10) !important;
 }
 .msgHubPage .msgChatRow:active {
-  background: linear-gradient(112deg, #176078 0%, #1b6876 100%) !important;
-  border-color: rgba(103, 232, 249, .72) !important;
+  background: linear-gradient(112deg, #51277b 0%, #65359a 100%) !important;
+  border-color: rgba(216, 180, 254, .72) !important;
 }
