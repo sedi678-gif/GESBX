@@ -4744,3 +4744,21 @@
     inset 0 1px 0 rgba(207, 250, 254, .13),
     0 0 16px rgba(34, 211, 238, .10);
 }
+
+
+/* FINAL inbox card palette override — scoped to the actual messages hub. */
+.msgHubPage .msgChatRow,
+.msgHubPage .msgChatRow:nth-child(3n + 2),
+.msgHubPage .msgChatRow:nth-child(3n),
+.msgHubPage .msgChatRow.msgChatUnread {
+  background:
+    radial-gradient(ellipse at 8% 0%, rgba(45, 212, 191, .16), transparent 55%),
+    linear-gradient(112deg, #10465a 0%, #15536a 55%, #17465e 100%) !important;
+  border: 1px solid rgba(94, 234, 212, .42) !important;
+  border-left: 1px solid rgba(94, 234, 212, .42) !important;
+  box-shadow: 0 7px 20px rgba(1, 12, 25, .28), inset 0 1px 0 rgba(207, 250, 254, .12), 0 0 15px rgba(34, 211, 238, .09) !important;
+}
+.msgHubPage .msgChatRow:active {
+  background: linear-gradient(112deg, #176078 0%, #1b6876 100%) !important;
+  border-color: rgba(103, 232, 249, .72) !important;
+}
