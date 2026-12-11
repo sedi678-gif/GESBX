@@ -3,9 +3,6 @@ name: Build GESBX Android APK
 
 on:
   workflow_dispatch:
-  push:
-    branches:
-      - main
 
 # Do not cancel a running build when the button is pressed again.
 concurrency:
