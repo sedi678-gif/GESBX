@@ -47,7 +47,8 @@ export default function PushNotificationsBootstrap() {
     };
     document.addEventListener('visibilitychange', retryOnResume);
     window.addEventListener('focus', retryOnResume);
-    void register();
+    // Let the first screen render before asking Android to register the push device.
+    retryTimer = window.setTimeout(() => void register(), 1800);
     return () => {
       active = false;
       document.removeEventListener('visibilitychange', retryOnResume);
