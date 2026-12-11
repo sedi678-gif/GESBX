@@ -453,7 +453,59 @@ async function sendMessagePush(db, message, meta) {
   }
 }
 
+async function listCallHistory(db, profileId) {
+  const numericId = Number(profileId);
+  const idVariants = Number.isSafeInteger(numericId)
+    ? [...new Set([String(profileId), numericId])]
+    : [String(profileId)];
+  const sessionsCollection = db.collection('call_sessions');
+  const messagesCollection = db.collection('private_messages');
+  const queries = [
+    ...idVariants.flatMap((id) => [
+      sessionsCollection.where('callerId', '==', id).get(),
+      sessionsCollection.where('calleeId', '==', id).get(),
+      messagesCollection.where('senderId', '==', id).get(),
+      messagesCollection.where('recipientId', '==', id).get(),
+    ]),
+  ];
+  const outcomes = await Promise.allSettled(queries);
+  const sessions = new Map();
+  const callMessages = new Map();
+  let successfulReads = 0;
+  outcomes.forEach((outcome) => {
+    if (outcome.status !== 'fulfilled') {
+      console.warn('[PrivateMessages] call history lookup failed:', outcome.reason?.code || outcome.reason?.message || outcome.reason);
+      return;
+    }
+    successfulReads += 1;
+    outcome.value.docs.forEach((doc) => {
+      const data = doc.data() || {};
+      if (data.callId && data.callerId != null && data.calleeId != null) {
+        const callerId = String(data.callerId);
+        const calleeId = String(data.calleeId);
+        if (callerId === String(profileId) || calleeId === String(profileId)) {
+          sessions.set(doc.id, { ...data, documentId: doc.id });
+        }
+      } else if (data.type === 'call') {
+        const senderId = String(data.senderId || '');
+        const recipientId = String(data.recipientId || '');
+        if (senderId === String(profileId) || recipientId === String(profileId)) {
+          callMessages.set(doc.id, { ...data, documentId: doc.id });
+        }
+      }
+    });
+  });
+  if (successfulReads === 0) throw new Error('CALL_HISTORY_READ_FAILED');
+  return {
+    sessions: [...sessions.values()],
+    messages: [...callMessages.values()],
+  };
+}
+
 async function handleGet(req, res, db, profileId, action, identity) {
+  if (action === 'call-history') {
+    return sendJson(res, 200, await listCallHistory(db, profileId));
+  }
   if (action === 'chats') {
     return sendJson(res, 200, { chats: await listChats(db, profileId) });
   }
