@@ -252,7 +252,7 @@ async function listChats(db, profileId) {
     const recipientId = String(message.recipientId || '');
     const otherId = senderId === String(profileId) ? recipientId
       : recipientId === String(profileId) ? senderId : '';
-    if (!/^\\d{1,20}$/.test(otherId) || otherId === String(profileId) || knownOtherIds.has(otherId) || hiddenOtherIds.has(otherId)) return;
+    if (!/^\d{1,20}$/.test(otherId) || otherId === String(profileId) || knownOtherIds.has(otherId) || hiddenOtherIds.has(otherId)) return;
     const chatId = String(message.chatId || chatIdFor(profileId, otherId));
     const createdAt = Number(message.createdAt) || 0;
     const current = recovered.get(otherId);
