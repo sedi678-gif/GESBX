@@ -16,11 +16,7 @@ export default function PushNotificationsBootstrap() {
     let attempt = 0;
     let registered = false;
     let registering = false;
-    let idleHandle: number | undefined;
-    const idleWindow = window as Window & {
-      requestIdleCallback?: (callback: () => void, options?: { timeout: number }) => number;
-      cancelIdleCallback?: (handle: number) => void;
-    };
+
 
     const register = async () => {
       if (!active || registered || registering) return;
@@ -53,17 +49,12 @@ export default function PushNotificationsBootstrap() {
     document.addEventListener('visibilitychange', retryOnResume);
     window.addEventListener('focus', retryOnResume);
     // Register the device after the first screen has had time to render.
-    if (typeof idleWindow.requestIdleCallback === 'function') {
-      idleHandle = idleWindow.requestIdleCallback(() => void register(), { timeout: 3500 });
-    } else {
-      retryTimer = window.setTimeout(() => void register(), 1800);
-    }
+    retryTimer = window.setTimeout(() => void register(), 1800);
     return () => {
       active = false;
       document.removeEventListener('visibilitychange', retryOnResume);
       window.removeEventListener('focus', retryOnResume);
       if (retryTimer !== undefined) window.clearTimeout(retryTimer);
-      if (idleHandle !== undefined) idleWindow.cancelIdleCallback?.(idleHandle);
     };
   }, [profileId, user?.uid, user?.isAnonymous]);
 
