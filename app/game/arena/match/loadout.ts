@@ -66,7 +66,7 @@ export function fillClickerUsyanLoadouts(match: ArenaMatchState): ArenaMatchStat
   const loadouts = { ...match.loadouts };
   let changed = false;
   for (const player of Object.values(match.players)) {
-    if (player.role !== 'CLICKER') continue;
+    if (player.canClick !== true) continue;
     if (loadouts[player.playerId]) continue;
     loadouts[player.playerId] = clickerUsyanLoadout(player.playerId, match.matchId);
     changed = true;
@@ -83,7 +83,7 @@ export function assertArenaLoadoutLockAllowed(input: {
   assertArenaMatchActive(match);
   if (match.phase !== 'loadout') reject('REJECT');
   if (!playerInMatch(match, playerId)) reject('REJECT');
-  if (match.players[playerId]?.role === 'CLICKER') reject('REJECT');
+  if (match.players[playerId]?.canClick === true) reject('REJECT');
   if (match.loadouts[playerId]) reject('REJECT');
   return buildArenaLoadout({ playerId, matchId: match.matchId, cardIds: input.cardIds });
 }
@@ -91,7 +91,7 @@ export function assertArenaLoadoutLockAllowed(input: {
 export function allSeatedLoadoutsReady(match: ArenaMatchState): boolean {
   const seats = filledTurnQueue(match.homePlayerIds, match.awayPlayerIds);
   return seats.every((seat) => {
-    if (match.players[seat.playerId]?.role === 'CLICKER') return true;
+    if (match.players[seat.playerId]?.canClick === true) return true;
     return Boolean(match.loadouts[seat.playerId]);
   });
 }
@@ -143,7 +143,7 @@ export function assertArenaCardPlayAllowed(input: {
   if (!playerInMatch(match, playerId)) reject('REJECT');
   if (!actionId.trim()) reject('Action id yoxdur');
   if (match.usedActionIds[actionId]) return 'duplicate';
-  const isClicker = match.players[playerId]?.role === 'CLICKER';
+  const isClicker = match.players[playerId]?.canClick === true;
   if (isClicker && cardId !== 'usyan') reject('REJECT');
   if (!isClicker && match.currentTurn !== playerId) reject('REJECT');
   if (!isClicker && serverNow >= match.turnExpiresAt) reject('REJECT');
@@ -197,7 +197,7 @@ export function applyArenaCardPlay(input: {
     };
   });
 
-  const clickerUsyan = player.role === 'CLICKER' && cardId === 'usyan';
+  const clickerUsyan = player.canClick === true && cardId === 'usyan';
   const offTurnClicker = clickerUsyan && match.currentTurn !== playerId;
   const spent: ArenaMatchState = {
     ...match,
