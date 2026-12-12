@@ -37,8 +37,6 @@ exports.settleDailyGamePlayerAdPool = gameAdPools.settleDailyGamePlayerAdPool;
 exports.settleWeeklyGameAllianceAdPool = gameAdPools.settleWeeklyGameAllianceAdPool;
 exports.getXpStatistics = xpStatistics.getXpStatistics;
 
-exports.purchaseBattleCard = economy.purchaseBattleCard;
-exports.purchaseShield = economy.purchaseShield;
 exports.purchaseCosmetic = economy.purchaseCosmetic;
 exports.equipCosmetic = economy.equipCosmetic;
 exports.unequipCosmeticSlot = economy.unequipCosmeticSlot;
