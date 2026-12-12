@@ -10,9 +10,9 @@ export interface ModelCardDef {
 }
 
 const CARD_INFO = (description: string, energy: number, damage: string) =>
-  `${description}\\n\\nEnerji dəyəri: ${energy}\\nXP zərəri: ${damage}`;
+  `${description}\n\nEnerji dəyəri: ${energy}\nXP zərəri: ${damage}`;
 
-/** public/models: `karti` = info, `kartı` = şəkil. Yalnız bu 13 kart göstərilir. */
+/** 13 kartlıq döyüş hovuzu; informasiya bölməsində yalnız aktiv 11 kart göstərilir. */
 export const MODEL_CARD_DEFS: ModelCardDef[] = [
   {
     id: '2x',
@@ -42,7 +42,7 @@ export const MODEL_CARD_DEFS: ModelCardDef[] = [
     title: 'Duman Kartı',
     emoji: '🌫️',
     accent: '#94a3b8',
-    info: CARD_INFO('Bu kartdan sonra oynanılan növbəti kartı gizlədir. Rəqib həmin kartın hansısı olduğunu görə bilmir.', 4, '40 XP'),
+    info: CARD_INFO('Bu kartdan sonra oynanılan növbəti kartı gizlədir. Rəqib həmin kartın hansı kart olduğunu görə bilmir.', 4, '40 XP'),
   },
   {
     id: 'guzgu',
