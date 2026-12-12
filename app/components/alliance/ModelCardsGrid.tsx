@@ -105,7 +105,7 @@ export default function ModelCardsGrid() {
             title: parsed.title || card.title,
             body: parsed.body || card.body,
           };
-        } catch (error) {
+        } catch {
           if (controller.signal.aborted) return card;
         }
       }
