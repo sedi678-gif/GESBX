@@ -146,6 +146,7 @@
   border: 1px solid rgba(103, 232, 249, 0.48);
   background: linear-gradient(135deg, rgba(8, 145, 178, 0.18), rgba(124, 58, 237, 0.2)), rgba(8, 16, 36, 0.92);
   text-decoration: none;
+  color: #a5f3fc;
   font-size: 18px;
   box-shadow: 0 0 14px rgba(34, 211, 238, 0.2), 0 0 14px rgba(192, 132, 252, 0.12);
 }
