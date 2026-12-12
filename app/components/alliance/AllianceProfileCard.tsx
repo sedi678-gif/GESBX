@@ -4,7 +4,6 @@ import React, { useState } from 'react';
 import Link from 'next/link';
 import { useAllianceBrain } from './AllianceBrainContext';
 import { AZ_ALL_REGIONS } from './regionCoords';
-import { formatCardTotal } from './battleCardsConfig';
 
 const cardStyle: React.CSSProperties = {
   backgroundColor: '#ffffff',
@@ -92,7 +91,6 @@ function AllianceProfileCardInner({ title = 'İTTİFAQ (ALLIANCE)' }: AlliancePr
   const {
     alliances,
     activeAlliance,
-    battleCards,
     handleCreateAlliance,
     handleJoinAlliance,
     handleLeaveAlliance,
@@ -158,7 +156,6 @@ function AllianceProfileCardInner({ title = 'İTTİFAQ (ALLIANCE)' }: AlliancePr
     a.name.toLowerCase().includes(searchQuery.toLowerCase().trim())
   );
 
-  const cardTotal = formatCardTotal(battleCards);
 
   return (
     <div style={cardStyle}>
@@ -178,9 +175,6 @@ function AllianceProfileCardInner({ title = 'İTTİFAQ (ALLIANCE)' }: AlliancePr
                 📍 {activeAlliance.region} · Lider: {activeAlliance.leader} · {activeAlliance.score} xal
               </div>
             )}
-            <div style={{ fontSize: '10px', color: '#6366f1', marginTop: '4px', fontWeight: 700 }}>
-              Döyüş kartları: {cardTotal} ədəd
-            </div>
           </div>
         </div>
 
