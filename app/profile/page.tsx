@@ -502,31 +502,6 @@ function ProfilePageContent() {
   }, [currentUser.id, isRegistered, viewUserId]);
 
   useEffect(() => {
-    if (!showXpModeModal) return;
-    if (!currentUser.id || !isRegistered || viewUserId) {
-      setMonthlyXp(null);
-      return;
-    }
-    let cancelled = false;
-    void callSecureApi<{ userId: string }, { days: Array<{ date: string; xp: number }> }>(
-      '/api/referrals?action=getXpStatistics',
-      'getXpStatistics',
-      { userId: currentUser.id },
-    ).then((result) => {
-      if (cancelled) return;
-      const bakuNow = new Date(Date.now() + 4 * 60 * 60 * 1000);
-      const monthKey = bakuNow.toISOString().slice(0, 7);
-      const total = result.days.filter((item) => item.date.startsWith(monthKey))
-        .reduce((sum, item) => sum + Math.max(0, Math.trunc(Number(item.xp) || 0)), 0);
-      setMonthlyXp(total);
-    }).catch((error) => {
-      console.warn('[Profile monthly XP] Statistics unavailable:', error);
-      if (!cancelled) setMonthlyXp(null);
-    });
-    return () => { cancelled = true; };
-  }, [showXpModeModal, currentUser.id, isRegistered, viewUserId]);
-
-  useEffect(() => {
     if (!currentUser.id || !isRegistered) return;
     return listenFollowCounts(currentUser.id, (followers, following) => {
       setStats((prev) => ({ ...prev, followers, following }));
@@ -810,6 +785,32 @@ function ProfilePageContent() {
   const [xpModeToggling, setXpModeToggling] = useState(false);
   const [xpModeOn, setXpModeOn] = useState(true);
   const [showXpModeModal, setShowXpModeModal] = useState(false);
+
+  useEffect(() => {
+    if (!showXpModeModal) return;
+    if (!currentUser.id || !isRegistered || viewUserId) {
+      setMonthlyXp(null);
+      return;
+    }
+    let cancelled = false;
+    void callSecureApi<{ userId: string }, { days: Array<{ date: string; xp: number }> }>(
+      '/api/referrals?action=getXpStatistics',
+      'getXpStatistics',
+      { userId: currentUser.id },
+    ).then((result) => {
+      if (cancelled) return;
+      const bakuNow = new Date(Date.now() + 4 * 60 * 60 * 1000);
+      const monthKey = bakuNow.toISOString().slice(0, 7);
+      const total = result.days.filter((item) => item.date.startsWith(monthKey))
+        .reduce((sum, item) => sum + Math.max(0, Math.trunc(Number(item.xp) || 0)), 0);
+      setMonthlyXp(total);
+    }).catch((error) => {
+      console.warn('[Profile monthly XP] Statistics unavailable:', error);
+      if (!cancelled) setMonthlyXp(null);
+    });
+    return () => { cancelled = true; };
+  }, [showXpModeModal, currentUser.id, isRegistered, viewUserId]);
+
   const [discoverBoostUntil, setDiscoverBoostUntil] = useState(0);
   const [showBoostOptions, setShowBoostOptions] = useState(false);
   const boostOptionsScrollRef = useRef<HTMLDivElement>(null);
