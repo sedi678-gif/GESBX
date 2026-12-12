@@ -30,9 +30,17 @@ export default function PostActionIcon({ kind, alt, className = '', size = 'md' 
     >
       <defs>
         <linearGradient id={gradientId} x1="7" y1="8" x2="57" y2="56" gradientUnits="userSpaceOnUse">
-          <stop stopColor="#2DD4BF" />
-          <stop offset="0.52" stopColor="#3B82F6" />
-          <stop offset="1" stopColor="#8B5CF6" />
+          <stop stopColor="#38BDF8" />
+          <stop offset="0.52" stopColor="#818CF8" />
+          <stop offset="1" stopColor="#EC4899" />
+          <animateTransform
+            attributeName="gradientTransform"
+            type="rotate"
+            from="0 32 32"
+            to="360 32 32"
+            dur="3.2s"
+            repeatCount="indefinite"
+          />
         </linearGradient>
       </defs>
       <g
