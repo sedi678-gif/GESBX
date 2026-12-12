@@ -48,6 +48,7 @@ function handFromMatch(match: ArenaMatchState, viewerPlayerId: string): ArenaHan
       remainingUsesLabel: `${card.remaining}/${card.maxUses}`,
       selected: false,
       disabled,
+      disabledReason: energy < cost ? 'Enerji kifayət deyil' : card.remaining <= 0 ? 'Kartın istifadə sayı bitib' : undefined,
     };
   });
 }
