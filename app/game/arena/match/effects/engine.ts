@@ -345,6 +345,9 @@ export function resolveArenaCardEffect(input: {
         lastCounterOk: cancels || breaksMirror,
         countered: last && last.playerId !== playerId ? { playerId: last.playerId, cardId: last.cardId } : prior.countered,
         lastPlay: last ? { ...last, cancelled: true } : null,
+        lastPlayByPlayer: last
+          ? { ...effectsOf(next).lastPlayByPlayer, [last.playerId]: { ...last, cancelled: true } }
+          : effectsOf(next).lastPlayByPlayer,
         lastSummary: breaksMirror ? 'Daş Adam güzgünü qırdı' : cancels ? 'Daş Adam kartı blokladı' : 'Daş Adam',
       },
     };
@@ -361,6 +364,7 @@ export function resolveArenaCardEffect(input: {
         effects: {
           ...pushChain(effectsOf(next), 'REFLECT', cardId, playerId),
           lastPlay: { ...last, reflected: true, cancelled: true },
+          lastPlayByPlayer: { ...effectsOf(next).lastPlayByPlayer, [last.playerId]: { ...last, reflected: true, cancelled: true } },
           lastSummary: 'Güzgü hücumu əks etdirdi',
         },
       };
