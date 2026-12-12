@@ -6676,15 +6676,37 @@
 }
 
 .soloArenaDock {
-  position: relative;
-  z-index: 2;
-  right: auto;
-  bottom: auto;
+  position: absolute;
+  z-index: 950;
+  left: 50%;
+  bottom: calc(var(--alliance-map-nav, 68px) + 10px + env(safe-area-inset-bottom, 0px));
   width: auto;
   min-width: 0;
+  transform: translateX(-50%);
   color: #f8fafc;
   pointer-events: auto;
 }
+
+.soloArenaLaunchButton {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-width: 174px;
+  min-height: 48px;
+  padding: 0 18px;
+  border: 1px solid rgba(253, 164, 175, .72);
+  border-radius: 999px;
+  background: linear-gradient(135deg, #fb7185, #be123c 58%, #881337);
+  color: #fff;
+  box-shadow: 0 8px 24px rgba(159, 18, 57, .48), inset 0 1px 0 rgba(255,255,255,.28);
+  cursor: pointer;
+}
+
+.soloArenaLaunchButton strong { font-size: 13px; font-weight: 950; letter-spacing: .06em; }
+.soloArenaLaunchButton small { font-size: 10px; color: #ffe4e6; font-weight: 800; }
+.soloArenaLaunchButton:disabled { opacity: .6; cursor: not-allowed; }
 
 .soloArenaIdle {
   display: flex;
