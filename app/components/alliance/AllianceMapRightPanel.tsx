@@ -8,18 +8,16 @@ import styles from './alliance.module.css';
 interface AllianceMapRightPanelProps {
   mapOpen: boolean;
   onToggleMap: () => void;
-  onStartAllianceBattle: () => void;
 }
 
 export default function AllianceMapRightPanel({
   mapOpen,
   onToggleMap,
-  onStartAllianceBattle,
 }: AllianceMapRightPanelProps) {
   return (
     <aside className={styles.allianceMapRight}>
       <div className={styles.mapRoundBtnRow}>
-        <SoloArenaMatchmaking onStartAllianceBattle={onStartAllianceBattle} />
+        <SoloArenaMatchmaking />
         <AllianceMapRoundBtn
           icon={mapOpen ? <IconMapFortress /> : <IconMapGlobe />}
           label={mapOpen ? 'Qala' : 'Xəritə'}
