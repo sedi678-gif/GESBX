@@ -79,7 +79,8 @@ module.exports = async function checkReferralActivationHandler(req, res) {
         return { referralId, status: 'active', alreadyActive: true, duplicate: true };
       }
 
-      const rewardXp = 1000;
+      // XP mode OFF also suppresses one-time referral rewards.
+      const rewardXp = inviterPlayerSnap.data()?.proPanelActive === true ? 0 : 1000;
       const nextXp = storedXp(inviterPlayerSnap.data()) + rewardXp;
       const response = {
         referralId,
@@ -88,8 +89,9 @@ module.exports = async function checkReferralActivationHandler(req, res) {
         xpAfter: nextXp,
         activatedAt: Date.now(),
       };
-      tx.update(inviterPlayerRef, { xp: nextXp, updatedAt: Date.now() });
-      tx.create(xpLedgerRef, {
+      if (rewardXp > 0) {
+        tx.update(inviterPlayerRef, { xp: nextXp, updatedAt: Date.now() });
+        tx.create(xpLedgerRef, {
         authUid: referral.inviterUid,
         playerId: referral.inviterPlayerId,
         operationId: deterministicId,
@@ -98,16 +100,17 @@ module.exports = async function checkReferralActivationHandler(req, res) {
         xpAfter: nextXp,
         source: referralId,
         result: response,
-        createdAt: FieldValue.serverTimestamp(),
-      });
-      const xpDayKey = new Date(Date.now() + 4 * 60 * 60 * 1000).toISOString().slice(0, 10);
-      tx.set(db.doc(`xp_leaderboard_daily/${xpDayKey}/entries/${referral.inviterPlayerId}`), {
+          createdAt: FieldValue.serverTimestamp(),
+        });
+        const xpDayKey = new Date(Date.now() + 4 * 60 * 60 * 1000).toISOString().slice(0, 10);
+        tx.set(db.doc(`xp_leaderboard_daily/${xpDayKey}/entries/${referral.inviterPlayerId}`), {
         playerId: referral.inviterPlayerId,
         name: String(inviterPlayerSnap.data().displayName || inviterPlayerSnap.data().username || inviterPlayerSnap.data().name || referral.inviterPlayerId).slice(0, 64),
         score: FieldValue.increment(rewardXp),
         dayKey: xpDayKey,
-        updatedAt: FieldValue.serverTimestamp(),
-      }, { merge: true });
+          updatedAt: FieldValue.serverTimestamp(),
+        }, { merge: true });
+      }
       tx.update(referralRef, {
         status: 'active',
         activatedAt: response.activatedAt,
