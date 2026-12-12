@@ -399,7 +399,8 @@ export default function MessagesPageClient() {
   const [messageContacts, setMessageContacts] = useState<MessageContact[]>([]);
   const [callHistory, setCallHistory] = useState<CallHistoryItem[]>([]);
   const [selectedCallForDelete, setSelectedCallForDelete] = useState<string | null>(null);
-  const callSwipeStartXRef = useRef<number | null>(null);
+  const [callSwipeDrag, setCallSwipeDrag] = useState<{ id: string; progress: number } | null>(null);
+  const callSwipeStartRef = useRef<{ id: string; x: number; width: number } | null>(null);
   const [callFriends, setCallFriends] = useState<AppUserProfile[]>([]);
   const [listSearch, setListSearch] = useState('');
   const [showArchived, setShowArchived] = useState(false);
@@ -2187,17 +2188,42 @@ export default function MessagesPageClient() {
                         key={call.documentId}
                         className={styles.msgCallRow}
                         onTouchStart={(event) => {
-                          callSwipeStartXRef.current = event.touches[0]?.clientX ?? null;
+                          const touch = event.touches[0];
+                          if (!touch) return;
+                          callSwipeStartRef.current = {
+                            id: call.documentId,
+                            x: touch.clientX,
+                            width: event.currentTarget.getBoundingClientRect().width,
+                          };
+                          setCallSwipeDrag({ id: call.documentId, progress: 0 });
+                        }}
+                        onTouchMove={(event) => {
+                          const start = callSwipeStartRef.current;
+                          const touch = event.touches[0];
+                          if (!start || start.id !== call.documentId || !touch) return;
+                          const delta = touch.clientX - start.x;
+                          if (delta >= 0) {
+                            setCallSwipeDrag({ id: call.documentId, progress: Math.min(start.width, delta) });
+                          } else if (selectedCallForDelete === call.documentId) {
+                            setCallSwipeDrag({ id: call.documentId, progress: Math.max(0, start.width + delta) });
+                          }
                         }}
                         onTouchEnd={(event) => {
-                          const startX = callSwipeStartXRef.current;
-                          const endX = event.changedTouches[0]?.clientX ?? startX;
-                          callSwipeStartXRef.current = null;
-                          if (startX !== null && endX !== null && endX - startX > 65) {
+                          const start = callSwipeStartRef.current;
+                          const endX = event.changedTouches[0]?.clientX ?? start?.x;
+                          callSwipeStartRef.current = null;
+                          setCallSwipeDrag(null);
+                          if (!start || start.id !== call.documentId || endX == null) return;
+                          const delta = endX - start.x;
+                          if (delta > 65) {
                             setSelectedCallForDelete(call.documentId);
-                          } else if (startX !== null && endX !== null && startX - endX > 65) {
-                            setSelectedCallForDelete((current) => current === call.documentId ? null : current);
+                          } else if (delta < -65 && selectedCallForDelete === call.documentId) {
+                            setSelectedCallForDelete(null);
                           }
+                        }}
+                        onTouchCancel={() => {
+                          callSwipeStartRef.current = null;
+                          setCallSwipeDrag(null);
                         }}
                       >
                         <img
@@ -2217,8 +2243,13 @@ export default function MessagesPageClient() {
                             {call.callType === 'video' ? '📹' : '📞'} {call.status} · {formatCallTime(call.createdAt)}
                           </p>
                         </div>
-                        {selectedCallForDelete === call.documentId && (
-                          <div className={styles.msgCallDeleteConfirm} role="group" aria-label="Zəng qeydini silmək istəyirsiniz?">
+                        {(selectedCallForDelete === call.documentId || callSwipeDrag?.id === call.documentId) && (
+                          <div
+                            className={styles.msgCallDeleteConfirm}
+                            style={{ clipPath: `inset(0 ${100 - (selectedCallForDelete === call.documentId ? 100 : Math.min(100, (callSwipeDrag?.progress || 0) / Math.max(1, callSwipeStartRef.current?.width || 1) * 100))}% 0 0)` }}
+                            role="group"
+                            aria-label="Zəng qeydini silmək istəyirsiniz?"
+                          >
                             <span>Zəngi sil?</span>
                             <button type="button" className={styles.msgCallDeleteBtn} onClick={() => void handleDeleteCallHistory(call)} aria-label="Hə, zəng qeydini sil">Hə</button>
                             <button type="button" className={styles.msgCallKeepBtn} onClick={() => setSelectedCallForDelete(null)} aria-label="Yox, silmə">Yox</button>
