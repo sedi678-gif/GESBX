@@ -2,6 +2,7 @@ import {
   collection,
   getDocs,
   getDoc,
+  limit,
   addDoc,
   query,
   where,
