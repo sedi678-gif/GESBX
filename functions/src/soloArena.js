@@ -177,7 +177,7 @@ async function queueSoloArenaMatch({ uid, payload }) {
     const ownHasActiveShield = activeShields(own.player, now).length > 0;
 
     // First preference: a different player who is actively searching right now.
-    // This query intentionally avoids a composite orderBy dependency.
+    // Fresh waiting tickets are scanned first; the matching composite index is declared in firestore.indexes.json.
     stage = 'scan-active-queue';
     const waitingQuery = db.collection('solo_arena_queue')
       .where('state', '==', 'waiting')
