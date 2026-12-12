@@ -182,7 +182,7 @@ export function resolveArenaCardEffect(input: {
   if (!side) reject('REJECT');
   const mode = validateArenaCardMode(cardId, input.mode);
   const prior = effectsOf(match);
-  const multiplier = prior.pendingDoubleFor === playerId && cardId !== '2x' ? 2 : 1;
+  const multiplier = 1;
   let resolvedCard = cardId;
   let mimicCardId: string | null = null;
   const opponentId = opponentPlayerId(match, playerId);
@@ -316,13 +316,20 @@ export function resolveArenaCardEffect(input: {
         lastSummary: summary,
       },
     };
-  } else if (cardId === '2x') {
+  } else if (effectCard === '2x') {
+    const previous = prior.lastPlayByPlayer[playerId];
+    if (!previous || previous.damage <= 0 || previous.cancelled) reject('2X üçün əvvəlki kartın XP zərəri yoxdur');
+    if (previous.effectCardId === 'ogru' || previous.cardId === 'ogru') {
+      next = transferScore(next, opposite(side), side, previous.damage, serverNow);
+    } else {
+      next = grantScore(next, side, previous.damage, serverNow);
+    }
     next = {
       ...next,
-      effects: { ...pushChain(prior, 'ATTACK', cardId, playerId), pendingDoubleFor: playerId, lastSummary: '2X aktivdir' },
+      effects: { ...pushChain(prior, 'ATTACK', effectCard, playerId), pendingDoubleFor: null, lastSummary: '2X əvvəlki kartın XP zərərini ikiqat artırdı' },
     };
-    summary = '2X aktivdir';
-  } else if (cardId === 'qaya') {
+    summary = '2X əvvəlki kartın XP zərərini ikiqat artırdı';
+  } else if (effectCard === 'qaya') {
     const last = prior.lastPlay;
     const outcome = qayaCounterOutcome(last, playerId);
     const breaksMirror = outcome.breaksMirror;
@@ -343,7 +350,7 @@ export function resolveArenaCardEffect(input: {
     };
     summary = next.effects.lastSummary;
     next = grantScore(next, side, totalDamage, serverNow);
-  } else if (cardId === 'guzgu') {
+  } else if (effectCard === 'guzgu') {
     const last = prior.lastPlay;
     const canReflect = canReflectAttack(last, playerId);
     chain = canReflect ? 'REFLECT' : 'ATTACK';
@@ -360,7 +367,7 @@ export function resolveArenaCardEffect(input: {
       summary = 'Güzgü hücumu əks etdirdi';
     }
     next = grantScore(next, side, totalDamage, serverNow);
-  } else if (cardId === 'tikanli') {
+  } else if (effectCard === 'tikanli') {
     const lastOpponentPlay = prior.lastPlay;
     if (
       !lastOpponentPlay ||
@@ -503,6 +510,7 @@ export function resolveArenaCardEffect(input: {
     playerId,
     side,
     cardId,
+    effectCardId: effectCard,
     mode,
     damage: totalDamage,
     hidden: hiddenFromOpponent,
@@ -513,7 +521,7 @@ export function resolveArenaCardEffect(input: {
   };
 
   const lastEvents = arenaInteractionEvents({
-    cardId,
+    cardId: effectCard,
     chain,
     mimicCardId,
     replayed,
@@ -523,7 +531,7 @@ export function resolveArenaCardEffect(input: {
 
   const replayLeft = prior.forcedReplay;
   const nextForced =
-    cardId === 'tikanli'
+    effectCard === 'tikanli'
       ? effectsOf(next).forcedReplay
       : replayLeft && replayLeft.playerId === playerId && replayLeft.cardId === cardId
         ? replayLeft.remaining > 1
@@ -533,18 +541,12 @@ export function resolveArenaCardEffect(input: {
 
   const effects: ArenaEffectState = {
     ...effectsOf(next),
-    pendingDoubleFor:
-      cardId === '2x'
-        ? playerId
-        : cardId === 'qaya' && prior.lastPlay && prior.lastPlay.playerId === prior.pendingDoubleFor
-          ? null
-          : prior.pendingDoubleFor === playerId
-            ? null
-            : prior.pendingDoubleFor,
-    pendingHideNext: cardId === 'duman' || effectCard === 'duman',
+    pendingDoubleFor: null,
+    pendingHideNext: effectCard === 'duman',
     lastPlay,
-    lastCounterOk: cardId === 'qaya' ? effectsOf(next).lastCounterOk : cardId === 'tikanli' ? false : prior.lastCounterOk,
-    countered: cardId === 'qaya' ? effectsOf(next).countered : cardId === 'tikanli' ? null : prior.countered,
+    lastPlayByPlayer: { ...prior.lastPlayByPlayer, [playerId]: lastPlay },
+    lastCounterOk: effectCard === 'qaya' ? effectsOf(next).lastCounterOk : effectCard === 'tikanli' ? false : prior.lastCounterOk,
+    countered: effectCard === 'qaya' ? effectsOf(next).countered : effectCard === 'tikanli' ? null : prior.countered,
     forcedReplay: nextForced,
     jokerMimic: mimicCardId,
     clickEvent,
