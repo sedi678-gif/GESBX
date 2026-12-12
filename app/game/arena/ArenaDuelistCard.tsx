@@ -14,9 +14,11 @@ interface ArenaDuelistCardProps {
   player: ArenaSlotPlayer | null;
   current: boolean;
   side: 'home' | 'away';
+  viewerSide?: 'home' | 'away';
 }
 
-export default function ArenaDuelistCard({ player, current, side }: ArenaDuelistCardProps) {
+export default function ArenaDuelistCard({ player, current, side, viewerSide = 'home' }: ArenaDuelistCardProps) {
+  const isViewer = side === viewerSide;
   const [avatar, setAvatar] = useState('');
   const [alliance, setAlliance] = useState<AllianceData | null>(null);
   const [open, setOpen] = useState(false);
@@ -83,7 +85,7 @@ export default function ArenaDuelistCard({ player, current, side }: ArenaDuelist
   return (
     <div className={`${styles.duelistCard} ${side === 'home' ? styles.duelistHome : styles.duelistAway} ${current ? styles.duelistCurrent : ''}`}>
       <div className={styles.duelistTopline}>
-        <span>{side === 'home' ? 'SƏN' : 'RƏQİB'}</span>
+        <span>{isViewer ? 'SƏN' : 'RƏQİB'}</span>
         <span className={styles.duelistStatus}>{player.online ? 'ONLAYN' : 'OFFLAYN'}</span>
       </div>
       <div className={styles.duelistIdentity}>
