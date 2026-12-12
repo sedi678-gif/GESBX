@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from 'react';
 import type { ArenaHandCardView } from './types';
 import styles from '../table/gameTable.module.css';
 
@@ -9,7 +10,9 @@ interface CardPlaceholderProps {
 }
 
 export default function CardPlaceholder({ card, onPlay }: CardPlaceholderProps) {
+  const [notice, setNotice] = useState(false);
   const disabled = Boolean(card.disabled);
+  const energyBlocked = card.disabledReason === 'Enerji kifayət deyil';
   const playable = Boolean(onPlay) && !disabled;
   const showCost = card.energyCostLabel && card.energyCostLabel !== '--';
   const showUses = card.remainingUsesLabel && card.remainingUsesLabel !== '--';
@@ -18,8 +21,12 @@ export default function CardPlaceholder({ card, onPlay }: CardPlaceholderProps) 
     <article className={`${styles.card} ${playable ? styles.cardPlayable : ''} ${disabled ? styles.cardDisabled : ''}`}>
       <button
         type="button"
-        disabled={!playable}
-        onClick={() => onPlay?.(card.id)}
+        disabled={!playable && !energyBlocked}
+        aria-disabled={!playable}
+        onClick={() => {
+          if (energyBlocked) { setNotice(true); return; }
+          if (playable) onPlay?.(card.id);
+        }}
         className={styles.cardBtn}
       >
         <div className={styles.cardArt}>
@@ -37,6 +44,7 @@ export default function CardPlaceholder({ card, onPlay }: CardPlaceholderProps) 
             {showUses ? card.remainingUsesLabel : ''}
           </span>
         </div>
+        {notice && energyBlocked && <span className={styles.cardNotice} role="status">Enerji kifayət deyil</span>}
       </button>
     </article>
   );

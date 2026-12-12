@@ -1,4 +1,4 @@
-import { ARENA_ENERGY_MAX, ARENA_ENERGY_START, ARENA_1V1_ENERGY_MAX, ARENA_1V1_ENERGY_START, ARENA_TURN_DURATION_MS } from './config';
+import { ARENA_ENERGY_MAX, ARENA_ENERGY_START, ARENA_1V1_ENERGY_MAX, ARENA_1V1_ENERGY_START, arenaTurnDurationForMode } from './config';
 import { energiesEqual } from './turnOrder';
 import type { ArenaMatchState, ArenaPlayerState } from './types';
 
@@ -76,11 +76,12 @@ export function assertStartEnergy(players: Record<string, ArenaPlayerState>, gam
   }
 }
 
-export function assertTurnClock(match: Pick<ArenaMatchState, 'turnStartedAt' | 'turnExpiresAt' | 'turnDuration'>): void {
-  if (match.turnDuration !== ARENA_TURN_DURATION_MS) {
-    throw new Error('Turn duration 15000 olmalıdır');
+export function assertTurnClock(match: Pick<ArenaMatchState, 'gameMode' | 'turnStartedAt' | 'turnExpiresAt' | 'turnDuration'>): void {
+  const expectedDuration = arenaTurnDurationForMode(match.gameMode);
+  if (match.turnDuration !== expectedDuration) {
+    throw new Error(`Turn duration ${expectedDuration} olmalıdır`);
   }
-  if (match.turnExpiresAt !== match.turnStartedAt + ARENA_TURN_DURATION_MS) {
+  if (match.turnExpiresAt !== match.turnStartedAt + expectedDuration) {
     throw new Error('turnExpiresAt server timestamp-dən hesablanmalıdır');
   }
 }

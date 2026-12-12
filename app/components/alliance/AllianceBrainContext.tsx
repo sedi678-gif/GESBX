@@ -39,14 +39,11 @@ import {
   HubStats,
   HubVisualState,
   FortressHubState,
-  BattleCard,
   ChatChannel,
 } from './types';
-import { battleCardsMapToList, totalBattleCards, resolveBattleCardsForUser } from './battleCardsConfig';
 import { incrementQuestProgress } from '@/app/lib/allianceQuestService';
 import { DEFAULT_ALLIANCE_FLAG, normalizeAllianceFlag } from './allianceFlagConfig';
 import { isAllianceLeader } from './allianceLeader';
-import type { AllianceAttack } from '@/app/lib/allianceBattleService';
 import { APP_BRAIN_FEATURES, EMPTY_REALTIME_HUB, type AppBrainFeatures, type RealtimeHubState } from '@/app/lib/appBrainConfig';
 import { resolvePlayerManat } from '@/app/lib/manat';
 import {
@@ -74,8 +71,6 @@ interface AllianceBrainContextValue {
   myManat: number;
   globalMessages: MessageData[];
   allianceMessages: MessageData[];
-  battleCards: BattleCard[];
-  battleCardTotal: number;
   hubStats: HubStats;
   hubVisuals: HubVisualState;
   fortressHub: FortressHubState;
@@ -94,12 +89,8 @@ interface AllianceBrainContextValue {
   handleUpdateAllianceFlag: (flag: AllianceFlagConfig) => Promise<void>;
   handleRenameAlliance: (name: string) => Promise<void>;
   handleUpgradeFortress: () => Promise<void>;
-  attackTargetId: string | null;
-  setAttackTargetId: (id: string | null) => void;
   focusAllianceId: string | null;
   setFocusAllianceId: (id: string | null) => void;
-  liveBattleAttacks: AllianceAttack[];
-  registerBattleAttack: (attack: AllianceAttack) => void;
   alliancesReady: boolean;
   notifyAllianceInfoViewed: (alliance: Pick<AllianceData, 'id' | 'name' | 'members' | 'leaderId'>) => void;
   allianceNotifyToast: string | null;
@@ -124,9 +115,7 @@ export function AllianceBrainProvider({ userId, userName, firebaseUid = null, en
   const [allianceMessages, setAllianceMessages] = useState<MessageData[]>([]);
   const [connected, setConnected] = useState(false);
   const [onlineCount, setOnlineCount] = useState(0);
-  const [attackTargetId, setAttackTargetId] = useState<string | null>(null);
   const [focusAllianceId, setFocusAllianceId] = useState<string | null>(null);
-  const [liveBattleAttacks, setLiveBattleAttacks] = useState<AllianceAttack[]>([]);
   const [realtimeHub, setRealtimeHub] = useState<RealtimeHubState>(EMPTY_REALTIME_HUB);
   const [alliancesReady, setAlliancesReady] = useState(false);
   const [allianceNotifyToast, setAllianceNotifyToast] = useState<string | null>(null);
@@ -140,13 +129,6 @@ export function AllianceBrainProvider({ userId, userName, firebaseUid = null, en
   }, []);
 
   const privateMessageListenersRef = useRef(new Set<(message: StoredMessage) => void>());
-
-  const registerBattleAttack = useCallback((attack: AllianceAttack) => {
-    setLiveBattleAttacks((prev) => {
-      const next = [attack, ...prev.filter((a) => a.id !== attack.id)];
-      return next.slice(0, 20);
-    });
-  }, []);
 
   // Firebase: ittifaqlar — only subscribe while alliance/arena UI is active.
   useEffect(() => {
@@ -320,14 +302,10 @@ export function AllianceBrainProvider({ userId, userName, firebaseUid = null, en
       snapshot.docChanges().forEach((change) => {
         if (change.type !== 'added') return;
         const data = change.doc.data();
-        if (data.kind !== 'info_viewed' && data.kind !== 'battle_finished') return;
+        if (data.kind !== 'info_viewed') return;
         if (data.kind === 'info_viewed' && data.viewerId === userId) return;
         if (data.createdAt && Date.now() - data.createdAt > 20_000) return;
-        setAllianceNotifyToast(
-          data.kind === 'battle_finished'
-            ? data.text || 'Döyüş bitdi'
-            : data.text || '👁 Kimsə ittifaqınızın məlumatlarına baxdı'
-        );
+        setAllianceNotifyToast(data.text || '👁 Kimsə ittifaqınızın məlumatlarına baxdı');
       });
     };
 
@@ -486,21 +464,6 @@ export function AllianceBrainProvider({ userId, userName, firebaseUid = null, en
   const isUserOnline = useCallback(
     (uid: string) => Boolean(realtimeHub.onlineUserIds[uid]),
     [realtimeHub.onlineUserIds]
-  );
-
-  const resolvedCards = useMemo(
-    () => resolveBattleCardsForUser(userId, myProfile?.battleCards),
-    [userId, myProfile]
-  );
-
-  const battleCards = useMemo(
-    () => battleCardsMapToList(resolvedCards),
-    [resolvedCards]
-  );
-
-  const battleCardTotal = useMemo(
-    () => totalBattleCards(resolvedCards),
-    [resolvedCards]
   );
 
   const myManat = useMemo(
@@ -747,8 +710,6 @@ export function AllianceBrainProvider({ userId, userName, firebaseUid = null, en
     myManat,
     globalMessages,
     allianceMessages,
-    battleCards,
-    battleCardTotal,
     hubStats,
     hubVisuals,
     fortressHub,
@@ -767,12 +728,8 @@ export function AllianceBrainProvider({ userId, userName, firebaseUid = null, en
     handleUpdateAllianceFlag,
     handleRenameAlliance,
     handleUpgradeFortress,
-    attackTargetId,
-    setAttackTargetId,
     focusAllianceId,
     setFocusAllianceId,
-    liveBattleAttacks,
-    registerBattleAttack,
     alliancesReady,
     notifyAllianceInfoViewed,
     allianceNotifyToast,

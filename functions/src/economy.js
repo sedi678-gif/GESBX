@@ -503,7 +503,7 @@ const purchaseCosmeticSchema = z.object({ ...operationFields, productId: z.enum(
 const equipCosmeticSchema = z.object({ ...operationFields, productId: z.enum(Object.keys(cosmetics)) }).strict();
 const unequipSchema = z.object({ ...operationFields, slot: z.enum(['nameStyleId', 'frameId', 'bannerId', 'badgeId']) }).strict();
 const fortressSchema = z.object({ ...operationFields, allianceId: idSchema, level: z.number().int().min(2).max(6) }).strict();
-const claimQuestSchema = z.object({ ...operationFields, allianceId: idSchema, questId: z.enum(['daily_chat_5', 'daily_attack_1', 'daily_attack_3', 'daily_shop_1']) }).strict();
+const claimQuestSchema = z.object({ ...operationFields, allianceId: idSchema, questId: z.enum(['daily_chat_5', 'daily_shop_1']) }).strict();
 
 const purchaseBattleCard = secureCallable('purchaseBattleCard', purchaseBattleCardSchema, buyBattleCard, { max: 20, windowMs: 60_000 });
 const purchaseShield = secureCallable('purchaseShield', purchaseShieldSchema, buyShield, { max: 20, windowMs: 60_000 });
@@ -566,8 +566,6 @@ async function refreshQuestProgress({ uid, payload, rateLimit }) {
 async function claimAllianceQuest({ uid, payload, operationId, rateLimit }) {
   const rewards = {
     daily_chat_5: { type: 'chat', target: 5, reward: 80 },
-    daily_attack_1: { type: 'attack', target: 1, reward: 150 },
-    daily_attack_3: { type: 'attack', target: 3, reward: 350 },
     daily_shop_1: { type: 'shop_buy', target: 1, reward: 100 },
   };
   const quest = rewards[payload.questId];

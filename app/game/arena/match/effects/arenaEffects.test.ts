@@ -86,14 +86,15 @@ describe('arena card mechanics', () => {
     assert.ok(next.effects.lastSummary.includes('Sehrbaz'));
   });
 
-  it('2X', () => {
+  it('2X əvvəlki öz kartının zərərini ikiqat artırır', () => {
     let match = setup(['A'], ['B']);
+    match = play(match, 'A', 'sehrbaz', { users: 10 });
+    assert.equal(match.sideScores.home, 20);
+    match = play(match, 'B', 'duman', { users: 10 });
     match = play(match, 'A', '2x', { users: 10 });
-    assert.equal(match.effects.pendingDoubleFor, 'A');
-    assert.equal(match.effects.lastPlay?.damage, 0);
-    match = play(match, 'B', 'casus', { users: 10 });
-    match = play(match, 'A', 'ogru', { users: 10 });
-    assert.equal(match.effects.lastPlay?.damage, 200);
+    assert.equal(match.sideScores.home, 40);
+    assert.equal(match.effects.pendingDoubleFor, null);
+    assert.equal(match.effects.lastPlayByPlayer.A?.effectCardId, '2x');
   });
 
   it('Duman növbəti kartı gizlədir', () => {
@@ -125,7 +126,7 @@ describe('arena card mechanics', () => {
       activeUsers: 10,
     });
     assert.ok(!spy.result.revealedCardIds.includes('duman'));
-    assert.ok(spy.result.revealedCardIds.length <= 3);
+    assert.equal(spy.result.revealedCardIds.length, 2);
     assert.equal(match.gameMode, '1v1');
   });
 
@@ -270,6 +271,22 @@ describe('arena card mechanics', () => {
     assert.throws(() => validateArenaCardMode('felaket', 'fire'));
   });
 
+
+  it('Tsunami 1v1-də rəqibin enerjisini 4 azaldır', () => {
+    const wave = resolveArenaCardEffect({
+      match: setup(['A'], ['B']),
+      playerId: 'A',
+      cardId: 'felaket',
+      actionId: 'tsunami-1v1',
+      serverNow: 1_000_100,
+      activeUsers: 50,
+      mode: 'tsunami',
+    });
+    assert.equal(wave.result.damage, 0);
+    assert.equal(wave.match.players.B.energy, 31);
+    assert.equal(wave.match.sideScores.home, 0);
+  });
+
   it('Yanğın', () => {
     const fire = resolveArenaCardEffect({
       match: setup(['A'], ['B']),
@@ -283,7 +300,7 @@ describe('arena card mechanics', () => {
     assert.equal(fire.result.damage, 500);
   });
 
-  it('Buz', () => {
+  it('Buz 1v1-də rəqibin enerjisini 3 azaldır', () => {
     const ice = resolveArenaCardEffect({
       match: setup(['A'], ['B']),
       playerId: 'A',
@@ -293,8 +310,9 @@ describe('arena card mechanics', () => {
       activeUsers: 50,
       mode: 'ice',
     });
-    assert.equal(ice.result.damage, 500);
-    assert.ok((ice.match.effects.frozenUntil.away ?? 0) > 1_000_100);
+    assert.equal(ice.result.damage, 0);
+    assert.equal(ice.match.players.B.energy, 32);
+    assert.equal(ice.match.sideScores.home, 0);
   });
 });
 

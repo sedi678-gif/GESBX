@@ -1,14 +1,16 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { ARENA_TURN_DURATION_MS } from './config';
+import { ARENA_1V1_TURN_DURATION_MS } from './config';
 import {
   assertArenaActionAllowed,
   assertArenaTimeoutAllowed,
   assertEnergyUntouched,
   assertStartEnergy,
+  assertTurnClock,
   rejectClientEnergyWrite,
 } from './policy';
 import { matchToArenaView } from './matchView';
+import { officialArenaFinishReason } from './completion';
 import {
   advanceMatchTurn,
   createMatchSnapshot,
@@ -24,7 +26,7 @@ function ids(...values: Array<string | null>): Array<string | null> {
 }
 
 function matchWith(home: Array<string | null>, away: Array<string | null> = ids()) {
-  return createMatchSnapshot({
+  const match = createMatchSnapshot({
     matchId: 'm1',
     createdBy: home.find(Boolean) || 'p1',
     homePlayerIds: ids(...home),
@@ -32,6 +34,12 @@ function matchWith(home: Array<string | null>, away: Array<string | null> = ids(
     displayNames: {},
     serverNow: 1_000_000,
   });
+  const loadouts = Object.fromEntries(Object.keys(match.players).map((playerId) => [playerId, {
+    playerId,
+    matchId: 'm1',
+    cards: [{ cardId: 'ogru', maxUses: 3, used: 0, remaining: 3 }],
+  }]));
+  return { ...match, loadouts };
 }
 
 function turnIds(home: Array<string | null>, steps: number): string[] {
@@ -74,16 +82,17 @@ describe('arena match energy + turn + timer', () => {
     assert.equal(match.players.solo.role, 'LIDER');
   });
 
-  it('TEST 6: 15 saniyə bitir → server timeout edir və növbəti oyunçuya keçir', () => {
+  it('TEST 6: 10 saniyə bitir → server timeout edir və növbəti oyunçuya keçir', () => {
     const match = matchWith(['A', 'B']);
     assert.equal(match.currentTurn, 'A');
-    assert.equal(match.turnExpiresAt, match.turnStartedAt + ARENA_TURN_DURATION_MS);
+    assert.equal(match.turnExpiresAt, match.turnStartedAt + ARENA_1V1_TURN_DURATION_MS);
+    assertTurnClock(match);
     assert.throws(() => assertArenaTimeoutAllowed(match, match.turnExpiresAt - 1));
     assert.doesNotThrow(() => assertArenaTimeoutAllowed(match, match.turnExpiresAt));
     const next = advanceMatchTurn(match, match.turnExpiresAt);
     assert.equal(next.currentTurn, 'B');
     assert.equal(next.turnIndex, match.turnIndex + 1);
-    assert.equal(next.turnExpiresAt, match.turnExpiresAt + ARENA_TURN_DURATION_MS);
+    assert.equal(next.turnExpiresAt, match.turnExpiresAt + ARENA_1V1_TURN_DURATION_MS);
   });
 
   it('TEST 7: Player A növbəsində Player B action göndərir → reject', () => {
@@ -133,7 +142,7 @@ describe('arena match energy + turn + timer', () => {
     const match = matchWith(['A']);
     const fakeDeviceNow = match.turnExpiresAt + 60_000;
     const serverNow = match.turnStartedAt + 3_000;
-    assert.equal(remainingTurnSeconds(match.turnExpiresAt, serverNow), 12);
+    assert.equal(remainingTurnSeconds(match.turnExpiresAt, serverNow), 7);
     assert.notEqual(remainingTurnSeconds(match.turnExpiresAt, serverNow), remainingTurnSeconds(match.turnExpiresAt, fakeDeviceNow));
     assert.equal(remainingTurnSeconds(match.turnExpiresAt, fakeDeviceNow), 0);
   });
@@ -145,7 +154,7 @@ describe('arena match energy + turn + timer', () => {
     const viewB = matchToArenaView({ match, viewerPlayerId: 'B', serverNow, presence: {} });
     assert.equal(viewA.currentTurn?.playerId, viewB.currentTurn?.playerId);
     assert.equal(viewA.timer.label, viewB.timer.label);
-    assert.equal(viewA.timer.label, '11');
+    assert.equal(viewA.timer.label, '6');
   });
 
   it('TEST 11: 1v1 enerji 35/35, 5v5 enerji 30/30 başlayır', () => {
@@ -164,6 +173,47 @@ describe('arena match energy + turn + timer', () => {
       assert.equal(player.energy, 30);
       assert.equal(player.maxEnergy, 30);
     }
+  });
+
+  it('TEST 13: 1v1 oyunçulardan biri kart oynaya bilirsə döyüş bitmir', () => {
+    const match = matchWith(['A'], ['B']);
+    const state = {
+      ...match,
+      players: {
+        ...match.players,
+        A: { ...match.players.A, energy: 2 },
+        B: { ...match.players.B, energy: 3 },
+      },
+    };
+    assert.equal(officialArenaFinishReason(state), null);
+    const finished = {
+      ...state,
+      players: {
+        ...state.players,
+        B: { ...state.players.B, energy: 2 },
+      },
+    };
+    assert.equal(officialArenaFinishReason(finished), 'energy_exhausted');
+  });
+
+  it('TEST 14: 1v1 növbəsi oynana bilən rəqibə keçir, yoxdursa öz oyunçusu davam edir', () => {
+    const match = matchWith(['A'], ['B']);
+    const opponentCannotPlay = {
+      ...match,
+      players: {
+        ...match.players,
+        B: { ...match.players.B, energy: 2 },
+      },
+    };
+    assert.equal(advanceMatchTurn(opponentCannotPlay, 1_000_100).currentTurn, 'A');
+    const currentCannotPlay = {
+      ...match,
+      players: {
+        ...match.players,
+        A: { ...match.players.A, energy: 2 },
+      },
+    };
+    assert.equal(advanceMatchTurn(currentCannotPlay, 1_000_100).currentTurn, 'B');
   });
 
   it('TEST 12: Client energy-ni dəyişməyə cəhd edir → qəbul olunmur', () => {

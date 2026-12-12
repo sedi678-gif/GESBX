@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import AppBottomNav from '@/app/components/AppBottomNav';
 import { useAllianceBrain } from './AllianceBrainContext';
 import AllianceCastleHome from './AllianceCastleHome';
@@ -8,20 +8,14 @@ import AzerbaijanAllianceMap from './AzerbaijanAllianceMap';
 import AllianceMapSidebar from './AllianceMapSidebar';
 import AllianceMapRightPanel from './AllianceMapRightPanel';
 import AllianceChatDock from './AllianceChatDock';
-import AllianceMapBattleHost from './AllianceMapBattleHost';
+import AllianceInfoHost from './AllianceInfoHost';
 import { AllianceScreenBusyProvider } from './AllianceScreenBusy';
 import styles from './alliance.module.css';
 
 function AlliancePageInner() {
-  const { alliances, activeAlliance, liveBattleAttacks } = useAllianceBrain();
+  const { alliances, activeAlliance } = useAllianceBrain();
   const [mapOpen, setMapOpen] = useState(false);
   const [selectedAllianceId, setSelectedAllianceId] = useState<string | null>(null);
-
-  useEffect(() => {
-    const latest = liveBattleAttacks[0];
-    if (!latest) return;
-    if (Date.now() - latest.createdAt < 5000) setMapOpen(true);
-  }, [liveBattleAttacks]);
 
   return (
     <div
@@ -35,7 +29,6 @@ function AlliancePageInner() {
         <AllianceMapRightPanel
           mapOpen={mapOpen}
           onToggleMap={() => setMapOpen((open) => !open)}
-          onStartAllianceBattle={() => setMapOpen(true)}
         />
         <AllianceChatDock />
 
@@ -54,10 +47,7 @@ function AlliancePageInner() {
           />
         </div>
       </div>
-      <AllianceMapBattleHost
-        selectedAllianceId={selectedAllianceId}
-        onClearSelected={() => setSelectedAllianceId(null)}
-      />
+      <AllianceInfoHost selectedAllianceId={selectedAllianceId} onClose={() => setSelectedAllianceId(null)} />
       <AppBottomNav activeTab="alliance" />
     </div>
   );

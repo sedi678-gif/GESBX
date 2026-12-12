@@ -1,4 +1,4 @@
-import { ARENA_CARD_IDS } from '../catalog';
+import { ARENA_1V1_CARD_IDS, ARENA_CARD_IDS, officialArenaCardCost } from '../catalog';
 import { addOfficialScore, takeOfficialScore, BATTLE_SCORE_MAX } from '@/app/lib/battleScore/battleScoreConfig';
 import type { ArenaMatchState, ArenaSide } from '../types';
 import {
@@ -77,6 +77,21 @@ function grantScore(
   };
 }
 
+function drainOpponentEnergy(match: ArenaMatchState, fromSide: ArenaSide, amount: number): ArenaMatchState {
+  const targetSide = opposite(fromSide);
+  const targetIds = targetSide === 'home' ? match.homePlayerIds : match.awayPlayerIds;
+  const targetId = targetIds.find((id): id is string => Boolean(id));
+  if (!targetId || !match.players[targetId]) return match;
+  const target = match.players[targetId];
+  return {
+    ...match,
+    players: {
+      ...match.players,
+      [targetId]: { ...target, energy: Math.max(0, target.energy - amount) },
+    },
+  };
+}
+
 function transferScore(
   match: ArenaMatchState,
   fromSide: ArenaSide,
@@ -110,7 +125,8 @@ function replaceOpponentCard(
   const loadout = match.loadouts[opponentId];
   if (!loadout) return { match, replaced: null };
   const owned = loadout.cards.map((card) => card.cardId);
-  const pool = ARENA_CARD_IDS.filter((id) => !owned.includes(id));
+  const allowed = match.gameMode === '1v1' ? ARENA_1V1_CARD_IDS : ARENA_CARD_IDS;
+  const pool = allowed.filter((id) => !owned.includes(id));
   const from = pickStable(`${seed}:from`, owned);
   const to = pickStable(`${seed}:to`, pool);
   if (!from || !to) return { match, replaced: null };
@@ -131,8 +147,8 @@ function replaceOpponentCard(
   };
 }
 
-function spyReveal(match: ArenaMatchState, opponentId: string, viewerId: string): { match: ArenaMatchState; ids: string[] } {
-  const cards = revealCasusCards((match.loadouts[opponentId]?.cards ?? []).map((card) => card.cardId));
+function spyReveal(match: ArenaMatchState, opponentId: string, viewerId: string, seed: string): { match: ArenaMatchState; ids: string[] } {
+  const cards = revealCasusCards((match.loadouts[opponentId]?.cards ?? []).map((card) => card.cardId), seed);
   const effects = effectsOf(match);
   return {
     ids: cards,
@@ -167,14 +183,14 @@ export function resolveArenaCardEffect(input: {
   if (!side) reject('REJECT');
   const mode = validateArenaCardMode(cardId, input.mode);
   const prior = effectsOf(match);
-  const multiplier = prior.pendingDoubleFor === playerId && cardId !== '2x' ? 2 : 1;
+  const multiplier = 1;
   let resolvedCard = cardId;
   let mimicCardId: string | null = null;
   const opponentId = opponentPlayerId(match, playerId);
 
   if (cardId === 'joker') {
     const pool = (opponentId ? match.loadouts[opponentId]?.cards ?? [] : []).map((card) => card.cardId);
-    mimicCardId = pickJokerMimic(`${actionId}:joker`, pool);
+    mimicCardId = pickJokerMimic(`${actionId}:joker`, pool, match.gameMode === '1v1' ? [...ARENA_1V1_CARD_IDS] : [...ARENA_CARD_IDS]);
     if (mimicCardId && mimicCardId !== 'joker') {
       resolvedCard = mimicCardId;
     } else {
@@ -184,16 +200,19 @@ export function resolveArenaCardEffect(input: {
 
   const mimicMode = resolvedCard !== cardId ? validateArenaCardMode(resolvedCard, null) : mode;
   const damage = officialArenaDamage({
-    cardId: resolvedCard === cardId ? cardId : resolvedCard,
-    mode: resolvedCard === cardId ? mode : mimicMode,
+    cardId: resolvedCard,
+    mode: mimicMode,
     activeUsers: input.activeUsers,
     multiplier,
   });
-  const extra = cardId === 'joker' ? officialArenaDamage({ cardId: 'joker', activeUsers: input.activeUsers, multiplier }) : 0;
-  const totalDamage =
-    cardId === 'joker'
-      ? Math.min(ARENA_TRANSFER_MAX, damage + extra)
-      : officialArenaDamage({ cardId, mode, activeUsers: input.activeUsers, multiplier });
+  // Joker inherits the copied card's effect and damage; it does not stack its own base damage.
+  const energyOnlyEffect = match.gameMode === '1v1' && (
+    (resolvedCard === 'felaket' && mimicMode === 'tsunami') ||
+    (resolvedCard === 'qutb' && mimicMode === 'ice')
+  );
+  const totalDamage = energyOnlyEffect
+    ? 0
+    : Math.min(ARENA_TRANSFER_MAX, damage);
 
   const replayed = prior.forcedReplay?.playerId === playerId && prior.forcedReplay.cardId === cardId;
   let next = match;
@@ -298,13 +317,20 @@ export function resolveArenaCardEffect(input: {
         lastSummary: summary,
       },
     };
-  } else if (cardId === '2x') {
+  } else if (effectCard === '2x') {
+    const previous = prior.lastPlayByPlayer[playerId];
+    if (!previous || previous.damage <= 0 || previous.cancelled) reject('2X üçün əvvəlki kartın XP zərəri yoxdur');
+    if (previous.effectCardId === 'ogru' || previous.cardId === 'ogru') {
+      next = transferScore(next, opposite(side), side, previous.damage, serverNow);
+    } else {
+      next = grantScore(next, side, previous.damage, serverNow);
+    }
     next = {
       ...next,
-      effects: { ...pushChain(prior, 'ATTACK', cardId, playerId), pendingDoubleFor: playerId, lastSummary: '2X aktivdir' },
+      effects: { ...pushChain(prior, 'ATTACK', effectCard, playerId), pendingDoubleFor: null, lastSummary: '2X əvvəlki kartın XP zərərini ikiqat artırdı' },
     };
-    summary = '2X aktivdir';
-  } else if (cardId === 'qaya') {
+    summary = '2X əvvəlki kartın XP zərərini ikiqat artırdı';
+  } else if (effectCard === 'qaya') {
     const last = prior.lastPlay;
     const outcome = qayaCounterOutcome(last, playerId);
     const breaksMirror = outcome.breaksMirror;
@@ -316,16 +342,19 @@ export function resolveArenaCardEffect(input: {
     next = {
       ...next,
       effects: {
-        ...pushChain(effectsOf(next), chain, cardId, playerId),
+        ...pushChain(effectsOf(next), chain, effectCard, playerId),
         lastCounterOk: cancels || breaksMirror,
         countered: last && last.playerId !== playerId ? { playerId: last.playerId, cardId: last.cardId } : prior.countered,
         lastPlay: last ? { ...last, cancelled: true } : null,
+        lastPlayByPlayer: last
+          ? { ...effectsOf(next).lastPlayByPlayer, [last.playerId]: { ...last, cancelled: true } }
+          : effectsOf(next).lastPlayByPlayer,
         lastSummary: breaksMirror ? 'Daş Adam güzgünü qırdı' : cancels ? 'Daş Adam kartı blokladı' : 'Daş Adam',
       },
     };
     summary = next.effects.lastSummary;
     next = grantScore(next, side, totalDamage, serverNow);
-  } else if (cardId === 'guzgu') {
+  } else if (effectCard === 'guzgu') {
     const last = prior.lastPlay;
     const canReflect = canReflectAttack(last, playerId);
     chain = canReflect ? 'REFLECT' : 'ATTACK';
@@ -336,27 +365,38 @@ export function resolveArenaCardEffect(input: {
         effects: {
           ...pushChain(effectsOf(next), 'REFLECT', cardId, playerId),
           lastPlay: { ...last, reflected: true, cancelled: true },
+          lastPlayByPlayer: { ...effectsOf(next).lastPlayByPlayer, [last.playerId]: { ...last, reflected: true, cancelled: true } },
           lastSummary: 'Güzgü hücumu əks etdirdi',
         },
       };
       summary = 'Güzgü hücumu əks etdirdi';
     }
     next = grantScore(next, side, totalDamage, serverNow);
-  } else if (cardId === 'tikanli') {
-    const countered = prior.countered;
+  } else if (effectCard === 'tikanli') {
+    const lastOpponentPlay = prior.lastPlay;
     if (
-      !countered ||
+      !lastOpponentPlay ||
+      lastOpponentPlay.playerId === playerId ||
       !tikanliReplayAllowed({
         lastCounterOk: prior.lastCounterOk,
-        countered,
+        countered: prior.countered,
         forcedReplay: prior.forcedReplay,
-        lastPlay: prior.lastPlay,
+        lastPlay: lastOpponentPlay,
       })
     ) {
       reject('REJECT');
     }
-    const forcedCard = countered.cardId;
-    const target = countered.playerId;
+    const forcedCard = lastOpponentPlay.cardId;
+    const target = lastOpponentPlay.playerId;
+    const targetLoadoutCard = match.loadouts[target]?.cards.find((card) => card.cardId === forcedCard);
+    const targetEnergy = match.players[target]?.energy ?? 0;
+    if (
+      !targetLoadoutCard ||
+      targetLoadoutCard.remaining <= 0 ||
+      targetEnergy < officialArenaCardCost(forcedCard)
+    ) {
+      reject('Rəqibin son kartını təkrar oynamaq üçün istifadə və ya enerji qalmayıb');
+    }
     chain = 'REPLAY';
     next = {
       ...next,
@@ -364,10 +404,10 @@ export function resolveArenaCardEffect(input: {
         ...pushChain(prior, 'REPLAY', cardId, playerId),
         forcedReplay: { playerId: target, cardId: forcedCard, remaining: 1, ownerSide: side },
         lastCounterOk: false,
-        lastSummary: 'Tikanlı Məftil 1 replay + 50% xal',
+        lastSummary: 'Tikanlı Məftil rəqibin son kartını yenidən oynadır',
       },
     };
-    summary = 'Tikanlı Məftil 1 replay + 50% xal';
+    summary = 'Tikanlı Məftil rəqibin son kartını yenidən oynadır';
   } else if (cardId === 'ogru' || resolvedCard === 'ogru') {
     next = transferScore(next, opposite(side), side, totalDamage, serverNow);
     summary = 'Oğru oğurladı';
@@ -381,12 +421,18 @@ export function resolveArenaCardEffect(input: {
     summary = replaced ? `Sehrbaz ${replaced.from} → ${replaced.to}` : 'Sehrbaz';
   } else if (resolvedCard === 'casus' || cardId === 'casus') {
     if (opponentId) {
-      const spy = spyReveal(next, opponentId, playerId);
+      const spy = spyReveal(next, opponentId, playerId, actionId);
       next = spy.match;
       revealedCardIds = spy.ids;
     }
     next = grantScore(next, side, totalDamage, serverNow);
     summary = `Casus ${revealedCardIds.length} kart göstərdi`;
+  } else if (match.gameMode === '1v1' && effectCard === 'felaket' && effectMode === 'tsunami') {
+    next = drainOpponentEnergy(next, side, 4);
+    summary = 'Sunami rəqibin enerjisini 4 vahid azaltdı';
+  } else if (match.gameMode === '1v1' && effectCard === 'qutb' && effectMode === 'ice') {
+    next = drainOpponentEnergy(next, side, 3);
+    summary = 'Buz rəqibin enerjisini 3 vahid azaltdı';
   } else if (cardId === 'qul' || resolvedCard === 'qul') {
     const defSide = opposite(side);
     peak = peakTenMinuteWindow(next.scoreHistory, defSide, serverNow);
@@ -437,7 +483,7 @@ export function resolveArenaCardEffect(input: {
     next = transferScore(next, side, prior.forcedReplay.ownerSide, Math.floor(totalDamage * 0.5), serverNow);
   }
 
-  if (effectCard === 'qutb' && effectMode === 'ice' && !deferClick) {
+  if (effectCard === 'qutb' && effectMode === 'ice' && !deferClick && match.gameMode !== '1v1') {
     next = {
       ...next,
       effects: {
@@ -469,6 +515,7 @@ export function resolveArenaCardEffect(input: {
     playerId,
     side,
     cardId,
+    effectCardId: effectCard,
     mode,
     damage: totalDamage,
     hidden: hiddenFromOpponent,
@@ -479,17 +526,17 @@ export function resolveArenaCardEffect(input: {
   };
 
   const lastEvents = arenaInteractionEvents({
-    cardId,
+    cardId: effectCard,
     chain,
     mimicCardId,
     replayed,
-    replayRequired: cardId === 'tikanli',
+    replayRequired: effectCard === 'tikanli',
     hidden: hiddenFromOpponent,
   });
 
   const replayLeft = prior.forcedReplay;
   const nextForced =
-    cardId === 'tikanli'
+    effectCard === 'tikanli'
       ? effectsOf(next).forcedReplay
       : replayLeft && replayLeft.playerId === playerId && replayLeft.cardId === cardId
         ? replayLeft.remaining > 1
@@ -499,24 +546,18 @@ export function resolveArenaCardEffect(input: {
 
   const effects: ArenaEffectState = {
     ...effectsOf(next),
-    pendingDoubleFor:
-      cardId === '2x'
-        ? playerId
-        : cardId === 'qaya' && prior.lastPlay && prior.lastPlay.playerId === prior.pendingDoubleFor
-          ? null
-          : prior.pendingDoubleFor === playerId
-            ? null
-            : prior.pendingDoubleFor,
-    pendingHideNext: cardId === 'duman' || effectCard === 'duman',
+    pendingDoubleFor: null,
+    pendingHideNext: effectCard === 'duman',
     lastPlay,
-    lastCounterOk: cardId === 'qaya' ? effectsOf(next).lastCounterOk : cardId === 'tikanli' ? false : prior.lastCounterOk,
-    countered: cardId === 'qaya' ? effectsOf(next).countered : cardId === 'tikanli' ? null : prior.countered,
+    lastPlayByPlayer: { ...effectsOf(next).lastPlayByPlayer, [playerId]: lastPlay },
+    lastCounterOk: effectCard === 'qaya' ? effectsOf(next).lastCounterOk : effectCard === 'tikanli' ? false : prior.lastCounterOk,
+    countered: effectCard === 'qaya' ? effectsOf(next).countered : effectCard === 'tikanli' ? null : prior.countered,
     forcedReplay: nextForced,
     jokerMimic: mimicCardId,
     clickEvent,
     lastSummary: summary || effectsOf(next).lastSummary,
     lastEvents,
-    chain: pushChain(effectsOf(next), chain, cardId, playerId).chain,
+    chain: pushChain(effectsOf(next), chain, effectCard, playerId).chain,
   };
 
   const result: ArenaEffectResult = {

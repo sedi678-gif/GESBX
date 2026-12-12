@@ -1,4 +1,4 @@
-import { ARENA_CARD_MAX_USES, ARENA_LOADOUT_SIZE, isArenaCardId, officialArenaCardCost } from './catalog';
+import { ARENA_1V1_CARD_IDS, ARENA_CARD_MAX_USES, ARENA_LOADOUT_SIZE, isArenaCardId, officialArenaCardCost } from './catalog';
 import { arenaEnergyMaxForMode } from './config';
 import { resolveArenaCardEffect } from './effects/engine';
 import { assertArenaMatchActive } from './policy';
@@ -13,7 +13,7 @@ export function playerInMatch(match: ArenaMatchState, playerId: string): boolean
   return Boolean(match.players[playerId]);
 }
 
-export function validateArenaLoadoutIds(rawIds: unknown): string[] {
+export function validateArenaLoadoutIds(rawIds: unknown, gameMode: '1v1' | '5v5' = '1v1'): string[] {
   if (!Array.isArray(rawIds)) reject('Kart siyahısı yanlışdır');
   if (rawIds.length !== ARENA_LOADOUT_SIZE) reject('REJECT');
   const selected: string[] = [];
@@ -22,6 +22,7 @@ export function validateArenaLoadoutIds(rawIds: unknown): string[] {
     if (typeof raw !== 'string') reject('REJECT');
     const id = raw.trim();
     if (!isArenaCardId(id)) reject('REJECT');
+    if (gameMode === '1v1' && !ARENA_1V1_CARD_IDS.includes(id as (typeof ARENA_1V1_CARD_IDS)[number])) reject('Bu kart 1v1 rejimində istifadə edilmir');
     if (seen.has(id)) reject('REJECT');
     seen.add(id);
     selected.push(id);
@@ -33,8 +34,9 @@ export function buildArenaLoadout(input: {
   playerId: string;
   matchId: string;
   cardIds: unknown;
+  gameMode?: '1v1' | '5v5';
 }): ArenaPlayerLoadout {
-  const cardIds = validateArenaLoadoutIds(input.cardIds);
+  const cardIds = validateArenaLoadoutIds(input.cardIds, input.gameMode ?? '1v1');
   return {
     playerId: input.playerId,
     matchId: input.matchId,
@@ -85,7 +87,7 @@ export function assertArenaLoadoutLockAllowed(input: {
   if (!playerInMatch(match, playerId)) reject('REJECT');
   if (match.players[playerId]?.role === 'CLICKER') reject('REJECT');
   if (match.loadouts[playerId]) reject('REJECT');
-  return buildArenaLoadout({ playerId, matchId: match.matchId, cardIds: input.cardIds });
+  return buildArenaLoadout({ playerId, matchId: match.matchId, cardIds: input.cardIds, gameMode: match.gameMode });
 }
 
 export function allSeatedLoadoutsReady(match: ArenaMatchState): boolean {

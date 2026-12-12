@@ -2,7 +2,13 @@
 
 import React, { useMemo, useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
-import { MODEL_CARD_DEFS, ModelCardDef, modelCardImageUrl } from './modelCardsCatalog';
+import {
+  MODEL_CARD_INFO_DEFS,
+  ModelCardDef,
+  modelCardImageUrl,
+  modelCardInfoUrls,
+  parseModelCardInfo,
+} from './modelCardsCatalog';
 import styles from './alliance.module.css';
 
 interface LoadedCard {
@@ -81,8 +87,34 @@ function toLoadedCard(def: ModelCardDef): LoadedCard {
 }
 
 export default function ModelCardsGrid() {
-  const cards = useMemo(() => MODEL_CARD_DEFS.map(toLoadedCard), []);
+  const initialCards = useMemo(() => MODEL_CARD_INFO_DEFS.map(toLoadedCard), []);
+  const [cards, setCards] = useState<LoadedCard[]>(initialCards);
   const [infoId, setInfoId] = useState<string | null>(null);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    void Promise.all(initialCards.map(async (card) => {
+      for (const url of modelCardInfoUrls(card.def)) {
+        try {
+          const response = await fetch(url, { cache: 'no-store', signal: controller.signal });
+          if (!response.ok) continue;
+          const parsed = parseModelCardInfo(await response.text());
+          if (!parsed.title && !parsed.body) continue;
+          return {
+            ...card,
+            title: parsed.title || card.title,
+            body: parsed.body || card.body,
+          };
+        } catch {
+          if (controller.signal.aborted) return card;
+        }
+      }
+      return card;
+    })).then((loaded) => {
+      if (!controller.signal.aborted) setCards(loaded);
+    });
+    return () => controller.abort();
+  }, [initialCards]);
   const infoCard = infoId ? cards.find((card) => card.def.id === infoId) ?? null : null;
 
   return (

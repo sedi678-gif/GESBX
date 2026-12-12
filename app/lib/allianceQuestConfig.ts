@@ -1,4 +1,4 @@
-export type QuestType = 'chat' | 'attack' | 'join_member' | 'shop_buy';
+export type QuestType = 'chat' | 'join_member' | 'shop_buy';
 
 export interface DailyQuestDef {
   id: string;
@@ -18,22 +18,6 @@ export const DAILY_ALLIANCE_QUESTS: DailyQuestDef[] = [
     type: 'chat',
     target: 5,
     rewardManat: 80,
-  },
-  {
-    id: 'daily_attack_1',
-    title: '1 hücum',
-    desc: 'Başqa ittifaqə 1 hücum et',
-    type: 'attack',
-    target: 1,
-    rewardManat: 150,
-  },
-  {
-    id: 'daily_attack_3',
-    title: '3 hücum',
-    desc: 'Gün ərzində 3 hücum et',
-    type: 'attack',
-    target: 3,
-    rewardManat: 350,
   },
   {
     id: 'daily_shop_1',

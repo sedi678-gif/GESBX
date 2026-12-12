@@ -11,7 +11,7 @@ export function qayaCounterOutcome(
   last: ArenaLastPlay | null,
   playerId: string
 ): { chain: ArenaChainStep; breaksMirror: boolean; cancels: boolean } {
-  const breaksMirror = Boolean(last && last.cardId === 'guzgu' && last.playerId !== playerId);
+  const breaksMirror = Boolean(last && (last.effectCardId ?? last.cardId) === 'guzgu' && last.playerId !== playerId);
   const cancels = Boolean(last && last.playerId !== playerId && !last.cancelled);
   return {
     breaksMirror,
@@ -28,22 +28,30 @@ export function canReflectAttack(last: ArenaLastPlay | null, playerId: string): 
   return true;
 }
 
-export function pickJokerMimic(seed: string, opponentCardIds: string[]): string | null {
+export function pickJokerMimic(seed: string, opponentCardIds: string[], allowedCardIds: readonly string[] = ARENA_CARD_IDS): string | null {
   const banned = new Set(['joker']);
   const pool = opponentCardIds.filter((id) => !banned.has(id) && id !== 'tikanli' && id !== 'usyan');
-  const fallback = ARENA_CARD_IDS.filter((id) => !banned.has(id));
+  const fallback = allowedCardIds.filter((id) => !banned.has(id));
   const source = pool.length ? pool : fallback;
   const picked = pickStable(seed, source);
   if (!picked || banned.has(picked)) return null;
   return picked;
 }
 
-export function revealCasusCards(opponentCardIds: string[]): string[] {
-  return sanitizeSpyReveal(opponentCardIds);
+export function revealCasusCards(opponentCardIds: string[], seed = ''): string[] {
+  const pool = opponentCardIds.filter((id) => id !== 'duman');
+  const selected: string[] = [];
+  while (pool.length && selected.length < 2) {
+    const picked = pickStable(`${seed}:casus:${selected.length}`, pool);
+    if (!picked) break;
+    selected.push(picked);
+    pool.splice(pool.indexOf(picked), 1);
+  }
+  return selected;
 }
 
 export function sanitizeSpyReveal(ids: string[]): string[] {
-  return ids.filter((id) => id !== 'duman').slice(0, 3);
+  return [...new Set(ids.filter((id) => id !== 'duman'))].slice(0, 2);
 }
 
 export function tikanliReplayAllowed(input: {
@@ -52,9 +60,9 @@ export function tikanliReplayAllowed(input: {
   forcedReplay: { playerId: string; cardId: string } | null;
   lastPlay: ArenaLastPlay | null;
 }): boolean {
-  if (input.forcedReplay) return false;
-  if (input.lastPlay?.chain === 'REPLAY') return false;
-  if (!input.lastCounterOk || !input.countered) return false;
+  if (input.forcedReplay || !input.lastPlay) return false;
+  if (input.lastPlay.playerId === '') return false;
+  if (input.lastPlay.chain === 'REPLAY') return false;
   return true;
 }
 

@@ -1,19 +1,35 @@
 import { BATTLE_FINISH_SCORE_WIN, BATTLE_FINISH_TURN_LIMIT } from '@/app/lib/battleFinish/battleFinishConfig';
+import { officialArenaCardCost } from './catalog';
 import type { ArenaMatchResult, ArenaMatchState, ArenaResultStatus, ArenaSide } from './types';
 
 function firstPlayer(ids: Array<string | null>): string | null {
   return ids.find((id): id is string => Boolean(id)) ?? null;
 }
 
-export function officialArenaFinishReason(match: ArenaMatchState): 'score_reached' | 'turn_limit' | null {
+export function officialArenaFinishReason(match: ArenaMatchState): 'score_reached' | 'turn_limit' | 'energy_exhausted' | null {
   if (match.status !== 'active') return null;
   if (match.reaction?.status === 'ACTIVE') return null;
   const home = match.sideScores.home;
   const away = match.sideScores.away;
-  if (home >= BATTLE_FINISH_SCORE_WIN || away >= BATTLE_FINISH_SCORE_WIN) {
-    return 'score_reached';
+  if (match.gameMode === '1v1') {
+    // Solo battles end only when neither player can afford any remaining card.
+  } else {
+    if (home >= BATTLE_FINISH_SCORE_WIN || away >= BATTLE_FINISH_SCORE_WIN) return 'score_reached';
+    if (match.turnIndex > BATTLE_FINISH_TURN_LIMIT) return 'turn_limit';
   }
-  if (match.turnIndex > BATTLE_FINISH_TURN_LIMIT) return 'turn_limit';
+  if (match.gameMode === '1v1') {
+    const canPlay = (playerId: string) => {
+      const player = match.players[playerId];
+      const loadout = match.loadouts[playerId];
+      if (!player || !loadout) return false;
+      const forced = match.effects?.forcedReplay;
+      return loadout.cards.some((card) => card.remaining > 0
+        && player.energy >= officialArenaCardCost(card.cardId)
+        && (!forced || forced.playerId !== playerId || forced.cardId === card.cardId));
+    };
+    const participants = [...match.homePlayerIds, ...match.awayPlayerIds].filter((id): id is string => Boolean(id));
+    if (participants.length === 2 && participants.every((id) => !canPlay(id))) return 'energy_exhausted';
+  }
   return null;
 }
 

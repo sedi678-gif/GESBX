@@ -48,6 +48,7 @@ function handFromMatch(match: ArenaMatchState, viewerPlayerId: string): ArenaHan
       remainingUsesLabel: `${card.remaining}/${card.maxUses}`,
       selected: false,
       disabled,
+      disabledReason: card.remaining <= 0 ? 'İstifadə sayı bitib' : energy < cost ? 'Enerji kifayət deyil' : undefined,
     };
   });
 }
@@ -89,8 +90,12 @@ export function matchToArenaView(input: {
             : '';
   return {
     ...base,
-    homeAllianceName: 'Sən',
-    awayAllianceName: 'Rəqib',
+    homeAllianceName: mode === '1v1'
+      ? match.displayNames[match.homePlayerIds.find((id): id is string => Boolean(id)) ?? ''] || 'Sən'
+      : 'Sən',
+    awayAllianceName: mode === '1v1'
+      ? match.displayNames[match.awayPlayerIds.find((id): id is string => Boolean(id)) ?? ''] || 'Rəqib'
+      : 'Rəqib',
     matchState: { statusLabel: loadoutPhase ? 'Kart seçimi' : match.status === 'active' ? 'Arena' : 'Nəticə' },
     timer: { label: loadoutPhase || serverNow <= 0 ? '--' : String(seconds) },
     energy: { label: `⚡ ${energy}/${energyCap}`, current: energy, max: energyCap },

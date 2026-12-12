@@ -9,14 +9,10 @@ export interface ModelCardDef {
   info: string;
 }
 
-const XP_2_100 =
-  '100 xal XP zərər vurur. Zərər istifadəçi sayına uyğun hesablanır: 50 nəfərlik ittifaqda 100 xal, 5 nəfərlik ittifaqda 10 xal. Hər istifadəçiyə 2 xal düşür.';
-const XP_10_500 =
-  '500 xal XP zərər vurur. Zərər istifadəçi sayına uyğun hesablanır: 50 nəfərlik ittifaqda 500 xal, 5 nəfərlik ittifaqda 50 xal. Hər istifadəçiyə 10 xal düşür.';
-const XP_4_200 =
-  '200 xal XP zərər vurur. Zərər istifadəçi sayına uyğun hesablanır: 50 nəfərlik ittifaqda 200 xal, 5 nəfərlik ittifaqda 20 xal. Hər istifadəçiyə 4 xal düşür.';
+const CARD_INFO = (description: string, energy: number, damage: string) =>
+  `${description}\n\nEnerji dəyəri: ${energy}\nXP zərəri: ${damage}`;
 
-/** public/models: `karti` = info, `kartı` = şəkil. Yalnız bu 13 kart göstərilir. */
+/** 13 kartlıq döyüş hovuzu; informasiya bölməsində yalnız aktiv 11 kart göstərilir. */
 export const MODEL_CARD_DEFS: ModelCardDef[] = [
   {
     id: '2x',
@@ -26,7 +22,7 @@ export const MODEL_CARD_DEFS: ModelCardDef[] = [
     title: '2X Kartı',
     emoji: '✖️',
     accent: '#f59e0b',
-    info: `2X Kartı\nBu kart istifadə olunduğu zaman qazanılan xalların miqdarını iki dəfə (2x) artırmaq üçün nəzərdə tutulub.\nDamage vurmaz — 0 xal XP zərər. Digər kartın təsirini 2 dəfə artırır.`,
+    info: CARD_INFO('Bu kart istifadə edildikdə özündən əvvəl oynanılmış kartın XP zərərini ikiqat artırır.', 5, '50 XP'),
   },
   {
     id: 'casus',
@@ -36,7 +32,7 @@ export const MODEL_CARD_DEFS: ModelCardDef[] = [
     title: 'Cəsus Kartı',
     emoji: '🕵️',
     accent: '#64748b',
-    info: `Cəsus Kartı\nBu kart rəqib ittifaq barədə kəşfiyyat aparmaq üçün nəzərdə tutulub.\n🕵️‍♂️ Əsas Təsir: Atıldığı zaman rəqib ittifaqın onlayn istifadəçilərini göstərir. Döyüş zamanı isə rəqibin seçdiyi 5 kartdan 3 dənəsini görməyə imkan verir. (Qeyd: Duman kartı istisnadır, cəsus kartı onu heç bir halda görə bilməz).\n${XP_2_100}`,
+    info: CARD_INFO('Rəqibin seçdiyi beş kartdan təsadüfi iki kartı göstərir. Duman kartı heç vaxt aşkar edilmir.', 5, '0 XP'),
   },
   {
     id: 'duman',
@@ -46,7 +42,7 @@ export const MODEL_CARD_DEFS: ModelCardDef[] = [
     title: 'Duman Kartı',
     emoji: '🌫️',
     accent: '#94a3b8',
-    info: `Duman Kartı\nBu kart özündən sonra atılan istənilən növbəti kartı dumanla örtərək gizlətmək üçün nəzərdə tutulub.\n🌫️ Əsas Təsir: Atıldıqdan sonra növbəti kartı gizlədir və rəqib həmin kartın nə olduğunu görə bilmir. Əgər gizlədilən kart klik tələb edən və rəqib ittifaqa bildiriş göndərilməli olan bir kartdırsa, duman səbəbindən hədəf ittifaqa heç bir bildiriş getmir.\n${XP_2_100}`,
+    info: CARD_INFO('Bu kartdan sonra oynanılan növbəti kartı gizlədir. Rəqib həmin kartın hansı kart olduğunu görə bilmir.', 4, '40 XP'),
   },
   {
     id: 'guzgu',
@@ -56,7 +52,7 @@ export const MODEL_CARD_DEFS: ModelCardDef[] = [
     title: 'Güzgü Kartı',
     emoji: '🪞',
     accent: '#67e8f9',
-    info: `Güzgü Kartı (Əks-Etdirmə)\nBu kart rəqib tərəfindən sənə tətbiq edilən hücum kartını tamamilə əksinə çevirərək sahibinə üstünlük qazandıran unikal əks-hücum mexanizmidir.\n✨ Əsas Təsir: Rəqibin sənə atdığı kartın təsiri (məsələn, xal oğurluğu və ya zərər) güzgü effekti ilə geri qaytarılır. Rəqib sənə ziyan vurmaq əvəzinə, həmin təsirin əksini özü yaşayır.\n${XP_2_100}\n💡 Qeyd: Xalların ittifaqdakı istifadəçi sayına uyğun olaraq hesablanması kiçik klanların böyük klanlar qarşısında əzilməməsi üçündür. Mexanika tam ədalətli balans üzərində qurulub.`,
+    info: CARD_INFO('Rəqibin oynadığı kartın vurduğu XP zərərini ona geri qaytarır. Məsələn, rəqib sənə 50 XP zərər vurarsa, Güzgü həmin 50 XP zərəri rəqibə əks etdirir.', 4, 'Rəqibin vurduğu XP zərər qədər'),
   },
   {
     id: 'joker',
@@ -66,7 +62,7 @@ export const MODEL_CARD_DEFS: ModelCardDef[] = [
     title: 'Joker Kartı',
     emoji: '🃏',
     accent: '#a855f7',
-    info: `Joker Kartı\nBu kart oyundakı istənilən digər kartı təqlid etmək və onun funksiyalarını yerinə yetirmək üçün nəzərdə tutulub. Atıldığı zaman təsadüfi bir kartın rolunu üzərinə götürür.\n${XP_2_100}`,
+    info: CARD_INFO('Rəqibin seçdiyi beş kartdan birini təqlid edir və həmin kartın xüsusiyyətlərini tətbiq edir.', 4, 'Təqlid etdiyi kartın XP zərəri qədər'),
   },
   {
     id: 'ogru',
@@ -76,7 +72,7 @@ export const MODEL_CARD_DEFS: ModelCardDef[] = [
     title: 'Oğru Kartı',
     emoji: '🥷',
     accent: '#334155',
-    info: `Oğru Kartı\nBu kart rəqib ittifaqdan xal oğurlamaq üçün nəzərdə tutulub.\n${XP_10_500}`,
+    info: CARD_INFO('Rəqibdən 40 XP oğurlayır və həmin xalı öz sahibinə keçirir.', 3, '40 XP'),
   },
   {
     id: 'qaya',
@@ -86,7 +82,7 @@ export const MODEL_CARD_DEFS: ModelCardDef[] = [
     title: 'Qaya Kartı',
     emoji: '🪨',
     accent: '#78716c',
-    info: `Qaya (Daş Adam) Kartı\nBu kart rəqibin sonuncu atdığı kartın funksiyalarını bloklamaq və əngəlləmək üçün nəzərdə tutulub (xüsusilə 2X və Güzgü kimi kartlara qarşı çox effektivdir).\n${XP_2_100}`,
+    info: CARD_INFO('Rəqibin oynadığı kartı bloklayır və onun təsirinin həyata keçməsinə mane olur. Məsələn, rəqib 2X və ya Oğru kartı oynadıqda həmin kartın təsirini dayandıra bilər.', 5, '50 XP'),
   },
   {
     id: 'qul',
@@ -96,7 +92,7 @@ export const MODEL_CARD_DEFS: ModelCardDef[] = [
     title: 'Qul Edən Kartı',
     emoji: '⛓️',
     accent: '#b45309',
-    info: 'Qul Edən Kartı (Zəncirlənmə)\nBu kart düşmən ittifaqa atıldıqda hədəf tərəfə xüsusi bildiriş göndərilir. Əgər kartın təsiri vaxtında dayandırılmazsa, ittifaq ağır bədəl ödəyir.\nDamage vurmaz — 0 xal XP zərər. Əsas təsiri rəqibin son 1 saatdakı ən yüksək 10 dəqiqəlik xal göstəricisini əldə etməkdir.\nMüdafiə və Klik Mexanizmi:\nKartın təsirini ləğv etmək və xal itkisinin qarşısını almaq üçün ittifaq üzvləri vaxtında klikləməlidirlər:\nBöyük klanlar: 7 klik\nOrta klanlar: 5 klik\nKiçik klanlar: 3 klik\n💡 Qeyd: Xalların və tələb olunan klik sayının ittifaqdakı istifadəçi sayına uyğun tənzimlənməsi kiçik klanların böyük klanlar qarşısında əzilməməsi üçündür. Mexanika tam ədalətli balans üzərində qurulub.',
+    info: ''
   },
   {
     id: 'qutb',
@@ -106,7 +102,7 @@ export const MODEL_CARD_DEFS: ModelCardDef[] = [
     title: 'Qütblərin Seçimi',
     emoji: '🔥',
     accent: '#ef4444',
-    info: `Qütblərin Seçimi (Od və Buz)\nBu kartı düşmən ittifaqa atarkən iki təsir yolundan birini seçməlisən:\n❄️ Buz: Hücum olunan ittifaqın xal qazanması 10 dəqiqə müddətinə dondurulur. ${XP_10_500}\n🔥 Yanğın: ${XP_10_500}\nYanğını Söndürmə Mexanizmi:\nYanğının qarşısını almaq üçün üzvlər vaxtında klikləməlidirlər:\nBöyük klanlar: 7 klik\nOrta klanlar: 5 klik\nKiçik klanlar: 3 klik\n💡 Qeyd: Xalların və tələb olunan klik sayının ittifaqdakı istifadəçi sayına uyğun tənzimlənməsi kiçik klanların böyük klanlar qarşısında əzilməməsi üçündür. Mexanika tam ədalətli balans üzərində qurulub.`,
+    info: CARD_INFO('Kart oynanıldıqda iki təsirdən biri seçilir: Od rəqibdən 60 XP çıxır, Buz isə rəqibin enerjisini 3 vahid azaldır.', 3, 'Od — 60 XP; Buz — 0 XP'),
   },
   {
     id: 'sehrbaz',
@@ -116,7 +112,7 @@ export const MODEL_CARD_DEFS: ModelCardDef[] = [
     title: 'Sehrbaz Kartı',
     emoji: '🧙',
     accent: '#6366f1',
-    info: `Sehrbaz / Cadugər\nBu kart rəqib tərəfin əlindəki 5 kartdan birini təsadüfi olaraq başqa bir kartla dəyişdirmək üçün nəzərdə tutulub.\n${XP_2_100}`,
+    info: CARD_INFO('Rəqibin seçdiyi beş kartdan birini təsadüfi şəkildə başqa kartla əvəz edir.', 5, '50 XP'),
   },
   {
     id: 'tikanli',
@@ -126,7 +122,7 @@ export const MODEL_CARD_DEFS: ModelCardDef[] = [
     title: 'Tikanlı Məftil',
     emoji: '🪢',
     accent: '#ca8a04',
-    info: 'Tikanlı Məftil Kartı\nDamage vurmaz — 0 xal XP zərər. Əsas təsiri rəqibi istifadə etdiyi kartı yenidən oynamağa məcbur etməkdir.',
+    info: CARD_INFO('Rəqibi özündən əvvəl oynadığı son kartı yenidən oynamağa məcbur edir. Təkrar oynanılan kartın təsiri yenidən tətbiq olunur.', 4, '40 XP'),
   },
   {
     id: 'felaket',
@@ -136,7 +132,7 @@ export const MODEL_CARD_DEFS: ModelCardDef[] = [
     title: 'Təbii Fəlakətlər',
     emoji: '🌊',
     accent: '#0ea5e9',
-    info: `Təbii Fəlakətlər: Zəlzələ və Tsunami\nBu kartı düşmən ittifaqa atarkən iki fəlakət növündən birini seçməlisən:\n⚡ Zəlzələ: 10 saniyə ərzində kliklənib söndürülməzsə, hədəf ittifaqa ziyan vurur. ${XP_10_500}\n🌊 Tsunami: 5 saniyə ərzində kliklənib söndürülməzsə, hədəf ittifaqa ziyan vurur. ${XP_4_200}\nMüdafiə və Klik Mexanizmi:\nFəlakətlərin qarşısını almaq üçün ittifaq üzvləri vaxtında klikləməlidirlər:\nBöyük klanlar: 7 klik\nOrta klanlar: 5 klik\nKiçik klanlar: 3 klik\n💡 Qeyd: Ziyanın miqdarı və tələb olunan klik sayının ittifaqdakı istifadəçi sayına uyğun tənzimlənməsi kiçik klanların böyük klanlar qarşısında əzilməməsi üçündür. Mexanika tam ədalətli balans üzərində qurulub.`,
+    info: CARD_INFO('Kart oynanıldıqda iki fəlakətdən biri seçilir: Zəlzələ rəqibdən 100 XP çıxır, Sunami isə rəqibin enerjisini 4 vahid azaldır.', 3, 'Zəlzələ — 100 XP; Sunami — 0 XP'),
   },
   {
     id: 'usyan',
@@ -146,11 +142,12 @@ export const MODEL_CARD_DEFS: ModelCardDef[] = [
     title: 'Üsyan Kartı',
     emoji: '⚔️',
     accent: '#dc2626',
-    info: 'Üsyan Kartı (Əks-Hücum)\nBu kart düşmən tərəfindən atılan "Qul edən" kartına qarşı öz ittifaqının içində qaldırılan üsyan və qisas mexanizmidir. Kart düşmənə deyil, birbaşa öz ittifaqına tətbiq edilir.\nDamage vurmaz — 0 xal XP zərər. Qul edən kartına qarşı istifadə olunur və uğurlu olduqda onun təsirini 2 dəfə artırır.\nMüdafiə və Klik Mexanizmi (İkiqat Çətinlik):\nÜsyanı uğurla başa çatdırmaq və dəstəkləmək üçün ittifaq üzvləri normal tələbdən iki dəfə çox klikləməlidirlər:\nBöyük klanlar: 14 klik\nOrta klanlar: 10 klik\nKiçik klanlar: 6 klik\n💡 Qeyd: Xalların və tələb olunan klik sayının ittifaqdakı istifadəçi sayına uyğun tənzimlənməsi kiçik klanların böyük klanlar qarşısında əzilməməsi üçündür. Mexanika tam ədalətli balans üzərində qurulub.',
+    info: ''
   },
 ];
 
-export const MODEL_CARD_COUNT = MODEL_CARD_DEFS.length;
+export const MODEL_CARD_INFO_DEFS = MODEL_CARD_DEFS.filter((card) => card.id !== 'qul' && card.id !== 'usyan');
+export const MODEL_CARD_COUNT = MODEL_CARD_INFO_DEFS.length;
 
 export function modelCardPublicUrl(folder: string, file: string): string {
   const encodedFolder = folder.split('/').map(encodeURIComponent).join('/');
@@ -162,12 +159,10 @@ export function modelCardImageUrl(def: ModelCardDef): string {
 }
 
 export function modelCardInfoUrls(def: ModelCardDef): string[] {
-  return [
-    modelCardPublicUrl(def.folder, 'info.json'),
-    modelCardPublicUrl(def.folder, 'info.js'),
+  return Array.from(new Set([
     modelCardPublicUrl(def.imageFolder, 'info.json'),
-    modelCardPublicUrl(def.imageFolder, 'info.js'),
-  ];
+    modelCardPublicUrl(def.folder, 'info.json'),
+  ]));
 }
 
 export interface ParsedModelCardInfo {
@@ -199,6 +194,7 @@ export function parseModelCardInfo(raw: string): ParsedModelCardInfo {
     /* plain text info.json */
   }
 
-  const firstLine = text.split(/\r?\n/, 1)[0]?.trim();
-  return { title: firstLine, body: text };
+  const lines = text.split(/\r?\n/);
+  const title = lines.shift()?.trim();
+  return { title, body: lines.join('\n').trim() };
 }

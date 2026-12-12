@@ -66,49 +66,6 @@
   overflow: hidden;
 }
 
-.battleLayer {
-  position: absolute;
-  inset: 0;
-  z-index: 650;
-  pointer-events: none;
-  overflow: visible;
-}
-
-.battleTroopSprite {
-  position: absolute;
-  width: 84px;
-  height: auto;
-  transform: translate(-50%, -85%);
-  pointer-events: none;
-  image-rendering: pixelated;
-  filter: drop-shadow(0 6px 12px rgba(0, 0, 0, 0.55));
-}
-
-.battleTroopBlocked {
-  transform: translate(-50%, -85%) scale(0.92);
-  transition: opacity 0.15s linear;
-}
-
-.battleBlockFlash {
-  position: absolute;
-  transform: translate(-50%, -120%);
-  padding: 4px 12px;
-  border-radius: 999px;
-  background: rgba(30, 58, 138, 0.92);
-  border: 1px solid rgba(147, 197, 253, 0.85);
-  color: #dbeafe;
-  font-size: 12px;
-  font-weight: 900;
-  white-space: nowrap;
-  pointer-events: none;
-  z-index: 680;
-}
-
-.battleBlockHint {
-  color: #93c5fd;
-  font-size: 11px;
-}
-
 .defenderThreeLayer {
   position: absolute;
   inset: 0;
