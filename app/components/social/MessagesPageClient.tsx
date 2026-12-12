@@ -2219,7 +2219,7 @@ export default function MessagesPageClient() {
                         </div>
                         {selectedCallForDelete === call.documentId && (
                           <div className={styles.msgCallDeleteConfirm} role="group" aria-label="Zəng qeydini silmək istəyirsiniz?">
-                            <span>Silmək?</span>
+                            <span>Zəngi sil?</span>
                             <button type="button" className={styles.msgCallDeleteBtn} onClick={() => void handleDeleteCallHistory(call)} aria-label="Hə, zəng qeydini sil">Hə</button>
                             <button type="button" className={styles.msgCallKeepBtn} onClick={() => setSelectedCallForDelete(null)} aria-label="Yox, silmə">Yox</button>
                           </div>
