@@ -3,6 +3,7 @@ const { getAdminApp } = require('./firebaseAdmin');
 
 const {
   ApiError,
+  FieldValue,
   applyCors,
   getAdminAuth,
   getAdminFirestore,
@@ -812,52 +813,57 @@ async function handlePost(req, res, db, profileId, action, identity) {
     const messageIds = Array.isArray(body.messageIds)
       ? [...new Set(body.messageIds.map((id) => text(id, 180)).filter((id) => ID_PATTERN.test(id)))].slice(0, 100)
       : [];
-    if (!messageIds.length && !(Number(body.readAt) > 0)) return sendJson(res, 200, { updated: 0 });
+    if (!messageIds.length) return sendJson(res, 200, { updated: 0 });
     await requireChat(db, chatId, profileId);
     const refs = messageIds.map((id) => db.doc(`private_messages/${id}`));
-    const snaps = await Promise.all(refs.map((ref) => ref.get()));
-    const now = Date.now();
-    const patch = {};
-    if (Number(body.deliveredAt) > 0) patch.deliveredAt = Number(body.deliveredAt);
-    if (Number(body.readAt) > 0) {
-      patch.readAt = Number(body.readAt);
-      patch.deliveredAt = patch.deliveredAt || now;
-    }
-    const batch = db.batch();
-    let updated = 0;
-    snaps.forEach((snap) => {
-      if (!snap.exists || snap.data()?.chatId !== chatId || snap.data()?.recipientId !== profileId) return;
-      const current = snap.data() || {};
-      const next = {};
-      if (patch.deliveredAt && !current.deliveredAt) next.deliveredAt = patch.deliveredAt;
-      if (patch.readAt && !current.readAt) next.readAt = patch.readAt;
-      if (Object.keys(next).length) {
-        batch.update(snap.ref, next);
-        updated += 1;
-      }
-    });
     const chatRef = db.doc(`private_chats/${chatId}`);
-    if (updated) await batch.commit();
-    const latestSnap = await chatRef.get();
-    const latestData = latestSnap.exists ? (latestSnap.data() || {}) : {};
-    if (messageIds.includes(String(latestData.lastMessageId || ''))) {
-      const latestMessage = snaps.find((snap) => snap.exists && String(snap.id) === String(latestData.lastMessageId))?.data() || {};
-      if (latestMessage.senderId !== profileId) {
-        const statusPatch = { updatedAt: now };
-        if (Number(body.deliveredAt) > 0 || Number(body.readAt) > 0) statusPatch.lastMessageDeliveredAt = Number(latestMessage.deliveredAt) || patch.deliveredAt || now;
-        if (Number(body.readAt) > 0) statusPatch.lastMessageReadAt = Number(latestMessage.readAt) || patch.readAt || now;
-        await chatRef.set(statusPatch, { merge: true });
+    const now = Date.now();
+    const deliveredAt = Number(body.deliveredAt) > 0 ? Number(body.deliveredAt) : 0;
+    const readAt = Number(body.readAt) > 0 ? Number(body.readAt) : 0;
+
+    const updated = await db.runTransaction(async (transaction) => {
+      const [chatSnap, ...messageSnaps] = await Promise.all([
+        transaction.get(chatRef),
+        ...refs.map((ref) => transaction.get(ref)),
+      ]);
+      if (!chatSnap.exists) throw new ApiError(404, 'CHAT_NOT_FOUND');
+      const chatData = chatSnap.data() || {};
+      let count = 0;
+      let newlyRead = 0;
+      let latestMessage = null;
+      const lastMessageId = String(chatData.lastMessageId || '');
+
+      messageSnaps.forEach((snap) => {
+        if (!snap.exists || snap.data()?.chatId !== chatId || String(snap.data()?.recipientId || '') !== profileId) return;
+        const current = snap.data() || {};
+        const patch = {};
+        if (deliveredAt && !current.deliveredAt) patch.deliveredAt = deliveredAt;
+        if (readAt && !current.readAt) {
+          patch.readAt = readAt;
+          patch.deliveredAt = patch.deliveredAt || deliveredAt || now;
+          newlyRead += 1;
+        }
+        if (Object.keys(patch).length) {
+          transaction.update(snap.ref, patch);
+          count += 1;
+        }
+        if (snap.id === lastMessageId) latestMessage = { ...current, ...patch };
+      });
+
+      const chatPatch = { updatedAt: now };
+      if (readAt && newlyRead) {
+        const unreadCounts = chatData.unreadCounts && typeof chatData.unreadCounts === 'object'
+          ? { ...chatData.unreadCounts } : {};
+        unreadCounts[profileId] = Math.max(0, Number(unreadCounts[profileId]) - newlyRead || 0);
+        chatPatch.unreadCounts = unreadCounts;
       }
-    }
-    if (Number(body.readAt) > 0) {
-      // Recount even when the message docs were already read but the old counter was stale.
-      const received = await db.collection('private_messages').where('chatId', '==', chatId).get();
-      const actualUnread = received.docs.reduce((count, doc) => {
-        const message = doc.data() || {};
-        return count + (String(message.recipientId || '') === String(profileId) && !message.readAt ? 1 : 0);
-      }, 0);
-      await chatRef.set({ unreadCounts: { [profileId]: actualUnread }, updatedAt: now }, { merge: true });
-    }
+      if (latestMessage && latestMessage.senderId !== profileId) {
+        if (deliveredAt || readAt) chatPatch.lastMessageDeliveredAt = Number(latestMessage.deliveredAt) || deliveredAt || now;
+        if (readAt) chatPatch.lastMessageReadAt = Number(latestMessage.readAt) || readAt;
+      }
+      if (count || newlyRead || latestMessage) transaction.set(chatRef, chatPatch, { merge: true });
+      return count;
+    });
     return sendJson(res, 200, { updated });
   }
 
