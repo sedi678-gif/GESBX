@@ -4,7 +4,7 @@ import { Capacitor, registerPlugin } from '@capacitor/core';
 import { ensureFirebaseAuth } from './firebaseAuth';
 import { apiBaseUrl } from '@/firebase';
 
-const PUSH_API = apiBaseUrl + '/api/paypal';
+const PUSH_API = apiBaseUrl + '/api/push-notifications';
 
 interface PushBridgeApi {
   requestPermission(): Promise<{ granted: boolean }>;
@@ -31,7 +31,7 @@ export async function registerNativePushDevice(profileId: string): Promise<boole
 
   const user = await ensureFirebaseAuth();
   if (!user || user.isAnonymous) return false;
-  const response = await fetch(PUSH_API + '?handler=push-register', {
+  const response = await fetch(PUSH_API + '?action=register', {
     method: 'POST',
     headers: {
       Authorization: `Bearer ${await user.getIdToken()}`,
@@ -68,7 +68,7 @@ export async function sendPushNotification(input: {
   for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
     let response: Response;
     try {
-      response = await fetch(PUSH_API + '?handler=push-send', {
+      response = await fetch(PUSH_API + '?action=send', {
         method: 'POST',
         headers: { Authorization: 'Bearer ' + await user.getIdToken(), 'Content-Type': 'application/json' },
         body: requestBody,
@@ -115,7 +115,7 @@ export interface AppNotification {
 async function authenticatedPushRequest(path: string, profileId: string, method: 'GET' | 'POST', body?: Record<string, unknown>) {
   const user = await ensureFirebaseAuth();
   if (!user || user.isAnonymous) throw new Error('Bildirişləri görmək üçün hesaba daxil olun.');
-  const url = PUSH_API + '?handler=' + encodeURIComponent(path) + (method === 'GET' ? '&profileId=' + encodeURIComponent(profileId) : '');
+  const url = PUSH_API + '?action=' + encodeURIComponent(path.replace('push-', '')) + (method === 'GET' ? '&profileId=' + encodeURIComponent(profileId) : '');
   return fetch(url, {
     method,
     headers: { Authorization: 'Bearer ' + await user.getIdToken(), 'Content-Type': 'application/json' },
