@@ -205,7 +205,7 @@ export default function SettingsPageClient() {
   return (
     <div className={styles.socialPage}>
       <header className={styles.glassHeader}>
-        <AppLink href="/profile" className={styles.iconBtn} style={{ textDecoration: 'none' }}>←</AppLink>
+        <AppLink href="/profile" className={styles.iconBtn} aria-label="Profilə qayıt" style={{ textDecoration: 'none', display: 'grid', placeItems: 'center', width: 36, height: 36, padding: 0, border: '1px solid rgba(167,139,250,.72)', borderRadius: 12, background: 'linear-gradient(145deg, rgba(91,33,182,.96), rgba(49,46,129,.97))', color: '#fff', boxShadow: '0 4px 16px rgba(76,29,149,.38), inset 0 1px 0 rgba(255,255,255,.16)' }}><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M19 12H5" /><path d="m12 5-7 7 7 7" /></svg></AppLink>
         <h1 className={styles.glassTitle}>⚙️ {t.title}</h1>
         <div style={{ width: 36 }} />
       </header>
