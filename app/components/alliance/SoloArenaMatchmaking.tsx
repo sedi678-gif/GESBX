@@ -10,6 +10,7 @@ import {
   queueSoloArenaMatch,
   type SoloArenaQueueState,
 } from '@/app/lib/soloArenaQueueService';
+import AllianceMapRoundBtn from './AllianceMapRoundBtn';
 import styles from './alliance.module.css';
 
 const IDLE_QUEUE: SoloArenaQueueState = { state: 'idle', matchId: null, opponentName: null, updatedAt: 0 };
@@ -119,9 +120,13 @@ export default function SoloArenaMatchmaking() {
           </div>
         ) : (
           <div className={styles.soloArenaIdle}>
-            <button type="button" className={styles.soloArenaLaunchButton} disabled={!userId || busy} onClick={() => void startSearch()} title="Əvvəl aktiv oyunçu, sonra oflayn rəqib axtar">
-              <span aria-hidden="true">⚔️</span><strong>HÜCUM ET</strong><small>1-ə 1 döyüş</small>
-            </button>
+            <AllianceMapRoundBtn
+              icon={<span aria-hidden="true">⚔️</span>}
+              label="HÜCUM"
+              disabled={!userId || busy}
+              onClick={() => void startSearch()}
+              title="1-ə 1 döyüş axtar"
+            />
           </div>
         )}
         {error ? <p className={styles.soloArenaError}>{error}</p> : null}
