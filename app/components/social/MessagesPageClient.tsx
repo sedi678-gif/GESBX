@@ -2165,8 +2165,8 @@ export default function MessagesPageClient() {
                         <span className={styles.msgChatName}>{chat.name}</span>
                         <p className={styles.msgChatPreview}>GESBX əlaqəsi</p>
                       </div>
-                      <button type="button" className={`${styles.msgHubIconBtn} ${styles.msgHubIconBtnAccent}`} onClick={() => { setSelectedChat(chat); void handleStartCall('voice', chat); }} aria-label="Səsli zəng et"><IconPhone /></button>
-                      <button type="button" className={styles.msgHubIconBtn} onClick={() => { setSelectedChat(chat); void handleStartCall('video', chat); }} aria-label="Video zəng et">📹</button>
+                      <button type="button" className={`${styles.msgHubIconBtn} ${styles.msgHubIconBtnAccent}`} onClick={() => { void handleStartCall('voice', chat); }} aria-label="Səsli zəng et"><IconPhone /></button>
+                      <button type="button" className={styles.msgHubIconBtn} onClick={() => { void handleStartCall('video', chat); }} aria-label="Video zəng et">📹</button>
                     </div>
                   );
                 })}
@@ -2246,8 +2246,7 @@ export default function MessagesPageClient() {
                               lastMsg: '',
                               time: '',
                             };
-                            setSelectedChat(chat);
-                            void handleStartCall(call.callType);
+                            void handleStartCall(call.callType, chat);
                           }}
                           aria-label="Zəng et"
                         >
