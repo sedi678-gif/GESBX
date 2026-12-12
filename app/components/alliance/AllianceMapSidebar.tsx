@@ -5,17 +5,14 @@ import { useAllianceBrain } from './AllianceBrainContext';
 import AllianceFlagPreview from './AllianceFlagPreview';
 import AllianceFlagEditor from './AllianceFlagEditor';
 import { AllianceCombinedRankButton } from './AllianceRankTables';
-import AllianceMapOrduCards from './AllianceMapOrduCards';
-import DefenseLoadoutPanel from './DefenseLoadoutPanel';
 import AllianceMapSheet from './AllianceMapSheet';
-import { IconMapFlag, IconMapShield } from './AllianceMapIcons';
+import { IconMapFlag } from './AllianceMapIcons';
 import AllianceMapRoundBtn from './AllianceMapRoundBtn';
 import styles from './alliance.module.css';
 
 export default function AllianceMapSidebar() {
   const { activeAlliance, hubVisuals, fortressHub, handleRenameAlliance } = useAllianceBrain();
   const [flagOpen, setFlagOpen] = useState(false);
-  const [defenseOpen, setDefenseOpen] = useState(false);
   const [renameOpen, setRenameOpen] = useState(false);
   const [renameValue, setRenameValue] = useState('');
   const [renameBusy, setRenameBusy] = useState(false);
@@ -91,13 +88,6 @@ export default function AllianceMapSidebar() {
 
       <div className={styles.mapRoundBtnRow}>
         <AllianceCombinedRankButton />
-        <AllianceMapOrduCards variant="sheet" />
-        <AllianceMapRoundBtn
-          icon={<IconMapShield />}
-          label="Müdafiə"
-          onClick={() => setDefenseOpen(true)}
-          active={defenseOpen}
-        />
       </div>
 
       {activeAlliance && fortressHub.canManage ? (
@@ -110,9 +100,6 @@ export default function AllianceMapSidebar() {
           <AllianceFlagEditor />
         </AllianceMapSheet>
       ) : null}
-      <AllianceMapSheet open={defenseOpen} onClose={() => setDefenseOpen(false)} title="Müdafiə kartları">
-        <DefenseLoadoutPanel />
-      </AllianceMapSheet>
       <AllianceMapSheet open={renameOpen} onClose={() => setRenameOpen(false)} title="İttifaq adı">
         <form className={styles.allianceRenameForm} onSubmit={(event) => void submitRename(event)}>
           <input
