@@ -547,7 +547,7 @@ export default function SettingsPageClient() {
             )}
             <button
               type="button"
-              className={confirmAction === 'delete' ? styles.dangerBtn : styles.warnBtn}
+              className={confirmAction === 'delete' ? styles.dangerBtn : styles.warnBtn} style={confirmAction === 'delete' ? { color: '#ff5b64', background: 'rgba(127,29,29,.22)', border: '1px solid rgba(248,113,113,.45)' } : undefined}
               disabled={
                 accountBusy ||
                 (confirmAction === 'delete' && deleteWord.trim() !== t.deleteConfirmWord)
