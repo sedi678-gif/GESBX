@@ -78,7 +78,6 @@ module.exports = async function xpStatisticsHandler(req, res) {
 
     const dailyTotals = new Map(trackedDayKeys.map((key) => [key, 0]));
     let lifetimeEarnedXp = 0;
-    let monthEarnedXpFromLedger = 0;
     const addEarnedXp = (rawAmount, createdAt) => {
       const amount = positiveXp(rawAmount);
       if (amount <= 0) return;
@@ -89,7 +88,6 @@ module.exports = async function xpStatisticsHandler(req, res) {
       if (!createdAtMs) return;
       const key = bakuDayKey(createdAtMs);
       if (dailyTotals.has(key)) dailyTotals.set(key, dailyTotals.get(key) + amount);
-      if (key.startsWith(monthKey)) monthEarnedXpFromLedger += amount;
     };
 
     // Post rewards are canonical records. Their matching ledger entries are
