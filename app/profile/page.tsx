@@ -493,6 +493,23 @@ function ProfilePageContent() {
     };
 
     subscribeToToday();
+
+    // Seed the profile tile from the server's canonical XP history. The API
+    // also repairs any missing daily leaderboard cache entry for today.
+    void callSecureApi<
+      { userId: string },
+      { days: Array<{ date: string; xp: number }> }
+    >('/api/referrals?action=getXpStatistics', 'getXpStatistics', {
+      userId: currentUser.id,
+    }).then((result) => {
+      if (cancelled) return;
+      const todayKey = new Date(Date.now() + 4 * 60 * 60 * 1000).toISOString().slice(0, 10);
+      const today = result.days.find((item) => item.date === todayKey);
+      setDailyXp(Math.max(0, Math.trunc(Number(today?.xp) || 0)));
+    }).catch((error) => {
+      console.warn('[Profile daily XP] Server statistics unavailable:', error);
+    });
+
     return () => {
       cancelled = true;
       unsubscribe?.();
