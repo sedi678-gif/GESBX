@@ -1,6 +1,7 @@
 "use client";
 
 import PlayerSlot from './PlayerSlot';
+import ArenaDuelistCard from './ArenaDuelistCard';
 import { padArenaSlots } from './slotLayout';
 import type { ArenaSlotPlayer } from './types';
 import styles from '../table/gameTable.module.css';
@@ -16,10 +17,10 @@ export default function PlayerRow({ players, label, currentPlayerId, gameMode }:
   if (gameMode === '1v1') {
     const player = players.find((item) => Boolean(item)) ?? null;
     return (
-      <section className={styles.row1} aria-label={label}>
-        <PlayerSlot
+      <section className={styles.duelistRow} aria-label={label}>
+        <ArenaDuelistCard
           player={player}
-          index={0}
+          side={label === 'Öz tərəf' ? 'home' : 'away'}
           current={Boolean(player && currentPlayerId && player.id === currentPlayerId)}
         />
       </section>
