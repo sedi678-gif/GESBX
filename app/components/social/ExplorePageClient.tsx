@@ -641,7 +641,7 @@ export default function ExplorePageClient() {
           ) : (
             <div className={styles.emptyFeed}>
               {showFeatured ? (
-                <><div className={styles.emptyFeedTitle}>{featuredError || 'Hələlik önə çıxan video yoxdur'}</div><p>İstifadəçilər Kəşf boostunu aktiv etdikdə onların videoları burada görünəcək.</p></>
+                <><div className={styles.emptyFeedTitle}>{featuredError || 'Paylaşılan məzmun yoxdur'}</div><p>İstifadəçilər Kəşf boostunu aktiv etdikdə onların videoları burada görünəcək.</p></>
               ) : feedError ? <><div className={styles.emptyFeedTitle}>{feedError}</div><p>İnternet bağlantısını yoxlayın və yenidən cəhd edin.</p></> : null}
             </div>
           )
