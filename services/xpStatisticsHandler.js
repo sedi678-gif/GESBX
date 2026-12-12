@@ -64,7 +64,9 @@ module.exports = async function xpStatisticsHandler(req, res) {
       { length: Number(todayKey.slice(8, 10)) },
       (_, index) => `${monthKey}-${String(index + 1).padStart(2, '0')}`,
     );
-    const trackedDayKeys = Array.from(new Set([...dayKeys, ...monthDayKeys]));
+    // The rolling 30-day window already contains every current-month day
+    // except the 1st when today is the 31st. Read only that extra day.
+    const trackedDayKeys = Array.from(new Set([...dayKeys, monthDayKeys[0]]));
 
     const [ledgerSnapshot, postRewardsSnapshot, dailySnapshots] = await Promise.all([
       db.collection('xp_ledger').where('playerId', '==', userId)
