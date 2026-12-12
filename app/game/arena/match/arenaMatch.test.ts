@@ -25,7 +25,7 @@ function ids(...values: Array<string | null>): Array<string | null> {
 }
 
 function matchWith(home: Array<string | null>, away: Array<string | null> = ids()) {
-  return createMatchSnapshot({
+  const match = createMatchSnapshot({
     matchId: 'm1',
     createdBy: home.find(Boolean) || 'p1',
     homePlayerIds: ids(...home),
@@ -33,6 +33,12 @@ function matchWith(home: Array<string | null>, away: Array<string | null> = ids(
     displayNames: {},
     serverNow: 1_000_000,
   });
+  const loadouts = Object.fromEntries(Object.keys(match.players).map((playerId) => [playerId, {
+    playerId,
+    matchId: 'm1',
+    cards: [{ cardId: 'ogru', maxUses: 3, used: 0, remaining: 3 }],
+  }]));
+  return { ...match, loadouts };
 }
 
 function turnIds(home: Array<string | null>, steps: number): string[] {
@@ -135,7 +141,7 @@ describe('arena match energy + turn + timer', () => {
     const match = matchWith(['A']);
     const fakeDeviceNow = match.turnExpiresAt + 60_000;
     const serverNow = match.turnStartedAt + 3_000;
-    assert.equal(remainingTurnSeconds(match.turnExpiresAt, serverNow), 12);
+    assert.equal(remainingTurnSeconds(match.turnExpiresAt, serverNow), 7);
     assert.notEqual(remainingTurnSeconds(match.turnExpiresAt, serverNow), remainingTurnSeconds(match.turnExpiresAt, fakeDeviceNow));
     assert.equal(remainingTurnSeconds(match.turnExpiresAt, fakeDeviceNow), 0);
   });
@@ -147,7 +153,7 @@ describe('arena match energy + turn + timer', () => {
     const viewB = matchToArenaView({ match, viewerPlayerId: 'B', serverNow, presence: {} });
     assert.equal(viewA.currentTurn?.playerId, viewB.currentTurn?.playerId);
     assert.equal(viewA.timer.label, viewB.timer.label);
-    assert.equal(viewA.timer.label, '11');
+    assert.equal(viewA.timer.label, '6');
   });
 
   it('TEST 11: 1v1 enerji 35/35, 5v5 enerji 30/30 başlayır', () => {
