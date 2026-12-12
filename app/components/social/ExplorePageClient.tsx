@@ -624,7 +624,7 @@ export default function ExplorePageClient() {
               <button type="button" className={styles.videoTopActionBtn} onClick={() => setPostMenuOpen((open) => !open)} aria-label="Daha çox seçim" aria-expanded={postMenuOpen}>⋮</button>
               {postMenuOpen && <div role="menu" className={styles.videoTopMenu}>
                 <button type="button" role="menuitem" onClick={() => { setPostMenuOpen(false); setShowReport(true); }}>⚑ Şikayət et</button>
-                {canDeleteCurrentPost && <button type="button" role="menuitem" disabled={deletingPost} onClick={() => { setPostMenuOpen(false); void handleDeleteCurrentPost(); }}>{deletingPost ? 'Silinir…' : '🗑 Sil'}</button>}
+                {canDeleteCurrentPost && <button type="button" role="menuitem" className={styles.contextMenuDanger} disabled={deletingPost} onClick={() => { setPostMenuOpen(false); void handleDeleteCurrentPost(); }}>{deletingPost ? 'Silinir…' : 'Sil'}</button>}
               </div>}
             </div>
           ) : null}
