@@ -2078,8 +2078,13 @@ function ProfilePageContent() {
               title="Sağa sürüşdür"
               disabled={buyingDiscoverBoost}
               onClick={() => boostOptionsScrollRef.current?.scrollBy({ left: 300, behavior: 'smooth' })}
-              style={{ position: 'absolute', right: 2, top: '50%', transform: 'translateY(-50%)', width: 34, height: 42, border: '1px solid #6d28d9', borderRadius: 10, background: 'rgba(17,24,39,.94)', color: '#fff', fontSize: 24, lineHeight: 1, cursor: 'pointer', boxShadow: '0 0 14px rgba(0,0,0,.45)' }}
-            >→</button>
+              style={{ position: 'absolute', right: 2, top: '50%', transform: 'translateY(-50%)', display: 'grid', placeItems: 'center', width: 38, height: 44, padding: 0, border: '1px solid rgba(167,139,250,.72)', borderRadius: 12, background: 'linear-gradient(145deg, rgba(91,33,182,.96), rgba(49,46,129,.97))', color: '#fff', cursor: 'pointer', boxShadow: '0 4px 16px rgba(76,29,149,.38), inset 0 1px 0 rgba(255,255,255,.16)' }}
+            >
+              <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M5 12h14" />
+                <path d="m13 5 7 7-7 7" />
+              </svg>
+            </button>
             </div>
             <button
               type="button"
