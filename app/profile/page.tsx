@@ -1470,9 +1470,9 @@ function ProfilePageContent() {
           </button>
           <AppLink href="/settings" className={profileStyles.settingsBtn} title="Ayarlar" aria-label="Ayarlar">
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ display: 'block', flex: '0 0 22px' }}>
-              <path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8Z" />
-              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06-1.7 2.94-.08-.03a1.65 1.65 0 0 0-1.78.3l-.07.06h-3.4l-.02-.09a1.65 1.65 0 0 0-1.26-1.28l-.09-.02-1.7-2.94.06-.06a1.65 1.65 0 0 0 .3-1.78l-.03-.08v-3.4l.09-.02a1.65 1.65 0 0 0 1.28-1.26l.02-.09 2.94-1.7.06.06a1.65 1.65 0 0 0 1.78.3l.08-.03h3.4l.02.09a1.65 1.65 0 0 0 1.26 1.28l.09.02 1.7 2.94-.06.06a1.65 1.65 0 0 0-.3 1.78l.03.08Z" transform="translate(-1.2 -1.2)" />
-            </svg>      </svg>
+              <circle cx="12" cy="11.5" r="3.5" />
+              <path d="m19.4 15 .1.1a1.8 1.8 0 0 1-2.5 2.5l-.1-.1a1.8 1.8 0 0 0-3 .9v.2a1.8 1.8 0 0 1-3.6 0v-.2a1.8 1.8 0 0 0-3-.9l-.1.1a1.8 1.8 0 0 1-2.5-2.5l.1-.1a1.8 1.8 0 0 0-.9-3h-.2a1.8 1.8 0 0 1 0-3.6h.2a1.8 1.8 0 0 0 .9-3l-.1-.1a1.8 1.8 0 0 1 2.5-2.5l.1.1a1.8 1.8 0 0 0 3-.9v-.2a1.8 1.8 0 0 1 3.6 0v.2a1.8 1.8 0 0 0 3 .9l.1-.1a1.8 1.8 0 0 1 2.5 2.5l-.1.1a1.8 1.8 0 0 0 .9 3h.2a1.8 1.8 0 0 1 0 3.6h-.2a1.8 1.8 0 0 0-.9 3Z" />
+            </svg>      </svg>      </svg>
           </AppLink>
           <NotificationBell />
         </div>
