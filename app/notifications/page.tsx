@@ -42,27 +42,36 @@ export default function NotificationsPage() {
   const [expiredItem, setExpiredItem] = useState<AppNotification | null>(null);
 
   useEffect(() => {
-    if (!profileId || !/^\d{1,20}$/.test(profileId)) {
+    if (!profileId || !/^\\d{1,20}$/.test(profileId)) {
       setItems([]);
       setLoading(false);
       return;
     }
     let active = true;
+    let loadingRequest = false;
     const refresh = async () => {
+      if (loadingRequest || document.visibilityState === 'hidden') return;
+      loadingRequest = true;
       try {
         const notifications = await fetchNotificationInbox(profileId);
         if (active) setItems(notifications);
       } catch (error) {
         if (active) console.error('[Notifications] list failed:', error);
       } finally {
+        loadingRequest = false;
         if (active) setLoading(false);
       }
     };
     void refresh();
-    const timer = window.setInterval(() => void refresh(), 15000);
+    const refreshWhenVisible = () => {
+      if (document.visibilityState === 'visible') void refresh();
+    };
+    window.addEventListener('focus', refreshWhenVisible);
+    document.addEventListener('visibilitychange', refreshWhenVisible);
     return () => {
       active = false;
-      window.clearInterval(timer);
+      window.removeEventListener('focus', refreshWhenVisible);
+      document.removeEventListener('visibilitychange', refreshWhenVisible);
     };
   }, [profileId]);
 
