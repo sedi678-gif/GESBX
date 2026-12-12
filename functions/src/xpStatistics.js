@@ -33,6 +33,7 @@ async function getXpStatistics({ uid, payload }) {
   const owned = await requireOwnedPlayer(uid, payload.userId);
   const now = Date.now();
   const todayKey = bakuDayKey(now);
+  const monthKey = todayKey.slice(0, 7);
   const dayKeys = Array.from({ length: PERIOD_DAYS }, (_, index) => (
     new Date(Date.parse(`${todayKey}T00:00:00.000Z`) - (PERIOD_DAYS - 1 - index) * DAY_MS)
       .toISOString()
@@ -52,6 +53,7 @@ async function getXpStatistics({ uid, payload }) {
   ]);
 
   let lifetimeEarnedXp = 0;
+  let monthEarnedXp = 0;
   const addEarnedXp = (rawAmount, createdAt) => {
     const amount = Math.max(0, Math.trunc(Number(rawAmount) || 0));
     if (amount <= 0) return;
@@ -60,6 +62,7 @@ async function getXpStatistics({ uid, payload }) {
     if (!createdAtMs) return;
     const key = bakuDayKey(createdAtMs);
     if (dayTotals.has(key)) dayTotals.set(key, dayTotals.get(key) + amount);
+    if (key.startsWith(monthKey)) monthEarnedXp += amount;
   };
 
   // Post rewards are counted from their own reward records so they remain
@@ -91,6 +94,8 @@ async function getXpStatistics({ uid, payload }) {
     playerId: owned.playerId,
     lifetimeEarnedXp,
     periodEarnedXp,
+    monthEarnedXp,
+    monthKey,
     periodDays: PERIOD_DAYS,
     days,
     calculatedAt: now,
