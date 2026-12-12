@@ -77,6 +77,21 @@ function grantScore(
   };
 }
 
+function drainOpponentEnergy(match: ArenaMatchState, fromSide: ArenaSide, amount: number): ArenaMatchState {
+  const targetSide = opposite(fromSide);
+  const targetIds = targetSide === 'home' ? match.homePlayerIds : match.awayPlayerIds;
+  const targetId = targetIds.find((id): id is string => Boolean(id));
+  if (!targetId || !match.players[targetId]) return match;
+  const target = match.players[targetId];
+  return {
+    ...match,
+    players: {
+      ...match.players,
+      [targetId]: { ...target, energy: Math.max(0, target.energy - amount) },
+    },
+  };
+}
+
 function transferScore(
   match: ArenaMatchState,
   fromSide: ArenaSide,
@@ -131,8 +146,8 @@ function replaceOpponentCard(
   };
 }
 
-function spyReveal(match: ArenaMatchState, opponentId: string, viewerId: string): { match: ArenaMatchState; ids: string[] } {
-  const cards = revealCasusCards((match.loadouts[opponentId]?.cards ?? []).map((card) => card.cardId));
+function spyReveal(match: ArenaMatchState, opponentId: string, viewerId: string, seed: string): { match: ArenaMatchState; ids: string[] } {
+  const cards = revealCasusCards((match.loadouts[opponentId]?.cards ?? []).map((card) => card.cardId), seed);
   const effects = effectsOf(match);
   return {
     ids: cards,
@@ -184,16 +199,19 @@ export function resolveArenaCardEffect(input: {
 
   const mimicMode = resolvedCard !== cardId ? validateArenaCardMode(resolvedCard, null) : mode;
   const damage = officialArenaDamage({
-    cardId: resolvedCard === cardId ? cardId : resolvedCard,
-    mode: resolvedCard === cardId ? mode : mimicMode,
+    cardId: resolvedCard,
+    mode: mimicMode,
     activeUsers: input.activeUsers,
     multiplier,
   });
-  const extra = cardId === 'joker' ? officialArenaDamage({ cardId: 'joker', activeUsers: input.activeUsers, multiplier }) : 0;
-  const totalDamage =
-    cardId === 'joker'
-      ? Math.min(ARENA_TRANSFER_MAX, damage + extra)
-      : officialArenaDamage({ cardId, mode, activeUsers: input.activeUsers, multiplier });
+  // Joker inherits the copied card's effect and damage; it does not stack its own base damage.
+  const energyOnlyEffect = match.gameMode === '1v1' && (
+    (resolvedCard === 'felaket' && mimicMode === 'tsunami') ||
+    (resolvedCard === 'qutb' && mimicMode === 'ice')
+  );
+  const totalDamage = energyOnlyEffect
+    ? 0
+    : Math.min(ARENA_TRANSFER_MAX, damage);
 
   const replayed = prior.forcedReplay?.playerId === playerId && prior.forcedReplay.cardId === cardId;
   let next = match;
@@ -391,12 +409,18 @@ export function resolveArenaCardEffect(input: {
     summary = replaced ? `Sehrbaz ${replaced.from} → ${replaced.to}` : 'Sehrbaz';
   } else if (resolvedCard === 'casus' || cardId === 'casus') {
     if (opponentId) {
-      const spy = spyReveal(next, opponentId, playerId);
+      const spy = spyReveal(next, opponentId, playerId, actionId);
       next = spy.match;
       revealedCardIds = spy.ids;
     }
     next = grantScore(next, side, totalDamage, serverNow);
     summary = `Casus ${revealedCardIds.length} kart göstərdi`;
+  } else if (match.gameMode === '1v1' && effectCard === 'felaket' && effectMode === 'tsunami') {
+    next = drainOpponentEnergy(next, side, 4);
+    summary = 'Sunami rəqibin enerjisini 4 vahid azaltdı';
+  } else if (match.gameMode === '1v1' && effectCard === 'qutb' && effectMode === 'ice') {
+    next = drainOpponentEnergy(next, side, 3);
+    summary = 'Buz rəqibin enerjisini 3 vahid azaltdı';
   } else if (cardId === 'qul' || resolvedCard === 'qul') {
     const defSide = opposite(side);
     peak = peakTenMinuteWindow(next.scoreHistory, defSide, serverNow);
@@ -447,7 +471,7 @@ export function resolveArenaCardEffect(input: {
     next = transferScore(next, side, prior.forcedReplay.ownerSide, Math.floor(totalDamage * 0.5), serverNow);
   }
 
-  if (effectCard === 'qutb' && effectMode === 'ice' && !deferClick) {
+  if (effectCard === 'qutb' && effectMode === 'ice' && !deferClick && match.gameMode !== '1v1') {
     next = {
       ...next,
       effects: {
