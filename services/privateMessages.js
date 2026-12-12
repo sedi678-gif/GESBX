@@ -210,7 +210,7 @@ async function listChats(db, profileId) {
   const messageQueries = profileIdVariants.flatMap((value) => [
     db.collection('private_messages').where('recipientId', '==', value)
       .select('senderId', 'recipientId', 'chatId', 'readAt', 'createdAt', 'type', 'text', 'fileName', 'deliveredAt')
-      .limit(500).get(),
+      .orderBy('createdAt', 'desc').limit(500).get(),
     db.collection('private_messages').where('senderId', '==', value)
       .select('senderId', 'recipientId', 'chatId', 'readAt', 'createdAt', 'type', 'text', 'fileName', 'deliveredAt')
       .limit(500).get(),
