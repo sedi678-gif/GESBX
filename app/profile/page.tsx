@@ -1608,6 +1608,11 @@ function ProfilePageContent() {
           <span className={profileStyles.actionIcon} aria-hidden="true"><svg width="23" height="23" viewBox="0 0 64 64" fill="none"><defs><linearGradient id="profileGiftGlyph" x1="6" y1="7" x2="58" y2="57"><stop stopColor="#38BDF8"/><stop offset=".52" stopColor="#818CF8"/><stop offset="1" stopColor="#EC4899"/></linearGradient></defs><path d="M8 26h48v30H8V26Z" fill="url(#profileGiftGlyph)" fillOpacity=".72" stroke="url(#profileGiftGlyph)" strokeWidth="3.5" strokeLinejoin="round"/><path d="M5 17h54v12H5V17Z" fill="url(#profileGiftGlyph)" stroke="url(#profileGiftGlyph)" strokeWidth="3.5" strokeLinejoin="round"/><path d="M32 17v39" stroke="#fff" strokeWidth="4"/><path d="M32 17c-15 0-20-2-18-9 2-7 13-4 18 9Zm0 0c15 0 20-2 18-9-2-7-13-4-18 9Z" fill="url(#profileGiftGlyph)" stroke="#fff" strokeWidth="2.5" strokeLinejoin="round"/></svg></span>
           <span className={profileStyles.actionLabel}>Hədiyyələr</span>
         </button>
+        <Link href="/profile/xp" className={`${profileStyles.profileQuickBtn} ${profileStyles.quickXp}`} aria-label={`Gündəlik XP: ${dailyXp.toLocaleString('az-AZ')}. XP statistikasını aç`}>
+          <span className={profileStyles.xpQuickMark} aria-hidden="true">XP</span>
+          <span className={profileStyles.xpQuickLabel}>Gündəlik XP</span>
+          <span className={profileStyles.xpQuickValue}>{dailyXp.toLocaleString('az-AZ')}</span>
+        </Link>
 
       </div>
 
