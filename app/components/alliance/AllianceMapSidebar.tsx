@@ -112,7 +112,7 @@ export default function AllianceMapSidebar() {
             autoComplete="off"
             aria-label="Yeni ittifaq adı"
           />
-          <p className={styles.allianceRenameHint}>Köhnə döyüş nəticələri və xallar dəyişmir.</p>
+          <p className={styles.allianceRenameHint}>İttifaqın mövcud xalları və üzvləri saxlanılır.</p>
           {renameError ? <p className={styles.battleJoinWarn}>{renameError}</p> : null}
           <button type="submit" className={styles.battleAttackBtn} disabled={renameBusy}>
             {renameBusy ? 'Saxlanılır…' : 'Yadda saxla'}
