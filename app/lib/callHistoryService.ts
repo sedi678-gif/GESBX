@@ -1,4 +1,4 @@
-import { deleteDoc, doc, Unsubscribe } from 'firebase/firestore';
+import { collection, deleteDoc, doc, onSnapshot, query, where, Unsubscribe } from 'firebase/firestore';
 import { db } from '@/firebase';
 import { privateMessagesRequest } from './messageService';
 
@@ -86,52 +86,58 @@ export function listenCallHistory(
   onError?: (error: Error) => void
 ): Unsubscribe {
   const profileKey = String(userId).trim();
+  const records = new Map<string, CallHistoryItem>();
   let cancelled = false;
-  let loading = false;
-  let reportedError = false;
-  let lastSignature = '';
+  let fallbackStarted = false;
 
-  const load = async () => {
-    if (cancelled || loading || !profileKey) return;
-    loading = true;
-    try {
-      const items = await fetchCallHistory(profileKey);
-      if (cancelled) return;
-      reportedError = false;
-      const signature = items.map((item) =>
-        [item.documentId, item.status, item.createdAt, item.peerName].join(':')
-      ).join('|');
-      if (signature !== lastSignature) {
-        lastSignature = signature;
-        callback(items);
-      }
-    } catch (error) {
-      if (!cancelled && !reportedError) {
-        reportedError = true;
-        onError?.(error instanceof Error ? error : new Error(String(error)));
-      }
-    } finally {
-      loading = false;
-    }
+  const publish = () => {
+    if (cancelled) return;
+    const items = [...records.values()].sort((a, b) => b.createdAt - a.createdAt).slice(0, 50);
+    callback(items);
   };
 
-  void load();
-  const interval = window.setInterval(() => {
-    if (document.visibilityState === 'visible') void load();
-  }, 10_000);
-  const refresh = () => {
-    if (document.visibilityState === 'visible') void load();
+  const ingest = (data: RawCallRecord, documentId: string) => {
+    const item = toCallHistoryItem(data, documentId, profileKey);
+    if (item) records.set(documentId, item);
   };
-  window.addEventListener('focus', refresh);
-  window.addEventListener('online', refresh);
-  document.addEventListener('visibilitychange', refresh);
+
+  const loadFallback = () => {
+    if (cancelled || fallbackStarted) return;
+    fallbackStarted = true;
+    void fetchCallHistory(profileKey)
+      .then((items) => {
+        if (cancelled) return;
+        items.forEach((item) => records.set(item.documentId, item));
+        publish();
+      })
+      .catch((error) => {
+        if (!cancelled) onError?.(error instanceof Error ? error : new Error(String(error)));
+      });
+  };
+
+  const callerQuery = query(collection(db, 'call_sessions'), where('callerId', '==', profileKey));
+  const calleeQuery = query(collection(db, 'call_sessions'), where('calleeId', '==', profileKey));
+  const unsubCaller = onSnapshot(callerQuery, (snap) => {
+    if (cancelled) return;
+    snap.forEach((document) => ingest(document.data() as RawCallRecord, document.id));
+    publish();
+  }, (error) => {
+    console.error('[Calls] caller history listener failed; using server fallback:', error);
+    loadFallback();
+  });
+  const unsubCallee = onSnapshot(calleeQuery, (snap) => {
+    if (cancelled) return;
+    snap.forEach((document) => ingest(document.data() as RawCallRecord, document.id));
+    publish();
+  }, (error) => {
+    console.error('[Calls] callee history listener failed; using server fallback:', error);
+    loadFallback();
+  });
 
   return () => {
     cancelled = true;
-    window.clearInterval(interval);
-    window.removeEventListener('focus', refresh);
-    window.removeEventListener('online', refresh);
-    document.removeEventListener('visibilitychange', refresh);
+    unsubCaller();
+    unsubCallee();
   };
 }
 
