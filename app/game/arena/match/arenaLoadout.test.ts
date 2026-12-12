@@ -158,7 +158,7 @@ describe('arena loadout + card play', () => {
     const b = assertArenaLoadoutLockAllowed({
       match,
       playerId: 'B',
-      cardIds: ['duman', 'casus', 'qaya', 'guzgu', 'usyan'],
+      cardIds: ['duman', 'casus', 'qaya', 'guzgu', 'tikanli'],
     });
     match = applyLockedLoadout(match, b, 1_000_000);
     assert.equal(match.currentTurn, 'A');
