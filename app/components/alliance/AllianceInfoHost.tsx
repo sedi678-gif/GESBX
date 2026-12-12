@@ -27,7 +27,7 @@ export default function AllianceInfoHost({
   }, [alliance, alliances]);
   const members = useMemo(() => {
     if (!alliance) return [];
-    return alliance.members.map((id) => ({
+    return (alliance.members ?? []).map((id) => ({
       id,
       name: players.find((player) => player.odId === id)?.displayName || (id === alliance.leaderId ? alliance.leader : `Oyunçu ${id}`),
       leader: id === alliance.leaderId,
@@ -50,7 +50,7 @@ export default function AllianceInfoHost({
           <p>👑 Lider: {alliance.leader}</p>
           <p>🏆 Reytinq: {rank ? `#${rank}` : 'hesablanır'}</p>
           <p>⭐ İttifaq xalı: {(Number(alliance.score) || 0).toLocaleString('az-AZ')}</p>
-          <p>👥 Üzvlər: {alliance.members.length}/50</p>
+          <p>👥 Üzvlər: {(alliance.members ?? []).length}/50</p>
           <p>🏰 Qala səviyyəsi: Lv.{alliance.fortressLevel ?? 1}</p>
           <h4>İttifaq üzvləri</h4>
           {members.length ? (
