@@ -3,9 +3,11 @@ import {
   arenaEnergyStartForMode,
   ARENA_SLOT_COUNT,
   ARENA_TURN_DURATION_MS,
+  arenaTurnDurationForMode,
   ARENA_TURN_ROLES,
 } from './config';
 import { emptyArenaEffects } from './effects/types';
+import { officialArenaCardCost } from './catalog';
 import type { ArenaMatchState, ArenaPlayerState, ArenaSide, ArenaTurnSeat } from './types';
 
 function padSlots(ids: Array<string | null> | undefined): Array<string | null> {
@@ -202,13 +204,30 @@ export function createMatchSnapshot(input: {
     turnIndex: 0,
     turnSeq: 0,
     turnStartedAt: input.serverNow,
-    turnExpiresAt: input.serverNow + ARENA_TURN_DURATION_MS,
-    turnDuration: ARENA_TURN_DURATION_MS,
+    turnExpiresAt: input.serverNow + arenaTurnDurationForMode(gameMode),
+    turnDuration: arenaTurnDurationForMode(gameMode),
     lastActionId: null,
     lastActionTurnSeq: -1,
     createdAt: input.serverNow,
     updatedAt: input.serverNow,
   };
+}
+
+function playerCanPlayAnyCard(match: ArenaMatchState, playerId: string): boolean {
+  const player = match.players[playerId];
+  const loadout = match.loadouts[playerId];
+  if (!player || !loadout) return false;
+  const forced = match.effects?.forcedReplay;
+  const cards = loadout.cards.filter((card) =>
+    card.remaining > 0 &&
+    player.energy >= officialArenaCardCost(card.cardId) &&
+    (!forced || forced.playerId !== playerId || forced.cardId === card.cardId)
+  );
+  return cards.length > 0;
+}
+
+export function canArenaPlayerContinue(match: ArenaMatchState, playerId: string): boolean {
+  return playerCanPlayAnyCard(match, playerId);
 }
 
 export function advanceMatchTurn(match: ArenaMatchState, serverNow: number): ArenaMatchState {
@@ -217,13 +236,26 @@ export function advanceMatchTurn(match: ArenaMatchState, serverNow: number): Are
   const home = seats.filter((seat) => seat.side === 'home');
   const away = seats.filter((seat) => seat.side === 'away');
   const bothSidesPresent = home.length > 0 && away.length > 0;
-  const nextSide = bothSidesPresent
-    ? current.side === 'home' ? 'away' : 'home'
-    : home.length > 0 ? 'home' : 'away';
-  const sideSeats = nextSide === 'home' ? home : away;
-  const turnNumber = match.turnIndex + 1;
-  const sideTurnNumber = bothSidesPresent ? Math.floor(turnNumber / 2) : turnNumber;
-  const next = sideSeats[sideTurnNumber % sideSeats.length] ?? nextFilledSeat(seats, current);
+
+  let next: ArenaTurnSeat;
+  if (match.gameMode === '1v1' && bothSidesPresent) {
+    const opponentSide = current.side === 'home' ? 'away' : 'home';
+    const opponentSeats = opponentSide === 'home' ? home : away;
+    const ownSeats = current.side === 'home' ? home : away;
+    const availableOpponent = opponentSeats.find((seat) => playerCanPlayAnyCard(match, seat.playerId));
+    const availableOwn = ownSeats.find((seat) => playerCanPlayAnyCard(match, seat.playerId));
+    next = availableOpponent ?? availableOwn ?? current;
+  } else {
+    const nextSide = bothSidesPresent
+      ? current.side === 'home' ? 'away' : 'home'
+      : home.length > 0 ? 'home' : 'away';
+    const sideSeats = nextSide === 'home' ? home : away;
+    const turnNumber = match.turnIndex + 1;
+    const sideTurnNumber = bothSidesPresent ? Math.floor(turnNumber / 2) : turnNumber;
+    next = sideSeats[sideTurnNumber % sideSeats.length] ?? nextFilledSeat(seats, current);
+  }
+
+  const duration = arenaTurnDurationForMode(match.gameMode);
   return {
     ...match,
     currentTurn: next.playerId,
@@ -232,8 +264,8 @@ export function advanceMatchTurn(match: ArenaMatchState, serverNow: number): Are
     turnIndex: match.turnIndex + 1,
     turnSeq: match.turnSeq + 1,
     turnStartedAt: serverNow,
-    turnExpiresAt: serverNow + ARENA_TURN_DURATION_MS,
-    turnDuration: ARENA_TURN_DURATION_MS,
+    turnExpiresAt: serverNow + duration,
+    turnDuration: duration,
     lastActionId: null,
     lastActionTurnSeq: -1,
     updatedAt: serverNow,
