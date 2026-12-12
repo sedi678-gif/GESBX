@@ -7740,3 +7740,125 @@
     max-width: 104px !important;
   }
 }
+
+
+/* Correct swap per the existing phone layout:
+   chat preview occupies the LOWER attack slot; HÜCUM occupies the UPPER chat slot.
+   Keep both slots where they already are; only swap the controls. */
+.worldCastleHub .allianceChatStay.allianceChatStayCollapsed {
+  position: fixed !important;
+  top: auto !important;
+  left: 50% !important;
+  right: auto !important;
+  bottom: calc(var(--alliance-map-nav, 68px) + 10px + env(safe-area-inset-bottom, 0px)) !important;
+  width: 60px !important;
+  min-width: 60px !important;
+  max-width: 60px !important;
+  height: 60px !important;
+  min-height: 60px !important;
+  transform: translateX(-50%) !important;
+  z-index: 962 !important;
+  pointer-events: auto !important;
+}
+.worldCastleHub .allianceChatStayCollapsed .allianceChatPreviewButton {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 3px !important;
+  box-sizing: border-box !important;
+  width: 60px !important;
+  min-width: 60px !important;
+  max-width: 60px !important;
+  height: 60px !important;
+  min-height: 60px !important;
+  padding: 4px 3px !important;
+  overflow: hidden !important;
+  border: 1.5px solid rgba(103, 232, 249, .72) !important;
+  border-radius: 50% !important;
+  color: #f8fafc !important;
+  text-align: center !important;
+  background: rgba(8, 26, 46, .48) !important;
+  -webkit-backdrop-filter: blur(12px) saturate(145%) !important;
+  backdrop-filter: blur(12px) saturate(145%) !important;
+  box-shadow: 0 0 12px rgba(14, 165, 233, .24), 0 5px 16px rgba(2, 6, 23, .38) !important;
+}
+.worldCastleHub .allianceChatStayCollapsed .allianceChatPreviewHead {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 2px !important;
+  width: 100% !important;
+  font-size: 6px !important;
+  line-height: 1 !important;
+  letter-spacing: 0 !important;
+}
+.worldCastleHub .allianceChatStayCollapsed .allianceChatPreviewIcon {
+  width: 10px !important;
+  height: 10px !important;
+  flex: 0 0 10px !important;
+}
+.worldCastleHub .allianceChatStayCollapsed .allianceChatLive {
+  display: none !important;
+}
+.worldCastleHub .allianceChatStayCollapsed .allianceChatPreviewMessages {
+  display: flex !important;
+  flex-direction: column !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  gap: 2px !important;
+}
+.worldCastleHub .allianceChatStayCollapsed .allianceChatPreviewMessage,
+.worldCastleHub .allianceChatStayCollapsed .allianceChatPreviewEmpty {
+  display: block !important;
+  width: 100% !important;
+  overflow: hidden !important;
+  font-size: 6px !important;
+  line-height: 1.15 !important;
+  text-overflow: ellipsis !important;
+  white-space: nowrap !important;
+  text-align: center !important;
+}
+.worldCastleHub .soloArenaDock {
+  position: fixed !important;
+  top: auto !important;
+  left: auto !important;
+  right: max(8px, env(safe-area-inset-right, 0px)) !important;
+  bottom: calc(var(--map-dock-bottom, calc(var(--alliance-map-nav, 68px) + 8px)) + (2 * var(--map-btn-size, 56px)) + (2 * var(--map-btn-gap, 6px))) !important;
+  width: 60px !important;
+  min-width: 60px !important;
+  max-width: 60px !important;
+  height: 60px !important;
+  transform: none !important;
+  z-index: 963 !important;
+  pointer-events: auto !important;
+}
+.worldCastleHub .soloArenaDock .soloArenaIdle,
+.worldCastleHub .soloArenaDock .mapRoundBtn {
+  width: 60px !important;
+  min-width: 60px !important;
+  height: 60px !important;
+  min-height: 60px !important;
+  box-sizing: border-box !important;
+}
+.worldCastleHub .soloArenaDock .mapRoundBtn {
+  border-radius: 50% !important;
+}
+@media (max-width: 380px) {
+  .worldCastleHub .allianceChatStay.allianceChatStayCollapsed,
+  .worldCastleHub .allianceChatStayCollapsed .allianceChatPreviewButton {
+    width: 56px !important;
+    min-width: 56px !important;
+    max-width: 56px !important;
+    height: 56px !important;
+    min-height: 56px !important;
+  }
+  .worldCastleHub .soloArenaDock,
+  .worldCastleHub .soloArenaDock .soloArenaIdle,
+  .worldCastleHub .soloArenaDock .mapRoundBtn {
+    width: 56px !important;
+    min-width: 56px !important;
+    height: 56px !important;
+    min-height: 56px !important;
+  }
+}
