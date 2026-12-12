@@ -140,7 +140,7 @@ export default function NotificationsPage() {
   return (
     <main style={{ minHeight: '100dvh', padding: 'calc(env(safe-area-inset-top, 0px) + 18px) 14px 100px', color: 'var(--foreground, #f8fafc)', background: 'var(--background, #020617)' }}>
       <header style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginBottom: 18 }}>
-        <button type="button" aria-label="Profilə qayıt" onClick={() => router.push('/profile')} style={{ flex: '0 0 40px', width: 40, height: 40, borderRadius: 12, border: '1px solid rgba(148,163,184,.25)', background: 'rgba(148,163,184,.1)', color: 'inherit', fontSize: 22 }}>←</button>
+        <button type="button" aria-label="Profilə qayıt" onClick={() => router.push('/profile')} style={{ flex: '0 0 40px', width: 40, height: 40, display: 'grid', placeItems: 'center', padding: 0, borderRadius: 12, border: '1px solid rgba(167,139,250,.72)', background: 'linear-gradient(145deg, rgba(91,33,182,.96), rgba(49,46,129,.97))', color: '#fff', cursor: 'pointer', boxShadow: '0 4px 16px rgba(76,29,149,.38), inset 0 1px 0 rgba(255,255,255,.16)' }}><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M19 12H5" /><path d="m12 5-7 7 7 7" /></svg></button>
         <div style={{ flex: 1, minWidth: 0 }}>
           <h1 style={{ fontSize: 24, fontWeight: 800, margin: 0 }}>Bildirişlər</h1>
           <p style={{ opacity: .65, fontSize: 13, margin: '5px 0 0' }}>İzləyicilər, bəyənmələr, rəylər və rəy bəyənmələri</p>
