@@ -7500,14 +7500,14 @@
 }
 
 
-/* Chat preview now occupies the former central attack-launch position. */
+/* Chat preview placement and attack launcher alignment. */
 .worldCastleHub .allianceChatStay.allianceChatStayCollapsed {
   position: absolute;
   top: auto;
   left: 50%;
   right: auto;
-  bottom: calc(var(--alliance-map-nav, 68px) + 10px + env(safe-area-inset-bottom, 0px));
-  width: min(320px, calc(100vw - 112px));
+  bottom: calc(var(--alliance-map-nav, 68px) + 6px + env(safe-area-inset-bottom, 0px));
+  width: min(300px, calc(100vw - 132px));
   height: auto;
   transform: translateX(-50%);
 }
@@ -7516,7 +7516,7 @@
   flex-direction: column;
   gap: 5px;
   width: 100%;
-  min-height: 58px;
+  min-height: 59px;
   padding: 7px 11px;
   border: 1px solid rgba(103, 232, 249, .52);
   border-radius: 13px;
@@ -7566,12 +7566,11 @@
 .allianceChatPreviewMessage b { color: #a5f3fc; }
 .allianceChatPreviewEmpty { color: #94a3b8; }
 
-/* Attack keeps its existing matchmaking action, but takes the former chat
-   launcher position and uses the same compact round-button treatment. */
+/* Attack sits one standard button-gap above the Kartlar/Xəritə pair. */
 .worldCastleHub .soloArenaDock {
   left: auto;
   right: max(8px, env(safe-area-inset-right, 0px));
-  bottom: calc(var(--map-dock-bottom, calc(var(--alliance-map-nav, 68px) + 8px)) + var(--map-btn-size, 56px) + var(--map-btn-gap, 6px) + var(--map-btn-size, 56px) + var(--map-btn-gap, 6px) + 4px);
+  bottom: calc(var(--map-dock-bottom, calc(var(--alliance-map-nav, 68px) + 8px)) + (2 * var(--map-btn-size, 56px)) + (2 * var(--map-btn-gap, 6px)));
   transform: none;
 }
 .worldCastleHub .soloArenaDock .mapRoundBtn {
@@ -7597,12 +7596,15 @@
   .worldCastleHub .allianceChatStay.allianceChatStayCollapsed {
     left: 50%;
     right: auto;
-    bottom: calc(var(--alliance-map-nav, 68px) + 10px + env(safe-area-inset-bottom, 0px));
-    width: min(320px, calc(100vw - 112px));
+    bottom: calc(var(--alliance-map-nav, 68px) + 6px + env(safe-area-inset-bottom, 0px));
+    width: min(300px, calc(100vw - 132px));
     transform: translateX(-50%);
   }
+}
+@media (max-width: 768px) and (orientation: landscape),
+  (orientation: landscape) and (max-height: 430px) {
   .worldCastleHub .soloArenaDock {
     right: max(8px, env(safe-area-inset-right, 0px));
-    bottom: calc(var(--map-dock-bottom) + var(--map-btn-size) + var(--map-btn-gap) + var(--map-btn-size) + var(--map-btn-gap) + 4px);
+    bottom: calc(var(--map-dock-bottom) + var(--map-btn-size) + (2 * var(--map-btn-gap)));
   }
 }
