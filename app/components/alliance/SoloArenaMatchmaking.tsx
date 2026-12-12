@@ -100,7 +100,7 @@ export default function SoloArenaMatchmaking() {
         {queue.state === 'waiting' ? (
           <div className={styles.soloArenaPanel}>
             <strong>Rəqib axtarılır…</strong>
-            <span>1v1 döyüşü · İttifaq üzvləri də qoşula bilər</span>
+            <span>1v1 · Əvvəl aktiv oyunçular, sonra oflayn rəqib axtarılır</span>
             <button type="button" className={styles.soloArenaCancel} disabled={busy} onClick={() => void cancelSearch()}>
               Axtarışı dayandır
             </button>
@@ -125,10 +125,10 @@ export default function SoloArenaMatchmaking() {
           <div className={styles.soloArenaIdle}>
             <AllianceMapRoundBtn
               icon={<IconMapAttack />}
-              label="1v1"
+              label="Hücum"
               disabled={busy}
               onClick={() => void startSearch()}
-              title="Birəbir döyüş başlat"
+              title="İttifaq hücumu: əvvəl aktiv, sonra oflayn oyunçu axtar"
             />
           </div>
         )}
