@@ -214,4 +214,18 @@ module.exports = async function paypalApi(req, res) {
   return paypalPayoutRequest(req, res);
 };
 
+module.exports.handlers = {
+  zegoToken: zegoTokenApi,
+  zegoRegisterUser: zegoRegisterUserApi,
+  socialLikes,
+  messages: privateMessages,
+  pushRegister: pushNotifications.register,
+  pushSend: pushNotifications.send,
+  pushInbox: pushNotifications.inbox,
+  pushRead: pushNotifications.markRead,
+  accountLifecycle,
+  paypalRequest: paypalPayoutRequest,
+  paypalWebhook,
+};
+
 module.exports.config = { api: { bodyParser: { sizeLimit: '2mb' } } };

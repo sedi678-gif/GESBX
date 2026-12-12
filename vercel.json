@@ -6,14 +6,6 @@
       "destination": "/api/referrals?action=getXpStatistics"
     },
     {
-      "source": "/api/payout/request",
-      "destination": "/api/paypal?handler=request"
-    },
-    {
-      "source": "/api/webhooks/paypal",
-      "destination": "/api/paypal?handler=webhook"
-    },
-    {
       "source": "/model/:path*",
       "destination": "/models/:path*"
     },
