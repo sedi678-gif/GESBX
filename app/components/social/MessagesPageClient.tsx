@@ -2214,7 +2214,7 @@ export default function MessagesPageClient() {
                           className={styles.avatar}
                           onError={(event) => { event.currentTarget.onerror = null; event.currentTarget.src = DEFAULT_AVATAR; }}
                         />
-                        <span className={styles.msgCallDir}>{call.direction === 'incoming' ? '↓' : '↑'}</span>
+                        <span className={`${styles.msgCallDir} ${call.direction === 'incoming' ? styles.msgCallDirIncoming : styles.msgCallDirOutgoing}`} aria-label={call.direction === 'incoming' ? 'Gələn zəng' : 'Gedən zəng'}>{call.direction === 'incoming' ? '↓' : '↑'}</span>
                         <div className={styles.msgChatBody}>
                           <span className={styles.msgChatName}>{call.peerName}</span>
                           <p className={styles.msgChatPreview}>
