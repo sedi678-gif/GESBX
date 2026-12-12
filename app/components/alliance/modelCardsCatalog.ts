@@ -159,12 +159,10 @@ export function modelCardImageUrl(def: ModelCardDef): string {
 }
 
 export function modelCardInfoUrls(def: ModelCardDef): string[] {
-  return [
-    modelCardPublicUrl(def.folder, 'info.json'),
-    modelCardPublicUrl(def.folder, 'info.js'),
+  return Array.from(new Set([
     modelCardPublicUrl(def.imageFolder, 'info.json'),
-    modelCardPublicUrl(def.imageFolder, 'info.js'),
-  ];
+    modelCardPublicUrl(def.folder, 'info.json'),
+  ]));
 }
 
 export interface ParsedModelCardInfo {
@@ -196,6 +194,7 @@ export function parseModelCardInfo(raw: string): ParsedModelCardInfo {
     /* plain text info.json */
   }
 
-  const firstLine = text.split(/\r?\n/, 1)[0]?.trim();
-  return { title: firstLine, body: text };
+  const lines = text.split(/\r?\n/);
+  const title = lines.shift()?.trim();
+  return { title, body: lines.join('\n').trim() };
 }
