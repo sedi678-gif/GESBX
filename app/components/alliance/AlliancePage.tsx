@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import AppBottomNav from '@/app/components/AppBottomNav';
 import { useAllianceBrain } from './AllianceBrainContext';
 import AllianceCastleHome from './AllianceCastleHome';
