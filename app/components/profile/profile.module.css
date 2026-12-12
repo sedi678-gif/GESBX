@@ -2209,3 +2209,28 @@
     padding-right: 2px;
   }
 }
+
+
+.adminUploadAction {
+  display: flex;
+  justify-content: flex-end;
+  margin: 0 20px 2px;
+}
+
+.adminUploadButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 16px;
+  border: 1px solid rgba(103, 232, 249, 0.7);
+  border-radius: 12px;
+  background: linear-gradient(115deg, rgba(8, 145, 178, .96) 0%, #4f46e5 55%, #7c3aed 100%);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+  box-shadow: 0 0 14px rgba(34, 211, 238, .22);
+}
