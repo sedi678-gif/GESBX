@@ -119,29 +119,41 @@
 .walletPill {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 5px;
   padding: 8px 12px;
+  min-height: 38px;
+  box-sizing: border-box;
   border-radius: 14px;
-  border: 1px solid rgba(232, 121, 249, 0.55);
+  border: 1px solid rgba(103, 232, 249, 0.42);
   background: rgba(12, 16, 36, 0.85);
   color: #f5d0fe;
-  font-size: 15px;
-  font-weight: 900;
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 1;
   cursor: pointer;
   white-space: nowrap;
-  box-shadow: 0 0 14px rgba(232, 121, 249, 0.28);
+  box-shadow: 0 0 14px rgba(124, 58, 237, 0.2);
 }
 
 .walletCurrencyIcon {
-  display: inline-grid;
-  place-items: center;
-  width: 22px;
-  height: 22px;
-  flex: 0 0 22px;
+  display: inline-block;
+  flex: 0 0 auto;
   color: #a5f3fc;
-  font-size: 25px;
+  font-family: Arial, "Noto Sans", sans-serif;
+  font-size: 18px;
+  font-weight: 700;
   line-height: 1;
+  vertical-align: middle;
+}
+
+.walletBalanceAmount {
+  display: inline-block;
+  color: #f5d0fe;
+  font-size: 14px;
   font-weight: 800;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
 }
 
 .walletPill:active {
