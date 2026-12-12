@@ -1571,13 +1571,13 @@ function ProfilePageContent() {
                 <div className={profileStyles.profileEditMediaIcon}>◎</div>
                 <div className={profileStyles.profileEditMediaInfo}><strong>Profil şəkli</strong><span>Hesabında görünən əsas şəkil</span></div>
                 <button type="button" className={profileStyles.profileEditAction} onClick={() => avatarInputRef.current?.click()} disabled={uploadingAvatar}>{uploadingAvatar ? 'Hazırlanır…' : 'Dəyiş'}</button>
-                <button type="button" className={profileStyles.profileEditRemove} style={{ color: '#ff5b64' }} onClick={() => void removeProfilePhoto('avatar')} disabled={uploadingAvatar}>Sil</button>
+                <button type="button" className={profileStyles.profileEditRemove} style={{ color: '#ff5b64', fontWeight: 700 }} onClick={() => void removeProfilePhoto('avatar')} disabled={uploadingAvatar}>Sil</button>
               </div>
               <div className={profileStyles.profileEditMediaCard}>
                 <div className={profileStyles.profileEditMediaIcon}>▱</div>
                 <div className={profileStyles.profileEditMediaInfo}><strong>Qapaq şəkli</strong><span>Profilinin yuxarı fonu</span></div>
                 <button type="button" className={profileStyles.profileEditAction} onClick={() => bannerInputRef.current?.click()} disabled={uploadingBanner}>{uploadingBanner ? 'Hazırlanır…' : 'Dəyiş'}</button>
-                <button type="button" className={profileStyles.profileEditRemove} style={{ color: '#ff5b64' }} onClick={() => void removeProfilePhoto('banner')} disabled={uploadingBanner || !currentUser.bannerImage}>Sil</button>
+                <button type="button" className={profileStyles.profileEditRemove} style={{ color: '#ff5b64', fontWeight: 700 }} onClick={() => void removeProfilePhoto('banner')} disabled={uploadingBanner || !currentUser.bannerImage}>Sil</button>
               </div>
             </div>
 
@@ -1702,7 +1702,7 @@ function ProfilePageContent() {
             <div className={profileStyles.postViewerHeader}>
               <h3 className={profileStyles.postViewerTitle}>{activePost.title}</h3>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                <div style={{ position: 'relative' }}><button type="button" className={socialStyles.commentMiniAction} onClick={() => setOwnPostMenuOpen((open) => !open)} aria-label="Paylaşım menyusu" aria-expanded={ownPostMenuOpen} style={{ width: 30, height: 34, padding: 0, border: 0, borderRadius: 0, background: 'transparent', boxShadow: 'none', color: '#fff', fontSize: 27, lineHeight: 1 }}>⋮</button>{ownPostMenuOpen && <div role="menu" style={{ position: 'absolute', right: 0, top: 38, zIndex: 10, minWidth: 130, padding: 6, borderRadius: 10, background: '#111827', border: '1px solid rgba(255,255,255,.18)' }}><button type="button" role="menuitem" onClick={() => { setOwnPostMenuOpen(false); void handleDeleteOwnPost(activePost.id); }} style={{ width: '100%', padding: 10, border: 0, background: 'transparent', color: '#ff5b64', textAlign: 'left' }}>Sil</button></div>}</div>
+                <div style={{ position: 'relative' }}><button type="button" className={socialStyles.commentMiniAction} onClick={() => setOwnPostMenuOpen((open) => !open)} aria-label="Paylaşım menyusu" aria-expanded={ownPostMenuOpen} style={{ width: 30, height: 34, padding: 0, border: 0, borderRadius: 0, background: 'transparent', boxShadow: 'none', color: '#fff', fontSize: 27, lineHeight: 1 }}>⋮</button>{ownPostMenuOpen && <div role="menu" style={{ position: 'absolute', right: 0, top: 38, zIndex: 10, minWidth: 130, padding: 6, borderRadius: 10, background: '#111827', border: '1px solid rgba(255,255,255,.18)' }}><button type="button" role="menuitem" onClick={() => { setOwnPostMenuOpen(false); void handleDeleteOwnPost(activePost.id); }} style={{ width: '100%', padding: 10, border: 0, background: 'transparent', color: '#ff5b64', textAlign: 'left', fontWeight: 700 }}>Sil</button></div>}</div>
                 <button type="button" className={profileStyles.profileModalClose} onClick={closePostViewer} aria-label="Bağla">✕</button>
               </div>
             </div>
