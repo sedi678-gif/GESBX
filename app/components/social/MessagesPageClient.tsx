@@ -2513,7 +2513,7 @@ export default function MessagesPageClient() {
             >
               👤 {t.messages.viewProfile}
             </AppLink>
-            <button type="button" className={styles.dangerBtn} onClick={handleClearChat}>
+            <button type="button" className={styles.dangerBtn} onClick={handleClearChat} style={{ color: "#ff5b64", background: "rgba(127,29,29,.22)", border: "1px solid rgba(248,113,113,.45)" }}>
               Söhbəti təmizlə
             </button>
             <button type="button" className={styles.dangerBtn} onClick={handleBlock}>🚫 Blokla</button>
