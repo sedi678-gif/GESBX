@@ -5465,6 +5465,7 @@
 /* Call history: reveal a full-width delete action after a right swipe. */
 .msgHubPage .msgCallsPane .msgCallRow {
   touch-action: pan-y;
+  flex-wrap: wrap;
 }
 .msgHubPage .msgCallsPane .msgCallDeleteBtn {
   flex: 0 0 100%;
