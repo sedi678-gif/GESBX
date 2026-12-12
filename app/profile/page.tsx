@@ -1667,7 +1667,13 @@ function ProfilePageContent() {
         </section>
       </div>
 
-      <button type="button" className={profileStyles.uploadFabPremium} onClick={handleOpenUploadModal} aria-label="Paylaş">+</button>
+      {isSuperAdmin(currentUser.id) ? (
+        <div className={profileStyles.adminUploadAction}>
+          <button type="button" className={profileStyles.adminUploadButton} onClick={handleOpenUploadModal} aria-label="Yeni paylaşım">＋ Yeni paylaşım</button>
+        </div>
+      ) : (
+        <button type="button" className={profileStyles.uploadFabPremium} onClick={handleOpenUploadModal} aria-label="Paylaş">+</button>
+      )}
 
       <FollowListSheet
         open={followListMode !== null}
