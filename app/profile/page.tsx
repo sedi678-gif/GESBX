@@ -502,6 +502,7 @@ function ProfilePageContent() {
   }, [currentUser.id, isRegistered, viewUserId]);
 
   useEffect(() => {
+    if (!showXpModeModal) return;
     if (!currentUser.id || !isRegistered || viewUserId) {
       setMonthlyXp(null);
       return;
@@ -523,7 +524,7 @@ function ProfilePageContent() {
       if (!cancelled) setMonthlyXp(null);
     });
     return () => { cancelled = true; };
-  }, [currentUser.id, isRegistered, viewUserId]);
+  }, [showXpModeModal, currentUser.id, isRegistered, viewUserId]);
 
   useEffect(() => {
     if (!currentUser.id || !isRegistered) return;
