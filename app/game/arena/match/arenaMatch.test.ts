@@ -10,6 +10,7 @@ import {
   rejectClientEnergyWrite,
 } from './policy';
 import { matchToArenaView } from './matchView';
+import { officialArenaFinishReason } from './completion';
 import {
   advanceMatchTurn,
   createMatchSnapshot,
@@ -172,6 +173,47 @@ describe('arena match energy + turn + timer', () => {
       assert.equal(player.energy, 30);
       assert.equal(player.maxEnergy, 30);
     }
+  });
+
+  it('TEST 13: 1v1 oyunçulardan biri kart oynaya bilirsə döyüş bitmir', () => {
+    const match = matchWith(['A'], ['B']);
+    const state = {
+      ...match,
+      players: {
+        ...match.players,
+        A: { ...match.players.A, energy: 2 },
+        B: { ...match.players.B, energy: 3 },
+      },
+    };
+    assert.equal(officialArenaFinishReason(state), null);
+    const finished = {
+      ...state,
+      players: {
+        ...state.players,
+        B: { ...state.players.B, energy: 2 },
+      },
+    };
+    assert.equal(officialArenaFinishReason(finished), 'energy_exhausted');
+  });
+
+  it('TEST 14: 1v1 növbəsi oynana bilən rəqibə keçir, yoxdursa öz oyunçusu davam edir', () => {
+    const match = matchWith(['A'], ['B']);
+    const opponentCannotPlay = {
+      ...match,
+      players: {
+        ...match.players,
+        B: { ...match.players.B, energy: 2 },
+      },
+    };
+    assert.equal(advanceMatchTurn(opponentCannotPlay, 1_000_100).currentTurn, 'A');
+    const currentCannotPlay = {
+      ...match,
+      players: {
+        ...match.players,
+        A: { ...match.players.A, energy: 2 },
+      },
+    };
+    assert.equal(advanceMatchTurn(currentCannotPlay, 1_000_100).currentTurn, 'B');
   });
 
   it('TEST 12: Client energy-ni dəyişməyə cəhd edir → qəbul olunmur', () => {
