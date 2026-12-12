@@ -96,9 +96,9 @@ export default function XpStatisticsPage() {
         <div className={styles.sectionHeading}>
           <div>
             <h2>Gündəlik XP tarixçəsi</h2>
-            <p>Son 30 gün • Bakı vaxtı ilə</p>
+            <p>Son 31 gün • Bakı vaxtı ilə</p>
           </div>
-          <span className={styles.daysBadge}>30 gün</span>
+          <span className={styles.daysBadge}>31 gün</span>
         </div>
 
         {loading ? (
