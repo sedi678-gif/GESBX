@@ -1,4 +1,4 @@
-import { collection, deleteDoc, doc, onSnapshot, query, where, Unsubscribe } from 'firebase/firestore';
+import { collection, onSnapshot, query, where, Unsubscribe } from 'firebase/firestore';
 import { db } from '@/firebase';
 import { privateMessagesRequest } from './messageService';
 
@@ -11,6 +11,7 @@ export interface CallHistoryItem {
   direction: 'incoming' | 'outgoing';
   status: string;
   createdAt: number;
+  source: 'session' | 'message';
 }
 
 type RawCallRecord = Record<string, unknown>;
@@ -51,6 +52,7 @@ function toCallHistoryItem(data: RawCallRecord, documentId: string, profileKey: 
     direction,
     status: String(data.status || data.callStatus || 'ended'),
     createdAt,
+    source: isMessage ? 'message' : 'session',
   };
 }
 
@@ -142,7 +144,7 @@ export function listenCallHistory(
 }
 
 /** Deletes one call-history record owned by the current user's call session. */
-export async function deleteCallHistoryItem(documentId: string): Promise<void> {
-  if (!documentId) throw new Error('Zəng qeydi tapılmadı.');
-  await deleteDoc(doc(db, 'call_sessions', documentId));
+export async function deleteCallHistoryItem(documentId: string, profileId: string): Promise<void> {
+  if (!documentId || !profileId) throw new Error('Zəng qeydi tapılmadı.');
+  await privateMessagesRequest('delete-call-history', profileId, 'POST', { documentId });
 }
