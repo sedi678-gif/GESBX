@@ -2246,7 +2246,7 @@ export default function MessagesPageClient() {
                         {(selectedCallForDelete === call.documentId || callSwipeDrag?.id === call.documentId) && (
                           <div
                             className={styles.msgCallDeleteConfirm}
-                            style={{ clipPath: `inset(0 ${100 - (selectedCallForDelete === call.documentId ? 100 : Math.min(100, (callSwipeDrag?.progress || 0) / Math.max(1, callSwipeStartRef.current?.width || 1) * 100))}% 0 0)` }}
+                            style={{ width: `${selectedCallForDelete === call.documentId ? 100 : Math.min(100, (callSwipeDrag?.progress || 0) / Math.max(1, callSwipeStartRef.current?.width || 1) * 100)}%`, right: 'auto' }}
                             role="group"
                             aria-label="Zəng qeydini silmək istəyirsiniz?"
                           >
