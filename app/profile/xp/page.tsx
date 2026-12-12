@@ -86,7 +86,7 @@ export default function XpStatisticsPage() {
   return (
     <main className={styles.page}>
       <header className={styles.header}>
-        <Link href="/profile" className={styles.backLink} aria-label="Profilə qayıt">‹</Link>
+        <Link href="/profile" className={styles.backLink} aria-label="Profilə qayıt" style={{ display: 'grid', placeItems: 'center', width: 40, height: 40, padding: 0, border: '1px solid rgba(167,139,250,.72)', borderRadius: 12, background: 'linear-gradient(145deg, rgba(91,33,182,.96), rgba(49,46,129,.97))', color: '#fff', boxShadow: '0 4px 16px rgba(76,29,149,.38), inset 0 1px 0 rgba(255,255,255,.16)' }}><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M19 12H5" /><path d="m12 5-7 7 7 7" /></svg></Link>
         <div>
           <p className={styles.eyebrow}>GESBX • STATİSTİKA</p>
           <h1>XP statistikası</h1>
