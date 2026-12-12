@@ -11,7 +11,7 @@ export function qayaCounterOutcome(
   last: ArenaLastPlay | null,
   playerId: string
 ): { chain: ArenaChainStep; breaksMirror: boolean; cancels: boolean } {
-  const breaksMirror = Boolean(last && last.cardId === 'guzgu' && last.playerId !== playerId);
+  const breaksMirror = Boolean(last && (last.effectCardId ?? last.cardId) === 'guzgu' && last.playerId !== playerId);
   const cancels = Boolean(last && last.playerId !== playerId && !last.cancelled);
   return {
     breaksMirror,
