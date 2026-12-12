@@ -21,7 +21,7 @@ import {
   ARENA_MATCH_COLLECTION,
   ARENA_PRESENCE_COLLECTION,
   ARENA_SLOT_COUNT,
-  ARENA_TURN_DURATION_MS,
+  arenaTurnDurationForMode,
 } from './config';
 import { BATTLE_RESULT_COLLECTION, BATTLE_RESULT_DOC_ID } from '@/app/lib/battleFinish/battleFinishConfig';
 import { assertArenaActionAllowed, assertArenaTimeoutAllowed, assertStartEnergy, rejectClientEnergyWrite } from './policy';
@@ -272,8 +272,8 @@ export function matchFromData(matchId: string, raw: Record<string, unknown> | un
     turnIndex: asInt(raw.turnIndex),
     turnSeq: asInt(raw.turnSeq),
     turnStartedAt: asInt(raw.turnStartedAt),
-    turnExpiresAt: asInt(raw.turnExpiresAt),
-    turnDuration: asInt(raw.turnDuration, ARENA_TURN_DURATION_MS),
+    turnExpiresAt: asInt(raw.turnExpiresAt, asInt(raw.turnStartedAt) + arenaTurnDurationForMode(gameMode)),
+    turnDuration: asInt(raw.turnDuration, arenaTurnDurationForMode(gameMode)),
     lastActionId: typeof raw.lastActionId === 'string' ? raw.lastActionId : null,
     lastActionTurnSeq: asInt(raw.lastActionTurnSeq, -1),
     loadouts,
