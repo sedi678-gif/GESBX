@@ -59,7 +59,7 @@ export default function MessageContextMenu({
         {onForward && <button type="button" className={styles.contextMenuItem} onClick={onForward}>↗️ Ötür</button>}
         {canCopy && <button type="button" className={styles.contextMenuItem} onClick={onCopy}>📋 Kopyala</button>}
         {canEdit && onEdit && <button type="button" className={styles.contextMenuItem} onClick={onEdit}>✏️ Redaktə et</button>}
-        <button type="button" className={`${styles.contextMenuItem} ${styles.contextMenuDanger}`} onClick={onDelete}>🗑️ Sil</button>
+        <button type="button" className={`${styles.contextMenuItem} ${styles.contextMenuDanger}`} onClick={onDelete}>Sil</button>
       </div>
     </>
   );
