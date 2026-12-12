@@ -39,10 +39,8 @@ import {
   HubStats,
   HubVisualState,
   FortressHubState,
-  BattleCard,
   ChatChannel,
 } from './types';
-import { battleCardsMapToList, totalBattleCards, resolveBattleCardsForUser } from './battleCardsConfig';
 import { incrementQuestProgress } from '@/app/lib/allianceQuestService';
 import { DEFAULT_ALLIANCE_FLAG, normalizeAllianceFlag } from './allianceFlagConfig';
 import { isAllianceLeader } from './allianceLeader';
@@ -73,8 +71,6 @@ interface AllianceBrainContextValue {
   myManat: number;
   globalMessages: MessageData[];
   allianceMessages: MessageData[];
-  battleCards: BattleCard[];
-  battleCardTotal: number;
   hubStats: HubStats;
   hubVisuals: HubVisualState;
   fortressHub: FortressHubState;
@@ -470,21 +466,6 @@ export function AllianceBrainProvider({ userId, userName, firebaseUid = null, en
     [realtimeHub.onlineUserIds]
   );
 
-  const resolvedCards = useMemo(
-    () => resolveBattleCardsForUser(userId, myProfile?.battleCards),
-    [userId, myProfile]
-  );
-
-  const battleCards = useMemo(
-    () => battleCardsMapToList(resolvedCards),
-    [resolvedCards]
-  );
-
-  const battleCardTotal = useMemo(
-    () => totalBattleCards(resolvedCards),
-    [resolvedCards]
-  );
-
   const myManat = useMemo(
     () => resolvePlayerManat(myProfile as unknown as Record<string, unknown> | null),
     [myProfile]
@@ -729,8 +710,6 @@ export function AllianceBrainProvider({ userId, userName, firebaseUid = null, en
     myManat,
     globalMessages,
     allianceMessages,
-    battleCards,
-    battleCardTotal,
     hubStats,
     hubVisuals,
     fortressHub,
