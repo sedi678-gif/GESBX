@@ -3452,7 +3452,9 @@ service cloud.firestore {
         && request.resource.data.invitedUserIds.hasAll(resource.data.invitedUserIds)
         && request.resource.data.participants.size() <= 8
         && request.resource.data.invitedUserIds.size() <= 6;
-      allow delete: if false;
+      allow delete: if isSignedIn()
+        && ((resource.data.callerId is string && ownsProfileId(resource.data.callerId))
+          || (resource.data.calleeId is string && ownsProfileId(resource.data.calleeId)));
     }
 
     // ✅ FIXED: admin jurnalı əvvəl tamamilə açıq idi — istənilən istifadəçi
