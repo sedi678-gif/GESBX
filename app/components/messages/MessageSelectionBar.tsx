@@ -27,7 +27,7 @@ export default function MessageSelectionBar({
         <div className={styles.selectionBarActions}>
           <button type="button" className={styles.selectionBarBtn} onClick={onInfo} disabled={!single} aria-label="Mesaj məlumatı" title="Mesaj məlumatı">ⓘ</button>
           <button type="button" className={styles.selectionBarBtn} onClick={onMore} disabled={!count}>📋 Kopyala</button>
-          <button type="button" className={`${styles.selectionBarBtn} ${styles.selectionBarDanger}`} onClick={onDelete} disabled={!count}>🗑️ Sil</button>
+          <button type="button" className={`${styles.selectionBarBtn} ${styles.selectionBarDanger}`} onClick={onDelete} disabled={!count}>Sil</button>
         </div>
       </header>
     );
@@ -39,7 +39,7 @@ export default function MessageSelectionBar({
       <div className={styles.selectionBarActions}>
         <button type="button" className={styles.selectionBarBtn} onClick={onReply} disabled={!single} aria-label="Cavabla" title="Cavabla">↩</button>
         <button type="button" className={styles.selectionBarBtn} onClick={onPin} disabled={!single} aria-label="Sabitlə" title="Sabitlə">📌</button>
-        <button type="button" className={styles.selectionBarBtn} onClick={onDelete} disabled={!count} aria-label="Sil" title="Sil">▤</button>
+        <button type="button" className={styles.selectionBarBtn} onClick={onDelete} disabled={!count} aria-label="Sil" title="Sil">Sil</button>
         <button type="button" className={styles.selectionBarBtn} onClick={onForward} disabled={!single} aria-label="Ötür" title="Ötür">➦</button>
         <button type="button" className={styles.selectionBarBtn} onClick={onInfo} disabled={!single} aria-label="Mesaj məlumatı" title="Mesaj məlumatı">ⓘ</button>
         <button type="button" className={styles.selectionBarBtn} onClick={onMore} aria-label="Seçilmiş mesajları kopyala" title="Kopyala">📋</button>
