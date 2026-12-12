@@ -2,7 +2,6 @@ import {
   arenaEnergyMaxForMode,
   arenaEnergyStartForMode,
   ARENA_SLOT_COUNT,
-  ARENA_TURN_DURATION_MS,
   arenaTurnDurationForMode,
   ARENA_TURN_ROLES,
 } from './config';
