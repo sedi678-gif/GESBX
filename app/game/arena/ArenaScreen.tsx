@@ -271,6 +271,9 @@ export default function ArenaScreen({ onClose, view, matchId, playerId }: ArenaS
   const actingPlayerId = proxyTargetId || playerId;
   const homeCount = match?.homePlayerIds.filter(Boolean).length ?? 0;
   const awayCount = match?.awayPlayerIds.filter(Boolean).length ?? 0;
+  const viewerSide = playerId ? match?.players[playerId]?.side ?? 'home' : 'home';
+  const homeEnergyLabel = viewerSide === 'home' ? 'Sənin enerjin' : 'Rəqibin enerjisi';
+  const awayEnergyLabel = viewerSide === 'away' ? 'Sənin enerjin' : 'Rəqibin enerjisi';
   const homeDuelistId = match?.homePlayerIds.find((id): id is string => Boolean(id));
   const awayDuelistId = match?.awayPlayerIds.find((id): id is string => Boolean(id));
   const homeDuelist = homeDuelistId ? match?.players[homeDuelistId] : null;
@@ -313,6 +316,7 @@ export default function ArenaScreen({ onClose, view, matchId, playerId }: ArenaS
           players={ui.players.away}
           currentPlayerId={ui.currentTurn?.playerId}
           gameMode={ui.gameMode}
+          viewerSide={viewerSide}
         />
         <div className={styles.table}>
           <div className={styles.tableInner}>
@@ -331,11 +335,11 @@ export default function ArenaScreen({ onClose, view, matchId, playerId }: ArenaS
                 </div>
                 <div className={styles.duelEnergyGrid}>
                   <div className={styles.duelEnergyItem}>
-                    <div className={styles.duelEnergyHead}><span>Sənin enerjin</span><span>{homeDuelist?.energy ?? 0}/35</span></div>
+                    <div className={styles.duelEnergyHead}><span>{homeEnergyLabel}</span><span>{homeDuelist?.energy ?? 0}/35</span></div>
                     <div className={styles.duelEnergyTrack}><div className={styles.duelEnergyFill} style={{ width: `${homeEnergyPct}%` }} /></div>
                   </div>
                   <div className={styles.duelEnergyItem}>
-                    <div className={styles.duelEnergyHead}><span>Rəqibin enerjisi</span><span>{awayDuelist?.energy ?? 0}/35</span></div>
+                    <div className={styles.duelEnergyHead}><span>{awayEnergyLabel}</span><span>{awayDuelist?.energy ?? 0}/35</span></div>
                     <div className={styles.duelEnergyTrack}><div className={`${styles.duelEnergyFill} ${styles.duelEnergyFillAway}`} style={{ width: `${awayEnergyPct}%` }} /></div>
                   </div>
                 </div>
@@ -382,6 +386,7 @@ export default function ArenaScreen({ onClose, view, matchId, playerId }: ArenaS
           players={ui.players.home}
           currentPlayerId={ui.currentTurn?.playerId}
           gameMode={ui.gameMode}
+          viewerSide={viewerSide}
         />
       </div>
       <div className={styles.dock}>
