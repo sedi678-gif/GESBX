@@ -7674,3 +7674,69 @@
 .worldCastleHub .soloArenaDock .mapRoundBtnIcon {
   font-size: 18px;
 }
+
+
+/* FINAL FIX — swap the two launchers to the requested positions.
+   HÜCUM takes the former centered chat-dock position.
+   The live alliance-chat preview takes the former right-side attack position. */
+.worldCastleHub .soloArenaDock {
+  position: fixed !important;
+  top: auto !important;
+  left: 50% !important;
+  right: auto !important;
+  bottom: calc(var(--alliance-map-nav, 68px) + 8px + env(safe-area-inset-bottom, 0px)) !important;
+  width: var(--map-btn-size, 76px) !important;
+  min-width: var(--map-btn-size, 76px) !important;
+  max-width: var(--map-btn-size, 76px) !important;
+  height: var(--map-btn-size, 76px) !important;
+  transform: translateX(-50%) !important;
+  z-index: 962 !important;
+  pointer-events: auto !important;
+}
+.worldCastleHub .soloArenaDock .soloArenaIdle,
+.worldCastleHub .soloArenaDock .mapRoundBtn {
+  width: var(--map-btn-size, 76px) !important;
+  min-width: var(--map-btn-size, 76px) !important;
+  height: var(--map-btn-size, 76px) !important;
+  min-height: var(--map-btn-size, 76px) !important;
+  box-sizing: border-box !important;
+}
+.worldCastleHub .soloArenaDock .mapRoundBtn {
+  border-radius: 50% !important;
+}
+.worldCastleHub .allianceChatStay.allianceChatStayCollapsed {
+  position: fixed !important;
+  top: auto !important;
+  left: auto !important;
+  right: max(8px, env(safe-area-inset-right, 0px)) !important;
+  bottom: calc(var(--map-dock-bottom, calc(var(--alliance-map-nav, 68px) + 8px)) + (2 * var(--map-btn-size, 76px)) + (2 * var(--map-btn-gap, 8px))) !important;
+  width: min(116px, calc(100vw - 176px)) !important;
+  max-width: min(116px, calc(100vw - 176px)) !important;
+  height: auto !important;
+  min-height: 0 !important;
+  transform: none !important;
+  z-index: 963 !important;
+  pointer-events: auto !important;
+}
+.worldCastleHub .allianceChatStayCollapsed .allianceChatPreviewButton {
+  box-sizing: border-box !important;
+  width: 100% !important;
+  min-height: 66px !important;
+  padding: 6px 5px !important;
+  gap: 4px !important;
+  border-radius: 13px !important;
+}
+.worldCastleHub .allianceChatStayCollapsed .allianceChatPreviewHead {
+  gap: 3px !important;
+  font-size: 8px !important;
+}
+.worldCastleHub .allianceChatStayCollapsed .allianceChatPreviewMessage,
+.worldCastleHub .allianceChatStayCollapsed .allianceChatPreviewEmpty {
+  font-size: 8px !important;
+}
+@media (max-width: 380px) {
+  .worldCastleHub .allianceChatStay.allianceChatStayCollapsed {
+    width: 104px !important;
+    max-width: 104px !important;
+  }
+}
