@@ -32,6 +32,7 @@ export interface ArenaHandCardView {
   remainingUsesLabel: string;
   selected: boolean;
   disabled?: boolean;
+  disabledReason?: string;
 }
 
 export interface ArenaViewModel {
