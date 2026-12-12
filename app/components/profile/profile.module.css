@@ -150,10 +150,11 @@
 .walletBalanceAmount {
   display: inline-block;
   color: #f5d0fe;
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 800;
-  line-height: 1;
+  line-height: 18px;
   font-variant-numeric: tabular-nums;
+  vertical-align: middle;
 }
 
 .walletPill:active {
