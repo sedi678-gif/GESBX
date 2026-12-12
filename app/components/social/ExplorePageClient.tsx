@@ -147,6 +147,14 @@ export default function ExplorePageClient() {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const [playbackFeedback, setPlaybackFeedback] = useState<'play' | 'pause' | null>(null);
   const playbackFeedbackTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [tapHeartNonce, setTapHeartNonce] = useState<number | null>(null);
+  const tapHeartTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const tapHeartCounter = useRef(0);
+
+  useEffect(() => () => {
+    if (tapHeartTimer.current) clearTimeout(tapHeartTimer.current);
+    if (playbackFeedbackTimer.current) clearTimeout(playbackFeedbackTimer.current);
+  }, []);
 
   const touchStart = useRef({ x: 0, y: 0 });
 
@@ -375,19 +383,13 @@ export default function ExplorePageClient() {
     const dy = start.y - e.clientY;
     touchStart.current = { x: 0, y: 0 };
 
-    // A short tap toggles the current video without displaying native play controls.
+    // A single tap on a video shows the branded heart and toggles its like.
     if (Math.max(Math.abs(dx), Math.abs(dy)) < 44) {
-      const video = videoRef.current;
-      if (video) {
-        if (video.paused) {
-          void video.play().catch((error) => console.warn('[Explore] tap-to-play failed:', error));
-          setPlaybackFeedback('play');
-        } else {
-          video.pause();
-          setPlaybackFeedback('pause');
-        }
-        if (playbackFeedbackTimer.current) clearTimeout(playbackFeedbackTimer.current);
-        playbackFeedbackTimer.current = setTimeout(() => setPlaybackFeedback(null), 750);
+      if (videoRef.current && media?.mediaType === 'video') {
+        setTapHeartNonce(++tapHeartCounter.current);
+        if (tapHeartTimer.current) clearTimeout(tapHeartTimer.current);
+        tapHeartTimer.current = setTimeout(() => setTapHeartNonce(null), 900);
+        void handleLike();
       }
       return;
     }
@@ -676,18 +678,19 @@ playsInline
                   controlsList="nodownload noplaybackrate noremoteplayback"
                   onError={() => console.warn('[Explore] video source could not be decoded or loaded:', media.mediaUrl)}
                 />
-                {playbackFeedback && (
-                  <div className={styles.videoPlaybackFeedback} key={playbackFeedback + String(Date.now())} aria-hidden="true">
-                    {playbackFeedback === 'play' ? (
-                      <svg viewBox="0 0 64 64" width="42" height="42" fill="currentColor">
-                        <path d="M21 12.5c0-2.2 2.4-3.5 4.3-2.4l29 19.5a2.9 2.9 0 0 1 0 4.8l-29 19.5c-1.9 1.1-4.3-.2-4.3-2.4z" />
-                      </svg>
-                    ) : (
-                      <svg viewBox="0 0 64 64" width="42" height="42" fill="currentColor">
-                        <rect x="15" y="11" width="12" height="42" rx="2.5" />
-                        <rect x="37" y="11" width="12" height="42" rx="2.5" />
-                      </svg>
-                    )}
+                {tapHeartNonce !== null && (
+                  <div className={styles.videoTapHeart} key={tapHeartNonce} aria-hidden="true">
+                    <svg viewBox="0 0 100 100" role="presentation">
+                      <defs>
+                        <linearGradient id="exploreTapHeartGradient" x1="8" y1="8" x2="92" y2="92" gradientUnits="userSpaceOnUse">
+                          <stop stopColor="#f9a8d4" />
+                          <stop offset="0.42" stopColor="#c4b5fd" />
+                          <stop offset="0.74" stopColor="#67e8f9" />
+                          <stop offset="1" stopColor="#f9a8d4" />
+                        </linearGradient>
+                      </defs>
+                      <path d="M50 87 14 52C-7 29 24 2 50 29 76 2 107 29 86 52Z" fill="url(#exploreTapHeartGradient)" />
+                    </svg>
                   </div>
                 )}
 
