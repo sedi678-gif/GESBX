@@ -536,6 +536,110 @@ export function listenExploreFeed(
   };
 }
 
+/**
+ * Aktiv Kəşf boostu olan istifadəçilərin yalnız təsdiqlənmiş videolarını
+ * ayrıca lentdə göstərir. Boost sənədləri mövcud discover_boosts kolleksiyasından
+ * oxunur; yalnız bu lent açıq olanda video sorğuları yaradılır.
+ */
+export function listenFeaturedExploreFeed(
+  callback: (feed: UserFeedItem[]) => void,
+  blockedUserIds: string[] = [],
+  onError?: (message: string) => void,
+): Unsubscribe {
+  let boosts = new Map<string, number>();
+  let boostsReady = false;
+  let activeKey = '';
+  let chunkUnsubs: Unsubscribe[] = [];
+  let chunkPosts: SocialPost[][] = [];
+  let expiryTimer: ReturnType<typeof setTimeout> | null = null;
+
+  const emit = () => {
+    if (!boostsReady) return;
+    const now = Date.now();
+    const activeBoosts = new Map(
+      [...boosts.entries()].filter(([userId, until]) => until > now && !blockedUserIds.includes(userId)),
+    );
+    const videoPosts = chunkPosts.flat().filter((post) =>
+      post.mediaType === 'video' && activeBoosts.has(post.userId) && !blockedUserIds.includes(post.userId),
+    );
+    const featured = rankExploreFeed(postsToFeed(videoPosts), activeBoosts, now)
+      .map((item) => ({
+        ...item,
+        mediaList: item.mediaList.filter((media) => media.mediaType === 'video'),
+      }))
+      .filter((item) => Boolean(item.boostedUntil) && item.mediaList.length > 0);
+    callback(featured);
+
+    if (expiryTimer) clearTimeout(expiryTimer);
+    const nextExpiry = [...activeBoosts.values()].sort((a, b) => a - b)[0];
+    if (nextExpiry) {
+      expiryTimer = setTimeout(() => syncBoosts(boosts), Math.max(50, nextExpiry - now + 50));
+    }
+  };
+
+  const syncBoosts = (next: Map<string, number>) => {
+    boosts = next;
+    boostsReady = true;
+    const now = Date.now();
+    const activeIds = [...boosts.entries()]
+      .filter(([userId, until]) => until > now && !blockedUserIds.includes(userId))
+      .map(([userId]) => userId)
+      .sort();
+    const nextKey = activeIds.join('|');
+
+    if (nextKey !== activeKey) {
+      chunkUnsubs.forEach((unsubscribe) => unsubscribe());
+      chunkUnsubs = [];
+      chunkPosts = [];
+      activeKey = nextKey;
+
+      // Firestore "in" accepts at most 30 IDs. Each query is scoped to the
+      // currently boosted creators and approved video posts only.
+      for (let start = 0; start < activeIds.length; start += 30) {
+        const creatorIds = activeIds.slice(start, start + 30);
+        const chunkIndex = chunkPosts.length;
+        chunkPosts.push([]);
+        const postsQuery = query(
+          collection(db, 'posts'),
+          where('userId', 'in', creatorIds),
+          where('moderationStatus', '==', 'approved'),
+          where('mediaType', '==', 'video'),
+          limit(creatorIds.length * 12),
+        );
+        const unsubscribe = onSnapshot(
+          postsQuery,
+          (snap) => {
+            const nextPosts: SocialPost[] = [];
+            snap.forEach((postDoc) => {
+              const mapped = mapPostDoc(postDoc.id, postDoc.data() as Record<string, unknown>);
+              if (mapped && mapped.mediaType === 'video' && !blockedUserIds.includes(mapped.userId)) {
+                nextPosts.push(mapped);
+              }
+            });
+            chunkPosts[chunkIndex] = nextPosts;
+            emit();
+          },
+          (error) => {
+            console.error('[Explore] önə çıxan videolar yüklənmədi:', error);
+            onError?.('Önə çıxan videolar yüklənmədi. Bir az sonra yenidən yoxlayın.');
+            chunkPosts[chunkIndex] = [];
+            emit();
+          },
+        );
+        chunkUnsubs.push(unsubscribe);
+      }
+    }
+    emit();
+  };
+
+  const unsubscribeBoosts = listenDiscoverBoostMap(syncBoosts);
+  return () => {
+    if (expiryTimer) clearTimeout(expiryTimer);
+    chunkUnsubs.forEach((unsubscribe) => unsubscribe());
+    unsubscribeBoosts();
+  };
+}
+
 export function listenUserPosts(
   userId: string,
   callback: (posts: SocialPost[]) => void,
