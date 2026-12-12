@@ -343,20 +343,21 @@ export function resolveArenaCardEffect(input: {
     }
     next = grantScore(next, side, totalDamage, serverNow);
   } else if (cardId === 'tikanli') {
-    const countered = prior.countered;
+    const lastOpponentPlay = prior.lastPlay;
     if (
-      !countered ||
+      !lastOpponentPlay ||
+      lastOpponentPlay.playerId === playerId ||
       !tikanliReplayAllowed({
         lastCounterOk: prior.lastCounterOk,
-        countered,
+        countered: prior.countered,
         forcedReplay: prior.forcedReplay,
-        lastPlay: prior.lastPlay,
+        lastPlay: lastOpponentPlay,
       })
     ) {
       reject('REJECT');
     }
-    const forcedCard = countered.cardId;
-    const target = countered.playerId;
+    const forcedCard = lastOpponentPlay.cardId;
+    const target = lastOpponentPlay.playerId;
     chain = 'REPLAY';
     next = {
       ...next,
@@ -364,7 +365,7 @@ export function resolveArenaCardEffect(input: {
         ...pushChain(prior, 'REPLAY', cardId, playerId),
         forcedReplay: { playerId: target, cardId: forcedCard, remaining: 1, ownerSide: side },
         lastCounterOk: false,
-        lastSummary: 'Tikanlı Məftil 1 replay + 50% xal',
+        lastSummary: 'Tikanlı Məftil rəqibin son kartını yenidən oynadır',
       },
     };
     summary = 'Tikanlı Məftil 1 replay + 50% xal';
