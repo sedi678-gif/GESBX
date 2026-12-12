@@ -6,7 +6,6 @@ const {
   getAdminFirestore,
   sendJson,
   verifySecureRequest,
-  FieldValue,
 } = require('./apiSecurity');
 
 const USER_ID_PATTERN = /^\d{1,20}$/;
@@ -73,10 +72,14 @@ module.exports = async function xpStatisticsHandler(req, res) {
     // Use Firestore aggregation for lifetime totals instead of downloading the
     // user's entire XP ledger on every profile visit. The daily leaderboard
     // documents already hold the per-day totals needed for the visible chart.
-    const [ledgerAggregate, postRewardsAggregate, dailySnapshots] = await Promise.all([
+    const [ledgerAggregate, postLedgerAggregate, postRewardsAggregate, dailySnapshots] = await Promise.all([
       db.collection('xp_ledger')
         .where('playerId', '==', userId)
-        .where('type', '!=', 'post_create')
+        .aggregate({ total: AggregateField.sum('amount') })
+        .get(),
+      db.collection('xp_ledger')
+        .where('playerId', '==', userId)
+        .where('type', '==', 'post_create')
         .aggregate({ total: AggregateField.sum('amount') })
         .get(),
       db.collection('xp_post_rewards')
@@ -88,7 +91,10 @@ module.exports = async function xpStatisticsHandler(req, res) {
       ))),
     ]);
 
-    const lifetimeLedgerXp = positiveXp(ledgerAggregate.data()?.total);
+    const lifetimeLedgerXp = Math.max(
+      0,
+      positiveXp(ledgerAggregate.data()?.total) - positiveXp(postLedgerAggregate.data()?.total),
+    );
     const lifetimePostRewardXp = positiveXp(postRewardsAggregate.data()?.total);
     const lifetimeEarnedXp = lifetimeLedgerXp + lifetimePostRewardXp;
 
@@ -100,7 +106,6 @@ module.exports = async function xpStatisticsHandler(req, res) {
       const storedScore = snapshot.exists ? positiveXp(snapshot.data()?.score) : 0;
       const total = storedScore;
       dailyByKey.set(dayKey, total);
-
     });
 
     const days = dayKeys.map((date) => ({
@@ -135,7 +140,12 @@ module.exports = async function xpStatisticsHandler(req, res) {
       'SECURITY_CONFIGURATION_MISSING', 'INVALID_REQUEST', 'PROFILE_NOT_FOUND',
       'PROFILE_OWNER_MISMATCH', 'PROFILE_UNAVAILABLE',
     ]);
-    const code = known.has(error.code) ? error.code : 'XP_STATISTICS_UNAVAILABLE';
+    const rawCode = String(error.code || '').toLowerCase();
+    const code = known.has(error.code)
+      ? error.code
+      : (rawCode.includes('resource-exhausted') || rawCode === '8'
+        ? 'FIRESTORE_QUOTA_EXCEEDED'
+        : 'XP_STATISTICS_UNAVAILABLE');
     if (status >= 500) console.error('[XP statistics API] failed:', error.message);
     return sendJson(res, status, { error: code });
   }
