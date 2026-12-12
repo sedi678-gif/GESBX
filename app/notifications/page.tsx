@@ -42,7 +42,7 @@ export default function NotificationsPage() {
   const [expiredItem, setExpiredItem] = useState<AppNotification | null>(null);
 
   useEffect(() => {
-    if (!profileId || !/^\\d{1,20}$/.test(profileId)) {
+    if (!profileId || !/^\d{1,20}$/.test(profileId)) {
       setItems([]);
       setLoading(false);
       return;
