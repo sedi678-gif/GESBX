@@ -342,7 +342,7 @@ export function resolveArenaCardEffect(input: {
     next = {
       ...next,
       effects: {
-        ...pushChain(effectsOf(next), chain, cardId, playerId),
+        ...pushChain(effectsOf(next), chain, effectCard, playerId),
         lastCounterOk: cancels || breaksMirror,
         countered: last && last.playerId !== playerId ? { playerId: last.playerId, cardId: last.cardId } : prior.countered,
         lastPlay: last ? { ...last, cancelled: true } : null,
@@ -549,7 +549,7 @@ export function resolveArenaCardEffect(input: {
     pendingDoubleFor: null,
     pendingHideNext: effectCard === 'duman',
     lastPlay,
-    lastPlayByPlayer: { ...prior.lastPlayByPlayer, [playerId]: lastPlay },
+    lastPlayByPlayer: { ...effectsOf(next).lastPlayByPlayer, [playerId]: lastPlay },
     lastCounterOk: effectCard === 'qaya' ? effectsOf(next).lastCounterOk : effectCard === 'tikanli' ? false : prior.lastCounterOk,
     countered: effectCard === 'qaya' ? effectsOf(next).countered : effectCard === 'tikanli' ? null : prior.countered,
     forcedReplay: nextForced,
