@@ -93,14 +93,6 @@ async function awardSoloArenaXp(uid, matchId) {
       const loserAfter = loserDailyBalance - transfer;
       const winnerName = String(winnerPlayer.displayName || winnerPlayer.username || winnerPlayer.name || winnerId);
       const loserName = String(loserPlayer.displayName || loserPlayer.username || loserPlayer.name || loserId);
-      tx.set(winnerRef, {
-        playerId: winnerId, name: winnerName.slice(0, 64), score: winnerAfter,
-        dayKey, updatedAt: FieldValue.serverTimestamp(),
-      }, { merge: true });
-      tx.set(loserRef, {
-        playerId: loserId, name: loserName.slice(0, 64), score: loserAfter,
-        dayKey, updatedAt: FieldValue.serverTimestamp(),
-      }, { merge: true });
       writeXpLedger(tx, winnerLedger, {
         uid: winnerUid, playerId: winnerId, name: winnerName,
         operationId: `solo_arena_${matchId}`, type: 'solo_arena_transfer_in',
