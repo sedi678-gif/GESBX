@@ -6,6 +6,7 @@ import {
   assertArenaTimeoutAllowed,
   assertEnergyUntouched,
   assertStartEnergy,
+  assertTurnClock,
   rejectClientEnergyWrite,
 } from './policy';
 import { matchToArenaView } from './matchView';
@@ -78,12 +79,13 @@ describe('arena match energy + turn + timer', () => {
     const match = matchWith(['A', 'B']);
     assert.equal(match.currentTurn, 'A');
     assert.equal(match.turnExpiresAt, match.turnStartedAt + ARENA_1V1_TURN_DURATION_MS);
+    assertTurnClock(match);
     assert.throws(() => assertArenaTimeoutAllowed(match, match.turnExpiresAt - 1));
     assert.doesNotThrow(() => assertArenaTimeoutAllowed(match, match.turnExpiresAt));
     const next = advanceMatchTurn(match, match.turnExpiresAt);
     assert.equal(next.currentTurn, 'B');
     assert.equal(next.turnIndex, match.turnIndex + 1);
-    assert.equal(next.turnExpiresAt, match.turnExpiresAt + ARENA_TURN_DURATION_MS);
+    assert.equal(next.turnExpiresAt, match.turnExpiresAt + ARENA_1V1_TURN_DURATION_MS);
   });
 
   it('TEST 7: Player A növbəsində Player B action göndərir → reject', () => {
