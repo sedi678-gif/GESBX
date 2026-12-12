@@ -560,6 +560,34 @@ async function handleGet(req, res, db, profileId, action, identity) {
 
 async function handlePost(req, res, db, profileId, action, identity) {
   const body = req.body && typeof req.body === 'object' ? req.body : {};
+  if (action === 'delete-call-history') {
+    const documentId = text(body.documentId, 180);
+    if (!documentId || !/^[A-Za-z0-9_-]+$/.test(documentId)) {
+      throw new ApiError(400, 'CALL_HISTORY_ID_INVALID');
+    }
+    const sessionRef = db.doc(`call_sessions/${documentId}`);
+    const sessionSnap = await sessionRef.get();
+    if (sessionSnap.exists) {
+      const session = sessionSnap.data() || {};
+      if (String(session.callerId || '') !== profileId && String(session.calleeId || '') !== profileId) {
+        throw new ApiError(403, 'CALL_HISTORY_DELETE_DENIED');
+      }
+      await sessionRef.delete();
+      return sendJson(res, 200, { success: true });
+    }
+    const messageRef = db.doc(`private_messages/${documentId}`);
+    const messageSnap = await messageRef.get();
+    if (!messageSnap.exists || messageSnap.data()?.type !== 'call') {
+      throw new ApiError(404, 'CALL_HISTORY_NOT_FOUND');
+    }
+    const message = messageSnap.data() || {};
+    if (String(message.senderId || '') !== profileId && String(message.recipientId || '') !== profileId) {
+      throw new ApiError(403, 'CALL_HISTORY_DELETE_DENIED');
+    }
+    await messageRef.delete();
+    return sendJson(res, 200, { success: true });
+  }
+
   if (action === 'ensure-chat' || action === 'send') {
     const senderId = text(body.senderId, 20);
     const recipientId = text(body.recipientId, 20);
