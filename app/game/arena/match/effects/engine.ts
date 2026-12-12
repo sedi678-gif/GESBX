@@ -1,4 +1,4 @@
-import { ARENA_CARD_IDS, officialArenaCardCost } from '../catalog';
+import { ARENA_1V1_CARD_IDS, ARENA_CARD_IDS, officialArenaCardCost } from '../catalog';
 import { addOfficialScore, takeOfficialScore, BATTLE_SCORE_MAX } from '@/app/lib/battleScore/battleScoreConfig';
 import type { ArenaMatchState, ArenaSide } from '../types';
 import {
@@ -125,7 +125,8 @@ function replaceOpponentCard(
   const loadout = match.loadouts[opponentId];
   if (!loadout) return { match, replaced: null };
   const owned = loadout.cards.map((card) => card.cardId);
-  const pool = ARENA_CARD_IDS.filter((id) => !owned.includes(id));
+  const allowed = match.gameMode === '1v1' ? ARENA_1V1_CARD_IDS : ARENA_CARD_IDS;
+  const pool = allowed.filter((id) => !owned.includes(id));
   const from = pickStable(`${seed}:from`, owned);
   const to = pickStable(`${seed}:to`, pool);
   if (!from || !to) return { match, replaced: null };
@@ -189,7 +190,7 @@ export function resolveArenaCardEffect(input: {
 
   if (cardId === 'joker') {
     const pool = (opponentId ? match.loadouts[opponentId]?.cards ?? [] : []).map((card) => card.cardId);
-    mimicCardId = pickJokerMimic(`${actionId}:joker`, pool);
+    mimicCardId = pickJokerMimic(`${actionId}:joker`, pool, match.gameMode === '1v1' ? [...ARENA_1V1_CARD_IDS] : [...ARENA_CARD_IDS]);
     if (mimicCardId && mimicCardId !== 'joker') {
       resolvedCard = mimicCardId;
     } else {
@@ -529,7 +530,7 @@ export function resolveArenaCardEffect(input: {
     chain,
     mimicCardId,
     replayed,
-    replayRequired: cardId === 'tikanli',
+    replayRequired: effectCard === 'tikanli',
     hidden: hiddenFromOpponent,
   });
 
@@ -556,7 +557,7 @@ export function resolveArenaCardEffect(input: {
     clickEvent,
     lastSummary: summary || effectsOf(next).lastSummary,
     lastEvents,
-    chain: pushChain(effectsOf(next), chain, cardId, playerId).chain,
+    chain: pushChain(effectsOf(next), chain, effectCard, playerId).chain,
   };
 
   const result: ArenaEffectResult = {
