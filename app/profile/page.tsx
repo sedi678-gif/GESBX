@@ -1627,7 +1627,7 @@ function ProfilePageContent() {
             <h2 className={profileStyles.postsSectionTitle}>{t.postsTitle}</h2>
             <span className={profileStyles.postsSectionCount}>{posts.length} paylaşım</span>
           </div>
-          <p className={profileStyles.postsSectionSub}>{t.postsSubtitle} Kəşf et-də görünür.</p>
+          <p className={profileStyles.postsSectionSub}>{t.postsSubtitle}</p>
           {postsLoadError ? (
             <div style={{ textAlign: 'center', padding: 16, color: '#f87171', fontSize: 13 }}>{postsLoadError}</div>
           ) : null}
