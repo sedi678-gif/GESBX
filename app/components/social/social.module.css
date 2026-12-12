@@ -4033,6 +4033,12 @@
   cursor: pointer;
   touch-action: manipulation;
 }
+.videoTopActionBtnActive {
+  border-color: rgba(250, 204, 21, .82);
+  color: #fde68a;
+  background: linear-gradient(135deg, rgba(124, 58, 237, .82), rgba(219, 39, 119, .78));
+  box-shadow: 0 0 18px rgba(217, 70, 239, .38), inset 0 0 10px rgba(255,255,255,.12);
+}
 .videoTopMenuWrap {
   position: relative;
 }
