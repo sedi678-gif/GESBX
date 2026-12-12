@@ -7608,3 +7608,69 @@
     bottom: calc(var(--map-dock-bottom) + var(--map-btn-size) + (2 * var(--map-btn-gap)));
   }
 }
+
+/* Final mobile/desktop placement override: anchor the two swapped controls
+   to the viewport, not to nested map panels. This prevents parent layout and
+   older responsive rules from stacking them on top of one another. */
+.worldCastleHub .allianceChatStay.allianceChatStayCollapsed {
+  position: fixed !important;
+  top: auto !important;
+  left: 50% !important;
+  right: auto !important;
+  bottom: calc(var(--alliance-map-nav, 68px) + 10px + env(safe-area-inset-bottom, 0px)) !important;
+  width: min(300px, calc(100vw - 132px)) !important;
+  max-width: min(300px, calc(100vw - 132px)) !important;
+  height: auto !important;
+  min-height: 0 !important;
+  transform: translateX(-50%) !important;
+  z-index: 960 !important;
+  pointer-events: auto !important;
+}
+
+.worldCastleHub .allianceChatStayCollapsed .allianceChatPreviewButton {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 59px;
+}
+
+.worldCastleHub .soloArenaDock {
+  position: fixed !important;
+  top: auto !important;
+  left: auto !important;
+  right: max(8px, env(safe-area-inset-right, 0px)) !important;
+  bottom: calc(var(--alliance-map-nav, 68px) + 82px + env(safe-area-inset-bottom, 0px)) !important;
+  width: 60px !important;
+  min-width: 60px !important;
+  max-width: 60px !important;
+  height: 60px !important;
+  transform: none !important;
+  z-index: 961 !important;
+  pointer-events: auto !important;
+}
+
+.worldCastleHub .soloArenaDock .soloArenaIdle,
+.worldCastleHub .soloArenaDock .mapRoundBtn {
+  width: 60px !important;
+  min-width: 60px !important;
+  height: 60px !important;
+  min-height: 60px !important;
+  box-sizing: border-box;
+}
+
+.worldCastleHub .soloArenaDock .mapRoundBtn {
+  border-radius: 50%;
+  border: 1.5px solid rgba(248, 113, 113, .78);
+  background: linear-gradient(145deg, rgba(127, 29, 29, .98), rgba(69, 10, 10, .96));
+  color: #fff;
+  box-shadow: 0 0 12px rgba(239, 68, 68, .3), 0 5px 16px rgba(0, 0, 0, .4);
+}
+
+.worldCastleHub .soloArenaDock .mapRoundBtnLabel {
+  color: #fff;
+  font-size: 8px;
+  font-weight: 950;
+}
+
+.worldCastleHub .soloArenaDock .mapRoundBtnIcon {
+  font-size: 18px;
+}
