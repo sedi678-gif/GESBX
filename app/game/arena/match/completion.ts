@@ -11,10 +11,12 @@ export function officialArenaFinishReason(match: ArenaMatchState): 'score_reache
   if (match.reaction?.status === 'ACTIVE') return null;
   const home = match.sideScores.home;
   const away = match.sideScores.away;
-  if (home >= BATTLE_FINISH_SCORE_WIN || away >= BATTLE_FINISH_SCORE_WIN) {
-    return 'score_reached';
+  if (match.gameMode === '1v1') {
+    // Solo battles end only when neither player can afford any remaining card.
+  } else {
+    if (home >= BATTLE_FINISH_SCORE_WIN || away >= BATTLE_FINISH_SCORE_WIN) return 'score_reached';
+    if (match.turnIndex > BATTLE_FINISH_TURN_LIMIT) return 'turn_limit';
   }
-  if (match.turnIndex > BATTLE_FINISH_TURN_LIMIT) return 'turn_limit';
   if (match.gameMode === '1v1') {
     const canPlay = (playerId: string) => {
       const player = match.players[playerId];
