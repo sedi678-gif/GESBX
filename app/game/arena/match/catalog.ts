@@ -12,6 +12,8 @@ export const ARENA_CARD_POOL_SIZE = 13;
 export type ArenaCardId = BattleLoadoutCardId;
 
 export const ARENA_CARD_IDS = BATTLE_LOADOUT_POOL;
+export const ARENA_1V1_CARD_IDS = ARENA_CARD_IDS.filter((id) => id !== 'qul' && id !== 'usyan');
+export const ARENA_1V1_CARD_POOL_SIZE = 11;
 
 /** Server cost cədvəli — client cost qəbul edilmir. */
 export const ARENA_CARD_ENERGY_COSTS: Record<ArenaCardId, number> = {
@@ -74,6 +76,7 @@ export function arenaCardMeta(cardId: ArenaCardId) {
 }
 
 export const ARENA_CARD_CATALOG = ARENA_CARD_IDS.map(arenaCardMeta);
+export const ARENA_1V1_CARD_CATALOG = ARENA_1V1_CARD_IDS.map(arenaCardMeta);
 
 if (ARENA_CARD_IDS.length !== ARENA_CARD_POOL_SIZE) {
   throw new Error(`Arena kataloqu ${ARENA_CARD_POOL_SIZE} kart olmalıdır`);
