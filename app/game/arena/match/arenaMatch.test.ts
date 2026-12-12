@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { ARENA_TURN_DURATION_MS } from './config';
+import { ARENA_1V1_TURN_DURATION_MS } from './config';
 import {
   assertArenaActionAllowed,
   assertArenaTimeoutAllowed,
@@ -74,10 +74,10 @@ describe('arena match energy + turn + timer', () => {
     assert.equal(match.players.solo.role, 'LIDER');
   });
 
-  it('TEST 6: 15 saniyə bitir → server timeout edir və növbəti oyunçuya keçir', () => {
+  it('TEST 6: 10 saniyə bitir → server timeout edir və növbəti oyunçuya keçir', () => {
     const match = matchWith(['A', 'B']);
     assert.equal(match.currentTurn, 'A');
-    assert.equal(match.turnExpiresAt, match.turnStartedAt + ARENA_TURN_DURATION_MS);
+    assert.equal(match.turnExpiresAt, match.turnStartedAt + ARENA_1V1_TURN_DURATION_MS);
     assert.throws(() => assertArenaTimeoutAllowed(match, match.turnExpiresAt - 1));
     assert.doesNotThrow(() => assertArenaTimeoutAllowed(match, match.turnExpiresAt));
     const next = advanceMatchTurn(match, match.turnExpiresAt);
