@@ -14,7 +14,7 @@ export default function AllianceInfoHost({
   selectedAllianceId: string | null;
   onClose: () => void;
 }) {
-  const { alliances, players, notifyAllianceInfoViewed } = useAllianceBrain();
+  const { alliances, players } = useAllianceBrain();
   const alliance = useMemo(
     () => alliances.find((item) => item.id === selectedAllianceId) ?? null,
     [alliances, selectedAllianceId]
