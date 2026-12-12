@@ -385,7 +385,7 @@ export default function ArenaScreen({ onClose, view, matchId, playerId }: ArenaS
         />
       </div>
       <div className={styles.dock}>
-        {needsLoadout && matchId && playerId ? <ArenaLoadoutPicker matchId={matchId} playerId={playerId} gameMode={match.gameMode} /> : null}
+        {needsLoadout && matchId && playerId ? <ArenaLoadoutPicker matchId={matchId} playerId={playerId} gameMode={match?.gameMode ?? '1v1'} /> : null}
         {reactionActive && matchId && playerId ? (
           <ArenaReactionPanel
             cardTitle={ui.clickEvent.cardTitle}
