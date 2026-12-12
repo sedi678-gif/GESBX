@@ -70,7 +70,7 @@ export default function XpStatisticsPage() {
   const orderedDays = statistics ? [...statistics.days].reverse() : [];
 
   const toggleXpMode = async () => {
-    if (!/^\\d{1,20}$/.test(userId) || modeBusy) return;
+    if (!/^\d{1,20}$/.test(userId) || modeBusy) return;
     setModeBusy(true);
     try {
       await setProPanelActive(userId, !xpModeOn);
@@ -118,7 +118,7 @@ export default function XpStatisticsPage() {
           aria-checked={xpModeOn}
           className={`${styles.modeSwitch} ${xpModeOn ? styles.modeSwitchActive : ''}`}
           onClick={() => void toggleXpMode()}
-          disabled={modeBusy || !/^\\d{1,20}$/.test(userId)}
+          disabled={modeBusy || !/^\d{1,20}$/.test(userId)}
         >
           <span className={styles.modeSwitchTrack} aria-hidden="true"><span /></span>
           <span>{modeBusy ? 'Yenilənir…' : xpModeOn ? 'XP rejimi aktivdir · ON' : 'XP rejimi söndürülüb · OFF'}</span>
