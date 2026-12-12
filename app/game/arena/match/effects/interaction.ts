@@ -52,9 +52,9 @@ export function tikanliReplayAllowed(input: {
   forcedReplay: { playerId: string; cardId: string } | null;
   lastPlay: ArenaLastPlay | null;
 }): boolean {
-  if (input.forcedReplay) return false;
-  if (input.lastPlay?.chain === 'REPLAY') return false;
-  if (!input.lastCounterOk || !input.countered) return false;
+  if (input.forcedReplay || !input.lastPlay) return false;
+  if (input.lastPlay.playerId === '') return false;
+  if (input.lastPlay.chain === 'REPLAY') return false;
   return true;
 }
 
