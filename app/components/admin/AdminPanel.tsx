@@ -624,7 +624,7 @@ export default function AdminPanel({ userId, displayName }: AdminPanelProps) {
 
                 {u.id !== SUPER_ADMIN_ID && (
 
-                  <button type="button" className={styles.dangerBtn} style={{ width: 'auto', padding: '4px 8px', fontSize: 10, margin: 0 }} onClick={() => { if (confirm('Bu istifadəçinin hesabı silinsin?')) void deleteUserAccount(userId, u.id).then(async () => { setUsers(await listAllUsers()); alert('İstifadəçi hesabı silindi.'); }).catch((error) => alert(error instanceof Error ? error.message : 'Hesab silinmədi.')); }}>
+                  <button type="button" className={styles.dangerBtn} style={{ width: 'auto', padding: '4px 8px', fontSize: 10, margin: 0, color: '#ff5b64', background: 'rgba(127,29,29,.22)', border: '1px solid rgba(248,113,113,.45)' }} onClick={() => { if (confirm('Bu istifadəçinin hesabı silinsin?')) void deleteUserAccount(userId, u.id).then(async () => { setUsers(await listAllUsers()); alert('İstifadəçi hesabı silindi.'); }).catch((error) => alert(error instanceof Error ? error.message : 'Hesab silinmədi.')); }}>
 
                     Sil
 
