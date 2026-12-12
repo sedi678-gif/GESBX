@@ -44,15 +44,19 @@ module.exports = async function socialLikes(req, res) {
         ]);
         let uidUserRaw = {};
         let uidPlayerRaw = {};
+        let usersByUidSnap = null;
+        let playersByUidSnap = null;
         if (!publicProfileSnap.exists && !playerProfileSnap.exists) {
-          const [usersByUidSnap, playersByUidSnap] = await Promise.all([
+          [usersByUidSnap, playersByUidSnap] = await Promise.all([
             db.collection('users').where('firebaseUid', '==', publicProfileId).limit(1).get(),
             db.collection('players').where('firebaseUid', '==', publicProfileId).limit(1).get(),
           ]);
           uidUserRaw = usersByUidSnap.empty ? {} : (usersByUidSnap.docs[0].data() || {});
           uidPlayerRaw = playersByUidSnap.empty ? {} : (playersByUidSnap.docs[0].data() || {});
         }
-        if (!publicProfileSnap.exists && !playerProfileSnap.exists && usersByUidSnap.empty && playersByUidSnap.empty) {
+        if (!publicProfileSnap.exists && !playerProfileSnap.exists
+          && (!usersByUidSnap || usersByUidSnap.empty)
+          && (!playersByUidSnap || playersByUidSnap.empty)) {
           throw new ApiError(404, 'PROFILE_NOT_FOUND');
         }
         const raw = publicProfileSnap.exists ? (publicProfileSnap.data() || {}) : uidUserRaw;
