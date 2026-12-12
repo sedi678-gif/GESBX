@@ -10,8 +10,6 @@ import {
   queueSoloArenaMatch,
   type SoloArenaQueueState,
 } from '@/app/lib/soloArenaQueueService';
-import AllianceMapRoundBtn from './AllianceMapRoundBtn';
-import { IconMapAttack } from './AllianceMapIcons';
 import styles from './alliance.module.css';
 
 const IDLE_QUEUE: SoloArenaQueueState = { state: 'idle', matchId: null, opponentName: null, updatedAt: 0 };
@@ -92,8 +90,6 @@ export default function SoloArenaMatchmaking() {
     setMatch(null);
   }, [match?.status, userId]);
 
-  if (!userId) return null;
-
   return (
     <>
       <section className={styles.soloArenaDock} aria-label="Döyüş rejimləri">
@@ -123,13 +119,9 @@ export default function SoloArenaMatchmaking() {
           </div>
         ) : (
           <div className={styles.soloArenaIdle}>
-            <AllianceMapRoundBtn
-              icon={<IconMapAttack />}
-              label="Hücum"
-              disabled={busy}
-              onClick={() => void startSearch()}
-              title="İttifaq hücumu: əvvəl aktiv, sonra oflayn oyunçu axtar"
-            />
+            <button type="button" className={styles.soloArenaLaunchButton} disabled={!userId || busy} onClick={() => void startSearch()} title="Əvvəl aktiv oyunçu, sonra oflayn rəqib axtar">
+              <span aria-hidden="true">⚔️</span><strong>HÜCUM ET</strong><small>1-ə 1 döyüş</small>
+            </button>
           </div>
         )}
         {error ? <p className={styles.soloArenaError}>{error}</p> : null}
