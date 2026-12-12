@@ -7,6 +7,7 @@ import AppLink from '@/app/components/AppLink';
 import AppBottomNav from '@/app/components/AppBottomNav';
 import {
   listenExploreFeed,
+  listenFeaturedExploreFeed,
   listenPostCommentCount,
   toggleLikePost,
   listenUserLikedPostIds,
@@ -114,6 +115,10 @@ export default function ExplorePageClient() {
   const [filtered, setFiltered] = useState<UserFeedItem[]>([]);
   const [feedError, setFeedError] = useState('');
   const [feedLoading, setFeedLoading] = useState(true);
+  const [featuredFeed, setFeaturedFeed] = useState<UserFeedItem[]>([]);
+  const [featuredLoading, setFeaturedLoading] = useState(false);
+  const [featuredError, setFeaturedError] = useState('');
+  const [showFeatured, setShowFeatured] = useState(false);
   const [blockedIds, setBlockedIds] = useState<string[]>([]);
   const [userIndex, setUserIndex] = useState(0);
   const [mediaIndex, setMediaIndex] = useState(0);
@@ -178,7 +183,6 @@ export default function ExplorePageClient() {
       (items) => {
         setFeedLoading(false);
         setFeed(items);
-        setFiltered(items);
       },
       blockedIds,
       (message) => {
@@ -187,6 +191,29 @@ export default function ExplorePageClient() {
       }
     );
   }, [blockedIds]);
+
+  useEffect(() => {
+    if (!showFeatured) return;
+    setFeaturedLoading(true);
+    setFeaturedError('');
+    return listenFeaturedExploreFeed(
+      (items) => {
+        setFeaturedFeed(items);
+        setFeaturedLoading(false);
+      },
+      blockedIds,
+      (message) => {
+        setFeaturedError(message);
+        setFeaturedLoading(false);
+      },
+    );
+  }, [showFeatured, blockedIds]);
+
+  useEffect(() => {
+    const activeFeed = showFeatured ? featuredFeed : feed;
+    setFiltered(activeFeed);
+    setUserIndex((index) => Math.min(index, Math.max(0, activeFeed.length - 1)));
+  }, [showFeatured, featuredFeed, feed]);
 
   useEffect(() => {
     setMediaIndex(0);
@@ -310,7 +337,8 @@ export default function ExplorePageClient() {
 
   const applyFilters = () => {
     const q = searchQuery.trim().toLowerCase();
-    const next = feed.filter((item) => {
+    const sourceFeed = showFeatured ? featuredFeed : feed;
+    const next = sourceFeed.filter((item) => {
       const nameOk =
         !q ||
         item.userName.toLowerCase().includes(q) ||
@@ -552,8 +580,57 @@ export default function ExplorePageClient() {
     <div className={`${styles.socialPage} ${styles.exploreWorld}`}>
       <div className={styles.exploreGlow} aria-hidden />
       <div className={styles.feedStagePremium} onPointerDown={onFeedPointerDown} onPointerUp={onFeedPointerUp} onPointerCancel={onFeedPointerCancel}>
+        <div className={styles.exploreVideoTopActions}>
+          <button
+            type="button"
+            className={styles.videoTopActionBtn}
+            onClick={() => setShowSearch(true)}
+            aria-label={t.explore.searchTitle}
+            title={t.explore.searchTitle}
+          >
+            <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8" /><path d="m16 16 5 5" /></svg>
+          </button>
+          {media?.mediaType === 'video' ? (
+            <button
+              type="button"
+              className={styles.videoTopActionBtn}
+              onClick={() => void toggleVideoSound()}
+              aria-label={soundEnabled ? 'Səsi bağla' : 'Səsi aç'}
+              title={soundEnabled ? 'Səsi bağla' : 'Səsi aç'}
+            >
+              <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M11 5 6 9H3v6h3l5 4V5Z" />
+                {soundEnabled ? <><path d="M15.5 8.5a5 5 0 0 1 0 7" /><path d="M19 5a10 10 0 0 1 0 14" /></> : <path d="m17 9 5 6m0-6-5 6" />}
+              </svg>
+            </button>
+          ) : null}
+          <button
+            type="button"
+            className={`${styles.videoTopActionBtn} ${showFeatured ? styles.videoTopActionBtnActive : ''}`}
+            onClick={() => {
+              setShowFeatured((value) => !value);
+              setUserIndex(0);
+              setMediaIndex(0);
+              setPostMenuOpen(false);
+            }}
+            aria-label={showFeatured ? 'Adi Kəşf lentinə qayıt' : 'Önə çıxan videolar'}
+            aria-pressed={showFeatured}
+            title={showFeatured ? 'Adi Kəşf lentinə qayıt' : 'Önə çıxan videolar'}
+          >
+            <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m12 3 2.5 5.1 5.6.8-4.1 4 1 5.7-5-2.7-5 2.7 1-5.7-4.1-4 5.6-.8L12 3Z" /></svg>
+          </button>
+          {current ? (
+            <div className={styles.videoTopMenuWrap}>
+              <button type="button" className={styles.videoTopActionBtn} onClick={() => setPostMenuOpen((open) => !open)} aria-label="Daha çox seçim" aria-expanded={postMenuOpen}>⋮</button>
+              {postMenuOpen && <div role="menu" className={styles.videoTopMenu}>
+                <button type="button" role="menuitem" onClick={() => { setPostMenuOpen(false); setShowReport(true); }}>⚑ Şikayət et</button>
+                {canDeleteCurrentPost && <button type="button" role="menuitem" disabled={deletingPost} onClick={() => { setPostMenuOpen(false); void handleDeleteCurrentPost(); }}>{deletingPost ? 'Silinir…' : '🗑 Sil'}</button>}
+              </div>}
+            </div>
+          ) : null}
+        </div>
         {!current || !media ? (
-          feedLoading ? (
+          (showFeatured ? featuredLoading : feedLoading) ? (
             <div className={styles.emptyFeed} role="status" aria-label="Videolar yüklənir">
               <div style={{ width: 'min(76vw, 300px)', display: 'grid', gap: 12 }}>
                 <div style={{ height: 18, width: '46%', borderRadius: 9, background: 'rgba(148,163,184,.22)' }} />
@@ -563,7 +640,9 @@ export default function ExplorePageClient() {
             </div>
           ) : (
             <div className={styles.emptyFeed}>
-              {feedError ? <><div className={styles.emptyFeedTitle}>{feedError}</div><p>İnternet bağlantısını yoxlayın və yenidən cəhd edin.</p></> : null}
+              {showFeatured ? (
+                <><div className={styles.emptyFeedTitle}>{featuredError || 'Hələlik önə çıxan video yoxdur'}</div><p>İstifadəçilər Kəşf boostunu aktiv etdikdə onların videoları burada görünəcək.</p></>
+              ) : feedError ? <><div className={styles.emptyFeedTitle}>{feedError}</div><p>İnternet bağlantısını yoxlayın və yenidən cəhd edin.</p></> : null}
             </div>
           )
         ) : (
@@ -635,38 +714,6 @@ playsInline
               </>
             )}
             <div className={styles.mediaOverlayPremium} />
-            <div className={styles.exploreVideoTopActions}>
-                <button
-                  type="button"
-                  className={styles.videoTopActionBtn}
-                  onClick={() => setShowSearch(true)}
-                  aria-label={t.explore.searchTitle}
-                  title={t.explore.searchTitle}
-                >
-                  <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8" /><path d="m16 16 5 5" /></svg>
-                </button>
-                {media.mediaType === 'video' ? (
-                  <button
-                    type="button"
-                    className={styles.videoTopActionBtn}
-                    onClick={() => void toggleVideoSound()}
-                    aria-label={soundEnabled ? 'Səsi bağla' : 'Səsi aç'}
-                    title={soundEnabled ? 'Səsi bağla' : 'Səsi aç'}
-                  >
-                    <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                      <path d="M11 5 6 9H3v6h3l5 4V5Z" />
-                      {soundEnabled ? <><path d="M15.5 8.5a5 5 0 0 1 0 7" /><path d="M19 5a10 10 0 0 1 0 14" /></> : <path d="m17 9 5 6m0-6-5 6" />}
-                    </svg>
-                  </button>
-                ) : null}
-                <div className={styles.videoTopMenuWrap}>
-                  <button type="button" className={styles.videoTopActionBtn} onClick={() => setPostMenuOpen((open) => !open)} aria-label="Daha çox seçim" aria-expanded={postMenuOpen}>⋮</button>
-                  {postMenuOpen && <div role="menu" className={styles.videoTopMenu}>
-                    <button type="button" role="menuitem" onClick={() => { setPostMenuOpen(false); setShowReport(true); }}>⚑ Şikayət et</button>
-                    {canDeleteCurrentPost && <button type="button" role="menuitem" disabled={deletingPost} onClick={() => { setPostMenuOpen(false); void handleDeleteCurrentPost(); }}>{deletingPost ? 'Silinir…' : '🗑 Sil'}</button>}
-                  </div>}
-                </div>
-              </div>
             <div className={styles.userChipPremium}>
               <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 2, width: '100%', minWidth: 0 }}>
                 {current.userId !== myId ? (
