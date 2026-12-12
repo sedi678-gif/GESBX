@@ -513,39 +513,49 @@ export async function reportMessageUser(userId: string, targetUserId: string, re
 }
 
 export function listenUserChats(userId: string, callback: (chats: ChatSummary[]) => void, onError?: (error: Error) => void): Unsubscribe {
-  let cancelled = false, loading = false, reportedError = false, lastSignature = '';
-  const load = async () => {
-    if (cancelled || loading) return;
-    loading = true;
-    try {
-      const result = await privateMessagesRequest<{ chats: ChatSummary[] }>('chats', userId);
-      reportedError = false;
-      if (cancelled) return;
-      const chats = result.chats || [];
-      const signature = chats.map((chat) => [chat.chatId, chat.lastMessageAt, chat.lastMessage || '', chat.lastMessageSenderId || '', chat.lastMessageDeliveredAt || 0, chat.lastMessageReadAt || 0, chat.unreadCount || 0, chat.archived ? 1 : 0].join(':')).join('|');
-      if (signature !== lastSignature) { lastSignature = signature; callback(chats); }
-    } catch (error) {
-      if (!cancelled && !reportedError) {
-        reportedError = true;
-        onError?.(error instanceof Error ? error : new Error(String(error)));
-      }
-    } finally { loading = false; }
+  let cancelled = false;
+  let fallbackStarted = false;
+  const loadFallback = () => {
+    if (cancelled || fallbackStarted) return;
+    fallbackStarted = true;
+    void privateMessagesRequest<{ chats: ChatSummary[] }>('chats', userId)
+      .then((result) => { if (!cancelled) callback(result.chats || []); })
+      .catch((error) => { if (!cancelled) onError?.(error instanceof Error ? error : new Error(String(error))); });
   };
-  void load();
-  // Chat list is a fallback sync, not a realtime transport. Avoid hammering
-  // Firestore every 2.5s (the bottom navigation may also mount this listener).
-  const interval = window.setInterval(() => {
-    if (document.visibilityState === 'visible') void load();
-  }, 10_000);
-  const refresh = () => { if (document.visibilityState === 'visible') void load(); };
-  window.addEventListener('focus', refresh);
-  window.addEventListener('online', refresh);
-  document.addEventListener('visibilitychange', refresh);
-  return () => {
-    cancelled = true; window.clearInterval(interval);
-    window.removeEventListener('focus', refresh); window.removeEventListener('online', refresh);
-    document.removeEventListener('visibilitychange', refresh);
-  };
+
+  const q = query(collection(db, 'private_chats'), where('participants', 'array-contains', String(userId)));
+  const unsubscribe = onSnapshot(q, (snap) => {
+    if (cancelled) return;
+    const chats: ChatSummary[] = [];
+    snap.forEach((d) => {
+      const data = d.data();
+      const participants = Array.isArray(data.participants) ? data.participants.map(String) : [];
+      const otherId = participants.find((p) => p !== String(userId)) || '';
+      if (!otherId) return;
+      const meta = (data.participantMeta as Record<string, { name?: string; handle?: string; avatar?: string }>)?.[otherId] || {};
+      chats.push({
+        chatId: String(data.chatId || d.id),
+        otherUserId: otherId,
+        otherUserName: meta.name || 'İstifadəçi',
+        otherUserHandle: meta.handle || '',
+        otherUserAvatar: meta.avatar || DEFAULT_AVATAR,
+        lastMessage: String(data.lastMessage || ''),
+        lastMessageAt: Number(data.lastMessageAt) || 0,
+        lastMessageSenderId: String(data.lastMessageSenderId || ''),
+        lastMessageDeliveredAt: Number(data.lastMessageDeliveredAt) || 0,
+        lastMessageReadAt: Number(data.lastMessageReadAt) || 0,
+        unreadCount: Number((data.unreadCounts as Record<string, number> | undefined)?.[String(userId)]) || 0,
+        archived: Array.isArray(data.archivedBy) && data.archivedBy.map(String).includes(String(userId)),
+      });
+    });
+    chats.sort((a, b) => b.lastMessageAt - a.lastMessageAt);
+    callback(chats);
+  }, (error) => {
+    console.error('[Message] Firestore chat listener failed; using server fallback:', error);
+    loadFallback();
+  });
+
+  return () => { cancelled = true; unsubscribe(); };
 }
 
 function docToStoredMessage(d: { id: string; data: () => Record<string, unknown> }): StoredMessage {
@@ -660,85 +670,34 @@ export function listenChatMessages(
   onError?: (error: Error) => void
 ): Unsubscribe {
   let cancelled = false;
-  let loading = false;
-  let reportedError = false;
-  let lastSignature = '';
-
-  // Mesaj tarixçəsini əvvəlcə təsdiqlənmiş server API-sindən alırıq.
-  // Beləliklə Firestore client qaydaları/indeksləri tarixçənin açılmasını bloklamır.
-  const load = async () => {
-    if (cancelled || loading) return;
-    loading = true;
-    try {
-      const result = await privateMessagesRequest<{ messages: StoredMessage[] }>(
-        'messages', userId, 'GET', { chatId }
-      );
-      reportedError = false;
-      if (cancelled) return;
-      const messages = (result.messages || [])
-        .map((message) => ({
-          ...message,
-          id: String(message.id || ''),
-          chatId: String(message.chatId || chatId),
-          createdAt: Number(message.createdAt) || 0,
-        }))
-        .filter((message) => message.id && message.chatId === chatId)
-        .sort((a, b) => a.createdAt - b.createdAt)
-        .slice(-500);
-      const signature = messages.map((message) => `${message.id}:${message.editedAt || 0}:${message.readAt || 0}:${message.deliveredAt || 0}`).join('|');
-      if (signature !== lastSignature) {
-        lastSignature = signature;
-        callback(messages);
-      }
-    } catch (error) {
-      if (!cancelled && !reportedError) {
-        reportedError = true;
-        onError?.(error instanceof Error ? error : new Error(String(error)));
-      }
-    } finally {
-      loading = false;
-    }
+  let fallbackStarted = false;
+  const loadFallback = () => {
+    if (cancelled || fallbackStarted) return;
+    fallbackStarted = true;
+    void privateMessagesRequest<{ messages: StoredMessage[] }>('messages', userId, 'GET', { chatId })
+      .then((result) => {
+        if (cancelled) return;
+        const msgs = (result.messages || [])
+          .map((message) => ({ ...message, id: String(message.id || ''), chatId: String(message.chatId || chatId), createdAt: Number(message.createdAt) || 0 }))
+          .filter((message) => message.id && message.chatId === chatId)
+          .sort((a, b) => a.createdAt - b.createdAt)
+          .slice(-500);
+        callback(msgs);
+      })
+      .catch((error) => { if (!cancelled) onError?.(error instanceof Error ? error : new Error(String(error))); });
   };
 
-  void load();
-  // Socket.IO əsas çatdırılma yoludur, amma socket bağlantısı açıq görünsə də
-  // event itə bilər. Buna görə Firestore ehtiyat yoxlaması həmişə işləyir:
-  // yeni mesaj itmir, gecikmə isə 5–15 saniyə aralığında qalır.
-  let pollTimer: number | null = null;
-  const pollDelay = 3_000;
-  const schedulePoll = () => {
-    if (cancelled || pollTimer !== null) return;
-    pollTimer = window.setTimeout(async () => {
-      pollTimer = null;
-      if (cancelled) return;
-      if (document.visibilityState === 'visible') {
-        await load();
-      }
-      schedulePoll();
-    }, pollDelay);
-  };
-  const unsubscribeSocketStatus = subscribeAppSocketStatus(() => {
-    // Socket reconnect/disconnect both trigger an immediate reconciliation,
-    // then keep the safety poll active in either state.
-    void load();
-    schedulePoll();
+  const q = query(collection(db, 'private_messages'), where('chatId', '==', chatId));
+  const unsubscribe = onSnapshot(q, (snap) => {
+    if (cancelled) return;
+    const msgs: StoredMessage[] = [];
+    snap.forEach((d) => msgs.push(docToStoredMessage(d)));
+    msgs.sort((a, b) => a.createdAt - b.createdAt);
+    callback(msgs.slice(-500));
+  }, (error) => {
+    console.error('[Message] Firestore realtime history failed; using server fallback:', error);
+    loadFallback();
   });
-  const refresh = () => {
-    if (document.visibilityState !== 'visible') return;
-    void load();
-    if (pollTimer !== null) window.clearTimeout(pollTimer);
-    pollTimer = null;
-    schedulePoll();
-  };
-  window.addEventListener('focus', refresh);
-  window.addEventListener('online', refresh);
-  document.addEventListener('visibilitychange', refresh);
-  return () => {
-    cancelled = true;
-    if (pollTimer !== null) window.clearTimeout(pollTimer);
-    unsubscribeSocketStatus();
-    window.removeEventListener('focus', refresh);
-    window.removeEventListener('online', refresh);
-    document.removeEventListener('visibilitychange', refresh);
-  };
+
+  return () => { cancelled = true; unsubscribe(); };
 }
