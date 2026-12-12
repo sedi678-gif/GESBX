@@ -145,15 +145,12 @@ export default function ExplorePageClient() {
   const [soundEnabled, setSoundEnabled] = useState(false);
   const [currentUserAvatar, setCurrentUserAvatar] = useState<string | undefined>(undefined);
   const videoRef = useRef<HTMLVideoElement | null>(null);
-  const [playbackFeedback, setPlaybackFeedback] = useState<'play' | 'pause' | null>(null);
-  const playbackFeedbackTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [tapHeartNonce, setTapHeartNonce] = useState<number | null>(null);
   const tapHeartTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const tapHeartCounter = useRef(0);
 
   useEffect(() => () => {
     if (tapHeartTimer.current) clearTimeout(tapHeartTimer.current);
-    if (playbackFeedbackTimer.current) clearTimeout(playbackFeedbackTimer.current);
   }, []);
 
   const touchStart = useRef({ x: 0, y: 0 });
