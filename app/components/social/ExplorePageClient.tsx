@@ -675,22 +675,6 @@ playsInline
                   controlsList="nodownload noplaybackrate noremoteplayback"
                   onError={() => console.warn('[Explore] video source could not be decoded or loaded:', media.mediaUrl)}
                 />
-                {tapHeartNonce !== null && (
-                  <div className={styles.videoTapHeart} key={tapHeartNonce} aria-hidden="true">
-                    <svg viewBox="0 0 100 100" role="presentation">
-                      <defs>
-                        <linearGradient id="exploreTapHeartGradient" x1="8" y1="8" x2="92" y2="92" gradientUnits="userSpaceOnUse">
-                          <stop stopColor="#f9a8d4" />
-                          <stop offset="0.42" stopColor="#c4b5fd" />
-                          <stop offset="0.74" stopColor="#67e8f9" />
-                          <stop offset="1" stopColor="#f9a8d4" />
-                        </linearGradient>
-                      </defs>
-                      <path d="M50 87 14 52C-7 29 24 2 50 29 76 2 107 29 86 52Z" fill="url(#exploreTapHeartGradient)" />
-                    </svg>
-                  </div>
-                )}
-
               </>
             ) : (
               <img src={media.mediaUrl} alt={media.title} className={styles.mediaFullPremium} loading="eager" fetchPriority="high" decoding="async" />
@@ -771,6 +755,21 @@ playsInline
                 aria-label="Bəyən"
               >
                 <PostActionIcon kind={isMediaLiked ? 'like-active' : 'like'} alt="Bəyən" />
+                {tapHeartNonce !== null && (
+                  <span className={styles.videoTapHeart} key={tapHeartNonce} aria-hidden="true">
+                    <svg viewBox="0 0 24 24" role="presentation">
+                      <defs>
+                        <linearGradient id="exploreTapHeartGradient" x1="3" y1="3" x2="21" y2="21" gradientUnits="userSpaceOnUse">
+                          <stop stopColor="#f9a8d4" />
+                          <stop offset="0.42" stopColor="#c4b5fd" />
+                          <stop offset="0.74" stopColor="#67e8f9" />
+                          <stop offset="1" stopColor="#f9a8d4" />
+                        </linearGradient>
+                      </defs>
+                      <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78Z" fill="url(#exploreTapHeartGradient)" />
+                    </svg>
+                  </span>
+                )}
                 <span className={styles.actionCountPremium}>{media.likes}</span>
               </button>
               <button
