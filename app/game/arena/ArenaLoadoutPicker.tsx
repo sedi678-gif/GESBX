@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from 'react';
-import { ARENA_CARD_CATALOG, ARENA_LOADOUT_SIZE } from './match/catalog';
+import { ARENA_1V1_CARD_CATALOG, ARENA_CARD_CATALOG, ARENA_LOADOUT_SIZE } from './match/catalog';
 import { lockArenaLoadout } from './match/matchService';
 import { heartbeatArenaPresence } from './match/matchService';
 import { ARENA_PRESENCE_HEARTBEAT_MS } from './match/presencePolicy';
@@ -13,17 +13,20 @@ export default function ArenaLoadoutPicker({
   playerId,
   submitLabel = 'Hücum',
   onLocked,
+  gameMode = '1v1',
 }: {
   matchId: string;
   playerId: string;
   submitLabel?: string;
   onLocked?: () => void;
+  gameMode?: '1v1' | '5v5';
 }) {
   const [selected, setSelected] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const selectedSet = useMemo(() => new Set(selected), [selected]);
+  const cards = gameMode === '1v1' ? ARENA_1V1_CARD_CATALOG : ARENA_CARD_CATALOG;
   const ready = selected.length === ARENA_LOADOUT_SIZE && !busy;
 
   useEffect(() => listenServerClock(() => {}), []);
@@ -65,10 +68,10 @@ export default function ArenaLoadoutPicker({
   return (
     <section className={styles.loadout} aria-label="5 kart seçimi">
       <p className={styles.loadoutTitle}>
-        13 kartdan {ARENA_LOADOUT_SIZE} seç ({selected.length}/{ARENA_LOADOUT_SIZE})
+        {cards.length} kartdan {ARENA_LOADOUT_SIZE} seç ({selected.length}/{ARENA_LOADOUT_SIZE})
       </p>
       <div className={styles.loadoutGrid}>
-        {ARENA_CARD_CATALOG.map((card) => {
+        {cards.map((card) => {
           const on = selectedSet.has(card.id);
           return (
             <button
