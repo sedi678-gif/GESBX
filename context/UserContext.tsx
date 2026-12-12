@@ -58,7 +58,7 @@ interface UserContextType {
 
 const UserContext = createContext<UserContextType | undefined>(undefined);
 
-
+const profileIdRecoveryInFlight = new Map<string, Promise<string | null>>();
 
 function resolveUserId(firebaseUser: User | null): string {
 
@@ -77,6 +77,20 @@ function resolveUserId(firebaseUser: User | null): string {
  * belongs to a different Firebase account. Never substitute the Firebase UID.
  */
 async function recoverProfileUserId(firebaseUser: User): Promise<string | null> {
+  const pending = profileIdRecoveryInFlight.get(firebaseUser.uid);
+  if (pending) return pending;
+  const recovery = recoverProfileUserIdOnce(firebaseUser);
+  profileIdRecoveryInFlight.set(firebaseUser.uid, recovery);
+  try {
+    return await recovery;
+  } finally {
+    if (profileIdRecoveryInFlight.get(firebaseUser.uid) === recovery) {
+      profileIdRecoveryInFlight.delete(firebaseUser.uid);
+    }
+  }
+}
+
+async function recoverProfileUserIdOnce(firebaseUser: User): Promise<string | null> {
   const cached = getLocalProfileUserId(firebaseUser.uid);
   if (cached && /^\d{1,20}$/.test(cached)) return cached;
 
