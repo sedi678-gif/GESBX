@@ -2,7 +2,7 @@
 
 import React, { useMemo, useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
-import { MODEL_CARD_DEFS, ModelCardDef, modelCardImageUrl } from './modelCardsCatalog';
+import { MODEL_CARD_INFO_DEFS, ModelCardDef, modelCardImageUrl } from './modelCardsCatalog';
 import styles from './alliance.module.css';
 
 interface LoadedCard {
@@ -81,7 +81,7 @@ function toLoadedCard(def: ModelCardDef): LoadedCard {
 }
 
 export default function ModelCardsGrid() {
-  const cards = useMemo(() => MODEL_CARD_DEFS.map(toLoadedCard), []);
+  const cards = useMemo(() => MODEL_CARD_INFO_DEFS.map(toLoadedCard), []);
   const [infoId, setInfoId] = useState<string | null>(null);
   const infoCard = infoId ? cards.find((card) => card.def.id === infoId) ?? null : null;
 
