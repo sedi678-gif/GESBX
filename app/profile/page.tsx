@@ -144,7 +144,7 @@ const translations = {
     giftGallery: "Hədiyyələr Sərgisi",
     noGifts: "Hələ heç bir hədiyyə almamısan.",
     postsTitle: "Paylaşımlar (24 Saatlıq)",
-    postsSubtitle: "Paylaşımlar 24 saat sonra avtomatik silinir.",
+    postsSubtitle: "Paylaşılan məzmunlar 24 saat sonra Kəşfet-dən avtomatik silinir.",
     total: "Cəmi",
     noPosts: "Aktiv paylaşımlarınız yoxdur",
     noPostsHint: "İlk paylaşımını etmək üçün '+' düyməsini istifadə et!"
