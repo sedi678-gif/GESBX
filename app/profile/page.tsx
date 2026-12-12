@@ -2080,9 +2080,9 @@ function ProfilePageContent() {
               onClick={() => boostOptionsScrollRef.current?.scrollBy({ left: 300, behavior: 'smooth' })}
               style={{ position: 'absolute', right: 2, top: '50%', transform: 'translateY(-50%)', display: 'grid', placeItems: 'center', width: 38, height: 44, padding: 0, border: '1px solid rgba(167,139,250,.72)', borderRadius: 12, background: 'linear-gradient(145deg, rgba(91,33,182,.96), rgba(49,46,129,.97))', color: '#fff', cursor: 'pointer', boxShadow: '0 4px 16px rgba(76,29,149,.38), inset 0 1px 0 rgba(255,255,255,.16)' }}
             >
-              <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <path d="M5 12h14" />
-                <path d="m13 5 7 7-7 7" />
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.35" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M4.5 12h13.2" />
+                <path d="M13.2 7.1Q18.1 12 13.2 16.9" />
               </svg>
             </button>
             </div>
