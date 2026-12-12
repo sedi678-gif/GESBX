@@ -125,7 +125,7 @@
   border: 1px solid rgba(232, 121, 249, 0.55);
   background: rgba(12, 16, 36, 0.85);
   color: #f5d0fe;
-  font-size: clamp(11px, 3vw, 12px);
+  font-size: 15px;
   font-weight: 900;
   cursor: pointer;
   white-space: nowrap;
@@ -139,7 +139,7 @@
   height: 22px;
   flex: 0 0 22px;
   color: #a5f3fc;
-  font-size: 21px;
+  font-size: 25px;
   line-height: 1;
   font-weight: 800;
 }
