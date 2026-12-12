@@ -6,7 +6,6 @@ import { getLocalProfileDisplayName } from '@/app/lib/userId';
 import { useAllianceBrain } from './AllianceBrainContext';
 import AllianceMapEmbeddedChat from './AllianceMapEmbeddedChat';
 import { useAllianceScreenBusy } from './AllianceScreenBusy';
-import AllianceMapRoundBtn from './AllianceMapRoundBtn';
 import { IconMapChat } from './AllianceMapIcons';
 import styles from './alliance.module.css';
 
@@ -16,6 +15,7 @@ export default function AllianceChatDock() {
   const busy = useAllianceScreenBusy();
   const [open, setOpen] = useState(false);
   const { activeAlliance, globalMessages, allianceMessages, handleSendMessage } = useAllianceBrain();
+  const latestAllianceMessages = allianceMessages.slice(-2);
 
   useEffect(() => {
     if (busy) setOpen(false);
@@ -38,12 +38,26 @@ export default function AllianceChatDock() {
           onCollapse={() => setOpen(false)}
         />
       ) : (
-        <AllianceMapRoundBtn
-          icon={<IconMapChat />}
-          label="Söhbət"
+        <button
+          type="button"
+          className={styles.allianceChatPreviewButton}
           onClick={() => setOpen(true)}
-          title="Söhbəti aç"
-        />
+          title="İttifaq söhbətini aç"
+          aria-label="İttifaq söhbətini aç"
+        >
+          <span className={styles.allianceChatPreviewHead}>
+            <span className={styles.allianceChatPreviewIcon}><IconMapChat /></span>
+            <strong>İTTİFAQ SÖHBƏTİ</strong>
+            <span className={styles.allianceChatLive}>CANLI</span>
+          </span>
+          <span className={styles.allianceChatPreviewMessages}>
+            {latestAllianceMessages.length ? latestAllianceMessages.map((message) => (
+              <span className={styles.allianceChatPreviewMessage} key={message.id}>
+                <b>{message.user}:</b> {message.text}
+              </span>
+            )) : <span className={styles.allianceChatPreviewEmpty}>Hələ mesaj yoxdur</span>}
+          </span>
+        </button>
       )}
     </div>
   );
