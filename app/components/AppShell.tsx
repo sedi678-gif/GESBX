@@ -6,6 +6,7 @@ import { useSettings } from '@/context/SettingsContext';
 import { titleForPath } from '@/app/lib/appI18n';
 import { ensureFirebaseAuth } from '@/app/lib/firebaseAuth';
 import AccountAccessGate from '@/app/components/AccountAccessGate';
+import AppIntroSplash from '@/app/components/AppIntroSplash';
 import AllianceNotifyToast from '@/app/components/alliance/AllianceNotifyToast';
 import PushNotificationsBootstrap from '@/app/components/PushNotificationsBootstrap';
 
@@ -254,6 +255,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   return (
     <div className="appViewport">
       {children}
+      <AppIntroSplash />
       <AllianceNotifyToast />
       <PushNotificationsBootstrap />
       <AccountAccessGate />
