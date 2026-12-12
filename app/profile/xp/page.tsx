@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useUser } from '@/context/UserContext';
 import { callSecureApi } from '@/app/lib/secureFunctions';
+import { setProPanelActive } from '@/app/lib/userPlan';
 import styles from './xp.module.css';
 
 interface XpDay {
@@ -31,10 +32,12 @@ function formatDay(dateKey: string) {
 }
 
 export default function XpStatisticsPage() {
-  const { userId, authReady } = useUser();
+  const { userId, authReady, playerProfile } = useUser();
   const [statistics, setStatistics] = useState<XpStatistics | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [modeBusy, setModeBusy] = useState(false);
+  const xpModeOn = playerProfile?.proPanelActive !== true;
 
   const loadStatistics = useCallback(async () => {
     if (!/^\d{1,20}$/.test(userId)) {
@@ -66,6 +69,18 @@ export default function XpStatisticsPage() {
 
   const orderedDays = statistics ? [...statistics.days].reverse() : [];
 
+  const toggleXpMode = async () => {
+    if (!/^\\d{1,20}$/.test(userId) || modeBusy) return;
+    setModeBusy(true);
+    try {
+      await setProPanelActive(userId, !xpModeOn);
+    } catch (modeError) {
+      alert(modeError instanceof Error ? modeError.message : 'XP rejimi dəyişmədi. Yenidən cəhd edin.');
+    } finally {
+      setModeBusy(false);
+    }
+  };
+
   return (
     <main className={styles.page}>
       <header className={styles.header}>
@@ -90,6 +105,24 @@ export default function XpStatisticsPage() {
           <strong>{statistics ? numberFormat.format(statistics.lifetimeEarnedXp) : '—'}</strong>
           <span className={styles.summaryUnit}>Bütün dövr üzrə</span>
         </article>
+      </section>
+
+      <section className={styles.modeSection} aria-label="XP hesablanması rejimi">
+        <div className={styles.modeCopy}>
+          <h2>XP hesablanması</h2>
+          <p>Aktiv olduqda fəaliyyətlərindən XP qazanırsan. Söndürdükdə XP hesablanmır. Yuxarıdakı statistikalar və tarixçə olduğu kimi saxlanılır.</p>
+        </div>
+        <button
+          type="button"
+          role="switch"
+          aria-checked={xpModeOn}
+          className={`${styles.modeSwitch} ${xpModeOn ? styles.modeSwitchActive : ''}`}
+          onClick={() => void toggleXpMode()}
+          disabled={modeBusy || !/^\\d{1,20}$/.test(userId)}
+        >
+          <span className={styles.modeSwitchTrack} aria-hidden="true"><span /></span>
+          <span>{modeBusy ? 'Yenilənir…' : xpModeOn ? 'XP rejimi aktivdir · ON' : 'XP rejimi söndürülüb · OFF'}</span>
+        </button>
       </section>
 
       <section className={styles.historySection}>
