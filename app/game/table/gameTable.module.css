@@ -363,9 +363,12 @@
   border-color: rgba(125, 211, 252, 0.55);
 }
 
-.cardDisabled {
-  opacity: 0.62;
-  filter: blur(1.15px) saturate(0.55);
+ .cardDisabled {
+  opacity: 0.68;
+}
+
+.cardDisabled .cardArt {
+  filter: blur(1.2px) saturate(0.55);
 }
 
 .cardNotice {
