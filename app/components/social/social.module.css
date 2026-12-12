@@ -5460,3 +5460,20 @@
 .msgHubPage .msgCallsPane .msgCallDirIncoming {
   color: #fb7185 !important;
 }
+
+
+/* Call history: reveal a full-width delete action after a right swipe. */
+.msgHubPage .msgCallsPane .msgCallRow {
+  touch-action: pan-y;
+}
+.msgHubPage .msgCallsPane .msgCallDeleteBtn {
+  flex: 0 0 100%;
+  width: 100%;
+  min-height: 42px;
+  margin: 8px 0 2px;
+  border: 1px solid rgba(248, 75, 90, .72);
+  border-radius: 12px;
+  background: linear-gradient(90deg, rgba(190, 24, 48, .96), rgba(220, 38, 65, .92));
+  color: #fff;
+  box-shadow: 0 4px 14px rgba(190, 24, 48, .22);
+}
