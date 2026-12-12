@@ -368,7 +368,7 @@ export function resolveArenaCardEffect(input: {
         lastSummary: 'Tikanlı Məftil rəqibin son kartını yenidən oynadır',
       },
     };
-    summary = 'Tikanlı Məftil 1 replay + 50% xal';
+    summary = 'Tikanlı Məftil rəqibin son kartını yenidən oynadır';
   } else if (cardId === 'ogru' || resolvedCard === 'ogru') {
     next = transferScore(next, opposite(side), side, totalDamage, serverNow);
     summary = 'Oğru oğurladı';
