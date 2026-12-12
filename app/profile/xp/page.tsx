@@ -16,6 +16,8 @@ interface XpStatistics {
   playerId: string;
   lifetimeEarnedXp: number;
   periodEarnedXp: number;
+  monthEarnedXp: number;
+  monthKey: string;
   periodDays: number;
   days: XpDay[];
   calculatedAt: number;
@@ -100,6 +102,11 @@ export default function XpStatisticsPage() {
           <strong>{statistics ? numberFormat.format(statistics.periodEarnedXp) : '—'}</strong>
           <span className={styles.summaryUnit}>XP</span>
         </article>
+        <article className={styles.summaryCard + ' ' + styles.monthlyCard}>
+          <span className={styles.summaryLabel}>Bu ay qazanılan</span>
+          <strong>{statistics ? numberFormat.format(statistics.monthEarnedXp) : '—'}</strong>
+          <span className={styles.summaryUnit}>Ayın 1-dən bu günə qədər</span>
+        </article>
         <article className={styles.summaryCard + ' ' + styles.lifetimeCard}>
           <span className={styles.summaryLabel}>Ümumi qazanılan XP</span>
           <strong>{statistics ? numberFormat.format(statistics.lifetimeEarnedXp) : '—'}</strong>
@@ -129,9 +136,9 @@ export default function XpStatisticsPage() {
         <div className={styles.sectionHeading}>
           <div>
             <h2>Gündəlik XP tarixçəsi</h2>
-            <p>Son 31 gün • Bakı vaxtı ilə</p>
+            <p>Son 30 gün • Bakı vaxtı ilə</p>
           </div>
-          <span className={styles.daysBadge}>31 gün</span>
+          <span className={styles.daysBadge}>30 gün</span>
         </div>
 
         {loading ? (
