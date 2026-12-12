@@ -5446,12 +5446,13 @@
 
 /* Softer, direction-specific call history arrows */
 .msgHubPage .msgCallsPane .msgCallDir {
-  width: 22px;
-  font-size: 16px;
-  font-weight: 500;
+  width: 24px;
+  font-size: 21px;
+  font-weight: 900;
   line-height: 1;
-  opacity: .82;
-  text-shadow: none !important;
+  opacity: 1;
+  -webkit-text-stroke: .6px currentColor;
+  text-shadow: 0 0 1px currentColor;
   filter: none;
 }
 .msgHubPage .msgCallsPane .msgCallDirOutgoing {
