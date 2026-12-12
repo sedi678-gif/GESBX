@@ -2003,7 +2003,7 @@ function ProfilePageContent() {
               <button type="button" onClick={() => setShowBoostOptions(false)} disabled={buyingDiscoverBoost} aria-label="Bağla" style={{ color: '#e5e7eb', background: 'transparent', border: 0, fontSize: 20, cursor: 'pointer' }}>✕</button>
             </div>
             <p style={{ margin: 0, color: '#9ca3af', fontSize: 13 }}>Boost seçilmiş videonu Kəşf et bölməsində önə çıxarır.</p>
-            <button type="button" disabled style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 6, textAlign: 'left', padding: '10px 12px', borderRadius: 10, border: '1px solid #374151', background: '#1f2937', color: '#d1d5db', cursor: 'not-allowed' }}>
+            <button type="button" disabled style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 6, textAlign: 'left', padding: '10px 12px', borderRadius: 10, border: '1px solid #8b5cf6', background: 'rgba(124,58,237,.22)', color: '#f8fafc', cursor: 'not-allowed' }}>
               <strong style={{ display: 'block' }}>▶ Reklama bax · 2 dəqiqə</strong>
               <span style={{ display: 'block', marginTop: 5, fontSize: 12, color: '#9ca3af' }}>AdMob reklamı və server təsdiqi qoşulandan sonra aktiv olacaq.</span>
             </button>
