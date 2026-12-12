@@ -337,6 +337,7 @@ function ProfilePageContent() {
   const t = translations[language] ?? translations.az;
   const [stats, setStats] = useState<Stats>({ followers: 0, following: 0, likes: 0, viewsReceived: 0, activeSeasonScore: 0 });
   const [dailyXp, setDailyXp] = useState(0);
+  const [monthlyXp, setMonthlyXp] = useState<number | null>(null);
   const [followListMode, setFollowListMode] = useState<'followers' | 'following' | null>(null);
 
   const [currentUser, setCurrentUser] = useState(DEFAULT_PROFILE_USER);
@@ -498,6 +499,30 @@ function ProfilePageContent() {
       unsubscribe?.();
       if (midnightTimer) clearTimeout(midnightTimer);
     };
+  }, [currentUser.id, isRegistered, viewUserId]);
+
+  useEffect(() => {
+    if (!currentUser.id || !isRegistered || viewUserId) {
+      setMonthlyXp(null);
+      return;
+    }
+    let cancelled = false;
+    void callSecureApi<{ userId: string }, { days: Array<{ date: string; xp: number }> }>(
+      '/api/referrals?action=getXpStatistics',
+      'getXpStatistics',
+      { userId: currentUser.id },
+    ).then((result) => {
+      if (cancelled) return;
+      const bakuNow = new Date(Date.now() + 4 * 60 * 60 * 1000);
+      const monthKey = bakuNow.toISOString().slice(0, 7);
+      const total = result.days.filter((item) => item.date.startsWith(monthKey))
+        .reduce((sum, item) => sum + Math.max(0, Math.trunc(Number(item.xp) || 0)), 0);
+      setMonthlyXp(total);
+    }).catch((error) => {
+      console.warn('[Profile monthly XP] Statistics unavailable:', error);
+      if (!cancelled) setMonthlyXp(null);
+    });
+    return () => { cancelled = true; };
   }, [currentUser.id, isRegistered, viewUserId]);
 
   useEffect(() => {
@@ -1472,22 +1497,6 @@ function ProfilePageContent() {
           >
             ₼ {isBalanceVisible ? manat.toLocaleString('az-AZ') : '•••'}
           </button>
-          <button
-            type="button"
-            className={profileStyles.xpModeControl}
-            aria-label="XP rejimi parametrlərini aç"
-            aria-haspopup="dialog"
-            aria-expanded={showXpModeModal}
-            onClick={() => setShowXpModeModal(true)}
-            style={{ cursor: 'pointer' }}
-          >
-            <svg className={profileStyles.xpModeIcon} width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
-              <circle cx="9" cy="7" r="4" />
-              <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
-              <path d="M16 3.13a4 4 0 0 1 0 7.75" />
-            </svg>
-          </button>
           <AppLink href="/settings" className={profileStyles.settingsBtn} title="Ayarlar">
             ⚙️
           </AppLink>
@@ -1630,11 +1639,11 @@ function ProfilePageContent() {
           <span className={profileStyles.actionIcon} aria-hidden="true"><svg width="23" height="23" viewBox="0 0 64 64" fill="none"><defs><linearGradient id="profileGiftGlyph" x1="6" y1="7" x2="58" y2="57"><stop stopColor="#38BDF8"/><stop offset=".52" stopColor="#818CF8"/><stop offset="1" stopColor="#EC4899"/></linearGradient></defs><path d="M8 26h48v30H8V26Z" fill="url(#profileGiftGlyph)" fillOpacity=".72" stroke="url(#profileGiftGlyph)" strokeWidth="3.5" strokeLinejoin="round"/><path d="M5 17h54v12H5V17Z" fill="url(#profileGiftGlyph)" stroke="url(#profileGiftGlyph)" strokeWidth="3.5" strokeLinejoin="round"/><path d="M32 17v39" stroke="#fff" strokeWidth="4"/><path d="M32 17c-15 0-20-2-18-9 2-7 13-4 18 9Zm0 0c15 0 20-2 18-9-2-7-13-4-18 9Z" fill="url(#profileGiftGlyph)" stroke="#fff" strokeWidth="2.5" strokeLinejoin="round"/></svg></span>
           <span className={profileStyles.actionLabel}>Hədiyyələr</span>
         </button>
-        <Link href="/profile/xp" className={`${profileStyles.profileQuickBtn} ${profileStyles.quickXp}`} aria-label={`Gündəlik XP: ${dailyXp.toLocaleString('az-AZ')}. XP statistikasını aç`}>
+        <button type="button" onClick={() => setShowXpModeModal(true)} className={`${profileStyles.profileQuickBtn} ${profileStyles.quickXp}`} aria-label={`Gündəlik XP: ${dailyXp.toLocaleString('az-AZ')}. XP idarəetməsini aç`} aria-haspopup="dialog" aria-expanded={showXpModeModal}>
           <span className={profileStyles.xpQuickMark} aria-hidden="true">XP</span>
           <span className={profileStyles.xpQuickLabel}>Gündəlik XP</span>
           <span className={profileStyles.xpQuickValue}>{dailyXp.toLocaleString('az-AZ')}</span>
-        </Link>
+        </button>
       </div>
 
       <div className={profileStyles.contentStack}>
@@ -1847,7 +1856,17 @@ function ProfilePageContent() {
               </svg>
             </div>
             <h2 id="xp-mode-dialog-title" style={{ margin: '0 0 7px', fontSize: 19, fontWeight: 850 }}>XP rejimi</h2>
-            <p style={{ margin: '0 0 20px', color: '#aab6ca', fontSize: 12, lineHeight: 1.5 }}>XP hesablamalarını aktiv və ya deaktiv et.</p>
+            <p style={{ margin: '0 0 14px', color: '#aab6ca', fontSize: 12, lineHeight: 1.5 }}>Gündəlik və cari ay üzrə qazandığın XP və XP rejiminin idarəsi.</p>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 9, marginBottom: 16 }}>
+              <div style={{ padding: '12px 8px', borderRadius: 13, background: 'rgba(99,102,241,.13)', border: '1px solid rgba(129,140,248,.25)' }}>
+                <div style={{ color: '#aab6ca', fontSize: 11, fontWeight: 700 }}>BU GÜN</div>
+                <strong style={{ display: 'block', marginTop: 5, fontSize: 22 }}>{dailyXp.toLocaleString('az-AZ')} XP</strong>
+              </div>
+              <div style={{ padding: '12px 8px', borderRadius: 13, background: 'rgba(16,185,129,.10)', border: '1px solid rgba(52,211,153,.22)' }}>
+                <div style={{ color: '#aab6ca', fontSize: 11, fontWeight: 700 }}>BU AY</div>
+                <strong style={{ display: 'block', marginTop: 5, fontSize: 22 }}>{monthlyXp === null ? '—' : `${monthlyXp.toLocaleString('az-AZ')} XP`}</strong>
+              </div>
+            </div>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
               <button
                 type="button"
@@ -1867,7 +1886,6 @@ function ProfilePageContent() {
                       setXpModeToggling(false);
                     }
                   }
-                  setShowXpModeModal(false);
                 }}
                 style={{ minHeight: 78, padding: '10px 7px', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 4, border: 0, borderRadius: 12, background: xpModeOn ? 'linear-gradient(120deg,#16a34a,#059669)' : '#243247', color: '#fff', fontWeight: 900, fontSize: 14, cursor: xpModeToggling ? 'wait' : 'pointer', opacity: xpModeToggling ? .65 : 1 }}
               >
@@ -1892,7 +1910,6 @@ function ProfilePageContent() {
                       setXpModeToggling(false);
                     }
                   }
-                  setShowXpModeModal(false);
                 }}
                 style={{ minHeight: 78, padding: '10px 7px', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 4, border: 0, borderRadius: 12, background: !xpModeOn ? 'linear-gradient(120deg,#dc2626,#be123c)' : '#243247', color: '#fff', fontWeight: 900, fontSize: 14, cursor: xpModeToggling ? 'wait' : 'pointer', opacity: xpModeToggling ? .65 : 1 }}
               >
