@@ -28,6 +28,7 @@ export type ArenaLastPlay = {
   playerId: string;
   side: ArenaSide;
   cardId: string;
+  effectCardId?: string;
   mode: ArenaCardMode | null;
   damage: number;
   hidden: boolean;
@@ -57,6 +58,7 @@ export type ArenaEffectState = {
   pendingHideNext: boolean;
   frozenUntil: { home: number; away: number };
   lastPlay: ArenaLastPlay | null;
+  lastPlayByPlayer: Record<string, ArenaLastPlay>;
   lastCounterOk: boolean;
   countered: { playerId: string; cardId: string } | null;
   forcedReplay: ArenaForcedReplay | null;
@@ -92,6 +94,7 @@ export function emptyArenaEffects(): ArenaEffectState {
     pendingHideNext: false,
     frozenUntil: { home: 0, away: 0 },
     lastPlay: null,
+    lastPlayByPlayer: {},
     lastCounterOk: false,
     countered: null,
     forcedReplay: null,
