@@ -1965,7 +1965,7 @@ export default function MessagesPageClient() {
             <strong className={styles.selectionBarCount}>{selectedChatIds.length} söhbət</strong>
             <div className={styles.selectionBarActions}>
               <button type="button" className={styles.selectionBarBtn} onClick={() => void archiveSelectedChats(!showArchived)} disabled={!selectedChatIds.length}>{showArchived ? 'Arxivdən çıxar' : '↓ Arxivlə'}</button>
-              <button type="button" className={styles.selectionBarBtn} onClick={() => void deleteSelectedChats()} disabled={!selectedChatIds.length} title="Söhbətləri sil">Sil</button>
+              <button type="button" className={`${styles.selectionBarBtn} ${styles.selectionBarDanger}`} onClick={() => void deleteSelectedChats()} disabled={!selectedChatIds.length} title="Söhbətləri sil">Sil</button>
             </div>
           </div>
         ) : selectedChat ? (
