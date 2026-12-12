@@ -3,7 +3,6 @@ const { getAdminApp } = require('./firebaseAdmin');
 
 const {
   ApiError,
-  FieldValue,
   applyCors,
   getAdminAuth,
   getAdminFirestore,
