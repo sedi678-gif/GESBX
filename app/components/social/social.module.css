@@ -5528,3 +5528,10 @@
 .msgHubPage .msgCallsPane .msgCallDeleteConfirm .msgCallKeepBtn:active {
   background: rgba(255,255,255,.28);
 }
+
+
+/* Follow the finger while revealing the call delete confirmation. */
+.msgHubPage .msgCallsPane .msgCallDeleteConfirm {
+  transition: clip-path 160ms cubic-bezier(.2,.75,.25,1);
+  will-change: clip-path;
+}
