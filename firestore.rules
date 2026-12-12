@@ -2178,8 +2178,8 @@ service cloud.firestore {
         && d.gameMode in ['1v1', '5v5']
         && d.energyStart == (d.gameMode == '1v1' ? 35 : 30)
         && d.energyMax == (d.gameMode == '1v1' ? 35 : 30)
-        && d.turnDuration == 15000
-        && d.turnExpiresAt == d.turnStartedAt + 15000
+        && d.turnDuration == (d.gameMode == '1v1' ? 10000 : 15000)
+        && d.turnExpiresAt == d.turnStartedAt + d.turnDuration
         && d.turnIndex == 0
         && d.turnSeq == 0
         && d.lastActionTurnSeq == -1
@@ -2220,8 +2220,8 @@ service cloud.firestore {
         && before.phase == 'combat'
         && after.loadouts == before.loadouts
         && after.usedActionIds == before.usedActionIds
-        && after.turnDuration == 15000
-        && after.turnExpiresAt == after.turnStartedAt + 15000
+        && after.turnDuration == (before.gameMode == '1v1' ? 10000 : 15000)
+        && after.turnExpiresAt == after.turnStartedAt + after.turnDuration
         && after.turnIndex == before.turnIndex + 1
         && after.turnSeq == before.turnSeq + 1
         && after.lastActionId == null
@@ -2292,8 +2292,8 @@ service cloud.firestore {
           )
           || (
             after.phase == 'combat'
-            && after.turnDuration == 15000
-            && after.turnExpiresAt == after.turnStartedAt + 15000
+            && after.turnDuration == (before.gameMode == '1v1' ? 10000 : 15000)
+            && after.turnExpiresAt == after.turnStartedAt + after.turnDuration
             && after.turnIndex == before.turnIndex
           )
         );
@@ -2383,8 +2383,8 @@ service cloud.firestore {
         && after.awayPlayerIds == before.awayPlayerIds
         && after.createdBy == before.createdBy
         && after.matchId == before.matchId
-        && after.turnDuration == 15000
-        && after.turnExpiresAt == after.turnStartedAt + 15000
+        && after.turnDuration == (before.gameMode == '1v1' ? 10000 : 15000)
+        && after.turnExpiresAt == after.turnStartedAt + after.turnDuration
         && after.turnIndex == before.turnIndex + 1
         && after.turnSeq == before.turnSeq + 1
         && request.time.toMillis() < before.turnExpiresAt
