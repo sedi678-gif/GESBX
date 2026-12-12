@@ -271,6 +271,12 @@ export default function ArenaScreen({ onClose, view, matchId, playerId }: ArenaS
   const actingPlayerId = proxyTargetId || playerId;
   const homeCount = match?.homePlayerIds.filter(Boolean).length ?? 0;
   const awayCount = match?.awayPlayerIds.filter(Boolean).length ?? 0;
+  const homeDuelistId = match?.homePlayerIds.find((id): id is string => Boolean(id));
+  const awayDuelistId = match?.awayPlayerIds.find((id): id is string => Boolean(id));
+  const homeDuelist = homeDuelistId ? match?.players[homeDuelistId] : null;
+  const awayDuelist = awayDuelistId ? match?.players[awayDuelistId] : null;
+  const homeEnergyPct = homeDuelist ? Math.max(0, Math.min(100, Math.round(homeDuelist.energy / Math.max(1, homeDuelist.maxEnergy) * 100))) : 0;
+  const awayEnergyPct = awayDuelist ? Math.max(0, Math.min(100, Math.round(awayDuelist.energy / Math.max(1, awayDuelist.maxEnergy) * 100))) : 0;
   const handPlay =
     !matchClosed &&
     match?.phase === 'combat' &&
@@ -310,6 +316,31 @@ export default function ArenaScreen({ onClose, view, matchId, playerId }: ArenaS
         />
         <div className={styles.table}>
           <div className={styles.tableInner}>
+            {match?.gameMode === '1v1' ? (
+              <>
+                <div className={styles.duelScoreboard}>
+                  <div className={styles.duelScoreSide}>
+                    <small>{homeDuelistId ? match.displayNames[homeDuelistId] || 'SƏN' : 'SƏN'}</small>
+                    <strong>{match.sideScores.home.toLocaleString('az-AZ')} XP</strong>
+                  </div>
+                  <span className={styles.duelScoreVs}>VS</span>
+                  <div className={styles.duelScoreSide}>
+                    <small>{awayDuelistId ? match.displayNames[awayDuelistId] || 'RƏQİB' : 'RƏQİB'}</small>
+                    <strong>{match.sideScores.away.toLocaleString('az-AZ')} XP</strong>
+                  </div>
+                </div>
+                <div className={styles.duelEnergyGrid}>
+                  <div className={styles.duelEnergyItem}>
+                    <div className={styles.duelEnergyHead}><span>Sənin enerjin</span><span>{homeDuelist?.energy ?? 0}/35</span></div>
+                    <div className={styles.duelEnergyTrack}><div className={styles.duelEnergyFill} style={{ width: `${homeEnergyPct}%` }} /></div>
+                  </div>
+                  <div className={styles.duelEnergyItem}>
+                    <div className={styles.duelEnergyHead}><span>Rəqibin enerjisi</span><span>{awayDuelist?.energy ?? 0}/35</span></div>
+                    <div className={styles.duelEnergyTrack}><div className={`${styles.duelEnergyFill} ${styles.duelEnergyFillAway}`} style={{ width: `${awayEnergyPct}%` }} /></div>
+                  </div>
+                </div>
+              </>
+            ) : null}
             {last ? (
               <div className={styles.played} aria-label="Oynanmış kart">
                 {hideLast || !lastMeta?.image ? (
