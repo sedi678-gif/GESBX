@@ -11,7 +11,7 @@ const {
 const queueSchema = z.object({ userId: z.string().regex(/^\d{1,20}$/) }).strict();
 const QUEUE_FRESH_MS = 45_000;
 const MAX_QUEUE_SCAN = 12;
-const MAX_OFFLINE_SCAN = 6;
+const MAX_OFFLINE_SCAN = 12;
 const ENERGY = 35;
 const ATTACK_COOLDOWN_MS = 3 * 60 * 60 * 1000;
 const ARENA_CARD_IDS = ['sehrbaz', '2x', 'qaya', 'casus', 'duman', 'joker', 'guzgu', 'tikanli', 'ogru', 'felaket', 'qutb'];
@@ -181,6 +181,7 @@ async function queueSoloArenaMatch({ uid, payload }) {
     stage = 'scan-active-queue';
     const waitingQuery = db.collection('solo_arena_queue')
       .where('state', '==', 'waiting')
+      .orderBy('updatedAt', 'desc')
       .limit(MAX_QUEUE_SCAN);
     const waitingSnap = await tx.get(waitingQuery);
     const candidates = waitingSnap.docs.filter((doc) => {
@@ -244,7 +245,7 @@ async function queueSoloArenaMatch({ uid, payload }) {
     // its saved defense deck as the offline AI loadout.
     if (!opponent) {
       stage = 'scan-offline-candidates';
-      const registeredSnap = await tx.get(db.collection('players').limit(MAX_OFFLINE_SCAN));
+      const registeredSnap = await tx.get(db.collection('players').orderBy('updatedAt', 'desc').limit(MAX_OFFLINE_SCAN));
       const activeQueuePlayerIds = new Set(candidates.map((doc) => String(doc.data().playerId)));
       const offlineCandidates = registeredSnap.docs.filter((doc) => {
         const player = doc.data();
