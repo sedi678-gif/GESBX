@@ -17,10 +17,6 @@ const ATTACK_COOLDOWN_MS = 3 * 60 * 60 * 1000;
 const ARENA_CARD_IDS = ['sehrbaz', '2x', 'qaya', 'casus', 'duman', 'joker', 'guzgu', 'qul', 'tikanli', 'usyan', 'ogru', 'felaket', 'qutb'];
 const DEFAULT_DEFENSE_LOADOUT = ['ogru', 'felaket', 'qutb', 'guzgu', 'duman'];
 const TURN_MS = 10_000;
-const DAILY_XP_CAP = 100;
-const WIN_XP = 50;
-const LOSS_XP = 10;
-const DRAW_XP = 20;
 
 function displayName(player, playerId) {
   return String(player?.displayName || player?.username || player?.name || `Oyunçu ${playerId}`)
