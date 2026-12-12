@@ -127,7 +127,7 @@ export async function getUserProfile(userId: string): Promise<AppUserProfile | n
     const firebaseUser = await ensureFirebaseAuth();
     if (!firebaseUser) return localProfile;
     const token = await firebaseUser.getIdToken();
-    const response = await fetch(`/api/paypal?handler=social-likes&profileId=${encodeURIComponent(userId)}`, {
+    const response = await fetch(`/api/social-likes?profileId=${encodeURIComponent(userId)}`, {
       method: 'GET',
       headers: { Authorization: `Bearer ${token}` },
       cache: 'no-store',
