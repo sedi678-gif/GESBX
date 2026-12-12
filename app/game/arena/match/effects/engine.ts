@@ -1,4 +1,4 @@
-import { ARENA_CARD_IDS } from '../catalog';
+import { ARENA_CARD_IDS, officialArenaCardCost } from '../catalog';
 import { addOfficialScore, takeOfficialScore, BATTLE_SCORE_MAX } from '@/app/lib/battleScore/battleScoreConfig';
 import type { ArenaMatchState, ArenaSide } from '../types';
 import {
@@ -358,6 +358,15 @@ export function resolveArenaCardEffect(input: {
     }
     const forcedCard = lastOpponentPlay.cardId;
     const target = lastOpponentPlay.playerId;
+    const targetLoadoutCard = match.loadouts[target]?.cards.find((card) => card.cardId === forcedCard);
+    const targetEnergy = match.players[target]?.energy ?? 0;
+    if (
+      !targetLoadoutCard ||
+      targetLoadoutCard.remaining <= 0 ||
+      targetEnergy < officialArenaCardCost(forcedCard)
+    ) {
+      reject('Rəqibin son kartını təkrar oynamaq üçün istifadə və ya enerji qalmayıb');
+    }
     chain = 'REPLAY';
     next = {
       ...next,
