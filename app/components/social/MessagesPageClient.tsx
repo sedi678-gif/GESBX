@@ -399,7 +399,7 @@ export default function MessagesPageClient() {
   const [messageContacts, setMessageContacts] = useState<MessageContact[]>([]);
   const [callHistory, setCallHistory] = useState<CallHistoryItem[]>([]);
   const [selectedCallForDelete, setSelectedCallForDelete] = useState<string | null>(null);
-  const callLongPressTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const callSwipeStartXRef = useRef<number | null>(null);
   const [callFriends, setCallFriends] = useState<AppUserProfile[]>([]);
   const [listSearch, setListSearch] = useState('');
   const [showArchived, setShowArchived] = useState(false);
@@ -1410,7 +1410,7 @@ export default function MessagesPageClient() {
   const handleDeleteCallHistory = async (call: CallHistoryItem) => {
     if (!window.confirm('Bu zəng qeydini silmək istəyirsiniz?')) return;
     try {
-      await deleteCallHistoryItem(call.documentId);
+      await deleteCallHistoryItem(call.documentId, myId);
       setSelectedCallForDelete(null);
     } catch (error) {
       console.error('[Call] tarixçə qeydi silinmədi:', error);
@@ -2191,21 +2191,18 @@ export default function MessagesPageClient() {
                           event.preventDefault();
                           setSelectedCallForDelete((current) => current === call.documentId ? null : call.documentId);
                         }}
-                        onTouchStart={() => {
-                          if (callLongPressTimerRef.current) clearTimeout(callLongPressTimerRef.current);
-                          const targetId = call.documentId;
-                          callLongPressTimerRef.current = setTimeout(() => {
-                            setSelectedCallForDelete(targetId);
-                            callLongPressTimerRef.current = null;
-                          }, 550);
+                        onTouchStart={(event) => {
+                          callSwipeStartXRef.current = event.touches[0]?.clientX ?? null;
                         }}
-                        onTouchEnd={() => {
-                          if (callLongPressTimerRef.current) clearTimeout(callLongPressTimerRef.current);
-                          callLongPressTimerRef.current = null;
-                        }}
-                        onTouchMove={() => {
-                          if (callLongPressTimerRef.current) clearTimeout(callLongPressTimerRef.current);
-                          callLongPressTimerRef.current = null;
+                        onTouchEnd={(event) => {
+                          const startX = callSwipeStartXRef.current;
+                          const endX = event.changedTouches[0]?.clientX ?? startX;
+                          callSwipeStartXRef.current = null;
+                          if (startX !== null && endX !== null && endX - startX > 65) {
+                            setSelectedCallForDelete(call.documentId);
+                          } else if (startX !== null && endX !== null && startX - endX > 65) {
+                            setSelectedCallForDelete((current) => current === call.documentId ? null : current);
+                          }
                         }}
                       >
                         <img
