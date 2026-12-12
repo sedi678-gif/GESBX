@@ -1965,7 +1965,7 @@ export default function MessagesPageClient() {
             <strong className={styles.selectionBarCount}>{selectedChatIds.length} söhbət</strong>
             <div className={styles.selectionBarActions}>
               <button type="button" className={styles.selectionBarBtn} onClick={() => void archiveSelectedChats(!showArchived)} disabled={!selectedChatIds.length}>{showArchived ? 'Arxivdən çıxar' : '↓ Arxivlə'}</button>
-              <button type="button" className={styles.selectionBarBtn} onClick={() => void deleteSelectedChats()} disabled={!selectedChatIds.length} title="Söhbətləri sil">🗑️</button>
+              <button type="button" className={styles.selectionBarBtn} onClick={() => void deleteSelectedChats()} disabled={!selectedChatIds.length} title="Söhbətləri sil">Sil</button>
             </div>
           </div>
         ) : selectedChat ? (
@@ -2367,9 +2367,7 @@ export default function MessagesPageClient() {
               {recording ? (
                 <div className={styles.voiceComposeVisual} aria-live="polite">
                   {recordingLocked && (
-                    <button type="button" className={styles.voiceTrashBtn} onClick={cancelLockedRecording} aria-label="Səs yazısını sil" title="Səs yazısını sil">
-                      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6m4-6v6M6 7l1 14h10l1-14M9 7V4h6v3" /></svg>
-                    </button>
+                    <button type="button" className={styles.voiceTrashBtn} onClick={cancelLockedRecording} aria-label="Səs yazısını sil" title="Səs yazısını sil">Sil</button>
                   )}
                   <span className={styles.voiceRecDot} aria-hidden />
                   <span className={styles.voiceElapsed}>{recordElapsed}s</span>
@@ -2516,7 +2514,7 @@ export default function MessagesPageClient() {
               👤 {t.messages.viewProfile}
             </AppLink>
             <button type="button" className={styles.dangerBtn} onClick={handleClearChat}>
-              🗑️ Söhbəti təmizlə
+              Söhbəti təmizlə
             </button>
             <button type="button" className={styles.dangerBtn} onClick={handleBlock}>🚫 Blokla</button>
             <textarea className={styles.input} rows={3} placeholder="Şikayət səbəbi..." value={reportReason} onChange={(e) => setReportReason(e.target.value)} />
