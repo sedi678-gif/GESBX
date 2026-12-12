@@ -1408,7 +1408,6 @@ export default function MessagesPageClient() {
   };
 
   const handleDeleteCallHistory = async (call: CallHistoryItem) => {
-    if (!window.confirm('Bu zəng qeydini silmək istəyirsiniz?')) return;
     try {
       await deleteCallHistoryItem(call.documentId, myId);
       setSelectedCallForDelete(null);
@@ -2187,10 +2186,6 @@ export default function MessagesPageClient() {
                       <div
                         key={call.documentId}
                         className={styles.msgCallRow}
-                        onContextMenu={(event) => {
-                          event.preventDefault();
-                          setSelectedCallForDelete((current) => current === call.documentId ? null : call.documentId);
-                        }}
                         onTouchStart={(event) => {
                           callSwipeStartXRef.current = event.touches[0]?.clientX ?? null;
                         }}
@@ -2223,14 +2218,11 @@ export default function MessagesPageClient() {
                           </p>
                         </div>
                         {selectedCallForDelete === call.documentId && (
-                          <button
-                            type="button"
-                            className={styles.msgCallDeleteBtn}
-                            onClick={() => void handleDeleteCallHistory(call)}
-                            aria-label="Zəng qeydini sil"
-                          >
-                            Sil
-                          </button>
+                          <div className={styles.msgCallDeleteConfirm} role="group" aria-label="Zəng qeydini silmək istəyirsiniz?">
+                            <span>Silmək?</span>
+                            <button type="button" className={styles.msgCallDeleteBtn} onClick={() => void handleDeleteCallHistory(call)} aria-label="Hə, zəng qeydini sil">Hə</button>
+                            <button type="button" className={styles.msgCallKeepBtn} onClick={() => setSelectedCallForDelete(null)} aria-label="Yox, silmə">Yox</button>
+                          </div>
                         )}
                         <button
                           type="button"
