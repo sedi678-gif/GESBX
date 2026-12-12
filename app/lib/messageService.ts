@@ -80,7 +80,7 @@ export async function privateMessagesRequest<T = any>(
 
   const send = async (forceRefresh: boolean) => {
     const token = await user.getIdToken(forceRefresh);
-    return fetch(`/api/paypal?${params.toString()}`, {
+    return fetch(`/api/messages?${params.toString().replace('handler=messages&', '')}`, {
       method,
       headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
       body,
