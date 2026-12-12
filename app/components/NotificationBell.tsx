@@ -41,9 +41,9 @@ export default function NotificationBell() {
       aria-label={unread ? `Bildirişlər, ${unread} oxunmamış` : 'Bildirişlər'}
       style={{
         position: 'relative', flex: '0 0 38px', width: 38, height: 38, borderRadius: 12,
-        display: 'grid', placeItems: 'center', color: '#e2e8f0',
-        background: 'rgba(15,23,42,.92)', border: '1px solid rgba(148,163,184,.28)',
-        boxShadow: '0 8px 24px rgba(0,0,0,.28)', textDecoration: 'none',
+        display: 'grid', placeItems: 'center', color: '#a5f3fc',
+        background: 'linear-gradient(135deg, rgba(8,145,178,.16), rgba(124,58,237,.2)), rgba(8,16,36,.92)', border: '1px solid rgba(103,232,249,.48)',
+        boxShadow: '0 0 14px rgba(34,211,238,.2), 0 0 14px rgba(192,132,252,.12)', textDecoration: 'none',
         backdropFilter: 'blur(14px)',
       }}
     >
