@@ -1,3 +1,5 @@
+const { AggregateField } = require('firebase-admin/firestore');
+
 const {
   ApiError,
   applyCors,
@@ -68,72 +70,38 @@ module.exports = async function xpStatisticsHandler(req, res) {
     // except the 1st when today is the 31st. Read only that extra day.
     const trackedDayKeys = Array.from(new Set([...dayKeys, monthDayKeys[0]]));
 
-    const [ledgerSnapshot, postRewardsSnapshot, dailySnapshots] = await Promise.all([
-      db.collection('xp_ledger').where('playerId', '==', userId)
-        .select('amount', 'type', 'source', 'createdAt').get(),
-      db.collection('xp_post_rewards').where('userId', '==', userId)
-        .select('amount', 'postId', 'createdAt').get(),
+    // Use Firestore aggregation for lifetime totals instead of downloading the
+    // user's entire XP ledger on every profile visit. The daily leaderboard
+    // documents already hold the per-day totals needed for the visible chart.
+    const [ledgerAggregate, postRewardsAggregate, dailySnapshots] = await Promise.all([
+      db.collection('xp_ledger')
+        .where('playerId', '==', userId)
+        .where('type', '!=', 'post_create')
+        .aggregate({ total: AggregateField.sum('amount') })
+        .get(),
+      db.collection('xp_post_rewards')
+        .where('userId', '==', userId)
+        .aggregate({ total: AggregateField.sum('amount') })
+        .get(),
       Promise.all(trackedDayKeys.map((dayKey) => (
         db.doc(`xp_leaderboard_daily/${dayKey}/entries/${userId}`).get()
       ))),
     ]);
 
-    const dailyTotals = new Map(trackedDayKeys.map((key) => [key, 0]));
-    let lifetimeEarnedXp = 0;
-    const addEarnedXp = (rawAmount, createdAt) => {
-      const amount = positiveXp(rawAmount);
-      if (amount <= 0) return;
-      lifetimeEarnedXp += amount;
-      const createdAtMs = createdAt && typeof createdAt.toMillis === 'function'
-        ? createdAt.toMillis()
-        : Number(createdAt) || 0;
-      if (!createdAtMs) return;
-      const key = bakuDayKey(createdAtMs);
-      if (dailyTotals.has(key)) dailyTotals.set(key, dailyTotals.get(key) + amount);
-    };
+    const lifetimeLedgerXp = positiveXp(ledgerAggregate.data()?.total);
+    const lifetimePostRewardXp = positiveXp(postRewardsAggregate.data()?.total);
+    const lifetimeEarnedXp = lifetimeLedgerXp + lifetimePostRewardXp;
 
-    // Post rewards are canonical records. Their matching ledger entries are
-    // intentionally excluded below to avoid counting each post twice.
-    const rewardedPostIds = new Set();
-    for (const rewardDoc of postRewardsSnapshot.docs) {
-      const reward = rewardDoc.data() || {};
-      const postId = String(reward.postId || '');
-      if (postId) rewardedPostIds.add(postId);
-      addEarnedXp(reward.amount, reward.createdAt);
-    }
-    for (const ledgerDoc of ledgerSnapshot.docs) {
-      const entry = ledgerDoc.data() || {};
-      if (entry.type === 'post_create'
-        || (entry.source && rewardedPostIds.has(String(entry.source)))) continue;
-      addEarnedXp(entry.amount, entry.createdAt);
-    }
-
-    // The ledger is the source of truth. Keep an existing daily leaderboard
-    // score as a legacy fallback, and repair missing/under-counted entries so
-    // the profile tile and the history page display the same daily total.
+    // Daily leaderboard entries are maintained transactionally alongside XP
+    // ledger writes. Read only the 30 visible days instead of scanning history.
     const dailyByKey = new Map();
-    const repairBatch = db.batch();
-    let repairCount = 0;
-    const player = playerSnap.data() || {};
-    const playerName = String(player.displayName || player.username || player.name || userId).slice(0, 64);
     dailySnapshots.forEach((snapshot, index) => {
       const dayKey = trackedDayKeys[index];
-      const ledgerTotal = dailyTotals.get(dayKey) || 0;
       const storedScore = snapshot.exists ? positiveXp(snapshot.data()?.score) : 0;
-      const total = Math.max(ledgerTotal, storedScore);
+      const total = storedScore;
       dailyByKey.set(dayKey, total);
-      if (ledgerTotal > storedScore) {
-        repairBatch.set(snapshot.ref, {
-          playerId: userId,
-          name: playerName,
-          score: ledgerTotal,
-          dayKey,
-          updatedAt: FieldValue.serverTimestamp(),
-        }, { merge: true });
-        repairCount += 1;
-      }
+
     });
-    if (repairCount > 0) await repairBatch.commit();
 
     const days = dayKeys.map((date) => ({
       date,
