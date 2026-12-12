@@ -11,9 +11,10 @@ interface PlayerRowProps {
   label: string;
   currentPlayerId?: string;
   gameMode: '1v1' | '5v5';
+  viewerSide?: 'home' | 'away';
 }
 
-export default function PlayerRow({ players, label, currentPlayerId, gameMode }: PlayerRowProps) {
+export default function PlayerRow({ players, label, currentPlayerId, gameMode, viewerSide = 'home' }: PlayerRowProps) {
   if (gameMode === '1v1') {
     const player = players.find((item) => Boolean(item)) ?? null;
     return (
@@ -22,6 +23,7 @@ export default function PlayerRow({ players, label, currentPlayerId, gameMode }:
           player={player}
           side={label === 'Öz tərəf' ? 'home' : 'away'}
           current={Boolean(player && currentPlayerId && player.id === currentPlayerId)}
+          viewerSide={viewerSide}
         />
       </section>
     );
