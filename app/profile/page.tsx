@@ -477,8 +477,8 @@ function ProfilePageContent() {
         const score = snapshot.exists() ? Number(snapshot.data().score) || 0 : 0;
         setDailyXp(Math.max(0, Math.trunc(score)));
       }, (error) => {
+        // Keep the server-calculated fallback value if the live listener drops.
         console.warn('[Profile daily XP] Listener failed:', error);
-        setDailyXp(0);
       });
 
       const nextBakuMidnightUtc = Date.UTC(
