@@ -28,7 +28,7 @@ export function canReflectAttack(last: ArenaLastPlay | null, playerId: string): 
   return true;
 }
 
-export function pickJokerMimic(seed: string, opponentCardIds: string[], allowedCardIds: string[] = ARENA_CARD_IDS): string | null {
+export function pickJokerMimic(seed: string, opponentCardIds: string[], allowedCardIds: readonly string[] = ARENA_CARD_IDS): string | null {
   const banned = new Set(['joker']);
   const pool = opponentCardIds.filter((id) => !banned.has(id) && id !== 'tikanli' && id !== 'usyan');
   const fallback = allowedCardIds.filter((id) => !banned.has(id));
