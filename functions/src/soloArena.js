@@ -10,11 +10,11 @@ const {
 
 const queueSchema = z.object({ userId: z.string().regex(/^\d{1,20}$/) }).strict();
 const QUEUE_FRESH_MS = 45_000;
-const MAX_QUEUE_SCAN = 50;
-const MAX_OFFLINE_SCAN = 20;
+const MAX_QUEUE_SCAN = 12;
+const MAX_OFFLINE_SCAN = 6;
 const ENERGY = 35;
 const ATTACK_COOLDOWN_MS = 3 * 60 * 60 * 1000;
-const ARENA_CARD_IDS = ['sehrbaz', '2x', 'qaya', 'casus', 'duman', 'joker', 'guzgu', 'qul', 'tikanli', 'usyan', 'ogru', 'felaket', 'qutb'];
+const ARENA_CARD_IDS = ['sehrbaz', '2x', 'qaya', 'casus', 'duman', 'joker', 'guzgu', 'tikanli', 'ogru', 'felaket', 'qutb'];
 const DEFAULT_DEFENSE_LOADOUT = ['ogru', 'felaket', 'qutb', 'guzgu', 'duman'];
 const TURN_MS = 10_000;
 
@@ -156,11 +156,14 @@ function matchedResult(ticket, matchId) {
 
 async function queueSoloArenaMatch({ uid, payload }) {
   const now = Date.now();
+  let stage = 'initialize';
   const ownTicketRef = db.doc(`solo_arena_queue/${uid}`);
   const matchRef = db.collection('arena_matches').doc();
   try {
     return await db.runTransaction(async (tx) => {
+    stage = 'load-own-player';
     const own = await getOwnedPlayer(uid, payload.userId, tx);
+    stage = 'read-own-queue-ticket';
     const ownTicketSnap = await tx.get(ownTicketRef);
     const ownTicket = ownTicketSnap.exists ? ownTicketSnap.data() : null;
     if (ownTicket?.state === 'matched' && ownTicket.matchId) {
@@ -175,6 +178,7 @@ async function queueSoloArenaMatch({ uid, payload }) {
 
     // First preference: a different player who is actively searching right now.
     // This query intentionally avoids a composite orderBy dependency.
+    stage = 'scan-active-queue';
     const waitingQuery = db.collection('solo_arena_queue')
       .where('state', '==', 'waiting')
       .limit(MAX_QUEUE_SCAN);
@@ -185,6 +189,7 @@ async function queueSoloArenaMatch({ uid, payload }) {
       return Number(ticket.updatedAt) >= now - QUEUE_FRESH_MS
         && /^\d{1,20}$/.test(String(ticket.playerId || ''));
     });
+    stage = 'verify-active-candidates';
     const candidatePlayerSnaps = await Promise.all(
       candidates.map((doc) => tx.get(db.doc(`players/${doc.data().playerId}`)))
     );
@@ -238,6 +243,7 @@ async function queueSoloArenaMatch({ uid, payload }) {
     // No active searcher: select a registered non-searching account and use
     // its saved defense deck as the offline AI loadout.
     if (!opponent) {
+      stage = 'scan-offline-candidates';
       const registeredSnap = await tx.get(db.collection('players').limit(MAX_OFFLINE_SCAN));
       const activeQueuePlayerIds = new Set(candidates.map((doc) => String(doc.data().playerId)));
       const offlineCandidates = registeredSnap.docs.filter((doc) => {
@@ -253,6 +259,7 @@ async function queueSoloArenaMatch({ uid, payload }) {
           && verifiedIdentity(player.identityVerifiedAt)
           && activeShields(player, now).length === 0;
       });
+      stage = 'verify-offline-candidates';
       const offlineUserSnaps = await Promise.all(
         offlineCandidates.map((doc) => tx.get(db.doc(`users/${doc.id}`)))
       );
@@ -310,6 +317,7 @@ async function queueSoloArenaMatch({ uid, payload }) {
     }
 
     if (!opponent) {
+      stage = 'write-waiting-ticket';
       ineligibleRefs.forEach((ref) => tx.update(ref, { state: 'ineligible', updatedAt: now }));
       tx.set(ownTicketRef, {
         state: 'waiting',
@@ -323,6 +331,7 @@ async function queueSoloArenaMatch({ uid, payload }) {
       return { state: 'waiting' };
     }
 
+    stage = 'create-match';
     ineligibleRefs.forEach((ref) => tx.update(ref, { state: 'ineligible', updatedAt: now }));
     const home = { uid, playerId: own.playerId, player: own.player };
     const away = { uid: opponent.uid, playerId: opponent.playerId, player: opponent.player };
@@ -380,10 +389,14 @@ async function queueSoloArenaMatch({ uid, payload }) {
     console.error('queueSoloArenaMatch failed', {
       uid,
       userId: payload?.userId || null,
+      stage,
       errorCode: error?.code || null,
       errorMessage: error?.message || String(error),
       stack: error?.stack || null,
     });
+    if (error?.code === 8 || error?.code === 'resource-exhausted') {
+      throw new HttpsError('resource-exhausted', '1v1 döyüş axtarışı hazırda verilənlər bazası limitinə çatıb. Bir az sonra yenidən cəhd edin.');
+    }
     throw error;
   }
 }
