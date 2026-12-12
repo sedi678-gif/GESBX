@@ -5540,29 +5540,37 @@
 }
 
 
-/* Single-tap like feedback on Explore videos. */
+/* Small classic-heart feedback beside the Explore like icon. */
+.sideActionsPremium .actionBtnPremiumWithCount {
+  position: relative;
+}
 .videoTapHeart {
   position: absolute;
   z-index: 12;
-  inset: 0;
+  right: calc(100% + 5px);
+  top: 50%;
+  width: 34px;
+  height: 34px;
   display: grid;
   place-items: center;
   pointer-events: none;
+  transform: translateY(-50%);
   animation: exploreTapHeartPop 900ms cubic-bezier(.18,.78,.25,1) forwards;
 }
 .videoTapHeart svg {
   display: block;
-  width: clamp(88px, 24vw, 132px);
-  height: auto;
+  width: 31px;
+  height: 31px;
   overflow: visible;
-  filter: drop-shadow(0 5px 18px rgba(167, 139, 250, .42));
+  transform: rotate(45deg);
+  filter: drop-shadow(0 3px 8px rgba(167, 139, 250, .42));
 }
 @keyframes exploreTapHeartPop {
-  0% { opacity: 0; transform: scale(.35); }
-  18% { opacity: 1; transform: scale(1.12); }
-  34% { opacity: 1; transform: scale(1); }
-  76% { opacity: 1; transform: scale(1); }
-  100% { opacity: 0; transform: scale(.82); }
+  0% { opacity: 0; scale: .35; }
+  18% { opacity: 1; scale: 1.12; }
+  34% { opacity: 1; scale: 1; }
+  76% { opacity: 1; scale: 1; }
+  100% { opacity: 0; scale: .82; }
 }
 @media (prefers-reduced-motion: reduce) {
   .videoTapHeart { animation-duration: 500ms; }
