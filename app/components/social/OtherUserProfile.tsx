@@ -330,7 +330,7 @@ export default function OtherUserProfile({ targetUserId, myId }: OtherUserProfil
       <div className={profileStyles.profileGlow} aria-hidden />
       <header className={profileStyles.profileTopBar}>
         <div className={profileStyles.profileTopLeft}>
-          <Link href="/explore" className={profileStyles.settingsBtn} aria-label="Kəşf et-ə qayıt" style={{ color: '#e2e8f0', display: 'grid', placeItems: 'center' }}>←</Link>
+          <Link href="/explore" className={profileStyles.settingsBtn} aria-label="Kəşf et-ə qayıt" style={{ color: '#fff', display: 'grid', placeItems: 'center', width: 40, height: 40, padding: 0, border: '1px solid rgba(167,139,250,.72)', borderRadius: 12, background: 'linear-gradient(145deg, rgba(91,33,182,.96), rgba(49,46,129,.97))', boxShadow: '0 4px 16px rgba(76,29,149,.38), inset 0 1px 0 rgba(255,255,255,.16)' }}><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M19 12H5" /><path d="m12 5-7 7 7 7" /></svg></Link>
           <div>
             <p className={profileStyles.profileEyebrow}>GESBX İSTİFADƏÇİ PROFİLİ</p>
             <h1 className={profileStyles.profileTopTitle}>👤 Profil</h1>
