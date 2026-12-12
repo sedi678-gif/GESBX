@@ -92,7 +92,7 @@ export const MODEL_CARD_DEFS: ModelCardDef[] = [
     title: 'Qul Edən Kartı',
     emoji: '⛓️',
     accent: '#b45309',
-    info: 'Qul Edən Kartı (Zəncirlənmə)\nBu kart düşmən ittifaqa atıldıqda hədəf tərəfə xüsusi bildiriş göndərilir. Əgər kartın təsiri vaxtında dayandırılmazsa, ittifaq ağır bədəl ödəyir.\nDamage vurmaz — 0 xal XP zərər. Əsas təsiri rəqibin son 1 saatdakı ən yüksək 10 dəqiqəlik xal göstəricisini əldə etməkdir.\nMüdafiə və Klik Mexanizmi:\nKartın təsirini ləğv etmək və xal itkisinin qarşısını almaq üçün ittifaq üzvləri vaxtında klikləməlidirlər:\nBöyük klanlar: 7 klik\nOrta klanlar: 5 klik\nKiçik klanlar: 3 klik\n💡 Qeyd: Xalların və tələb olunan klik sayının ittifaqdakı istifadəçi sayına uyğun tənzimlənməsi kiçik klanların böyük klanlar qarşısında əzilməməsi üçündür. Mexanika tam ədalətli balans üzərində qurulub.',
+    info: ''
   },
   {
     id: 'qutb',
@@ -142,7 +142,7 @@ export const MODEL_CARD_DEFS: ModelCardDef[] = [
     title: 'Üsyan Kartı',
     emoji: '⚔️',
     accent: '#dc2626',
-    info: 'Üsyan Kartı (Əks-Hücum)\nBu kart düşmən tərəfindən atılan "Qul edən" kartına qarşı öz ittifaqının içində qaldırılan üsyan və qisas mexanizmidir. Kart düşmənə deyil, birbaşa öz ittifaqına tətbiq edilir.\nDamage vurmaz — 0 xal XP zərər. Qul edən kartına qarşı istifadə olunur və uğurlu olduqda onun təsirini 2 dəfə artırır.\nMüdafiə və Klik Mexanizmi (İkiqat Çətinlik):\nÜsyanı uğurla başa çatdırmaq və dəstəkləmək üçün ittifaq üzvləri normal tələbdən iki dəfə çox klikləməlidirlər:\nBöyük klanlar: 14 klik\nOrta klanlar: 10 klik\nKiçik klanlar: 6 klik\n💡 Qeyd: Xalların və tələb olunan klik sayının ittifaqdakı istifadəçi sayına uyğun tənzimlənməsi kiçik klanların böyük klanlar qarşısında əzilməməsi üçündür. Mexanika tam ədalətli balans üzərində qurulub.',
+    info: ''
   },
 ];
 
