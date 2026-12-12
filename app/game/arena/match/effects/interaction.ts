@@ -38,12 +38,20 @@ export function pickJokerMimic(seed: string, opponentCardIds: string[]): string 
   return picked;
 }
 
-export function revealCasusCards(opponentCardIds: string[]): string[] {
-  return sanitizeSpyReveal(opponentCardIds);
+export function revealCasusCards(opponentCardIds: string[], seed = ''): string[] {
+  const pool = opponentCardIds.filter((id) => id !== 'duman');
+  const selected: string[] = [];
+  while (pool.length && selected.length < 2) {
+    const picked = pickStable(`${seed}:casus:${selected.length}`, pool);
+    if (!picked) break;
+    selected.push(picked);
+    pool.splice(pool.indexOf(picked), 1);
+  }
+  return selected;
 }
 
 export function sanitizeSpyReveal(ids: string[]): string[] {
-  return ids.filter((id) => id !== 'duman').slice(0, 3);
+  return [...new Set(ids.filter((id) => id !== 'duman'))].slice(0, 2);
 }
 
 export function tikanliReplayAllowed(input: {
