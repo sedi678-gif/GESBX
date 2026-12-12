@@ -5,7 +5,6 @@ import AllianceMapSheet from './AllianceMapSheet';
 import ModelCardsGrid from './ModelCardsGrid';
 import AllianceMapRoundBtn from './AllianceMapRoundBtn';
 import { IconMapFortress, IconMapGlobe } from './AllianceMapIcons';
-import SoloArenaMatchmaking from './SoloArenaMatchmaking';
 import styles from './alliance.module.css';
 
 interface AllianceMapRightPanelProps {
@@ -22,7 +21,6 @@ export default function AllianceMapRightPanel({
   return (
     <aside className={styles.allianceMapRight}>
       <div className={styles.mapRoundBtnRow}>
-        <SoloArenaMatchmaking />
         <AllianceMapRoundBtn
           icon={<IconMapFortress />}
           label="Kartlar"
