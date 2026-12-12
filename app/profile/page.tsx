@@ -1465,8 +1465,8 @@ function ProfilePageContent() {
             onClick={() => setShowWalletModal(true)}
             title={t.wallet}
           >
-            <span className={profileStyles.walletCurrencyIcon} aria-hidden="true">₼</span>
             <span className={profileStyles.walletBalanceAmount}>{isBalanceVisible ? manat.toLocaleString('az-AZ') : '•••'}</span>
+            <span className={profileStyles.walletCurrencyIcon} aria-hidden="true">₼</span>
           </button>
           <AppLink href="/settings" className={profileStyles.settingsBtn} title="Ayarlar" aria-label="Ayarlar">
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
