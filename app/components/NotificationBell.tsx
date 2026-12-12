@@ -18,6 +18,7 @@ export default function NotificationBell() {
     }
     let active = true;
     const refresh = async () => {
+      if (document.visibilityState === 'hidden') return;
       try {
         const notifications = await fetchNotificationInbox(profileId);
         if (active) setUnread(notifications.filter((item) => item.read !== true).length);
@@ -25,11 +26,18 @@ export default function NotificationBell() {
         if (active) console.warn('[Notifications] unread badge unavailable:', error);
       }
     };
+    const refreshWhenVisible = () => {
+      if (document.visibilityState === 'visible') void refresh();
+    };
     void refresh();
-    const timer = window.setInterval(() => void refresh(), 15000);
+    const timer = window.setInterval(() => void refresh(), 60_000);
+    window.addEventListener('focus', refreshWhenVisible);
+    document.addEventListener('visibilitychange', refreshWhenVisible);
     return () => {
       active = false;
       window.clearInterval(timer);
+      window.removeEventListener('focus', refreshWhenVisible);
+      document.removeEventListener('visibilitychange', refreshWhenVisible);
     };
   }, [profileId]);
 

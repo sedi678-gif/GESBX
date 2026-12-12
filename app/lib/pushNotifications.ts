@@ -6,6 +6,14 @@ import { apiBaseUrl } from '@/firebase';
 
 const PUSH_API = apiBaseUrl + '/api/paypal';
 
+// Short-lived shared inbox cache: the bell and notifications page often mount
+// together. Deduplicate concurrent requests and avoid re-reading Firestore on
+// every 15-second badge poll. This is a UI freshness cache, not authorization.
+const INBOX_CACHE_TTL_MS = 20_000;
+const inboxCache = new Map<string, { expiresAt: number; items: AppNotification[] }>();
+const inboxRequests = new Map<string, Promise<AppNotification[]>>();
+
+
 interface PushBridgeApi {
   requestPermission(): Promise<{ granted: boolean }>;
   getToken(): Promise<{ token: string }>;
@@ -125,10 +133,26 @@ async function authenticatedPushRequest(path: string, profileId: string, method:
 }
 
 export async function fetchNotificationInbox(profileId: string): Promise<AppNotification[]> {
-  const response = await authenticatedPushRequest('push-inbox', profileId, 'GET');
-  const payload = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(String(payload.error || 'PUSH_INBOX_FAILED'));
-  return Array.isArray(payload.notifications) ? payload.notifications as AppNotification[] : [];
+  const now = Date.now();
+  const cached = inboxCache.get(profileId);
+  if (cached && cached.expiresAt > now) return cached.items;
+  const pending = inboxRequests.get(profileId);
+  if (pending) return pending;
+
+  const request = (async () => {
+    const response = await authenticatedPushRequest('push-inbox', profileId, 'GET');
+    const payload = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(String(payload.error || 'PUSH_INBOX_FAILED'));
+    const items = Array.isArray(payload.notifications) ? payload.notifications as AppNotification[] : [];
+    inboxCache.set(profileId, { items, expiresAt: Date.now() + INBOX_CACHE_TTL_MS });
+    return items;
+  })();
+  inboxRequests.set(profileId, request);
+  try {
+    return await request;
+  } finally {
+    if (inboxRequests.get(profileId) === request) inboxRequests.delete(profileId);
+  }
 }
 
 export async function markNotificationsRead(profileId: string, notificationIds: string[]): Promise<void> {
@@ -137,6 +161,14 @@ export async function markNotificationsRead(profileId: string, notificationIds: 
   if (!response.ok) {
     const payload = await response.json().catch(() => ({}));
     throw new Error(String(payload.error || 'PUSH_MARK_READ_FAILED'));
+  }
+  const cached = inboxCache.get(profileId);
+  if (cached) {
+    const readIds = new Set(notificationIds);
+    inboxCache.set(profileId, {
+      ...cached,
+      items: cached.items.map((item) => readIds.has(item.id) ? { ...item, read: true } : item),
+    });
   }
 }
 
