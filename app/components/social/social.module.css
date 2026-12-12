@@ -5497,3 +5497,37 @@
   color: #fff;
   box-shadow: 0 4px 14px rgba(190, 24, 48, .22);
 }
+
+
+.msgCallDeleteConfirm {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+  white-space: nowrap;
+  font-size: 12px;
+  font-weight: 800;
+  color: #fda4af;
+}
+
+.msgCallDeleteConfirm .msgCallDeleteBtn,
+.msgCallKeepBtn {
+  min-height: 34px;
+  padding: 6px 10px;
+  border-radius: 9px;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.msgCallDeleteConfirm .msgCallDeleteBtn {
+  border: 1px solid rgba(248, 113, 113, .7);
+  background: rgba(185, 28, 28, .28);
+  color: #fecaca;
+}
+
+.msgCallKeepBtn {
+  border: 1px solid rgba(148, 163, 184, .4);
+  background: rgba(71, 85, 105, .24);
+  color: #e2e8f0;
+}
