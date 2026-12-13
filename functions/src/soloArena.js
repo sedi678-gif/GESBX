@@ -83,7 +83,10 @@ function presenceIsOnline(snapshot, now) {
 
 function arenaDefenseLoadout(player, playerId, matchId) {
   const selected = [];
-  for (const raw of Array.isArray(player?.arenaDefenseLoadout) ? player.arenaDefenseLoadout : []) {
+  const stored = Array.isArray(player?.arenaDefenseLoadout)
+    ? player.arenaDefenseLoadout
+    : Array.isArray(player?.defenseLoadout) ? player.defenseLoadout : [];
+  for (const raw of stored) {
     const id = String(raw || '').trim();
     if (ARENA_CARD_IDS.includes(id) && !selected.includes(id)) selected.push(id);
     if (selected.length === 5) break;
@@ -444,8 +447,11 @@ async function listOfflineSoloArenaOpponents({ uid, payload }) {
         displayName: String(projection.displayName || displayName(player, candidate.id)).slice(0, 80),
         avatar: String(projection.avatar || ''),
         score: Math.max(0, Math.trunc(Number(projection.score) || 0)),
-        hasDefenseLoadout: Array.isArray(player.arenaDefenseLoadout)
-          && player.arenaDefenseLoadout.filter((id) => ARENA_CARD_IDS.includes(String(id))).length === 5,
+        hasDefenseLoadout: (() => {
+          const stored = Array.isArray(player.arenaDefenseLoadout) ? player.arenaDefenseLoadout : player.defenseLoadout;
+          const valid = Array.isArray(stored) ? stored.filter((id) => ARENA_CARD_IDS.includes(String(id))) : [];
+          return new Set(valid.map(String)).size === 5;
+        })(),
       });
     });
     return results.slice(0, 12);
