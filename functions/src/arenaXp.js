@@ -4,6 +4,7 @@ const { onDocumentUpdated } = require('firebase-functions/v2/firestore');
 const {
   db, FieldValue, operationDocId, writeXpLedger, storedXp,
 } = require('./security');
+const { calculateDamageTransfer } = require('./xpEngine');
 
 function playerForSide(match, side) {
   const ids = side === 'home' ? match.homePlayerIds : match.awayPlayerIds;
@@ -74,7 +75,7 @@ async function processArenaMatchXp(matchId) {
         && attacker.xpModeEnabled !== false && defender.xpModeEnabled !== false
         && attacker.banned !== true && defender.banned !== true
         && attacker.frozen !== true && defender.frozen !== true;
-      const transfer = eligible ? Math.min(score, storedXp(defender)) : 0;
+      const transfer = calculateDamageTransfer(score, storedXp(defender), eligible);
       const attackerAfter = storedXp(attacker) + transfer;
       const defenderAfter = storedXp(defender) - transfer;
 
