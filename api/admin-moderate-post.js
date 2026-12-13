@@ -13,6 +13,7 @@ const {
 } = require('../services/apiSecurity');
 const { r2Request } = require('../services/r2Storage');
 const { writeXpLedgerTx, isXpEnabled, calculatePostXp, bakuDayKey } = require('../functions/src/xpEngine');
+const { settlePendingReferralsForPlayer } = require('../services/xpReferralAutomation');
 
 const ADMIN_PROFILE_ID = '98';
 const POST_ID_PATTERN = /^[A-Za-z0-9_-]{1,128}$/;
@@ -604,6 +605,11 @@ module.exports = async function adminModeratePostHandler(req, res) {
       }
       const published = await publishOwnedPost(db, identity, postId, userId, thumbnailUrl);
       const reward = await awardFirstTenPostXp(db, identity, postId, userId);
+      if (reward.xp > 0) {
+        await settlePendingReferralsForPlayer(db, userId, { referred: true }).catch((error) => {
+          console.error('[XP referral automation] post reward settlement failed:', error?.message || error);
+        });
+      }
       return sendJson(res, 200, { ...published, xp: reward.xp, xpPostNumber: reward.postNumber || null });
     }
 
