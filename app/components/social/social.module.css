@@ -5863,3 +5863,28 @@
 .msgHubPage .msgChatRow.msgChatUnread {
   box-shadow: inset 3px 0 0 rgba(167, 139, 250, .82) !important;
 }
+
+
+/* Keep outgoing delivery dot pinned to the far right of every inbox preview. */
+.msgHubPage .msgChatRow .msgChatPreview {
+  display: flex !important;
+  align-items: center !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  overflow: hidden !important;
+}
+.msgHubPage .msgChatRow .msgChatPreview > span:first-child {
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  white-space: nowrap !important;
+}
+.msgHubPage .msgChatRow .msgChatPreview .inboxMessageStatus {
+  display: inline-block !important;
+  flex: 0 0 8px !important;
+  width: 8px !important;
+  height: 8px !important;
+  margin: 0 2px 0 9px !important;
+}
