@@ -42,7 +42,20 @@ function FlagFace({
       aria-hidden
     >
       {hasImage ? (
-        <img src={flag.imageUrl} alt="" className={styles.allianceFlagPreviewImg} draggable={false} />
+        <>
+          <img
+            src={flag.imageUrl}
+            alt=""
+            className={styles.allianceFlagPreviewImg}
+            draggable={false}
+            style={{
+              objectPosition: `calc(50% + ${(flag.imageOffsetX ?? 0) * 0.35}%) calc(50% + ${(flag.imageOffsetY ?? 0) * 0.35}%)`,
+              transform: `scale(${(flag.imageScale ?? 100) / 100})`,
+            }}
+          />
+          {flag.imageTint && flag.imageTint !== 'none' && <span className={styles.allianceFlagImageTint} data-tint={flag.imageTint} />}
+          {flag.imageFrame && flag.imageFrame !== 'none' && <span className={styles.allianceFlagImageFrame} data-frame={flag.imageFrame} />}
+        </>
       ) : (
         <span className={styles.allianceFlagPreviewEmblem}><AllianceFlagEmblem emblem={flag.emblem} size={sizeClass === styles.allianceFlagPreviewLg ? 52 : sizeClass === styles.allianceFlagPreviewSm ? 16 : 28} animated /></span>
       )}
