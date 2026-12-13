@@ -997,6 +997,7 @@ function ProfilePageContent() {
   const [newPostTitle, setNewPostTitle] = useState('');
   const [showPostEmojiPicker, setShowPostEmojiPicker] = useState(false);
   const postTitleTextareaRef = useRef<HTMLTextAreaElement>(null);
+  const postTitleCaretRef = useRef(0);
   const [newPostType, setNewPostType] = useState<'video' | 'image'>('image');
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
@@ -1234,6 +1235,8 @@ function ProfilePageContent() {
 
   const handleOpenUploadModal = () => {
     setNewPostTitle('');
+    setShowPostEmojiPicker(false);
+    postTitleCaretRef.current = 0;
     setSelectedFile(null);
     setSelectedFiles([]);
     setUploadReadyFile(null);
@@ -2135,7 +2138,13 @@ function ProfilePageContent() {
                 ref={postTitleTextareaRef}
                 placeholder="Paylaşım haqqında ətraflı məlumat yazın..."
                 value={newPostTitle}
-                onChange={(e) => setNewPostTitle(e.target.value)}
+                onChange={(e) => {
+                  setNewPostTitle(e.target.value);
+                  postTitleCaretRef.current = e.target.selectionStart ?? e.target.value.length;
+                }}
+                onSelect={(e) => { postTitleCaretRef.current = e.currentTarget.selectionStart ?? 0; }}
+                onClick={(e) => { postTitleCaretRef.current = e.currentTarget.selectionStart ?? 0; }}
+                onKeyUp={(e) => { postTitleCaretRef.current = e.currentTarget.selectionStart ?? 0; }}
                 className={socialStyles.input}
                 rows={5}
                 style={{ minHeight: 120, resize: 'vertical', lineHeight: 1.5 }}
@@ -2148,7 +2157,7 @@ function ProfilePageContent() {
                   aria-expanded={showPostEmojiPicker}
                   style={{ border: '1px solid rgba(139,92,246,.45)', borderRadius: 10, padding: '7px 12px', color: '#e9e7ff', background: 'linear-gradient(110deg, rgba(79,70,229,.28), rgba(124,58,237,.28))', fontSize: 13, fontWeight: 700 }}
                 >
-                  😊 Smaylik əlavə et
+                  {showPostEmojiPicker ? '✕ Smaylikləri bağla' : '😊 Smaylik əlavə et'}
                 </button>
               </div>
               {showPostEmojiPicker && (
@@ -2159,15 +2168,15 @@ function ProfilePageContent() {
                       type="button"
                       onClick={() => {
                         const field = postTitleTextareaRef.current;
-                        const start = field?.selectionStart ?? newPostTitle.length;
-                        const end = field?.selectionEnd ?? newPostTitle.length;
+                        const start = field?.selectionStart ?? postTitleCaretRef.current ?? newPostTitle.length;
+                        const end = field?.selectionEnd ?? start;
                         const next = newPostTitle.slice(0, start) + emoji + newPostTitle.slice(end);
+                        const caret = start + emoji.length;
+                        postTitleCaretRef.current = caret;
                         setNewPostTitle(next);
+                        // Keep the emoji panel open; do not refocus the field and reopen the phone keyboard.
                         requestAnimationFrame(() => {
-                          if (!field) return;
-                          field.focus();
-                          const caret = start + emoji.length;
-                          field.setSelectionRange(caret, caret);
+                          if (field) field.setSelectionRange(caret, caret);
                         });
                       }}
                       aria-label={emoji}
