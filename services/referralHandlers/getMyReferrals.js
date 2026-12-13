@@ -62,6 +62,9 @@ module.exports = async function getMyReferralsHandler(req, res) {
       if (!referredPlayerId) continue;
       const referredPlayerSnap = await db.doc(`players/${referredPlayerId}`).get();
       const referredPlayer = referredPlayerSnap.exists ? referredPlayerSnap.data() || {} : {};
+      if (referredPlayerSnap.exists && referredPlayer.hasAppliedReferral !== true) {
+        await db.doc(`players/${referredPlayerId}`).set({ hasAppliedReferral: true, updatedAt: Date.now() }, { merge: true });
+      }
       const referredXp = referredPlayerSnap.exists
         ? await getLifetimeEarnedXp({ db, playerId: referredPlayerId, player: referredPlayer })
         : 0;
