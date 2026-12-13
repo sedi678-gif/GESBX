@@ -9,6 +9,7 @@ export default function ArenaDefensePicker({ playerId }: { playerId: string }) {
   const [busy, setBusy] = useState(false);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState('');
+  const [open, setOpen] = useState(false);
 
   useEffect(() => listenArenaDefenseLoadout(playerId, (ids) => {
     if (ids.length === 5) {
@@ -17,7 +18,17 @@ export default function ArenaDefensePicker({ playerId }: { playerId: string }) {
     }
   }), [playerId]);
 
+  useEffect(() => {
+    if (!open) return undefined;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [open]);
+
   const cards = useMemo(() => ARENA_1V1_CARD_IDS.map(arenaCardMeta), []);
+
   function toggle(id: string) {
     setSaved(false);
     setError('');
@@ -33,6 +44,7 @@ export default function ArenaDefensePicker({ playerId }: { playerId: string }) {
     try {
       await setArenaDefenseLoadout(playerId, selected);
       setSaved(true);
+      setOpen(false);
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'Müdafiə kartları saxlanmadı.');
     } finally {
@@ -41,48 +53,103 @@ export default function ArenaDefensePicker({ playerId }: { playerId: string }) {
   }
 
   return (
-    <section style={{ marginTop: 12, padding: 12, borderRadius: 12, background: 'rgba(15,23,42,.55)', border: '1px solid rgba(148,163,184,.22)' }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, alignItems: 'center' }}>
-        <strong>Offline müdafiə kartların</strong>
-        <span style={{ fontSize: 12, opacity: .8 }}>{selected.length}/5</span>
-      </div>
-      <p style={{ fontSize: 12, opacity: .78, margin: '6px 0 10px' }}>
-        Offline olanda rəqib səni bu 5 kartla idarə olunan süni rəqibə qarşı oynayacaq. Kartların döyüş başlamazdan əvvəl saxlanılır.
-      </p>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,minmax(0,1fr))', gap: 7 }}>
-        {cards.map((card) => {
-          const active = selected.includes(card.id);
-          return (
-            <button
-              key={card.id}
-              type="button"
-              onClick={() => toggle(card.id)}
-              aria-pressed={active}
-              style={{
-                minHeight: 64, padding: 7, borderRadius: 9, cursor: 'pointer',
-                border: active ? '2px solid #38bdf8' : '1px solid rgba(148,163,184,.3)',
-                background: active ? 'rgba(14,165,233,.18)' : 'rgba(30,41,59,.72)',
-                color: 'inherit', display: 'flex', flexDirection: 'column',
-                alignItems: 'center', justifyContent: 'center', gap: 3,
-              }}
-            >
-              <span style={{ fontSize: 18 }}>{card.emoji}</span>
-              <span style={{ fontSize: 11, fontWeight: 700 }}>{card.title}</span>
-              <span style={{ fontSize: 10, opacity: .7 }}>{active ? 'Müdafiədədir' : 'Seç'}</span>
-            </button>
-          );
-        })}
-      </div>
-      {error ? <p role="alert" style={{ color: '#fca5a5', fontSize: 12 }}>{error}</p> : null}
-      {saved ? <p role="status" style={{ color: '#86efac', fontSize: 12 }}>5 müdafiə kartın saxlanıldı.</p> : null}
+    <>
       <button
         type="button"
-        onClick={() => void save()}
-        disabled={busy || selected.length !== 5}
-        style={{ marginTop: 10, width: '100%', padding: '10px 12px', borderRadius: 9, border: 0, fontWeight: 800, cursor: busy || selected.length !== 5 ? 'not-allowed' : 'pointer', opacity: busy || selected.length !== 5 ? .55 : 1 }}
+        onClick={() => setOpen(true)}
+        aria-haspopup="dialog"
+        aria-expanded={open}
+        style={{
+          display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
+          gap: 3, width: '100%', minWidth: 0, minHeight: 48, marginTop: 8, padding: '7px 12px',
+          borderRadius: 13, border: '1px solid rgba(103,232,249,.62)',
+          background: 'linear-gradient(135deg, rgba(8,47,73,.96), rgba(30,41,59,.96))',
+          color: '#f8fafc', boxShadow: '0 5px 16px rgba(2,6,23,.35)', cursor: 'pointer',
+          textAlign: 'center', boxSizing: 'border-box',
+        }}
       >
-        {busy ? 'Saxlanılır…' : 'Müdafiə kartlarını saxla'}
+        <strong style={{ fontSize: 12, lineHeight: 1.2 }}>🛡️ Offline müdafiə · {selected.length}/5 kart</strong>
+        <span style={{ fontSize: 10, lineHeight: 1.25, color: '#bae6fd' }}>
+          {saved ? 'Kartlar saxlanılıb · Offline olanda AI səni müdafiə edir' : '5 kart seç · Offline olanda AI sənin yerinə oynasın'}
+        </span>
       </button>
-    </section>
+
+      {open ? (
+        <div
+          style={{
+            position: 'fixed', inset: 0, zIndex: 10000, display: 'flex', alignItems: 'center',
+            justifyContent: 'center', padding: 14, boxSizing: 'border-box',
+            background: 'rgba(2,6,23,.82)', backdropFilter: 'blur(8px)',
+          }}
+        >
+          <section
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="offline-defense-title"
+            style={{
+              width: 'min(440px, 100%)', maxHeight: '92dvh',
+              overflowY: 'auto', overscrollBehavior: 'contain', padding: 16, boxSizing: 'border-box',
+              borderRadius: 18, border: '1px solid rgba(103,232,249,.5)',
+              background: 'linear-gradient(160deg, #0c2035, #111827 70%, #1e1b35)',
+              color: '#f8fafc', boxShadow: '0 24px 80px rgba(0,0,0,.6)',
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+              <div style={{ minWidth: 0 }}>
+                <strong id="offline-defense-title" style={{ display: 'block', fontSize: 17 }}>Offline müdafiə dəsti</strong>
+                <span style={{ display: 'block', marginTop: 3, fontSize: 12, color: '#bae6fd' }}>Dəqiq 5 kart seç · {selected.length}/5</span>
+              </div>
+              <button type="button" onClick={() => setOpen(false)} aria-label="Bağla" style={{
+                flex: '0 0 36px', width: 36, height: 36, borderRadius: 10, border: '1px solid rgba(148,163,184,.35)',
+                background: 'rgba(30,41,59,.9)', color: 'white', fontSize: 20, cursor: 'pointer',
+              }}>×</button>
+            </div>
+            <p style={{ margin: '10px 0 14px', fontSize: 12, lineHeight: 1.5, color: '#cbd5e1' }}>
+              Bu 5 kart profilində saxlanılır. Sən offline olanda rəqib hücum edərsə, süni intellekt seçdiyin kartlardan istifadə edərək sənin əvəzinə müdafiə döyüşünü oynayır.
+            </p>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 8 }}>
+              {cards.map((card) => {
+                const active = selected.includes(card.id);
+                return (
+                  <button
+                    key={card.id}
+                    type="button"
+                    onClick={() => toggle(card.id)}
+                    aria-pressed={active}
+                    style={{
+                      minWidth: 0, minHeight: 76, padding: '8px 5px', borderRadius: 11, cursor: 'pointer',
+                      border: active ? '2px solid #38bdf8' : '1px solid rgba(148,163,184,.3)',
+                      background: active ? 'rgba(14,165,233,.24)' : 'rgba(30,41,59,.78)',
+                      color: 'inherit', display: 'flex', flexDirection: 'column',
+                      alignItems: 'center', justifyContent: 'center', gap: 4,
+                      boxShadow: active ? '0 0 14px rgba(56,189,248,.2)' : 'none',
+                    }}
+                  >
+                    <span style={{ fontSize: 21 }}>{card.emoji}</span>
+                    <span style={{ maxWidth: '100%', fontSize: 11, fontWeight: 800, lineHeight: 1.15, overflowWrap: 'anywhere' }}>{card.title}</span>
+                    <span style={{ fontSize: 10, color: active ? '#7dd3fc' : '#94a3b8' }}>{active ? '✓ Seçilib' : 'Seç'}</span>
+                  </button>
+                );
+              })}
+            </div>
+            {error ? <p role="alert" style={{ margin: '10px 0 0', color: '#fca5a5', fontSize: 12 }}>{error}</p> : null}
+            {saved ? <p role="status" style={{ margin: '10px 0 0', color: '#86efac', fontSize: 12 }}>Son saxlanmış 5 kartın hazırdır.</p> : null}
+            <button
+              type="button"
+              onClick={() => void save()}
+              disabled={busy || selected.length !== 5}
+              style={{
+                marginTop: 14, width: '100%', minHeight: 46, padding: '10px 12px', borderRadius: 11,
+                border: '1px solid rgba(103,232,249,.55)', background: selected.length === 5 ? 'linear-gradient(90deg,#0284c7,#4f46e5)' : '#334155',
+                color: 'white', fontWeight: 900, cursor: busy || selected.length !== 5 ? 'not-allowed' : 'pointer',
+                opacity: busy || selected.length !== 5 ? .55 : 1,
+              }}
+            >
+              {busy ? 'Saxlanılır…' : selected.length === 5 ? '5 kartı saxla' : 'Daha ' + (5 - selected.length) + ' kart seç'}
+            </button>
+          </section>
+        </div>
+      ) : null}
+    </>
   );
 }
