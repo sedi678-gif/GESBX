@@ -125,7 +125,9 @@ async function reviewReferralCore(req, res) {
           lifetimeXpBackfilledAt: FieldValue.serverTimestamp(),
         }, { merge: true });
       }
-      if (referredXp < REFERRAL_XP_THRESHOLD || !isXpEnabled(inviter)) {
+      if (referredXp < REFERRAL_XP_THRESHOLD || !isXpEnabled(inviter)
+        || inviter.banned === true || inviter.frozen === true
+        || inviterUserSnap.data()?.banned === true || inviterUserSnap.data()?.frozen === true) {
         resultValue = {
           referralId: referralRef.id, status: 'pending', rewardXp: 0,
           currentXp: referredXp, xpThreshold: REFERRAL_XP_THRESHOLD,
