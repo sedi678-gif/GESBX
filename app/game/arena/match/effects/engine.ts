@@ -116,7 +116,7 @@ function transferScore(
     },
     scoreHistory: [
       ...match.scoreHistory,
-      { id: `${eventId}:${match.scoreHistory.length}`, at: serverNow, side: toSide, score: taken.taken },
+      { id: `${eventId}:${eventSequence}`, at: serverNow, side: toSide, score: taken.taken },
     ].slice(-120),
   };
 }
