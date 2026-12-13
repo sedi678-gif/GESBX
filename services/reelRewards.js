@@ -7,7 +7,7 @@ const {
   verifySecureRequest,
   sha256,
 } = require('../apiSecurity');
-const { calculateViewXp, isXpEnabled, writeXpLedgerTx } = require('../functions/src/xpEngine');
+const { calculateViewXp, isXpEnabled, writeXpLedgerTx, bakuDayKey, VIEW_DAILY_LIMIT } = require('../functions/src/xpEngine');
 
 const USER_ID = /^\\d{1,20}$/;
 const SESSION_ID = /^[A-Za-z0-9_-]{12,100}$/;
@@ -131,7 +131,7 @@ module.exports = async function reelRewardsHandler(req, res) {
 
     const operationId = identity.operationId;
     const operationRef = db.doc('xp_ledger/' + opDoc(identity.uid, operationId));
-    const date = dayKey(now);
+    const date = bakuDayKey(now);
     const dailyRef = db.doc('xp_view_counters/' + String(payload.userId) + '_' + date);
     const completionRef = db.doc('reel_reward_views/' + sha256(identity.uid + ':' + payload.sessionId + ':' + date).slice(0, 48));
     const result = await db.runTransaction(async (tx) => {
@@ -169,7 +169,7 @@ module.exports = async function reelRewardsHandler(req, res) {
       const award = isXpEnabled(player) ? calculateViewXp(viewNumber) : 0;
       const nextXp = xpValue(player) + award;
       const nextDailyXp = dailyXp + award;
-      const response = { xp: award, dailyXp: nextDailyXp, dailyViews: viewNumber, capped: viewNumber >= 800 };
+      const response = { xp: award, dailyXp: nextDailyXp, dailyViews: viewNumber, capped: viewNumber >= VIEW_DAILY_LIMIT };
       tx.update(sessionRef, { status: 'completed', completedAt: now, updatedAt: FieldValue.serverTimestamp() });
       tx.create(completionRef, {
         authUid: identity.uid, playerId: String(payload.userId), videoId: session.videoId,
