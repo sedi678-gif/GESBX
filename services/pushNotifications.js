@@ -191,18 +191,24 @@ async function send(req, res) {
         // Android displays notification+data payloads while the app is backgrounded;
         // the native service still renders the richer Answer/Decline notification
         // while the app is foregrounded. The call channel is kept separate.
-        notification: {
-          title,
-          body: message,
-          channelId: isIncomingCall ? 'gesbx_calls_v2' : 'gesbx_social_v2',
-          priority: isIncomingCall ? 'max' : 'high',
-          visibility: 'public',
-          sound: 'default',
-          defaultSound: true,
-          defaultVibrateTimings: true,
-          tag: isIncomingCall ? `gesbx-call-${eventId}` : `gesbx-${type}-${eventId}`,
-          clickAction: 'az.gesbx.app.OPEN_NOTIFICATION',
-        },
+        // Calls are data-only so FirebaseMessagingService.onMessageReceived
+        // runs while the app is backgrounded/killed and can post the native
+        // full-screen notification with Answer/Decline actions. A combined
+        // notification+data message is intercepted by Android's system tray.
+        ...(!isIncomingCall ? {
+          notification: {
+            title,
+            body: message,
+            channelId: 'gesbx_social_v2',
+            priority: 'high',
+            visibility: 'public',
+            sound: 'default',
+            defaultSound: true,
+            defaultVibrateTimings: true,
+            tag: `gesbx-${type}-${eventId}`,
+            clickAction: 'az.gesbx.app.OPEN_NOTIFICATION',
+          },
+        } : {}),
       },
       // Keep visible social alerts on iOS; Android uses channel-specific notification fallback.
       ...(!isIncomingCall ? {
