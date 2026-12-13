@@ -56,12 +56,12 @@ import profileStyles from '@/app/components/profile/profile.module.css';
 import { collection, doc, getDoc, getDocs, onSnapshot, query, setDoc, where } from 'firebase/firestore';
 import { auth, db } from '@/firebase';
 import { setProPanelActive } from '@/app/lib/userPlan';
-import { callSecureApi, callSecureFunction, getFirebaseInstallationId } from '@/app/lib/secureFunctions';
+import { callSecureApi, getFirebaseInstallationId } from '@/app/lib/secureFunctions';
 import GoogleAdButton from '@/app/components/alliance/GoogleAdButton';
 import {
   activateDiscoverBoost,
   DISCOVER_BOOST_OPTIONS,
-  type DiscoverBoostOption,
+  formatDiscoverBoostDuration,
   isDiscoverBoostActive,
   listenUserDiscoverBoost,
 } from '@/app/lib/discoverBoost';
@@ -786,15 +786,12 @@ function ProfilePageContent() {
   const [showBoostOptions, setShowBoostOptions] = useState(false);
   const boostOptionsScrollRef = useRef<HTMLDivElement>(null);
   const [buyingDiscoverBoost, setBuyingDiscoverBoost] = useState(false);
-  const [discoverBoostOptions, setDiscoverBoostOptions] = useState<DiscoverBoostOption[]>(DISCOVER_BOOST_OPTIONS);
-  const [boostOptionsReady, setBoostOptionsReady] = useState(false);
-  const [discoverBoostXpEnabled, setDiscoverBoostXpEnabled] = useState(true);
   const [selectedDiscoverBoostDuration, setSelectedDiscoverBoostDuration] = useState<number>(
     DISCOVER_BOOST_OPTIONS[0].durationMs,
   );
-  const selectedDiscoverBoostOption = discoverBoostOptions.find(
+  const selectedDiscoverBoostOption = DISCOVER_BOOST_OPTIONS.find(
     (option) => option.durationMs === selectedDiscoverBoostDuration,
-  ) ?? discoverBoostOptions[0] ?? DISCOVER_BOOST_OPTIONS[0];
+  ) ?? DISCOVER_BOOST_OPTIONS[0];
   const [boostNow, setBoostNow] = useState(() => Date.now());
   const [showWalletModal, setShowWalletModal] = useState(false);
   const [accountEmail, setAccountEmail] = useState('');
@@ -840,32 +837,6 @@ function ProfilePageContent() {
       setWalletReferralProgressLoading(false);
     }
   }, [currentUser.id]);
-
-  useEffect(() => {
-    if (!/^\d{1,20}$/.test(userId)) {
-      setBoostOptionsReady(false);
-      return;
-    }
-    let active = true;
-    void callSecureFunction<{ userId: string }, { options: DiscoverBoostOption[]; xpModeEnabled: boolean }>(
-      'getDiscoverBoostOptions',
-      { userId },
-    ).then((result) => {
-      if (!active) return;
-      const options = Array.isArray(result.options) && result.options.length > 0
-        ? result.options
-        : DISCOVER_BOOST_OPTIONS;
-      setDiscoverBoostOptions(options);
-      setSelectedDiscoverBoostDuration(options[0].durationMs);
-      setDiscoverBoostXpEnabled(result.xpModeEnabled === true);
-      setBoostOptionsReady(true);
-    }).catch((error) => {
-      if (!active) return;
-      console.error('[Discover boost] Server options failed:', error);
-      setBoostOptionsReady(false);
-    });
-    return () => { active = false; };
-  }, [userId, playerProfile?.userPlan, playerProfile?.hasVipPass]);
 
   useEffect(() => {
     if (!currentUser.id) return;
@@ -1024,6 +995,9 @@ function ProfilePageContent() {
   const [isUploadModalOpen, setIsUploadModalOpen] = useState(false);
   const [isGiftModalOpen, setIsGiftModalOpen] = useState(false);
   const [newPostTitle, setNewPostTitle] = useState('');
+  const [showPostEmojiPicker, setShowPostEmojiPicker] = useState(false);
+  const postTitleTextareaRef = useRef<HTMLTextAreaElement>(null);
+  const postTitleCaretRef = useRef(0);
   const [newPostType, setNewPostType] = useState<'video' | 'image'>('image');
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
@@ -1261,6 +1235,8 @@ function ProfilePageContent() {
 
   const handleOpenUploadModal = () => {
     setNewPostTitle('');
+    setShowPostEmojiPicker(false);
+    postTitleCaretRef.current = 0;
     setSelectedFile(null);
     setSelectedFiles([]);
     setUploadReadyFile(null);
@@ -2064,7 +2040,7 @@ function ProfilePageContent() {
                 paddingBottom: 6,
               }}
             >
-              {discoverBoostOptions.map((option) => {
+              {DISCOVER_BOOST_OPTIONS.map((option) => {
                 const selected = option.durationMs === selectedDiscoverBoostOption.durationMs;
                 const hasEnoughXp = Number(playerProfile?.xp || 0) >= option.cost;
                 return (
@@ -2117,7 +2093,7 @@ function ProfilePageContent() {
             </div>
             <button
               type="button"
-              disabled={buyingDiscoverBoost || !userId || !boostOptionsReady || !discoverBoostXpEnabled || Number(playerProfile?.xp || 0) < selectedDiscoverBoostOption.cost}
+              disabled={buyingDiscoverBoost || !userId || Number(playerProfile?.xp || 0) < selectedDiscoverBoostOption.cost}
               onClick={async () => {
                 if (!userId || buyingDiscoverBoost) return;
                 setBuyingDiscoverBoost(true);
@@ -2134,9 +2110,7 @@ function ProfilePageContent() {
               style={{ textAlign: 'left', padding: 14, borderRadius: 12, border: 0, background: 'linear-gradient(100deg,#7c3aed,#4f46e5)', color: 'white', cursor: buyingDiscoverBoost ? 'wait' : 'pointer', opacity: buyingDiscoverBoost ? .7 : 1 }}
             >
               <strong style={{ display: 'block' }}>
-                {!discoverBoostXpEnabled
-                  ? 'XP rejimi söndürülüb'
-                  : buyingDiscoverBoost
+                {buyingDiscoverBoost
                   ? 'Aktivləşdirilir…'
                   : `⚡ ${selectedDiscoverBoostOption.cost.toLocaleString('az-AZ')} XP xərclə · ${selectedDiscoverBoostOption.label}`}
               </strong>
@@ -2160,15 +2134,61 @@ function ProfilePageContent() {
             </div>
             <form onSubmit={handleCreatePost}>
               <label style={{ fontSize: 11, fontWeight: 700, color: '#94a3b8', display: 'block', marginBottom: 6 }}>Başlıq</label>
-              <textarea
-                placeholder="Paylaşım haqqında ətraflı məlumat yazın..."
-                value={newPostTitle}
-                onChange={(e) => setNewPostTitle(e.target.value)}
-                className={socialStyles.input}
-                rows={5}
-                style={{ minHeight: 120, resize: 'vertical', lineHeight: 1.5 }}
-                required
-              />
+              <div style={{ position: 'relative', marginBottom: 12 }}>
+                <textarea
+                  ref={postTitleTextareaRef}
+                  placeholder="Paylaşım haqqında ətraflı məlumat yazın..."
+                  value={newPostTitle}
+                  onChange={(e) => {
+                    setNewPostTitle(e.target.value);
+                    postTitleCaretRef.current = e.target.selectionStart ?? e.target.value.length;
+                  }}
+                  onSelect={(e) => { postTitleCaretRef.current = e.currentTarget.selectionStart ?? 0; }}
+                  onClick={(e) => { postTitleCaretRef.current = e.currentTarget.selectionStart ?? 0; }}
+                  onKeyUp={(e) => { postTitleCaretRef.current = e.currentTarget.selectionStart ?? 0; }}
+                  className={socialStyles.input}
+                  rows={5}
+                  style={{ minHeight: 120, resize: 'vertical', lineHeight: 1.5, paddingRight: 54, paddingBottom: 48 }}
+                  required
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPostEmojiPicker((open) => !open)}
+                  aria-label="Smaylik seç"
+                  aria-expanded={showPostEmojiPicker}
+                  title="Smaylik seç"
+                  style={{ position: 'absolute', right: 10, bottom: 10, zIndex: 2, width: 36, height: 36, display: 'grid', placeItems: 'center', padding: 0, border: '1px solid rgba(139,92,246,.45)', borderRadius: 10, color: '#e9e7ff', background: 'linear-gradient(110deg, rgba(79,70,229,.32), rgba(124,58,237,.32))', fontSize: 22, cursor: 'pointer' }}
+                >
+                  😊
+                </button>
+              </div>
+              {showPostEmojiPicker && (
+                <div role="group" aria-label="Smaylik seç" style={{ display: 'grid', gridTemplateColumns: 'repeat(8, minmax(0, 1fr))', gap: 5, padding: 10, marginBottom: 12, borderRadius: 12, border: '1px solid rgba(139,92,246,.35)', background: 'rgba(30,27,75,.45)' }}>
+                  {['😀','😃','😄','😁','😆','😂','🤣','😊','😍','🥰','😘','😎','🤩','🥳','😭','😢','😡','🤔','👍','👎','👏','🙌','🙏','💪','❤️','🧡','💛','💚','💙','💜','🖤','🤍','🔥','✨','⭐','🌟','🎉','🎊','💯','✅','❌','🌹','🌸','☀️','🌈','🐶','🐱','🦋','🍀','⚽','🏆','🚀','🎵','📸','💎','👑','☕','🍕','🎁','💰','❤️‍🔥','🫶','🤝','💫'].map((emoji) => (
+                    <button
+                      key={emoji}
+                      type="button"
+                      onClick={() => {
+                        const field = postTitleTextareaRef.current;
+                        const start = field?.selectionStart ?? postTitleCaretRef.current ?? newPostTitle.length;
+                        const end = field?.selectionEnd ?? start;
+                        const next = newPostTitle.slice(0, start) + emoji + newPostTitle.slice(end);
+                        const caret = start + emoji.length;
+                        postTitleCaretRef.current = caret;
+                        setNewPostTitle(next);
+                        // Keep the emoji panel open; do not refocus the field and reopen the phone keyboard.
+                        requestAnimationFrame(() => {
+                          if (field) field.setSelectionRange(caret, caret);
+                        });
+                      }}
+                      aria-label={emoji}
+                      style={{ minWidth: 0, height: 34, padding: 0, border: 0, borderRadius: 8, background: 'rgba(139,92,246,.13)', fontSize: 21, cursor: 'pointer' }}
+                    >
+                      {emoji}
+                    </button>
+                  ))}
+                </div>
+              )}
               <label style={{ fontSize: 11, fontWeight: 700, color: '#94a3b8', display: 'block', marginBottom: 6 }}>Media</label>
               <div className={profileStyles.postPickRow}>
                 <button type="button" className={profileStyles.postPickBtn} onClick={() => postGalleryInputRef.current?.click()}>
