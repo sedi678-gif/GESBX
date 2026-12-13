@@ -18,6 +18,7 @@ export default function ReferralSection({ className }: ReferralSectionProps) {
   const [totalEarnings, setTotalEarnings] = useState(0);
   const [activeCount, setActiveCount] = useState(0);
   const [pendingCount, setPendingCount] = useState(0);
+  const [xpThreshold, setXpThreshold] = useState(8000);
   const [applyCode, setApplyCode] = useState('');
   const [applyBusy, setApplyBusy] = useState(false);
   const [applyMessage, setApplyMessage] = useState('');
@@ -53,6 +54,7 @@ export default function ReferralSection({ className }: ReferralSectionProps) {
       setTotalEarnings(result.totalEarnings || 0);
       setActiveCount(result.activeCount || 0);
       setPendingCount(result.pendingCount || 0);
+      setXpThreshold(Number(result.xpThreshold) || 8000);
     } catch (err) {
       console.error('Referrals load error:', err);
     } finally {
@@ -64,12 +66,15 @@ export default function ReferralSection({ className }: ReferralSectionProps) {
     try {
       const result = await callSecureApi<
         { referralId: string },
-        { status: string; rewardXp: number; alreadyActive?: boolean; notActive?: boolean; currentXp?: number; progressPercent?: number; xpThreshold?: number }
+        { status: string; rewardXp: number; alreadyActive?: boolean; notActive?: boolean; rewardPending?: boolean; currentXp?: number; progressPercent?: number; xpThreshold?: number }
       >('/api/referrals?action=checkReferralActivation', 'checkReferralActivation', { referralId });
       if (result.status === 'active') {
         await loadMyReferrals();
       } else if (result.notActive) {
         alert(`Hələ aktiv deyil: ${result.currentXp}/${result.xpThreshold} XP (${result.progressPercent}%)`);
+      } else if (result.rewardPending) {
+        alert('Dəvət etdiyin şəxs 8 000 XP həddinə çatıb. 1 000 XP mükafatını almaq üçün XP rejimini aktiv et və yenidən yoxla.');
+        await loadMyReferrals();
       }
     } catch (err) {
       alert(err instanceof Error ? err.message : 'Aktivləşdirmək mümkün olmadı.');
@@ -239,8 +244,8 @@ export default function ReferralSection({ className }: ReferralSectionProps) {
                         <div style={{ width: Math.min(ref.progressPercent || 0, 100), height: '100%', background: ref.isActive ? '#22c55e' : '#f59e0b', borderRadius: 3, transition: 'width 0.5s ease' }}></div>
                       </div>
                       <div style={{ fontSize: 11, color: '#64748b', display: 'flex', justifyContent: 'space-between' }}>
-                        <span>{ref.referredXp || 0} / 6500 XP</span>
-                        <span>{ref.isActive ? ref.rewardEarned + ' XP qazandınız' : '6500 XP-\\ə qədər aktiv olmaq lazımdır'}</span>
+                        <span>{Number(ref.referredXp || 0).toLocaleString('az-AZ')} / {xpThreshold.toLocaleString('az-AZ')} XP</span>
+                        <span>{ref.isActive ? ref.rewardEarned + ' XP qazandınız' : `8 000 XP tamamlananda 1 000 XP qazanacaqsan`}</span>
                       </div>
                     </div>
                     {!ref.isActive && (
