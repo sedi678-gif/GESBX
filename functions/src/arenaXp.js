@@ -171,6 +171,7 @@ async function processArenaMatchXp(matchId) {
     return currentAmount > 0 || !legacySnap.exists ? currentSnap : legacySnap;
   }));
   const totals = new Map();
+  const xpEarnedPlayerIds = new Set();
   const seenProcessed = new Set();
   processedPairs.forEach((snap) => {
     if (!snap?.exists || seenProcessed.has(snap.ref.path)) return;
@@ -178,12 +179,14 @@ async function processArenaMatchXp(matchId) {
     const data = snap.data() || {};
     const amount = Math.max(0, Number(data.amount) || 0);
     if (!amount) return;
+    if (data.attackerPlayerId) xpEarnedPlayerIds.add(String(data.attackerPlayerId));
     totals.set(data.attackerPlayerId, (totals.get(data.attackerPlayerId) || 0) + amount);
     totals.set(data.defenderPlayerId, (totals.get(data.defenderPlayerId) || 0) - amount);
   });
   return {
     matchId,
     xpTransfers: [...totals.entries()].filter(([, amount]) => amount !== 0).map(([playerId, amount]) => ({ playerId, amount })),
+    xpEarnedPlayerIds: [...xpEarnedPlayerIds],
   };
 }
 
