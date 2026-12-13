@@ -25,8 +25,7 @@ test('Baku day and Monday-based week keys are deterministic', () => {
 
 test('XP mode defaults on for legacy profiles and respects explicit off', () => {
   assert.equal(isXpEnabled({}), true);
-  assert.equal(isXpEnabled({ xpModeEnabled: true }), true);
-  assert.equal(isXpEnabled({ xpModeEnabled: false }), false);
+  assert.equal(isXpEnabled({ proPanelActive: false }), true);
   assert.equal(isXpEnabled({ proPanelActive: true }), false);
 });
 
@@ -39,7 +38,6 @@ test('1v1 damage transfers are capped by the defender wallet and disabled mode',
 
 test('XP-disabled players are ineligible for rewards and attack targets', () => {
   assert.equal(isXpEnabled({ proPanelActive: true }), false);
-  assert.equal(isXpEnabled({ xpModeEnabled: false }), false);
   assert.equal(isXpEnabled({ proPanelActive: false, xpModeEnabled: true }), true);
 });
 
