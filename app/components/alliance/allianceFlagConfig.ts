@@ -69,12 +69,17 @@ export function normalizeAllianceFlag(flag?: Partial<AllianceFlagConfig> | null)
   const pattern = flag?.pattern && PATTERN_IDS.has(flag.pattern) ? flag.pattern : DEFAULT_ALLIANCE_FLAG.pattern;
   const shape = flag?.shape && SHAPE_IDS.has(flag.shape) ? flag.shape : DEFAULT_ALLIANCE_FLAG.shape;
 
+  const isLegacyStarterPalette = flag?.backgroundColor?.toLowerCase() === '#7f1d1d'
+    && flag?.accentColor?.toLowerCase() === '#fbbf24'
+    && (flag?.thirdColor || '#f8fafc').toLowerCase() === '#f8fafc'
+    && (!flag?.emblem || flag.emblem === '🦁');
+
   const normalized: AllianceFlagConfig = {
-    backgroundColor: flag?.backgroundColor || DEFAULT_ALLIANCE_FLAG.backgroundColor,
-    accentColor: flag?.accentColor || DEFAULT_ALLIANCE_FLAG.accentColor,
-    thirdColor: flag?.thirdColor || DEFAULT_ALLIANCE_FLAG.thirdColor,
-    emblem: flag?.emblem || DEFAULT_ALLIANCE_FLAG.emblem,
-    pattern,
+    backgroundColor: isLegacyStarterPalette ? DEFAULT_ALLIANCE_FLAG.backgroundColor : (flag?.backgroundColor || DEFAULT_ALLIANCE_FLAG.backgroundColor),
+    accentColor: isLegacyStarterPalette ? DEFAULT_ALLIANCE_FLAG.accentColor : (flag?.accentColor || DEFAULT_ALLIANCE_FLAG.accentColor),
+    thirdColor: isLegacyStarterPalette ? DEFAULT_ALLIANCE_FLAG.thirdColor : (flag?.thirdColor || DEFAULT_ALLIANCE_FLAG.thirdColor),
+    emblem: isLegacyStarterPalette ? DEFAULT_ALLIANCE_FLAG.emblem : (flag?.emblem || DEFAULT_ALLIANCE_FLAG.emblem),
+    pattern: isLegacyStarterPalette ? DEFAULT_ALLIANCE_FLAG.pattern : pattern,
     shape,
   };
 
