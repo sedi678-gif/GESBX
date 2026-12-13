@@ -15,8 +15,7 @@ export function listenXpLeaderboardEntries(
   onChange: (rows: XpLeaderboardRow[]) => void
 ): Unsubscribe {
   const entries = collection(db, 'xp_leaderboard_daily', dayKey, 'entries');
-  const ranked = query(entries, orderBy('score', 'desc'), limit(100));
-  return onSnapshot(ranked, (snapshot) => {
+  return onSnapshot(entries, (snapshot) => {
     const rows = snapshot.docs.map((item) => {
       const data = item.data();
       return {
@@ -43,6 +42,7 @@ export interface AllianceXpLeaderboardRow {
   score: number;
   earnedXp: number;
   lostXp: number;
+  activeUsers?: number;
 }
 
 /** Weekly alliance XP ranking, independent from the battle-score/payout board. */
@@ -62,8 +62,10 @@ export function listenAllianceXpLeaderboardEntries(
         score: Math.round((Number(data.score) || 0) * 10) / 10,
         earnedXp: Math.round((Number(data.earnedXp) || 0) * 10) / 10,
         lostXp: Math.round((Number(data.lostXp) || 0) * 10) / 10,
+        activeUsers: Math.max(1, Math.trunc(Number(data.memberCount ?? data.activeUsers) || 1)),
       };
     }).filter((row) => row.score > 0)
+      .sort((a, b) => b.score - a.score)
       .map((row, index) => ({ ...row, rank: index + 1 }));
     onChange(rows);
   }, (error) => {
