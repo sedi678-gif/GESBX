@@ -2233,7 +2233,7 @@ export default function MessagesPageClient() {
                           >
                             <span>Zəngi silmək istəyirsən?</span>
                             <button type="button" className={styles.msgCallDeleteBtn} onClick={() => void handleDeleteCallHistory(call)} aria-label="Bəli, zəng qeydini sil">Bəli</button>
-                            <button type="button" className={styles.msgCallKeepBtn} onClick={() => setSelectedCallForDelete(null)} aria-label="Yox, silmə">Yox</button>
+                            <button type="button" className={styles.msgCallKeepBtn} onClick={() => setSelectedCallForDelete(null)} aria-label="Xeyr, silmə">Xeyr</button>
                           </div>
                         )}
                         <button
