@@ -190,23 +190,24 @@ async function send(req, res) {
         priority: 'high',
         ttl: isIncomingCall ? 60_000 : 24 * 60 * 60 * 1000,
         ...(isIncomingCall ? { collapseKey: 'gesbx-incoming-call' } : {}),
-        // Android system-rendered notification is the delivery fallback when
-        // the WebView process is backgrounded or the custom service is delayed.
-        // In foreground, GesbxMessagingService still receives the message and
-        // renders the richer local notification with call actions.
-        notification: {
-          title,
-          body: message,
-          channelId: isIncomingCall ? 'gesbx_calls_v2' : 'gesbx_social_v2',
-          priority: isIncomingCall ? 'max' : 'high',
-          visibility: 'public',
-          sound: 'default',
-          defaultSound: true,
-          defaultVibrateTimings: true,
-          sticky: isIncomingCall,
-          tag: isIncomingCall ? 'gesbx-incoming-call' : `gesbx-${type}-${eventId}`,
-          clickAction: 'az.gesbx.app.OPEN_NOTIFICATION',
-        },
+        // Calls stay data-only: the native GESBX FirebaseMessagingService must
+        // receive them to build the full-screen incoming-call notification with
+        // Answer/Decline actions. Social alerts use Android's system-rendered
+        // notification fallback so they remain visible when the WebView is paused.
+        ...(!isIncomingCall ? {
+          notification: {
+            title,
+            body: message,
+            channelId: 'gesbx_social_v2',
+            priority: 'high',
+            visibility: 'public',
+            sound: 'default',
+            defaultSound: true,
+            defaultVibrateTimings: true,
+            tag: `gesbx-${type}-${eventId}`,
+            clickAction: 'az.gesbx.app.OPEN_NOTIFICATION',
+          },
+        } : {}),
       },
       // Keep visible social alerts on iOS; Android uses channel-specific notification fallback.
       ...(!isIncomingCall ? {
