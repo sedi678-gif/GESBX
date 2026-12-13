@@ -22,9 +22,12 @@ async function getChatProfile(db, profileId) {
   const cached = chatProfileCache.get(profileId);
   if (cached && cached.expiresAt > now) return cached.value;
 
-  const refs = [db.doc(`users/${profileId}`), db.doc(`players/${profileId}`)];
-  const [userSnap, playerSnap] = await db.getAll(...refs);
+  const userSnap = await db.doc(`users/${profileId}`).get();
   const user = userSnap?.data() || {};
+  const needsLegacyFallback = !userSnap.exists || !user.name || !user.handle || !profileAvatar(user);
+  const playerSnap = needsLegacyFallback
+    ? await db.doc(`players/${profileId}`).get()
+    : null;
   const player = playerSnap?.data() || {};
   const value = {
     name: text(user.name || player.name, 100),
@@ -212,10 +215,10 @@ async function listChats(db, profileId) {
   const messageQueries = profileIdVariants.flatMap((value) => [
     db.collection('private_messages').where('recipientId', '==', value)
       .select('senderId', 'recipientId', 'chatId', 'readAt', 'createdAt', 'type', 'text', 'fileName', 'deliveredAt')
-      .orderBy('createdAt', 'desc').limit(500).get(),
+      .orderBy('createdAt', 'desc').limit(100).get(),
     db.collection('private_messages').where('senderId', '==', value)
       .select('senderId', 'recipientId', 'chatId', 'readAt', 'createdAt', 'type', 'text', 'fileName', 'deliveredAt')
-      .limit(500).get(),
+      .limit(100).get(),
   ]);
   const messageResults = await Promise.allSettled(messageQueries);
   messageResults.forEach((outcome) => {
@@ -313,9 +316,9 @@ async function listChats(db, profileId) {
 
   const needsLookup = result
     .filter((chat) => chat.otherUserName === 'İstifadəçi' || !chat.otherUserAvatar)
-    .slice(0, 40);
-  // Bir sorğuda yüzlərlə profil oxumaq Vercel funksiyasını gecikdirə bilər.
-  // Əsas söhbət siyahısı dərhal qaytarılır, yalnız ilk 40 profil zənginləşdirilir.
+    .slice(0, 12);
+  // Profil şəkli/adı çatışmayan yalnız ilk 12 söhbət zənginləşdirilir;
+  // qalanları chat sənədindəki participantMeta məlumatından istifadə edir.
   await Promise.allSettled(needsLookup.map(async (chat) => {
     try {
       const profile = await getChatProfile(db, chat.otherUserId);
@@ -343,7 +346,7 @@ async function listMessages(db, chatId, participants = []) {
     // İndeks problemi olduqda sıralamasız sorğuya keç.
     console.warn('[PrivateMessages] ordered history query failed; using fallback:', error?.code || error?.message || error);
     try {
-      const fallback = await collection.where('chatId', '==', chatId).get();
+      const fallback = await collection.where('chatId', '==', chatId).limit(100).get();
       exactRows = fallback.docs;
     } catch (fallbackError) {
       console.warn('[PrivateMessages] exact history fallback failed:', fallbackError?.code || fallbackError?.message || fallbackError);
