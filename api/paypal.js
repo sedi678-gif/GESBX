@@ -10,6 +10,36 @@ const ZEGO_APP_ID = Number(process.env.ZEGO_APP_ID || process.env.NEXT_PUBLIC_ZE
 const ZEGO_SERVER_SECRET = String(process.env.ZEGO_SERVER_SECRET || '').trim();
 const ZEGO_TOKEN_TTL_SEC = 3600;
 
+// The same authenticated profile requests several ZEGO tokens during call setup.
+// Cache only the ownership/restriction fields briefly to avoid repeated Firestore
+// reads on every room token request while keeping account changes short-lived.
+const zegoProfileCache = new Map();
+const ZEGO_PROFILE_CACHE_TTL_MS = 30_000;
+
+async function getCachedZegoProfile(db, profileId) {
+  const now = Date.now();
+  const cached = zegoProfileCache.get(profileId);
+  if (cached && cached.expiresAt > now) return cached.value;
+
+  const snapshot = await db.doc(`users/${profileId}`).get();
+  const value = snapshot.exists
+    ? {
+        exists: true,
+        firebaseUid: String(snapshot.data()?.firebaseUid || ''),
+        banned: snapshot.data()?.banned === true,
+        frozen: snapshot.data()?.frozen === true,
+      }
+    : { exists: false, firebaseUid: '', banned: false, frozen: false };
+
+  if (zegoProfileCache.size >= 500) {
+    for (const [key, entry] of zegoProfileCache) {
+      if (entry.expiresAt <= now || zegoProfileCache.size >= 400) zegoProfileCache.delete(key);
+    }
+  }
+  zegoProfileCache.set(profileId, { value, expiresAt: now + ZEGO_PROFILE_CACHE_TTL_MS });
+  return value;
+}
+
 function zegoUserId(raw) {
   const source = String(raw || '').trim();
   let value = source.replace(/[^a-zA-Z0-9_]/g, '');
@@ -194,9 +224,8 @@ async function zegoTokenApi(req, res) {
       if (profileId.length > 120 || zegoUserId(profileId) !== zegoUserId(requestedUserId)) {
         return res.status(403).json({ error: 'user_id_not_linked_to_account' });
       }
-      const profile = await getAdminFirestore().doc(`users/${profileId}`).get();
-      if (!profile.exists || String(profile.data()?.firebaseUid || '') !== decoded.uid
-        || profile.data()?.banned === true || profile.data()?.frozen === true) {
+      const profile = await getCachedZegoProfile(getAdminFirestore(), profileId);
+      if (!profile.exists || profile.firebaseUid !== decoded.uid || profile.banned || profile.frozen) {
         return res.status(403).json({ error: 'user_id_not_linked_to_account' });
       }
     } else {
