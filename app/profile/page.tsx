@@ -62,7 +62,6 @@ import {
   activateDiscoverBoost,
   DISCOVER_BOOST_OPTIONS,
   type DiscoverBoostOption,
-  formatDiscoverBoostDuration,
   isDiscoverBoostActive,
   listenUserDiscoverBoost,
 } from '@/app/lib/discoverBoost';
