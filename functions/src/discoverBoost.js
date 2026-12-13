@@ -1,5 +1,5 @@
 const { z } = require('zod');
-const { isXpEnabled } = require('./xpEngine');
+const { isXpEnabled, BOOST_STANDARD_SECONDS_PER_100_XP, BOOST_VIP_SECONDS_PER_100_XP } = require('./xpEngine');
 const {
   db, HttpsError, secureCallable, getOwnedPlayer, requireOwnedPlayer, readOperation,
   ensureRateLimitTx, writeXpLedger, storedXp,
@@ -29,7 +29,7 @@ const optionsSchema = z.object({
 async function getDiscoverBoostOptions({ uid, payload }) {
   const owned = await requireOwnedPlayer(uid, payload.userId);
   const isVip = vipBoostRate(owned.player, Date.now());
-  const unitSeconds = isVip ? 15 : 10;
+  const unitSeconds = isVip ? BOOST_VIP_SECONDS_PER_100_XP : BOOST_STANDARD_SECONDS_PER_100_XP;
   const seconds = isVip
     ? [15, 30, 45, 60, 120, 180, 240, 300]
     : [10, 20, 30, 60, 120, 180, 240, 300];
@@ -55,7 +55,7 @@ async function purchaseDiscoverBoost({ uid, payload, operationId, rateLimit }) {
     const balance = storedXp(owned.player);
     const durationMs = payload.durationMs;
     const vip = vipBoostRate(owned.player, now);
-    const secondsPerHundredXp = vip ? 15 : 10;
+    const secondsPerHundredXp = vip ? BOOST_VIP_SECONDS_PER_100_XP : BOOST_STANDARD_SECONDS_PER_100_XP;
     const unitMs = secondsPerHundredXp * 1000;
     if (durationMs % unitMs !== 0) throw new HttpsError('invalid-argument', `Bu hesab üçün boost müddəti ${secondsPerHundredXp} saniyənin qatları olmalıdır.`);
     const cost = (durationMs / unitMs) * 100;
