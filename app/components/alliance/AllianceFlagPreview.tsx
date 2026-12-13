@@ -3,6 +3,7 @@
 import React, { useId } from 'react';
 import { AllianceFlagConfig } from './types';
 import styles from './alliance.module.css';
+import AllianceFlagEmblem from './AllianceFlagEmblem';
 
 interface AllianceFlagPreviewProps {
   flag: AllianceFlagConfig;
@@ -41,7 +42,7 @@ function FlagFace({
       {hasImage ? (
         <img src={flag.imageUrl} alt="" className={styles.allianceFlagPreviewImg} draggable={false} />
       ) : (
-        <span className={styles.allianceFlagPreviewEmblem}>{flag.emblem}</span>
+        <span className={styles.allianceFlagPreviewEmblem}><AllianceFlagEmblem emblem={flag.emblem} size={sizeClass === styles.allianceFlagPreviewLg ? 52 : sizeClass === styles.allianceFlagPreviewSm ? 16 : 28} animated /></span>
       )}
     </div>
   );
