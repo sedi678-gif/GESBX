@@ -7862,3 +7862,33 @@
     min-height: 56px !important;
   }
 }
+
+
+/* HÜCUM belongs ABOVE the existing right-side Kartlar/Xəritə stack.
+   Keep Kartlar and Xəritə in place; match their exact size and 8px rhythm. */
+.worldCastleHub .soloArenaDock {
+  position: fixed !important;
+  top: auto !important;
+  left: auto !important;
+  right: max(8px, env(safe-area-inset-right, 0px)) !important;
+  bottom: calc(
+    var(--map-dock-bottom, calc(var(--alliance-map-nav, 68px) + 8px)) +
+    (2 * var(--map-btn-size, 76px)) +
+    (2 * var(--map-btn-gap, 8px))
+  ) !important;
+  width: var(--map-btn-size, 76px) !important;
+  min-width: var(--map-btn-size, 76px) !important;
+  max-width: var(--map-btn-size, 76px) !important;
+  height: var(--map-btn-size, 76px) !important;
+  z-index: 963 !important;
+  transform: none !important;
+}
+.worldCastleHub .soloArenaDock .soloArenaIdle,
+.worldCastleHub .soloArenaDock .mapRoundBtn {
+  width: var(--map-btn-size, 76px) !important;
+  min-width: var(--map-btn-size, 76px) !important;
+  max-width: var(--map-btn-size, 76px) !important;
+  height: var(--map-btn-size, 76px) !important;
+  min-height: var(--map-btn-size, 76px) !important;
+  box-sizing: border-box !important;
+}
