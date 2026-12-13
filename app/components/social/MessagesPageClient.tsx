@@ -401,6 +401,9 @@ export default function MessagesPageClient() {
   const [selectedCallForDelete, setSelectedCallForDelete] = useState<string | null>(null);
   const [callSwipeDrag, setCallSwipeDrag] = useState<{ id: string; progress: number } | null>(null);
   const callSwipeStartRef = useRef<{ id: string; x: number; width: number } | null>(null);
+  const [selectedChatForDelete, setSelectedChatForDelete] = useState<string | null>(null);
+  const [chatSwipeDrag, setChatSwipeDrag] = useState<{ id: string; progress: number } | null>(null);
+  const chatSwipeStartRef = useRef<{ id: string; x: number; width: number } | null>(null);
   const [callFriends, setCallFriends] = useState<AppUserProfile[]>([]);
   const [listSearch, setListSearch] = useState('');
   const [showArchived, setShowArchived] = useState(false);
@@ -1408,6 +1411,17 @@ export default function MessagesPageClient() {
     }
   };
 
+  const handleDeleteChat = async (chat: ChatItem) => {
+    try {
+      await deletePrivateChat(chat.chatId, String(myId));
+      setChats((prev) => prev.filter((item) => item.chatId !== chat.chatId));
+      setSelectedChatForDelete(null);
+    } catch (error) {
+      console.error('[Message] söhbət silinmədi:', chat.chatId, error);
+      window.alert('Söhbət silinə bilmədi. Yenidən cəhd edin.');
+    }
+  };
+
   const handleDeleteCallHistory = async (call: CallHistoryItem) => {
     try {
       await deleteCallHistoryItem(call.documentId, myId);
@@ -1512,7 +1526,6 @@ export default function MessagesPageClient() {
     && c.initiatedBy === c.contactId
   );
   const mainChats = chats.filter((c) => {
-    if (c.isArchived) return false;
     if (isBlocked(blockedIds, c.id)) return false;
     if (listSearch.trim()) {
       const q = listSearch.toLowerCase();
@@ -1959,15 +1972,6 @@ export default function MessagesPageClient() {
             onMore={() => void copySelectedText()}
             onInfo={() => { const message = getSelectedMessages()[0]; if (message) setMessageInfo(message); }}
           />
-        ) : chatSelectionMode && !selectedChat ? (
-          <div className={styles.selectionBar}>
-            <button type="button" className={styles.selectionBarBtn} onClick={cancelChatSelection}>✕</button>
-            <strong className={styles.selectionBarCount}>{selectedChatIds.length} söhbət</strong>
-            <div className={styles.selectionBarActions}>
-              <button type="button" className={styles.selectionBarBtn} onClick={() => void archiveSelectedChats(!showArchived)} disabled={!selectedChatIds.length}>{showArchived ? 'Arxivdən çıxar' : '↓ Arxivlə'}</button>
-              <button type="button" className={`${styles.selectionBarBtn} ${styles.selectionBarDanger}`} onClick={() => void deleteSelectedChats()} disabled={!selectedChatIds.length} title="Söhbətləri sil">Sil</button>
-            </div>
-          </div>
         ) : selectedChat ? (
           <>
             <button type="button" className={styles.msgHubIconBtn} onClick={() => setSelectedChat(null)} aria-label="Geri">
@@ -2077,19 +2081,12 @@ export default function MessagesPageClient() {
                   <span className={styles.msgRequestChevron}>›</span>
                 </button>
               )}
-              {isAndroidApp && !showArchived && archivedChats.length > 0 && (
-                <button type="button" className={styles.androidArchiveEntry} onClick={() => { setShowArchived(true); cancelChatSelection(); }}>
-                  <span className={styles.androidArchiveIcon}>▣</span>
-                  <span className={styles.androidArchiveText}><strong>Arxivləşdirilmiş</strong><small>{archivedChats.length} söhbət</small></span>
-                  <span className={styles.androidArchiveChevron}>›</span>
-                </button>
-              )}
               {showArchived ? (
                 <>
                   <div className={styles.msgChatTop}><strong>Arxivləşdirilmiş</strong><button type="button" className={styles.secondaryBtn} onClick={() => { setShowArchived(false); cancelChatSelection(); }}>Geri</button></div>
                   {archivedChats.length === 0 ? <div className={styles.msgEmpty}><p>Arxiv boşdur</p></div> : archivedChats.map((chat) => (
-                    <div key={chat.chatId} role={chatSelectionMode ? 'button' : undefined} tabIndex={chatSelectionMode ? 0 : undefined} className={`${styles.msgChatRow} ${selectedChatIds.includes(chat.chatId) ? styles.messageRowSelected : ''}`} style={{ background: "linear-gradient(115deg, #3b1d5e 0%, #65359a 52%, #482477 100%)", border: "1px solid rgba(196, 150, 255, 0.58)", boxShadow: "0 6px 20px rgba(0, 0, 0, 0.24), inset 0 1px 0 rgba(245, 230, 255, 0.16)" }} onContextMenu={(event) => { if (isAndroidApp) { event.preventDefault(); setChatSelectionMode(true); toggleChatSelection(chat.chatId); } }} onClick={() => chatSelectionMode ? toggleChatSelection(chat.chatId) : (setSelectedChat(chat), setShowArchived(false))} onKeyDown={(event) => { if (chatSelectionMode && (event.key === 'Enter' || event.key === ' ')) { event.preventDefault(); toggleChatSelection(chat.chatId); } }}> 
-                      {chatSelectionMode && <button type="button" className={styles.selectionBarBtn} onClick={(e) => { e.stopPropagation(); toggleChatSelection(chat.chatId); }}>{selectedChatIds.includes(chat.chatId) ? '☑' : '□'}</button>}
+                    <div key={chat.chatId} role={chatSelectionMode ? 'button' : undefined} tabIndex={chatSelectionMode ? 0 : undefined} className={`${styles.msgChatRow} ${selectedChatIds.includes(chat.chatId) ? styles.messageRowSelected : ''}`} style={{ background: "linear-gradient(115deg, #3b1d5e 0%, #65359a 52%, #482477 100%)", border: "1px solid rgba(196, 150, 255, 0.58)", boxShadow: "0 6px 20px rgba(0, 0, 0, 0.24), inset 0 1px 0 rgba(245, 230, 255, 0.16)" }} onClick={() => { setSelectedChatForDelete(null); setSelectedChat(chat); setShowArchived(false); }}> 
+
                       <div className={styles.msgChatBody}>
                         <div className={styles.msgChatTop}><span className={styles.msgChatName}>{chat.name}</span><span className={styles.msgChatTime}>{chat.time}</span></div>
                         {chat.lastMessageSenderId ? (
@@ -2113,8 +2110,37 @@ export default function MessagesPageClient() {
                 </div>
               ) : (
                 mainChats.map((chat) => (
-                  <div key={chat.chatId} role={chatSelectionMode ? 'button' : undefined} tabIndex={chatSelectionMode ? 0 : undefined} className={`${styles.msgChatRow} ${(chat.unreadCount || 0) > 0 ? styles.msgChatUnread : ""} ${selectedChatIds.includes(chat.chatId) ? styles.messageRowSelected : ""}`} style={{ background: "linear-gradient(115deg, #3b1d5e 0%, #65359a 52%, #482477 100%)", border: "1px solid rgba(196, 150, 255, 0.58)", boxShadow: "0 6px 20px rgba(0, 0, 0, 0.24), inset 0 1px 0 rgba(245, 230, 255, 0.16)" }} onContextMenu={(event) => { if (isAndroidApp) { event.preventDefault(); setChatSelectionMode(true); toggleChatSelection(chat.chatId); } }} onClick={() => chatSelectionMode ? toggleChatSelection(chat.chatId) : setSelectedChat(chat)} onKeyDown={(event) => { if (chatSelectionMode && (event.key === 'Enter' || event.key === ' ')) { event.preventDefault(); toggleChatSelection(chat.chatId); } }}> 
-                    {chatSelectionMode && <button type="button" className={styles.selectionBarBtn} onClick={(event) => { event.stopPropagation(); toggleChatSelection(chat.chatId); }}>{selectedChatIds.includes(chat.chatId) ? '☑' : '□'}</button>}
+                  <div
+                    key={chat.chatId}
+                    className={`${styles.msgChatRow} ${(chat.unreadCount || 0) > 0 ? styles.msgChatUnread : ""}`}
+                    style={{ background: "linear-gradient(115deg, #3b1d5e 0%, #65359a 52%, #482477 100%)", border: "1px solid rgba(196, 150, 255, 0.58)", boxShadow: "0 6px 20px rgba(0, 0, 0, 0.24), inset 0 1px 0 rgba(245, 230, 255, 0.16)" }}
+                    onTouchStart={(event) => {
+                      const touch = event.touches[0];
+                      if (!touch) return;
+                      chatSwipeStartRef.current = { id: chat.chatId, x: touch.clientX, width: event.currentTarget.getBoundingClientRect().width };
+                    }}
+                    onTouchMove={(event) => {
+                      const start = chatSwipeStartRef.current;
+                      const touch = event.touches[0];
+                      if (!start || start.id !== chat.chatId || !touch) return;
+                      const delta = touch.clientX - start.x;
+                      if (delta >= 12) setChatSwipeDrag({ id: chat.chatId, progress: Math.min(start.width, delta) });
+                      else if (delta <= -12 && selectedChatForDelete === chat.chatId) setChatSwipeDrag({ id: chat.chatId, progress: Math.max(0, start.width + delta) });
+                    }}
+                    onTouchEnd={(event) => {
+                      const start = chatSwipeStartRef.current;
+                      const endX = event.changedTouches[0]?.clientX ?? start?.x;
+                      chatSwipeStartRef.current = null;
+                      setChatSwipeDrag(null);
+                      if (!start || start.id !== chat.chatId || endX == null) return;
+                      const delta = endX - start.x;
+                      if (delta > 65) setSelectedChatForDelete(chat.chatId);
+                      else if (delta < -65 && selectedChatForDelete === chat.chatId) setSelectedChatForDelete(null);
+                    }}
+                    onTouchCancel={() => { chatSwipeStartRef.current = null; setChatSwipeDrag(null); }}
+                    onClick={() => { if (selectedChatForDelete === chat.chatId) return; setSelectedChat(chat); }}
+                  >
+
                     <img src={chat.avatar || DEFAULT_AVATAR} alt="" className={styles.msgHubAvatar} onError={(e) => { e.currentTarget.onerror = null; e.currentTarget.src = DEFAULT_AVATAR; }} />
                     <div className={styles.msgChatBody}>
                       <div className={styles.msgChatTop}>
@@ -2130,8 +2156,18 @@ export default function MessagesPageClient() {
                           </p>
                         ) : null}
                     </div>
-
-
+                    {(selectedChatForDelete === chat.chatId || chatSwipeDrag?.id === chat.chatId) && (
+                      <div
+                        className={styles.msgChatDeleteConfirm}
+                        style={{ width: `${selectedChatForDelete === chat.chatId ? 100 : Math.min(100, (chatSwipeDrag?.progress || 0) / Math.max(1, chatSwipeStartRef.current?.width || 1) * 100)}%` }}
+                        role="group"
+                        aria-label="Söhbəti silmək istəyirsiniz?"
+                      >
+                        <span>Söhbəti sil?</span>
+                        <button type="button" className={styles.msgCallDeleteBtn} onClick={(event) => { event.stopPropagation(); void handleDeleteChat(chat); }}>Hə</button>
+                        <button type="button" className={styles.msgCallKeepBtn} onClick={(event) => { event.stopPropagation(); setSelectedChatForDelete(null); }}>Yox</button>
+                      </div>
+                    )}
                   </div>
                 ))
               )}
