@@ -1,80 +1,50 @@
-import {
-  AllianceFlagConfig,
-  AllianceFlagPattern,
-  AllianceFlagShape,
-} from './types';
+import { AllianceFlagConfig, AllianceFlagPattern, AllianceFlagShape } from './types';
 
 export const DEFAULT_ALLIANCE_FLAG: AllianceFlagConfig = {
-  backgroundColor: '#7f1d1d',
-  accentColor: '#fbbf24',
-  thirdColor: '#f8fafc',
-  emblem: '🦁',
-  pattern: 'canton',
+  backgroundColor: '#312e81',
+  accentColor: '#8b5cf6',
+  thirdColor: '#38bdf8',
+  emblem: '🐺',
+  pattern: 'gradient',
   shape: 'rect',
 };
 
 export const FLAG_BG_PRESETS = [
-  '#7f1d1d',
-  '#991b1b',
-  '#9a3412',
-  '#854d0e',
-  '#3f6212',
-  '#14532d',
-  '#115e59',
-  '#1e3a8a',
-  '#1d4ed8',
-  '#4c1d95',
-  '#701a75',
-  '#9d174d',
-  '#0f172a',
-  '#334155',
-  '#44403c',
-  '#171717',
+  '#111827', '#172554', '#1e3a8a', '#1d4ed8',
+  '#312e81', '#4338ca', '#4c1d95', '#581c87',
+  '#701a75', '#0f172a', '#164e63', '#334155',
 ] as const;
 
 export const FLAG_ACCENT_PRESETS = [
-  '#fbbf24',
-  '#f59e0b',
-  '#fef08a',
-  '#ffffff',
-  '#e2e8f0',
-  '#fca5a5',
-  '#fb7185',
-  '#c084fc',
-  '#93c5fd',
-  '#67e8f9',
-  '#86efac',
-  '#bef264',
+  '#38bdf8', '#60a5fa', '#818cf8', '#8b5cf6',
+  '#a78bfa', '#c084fc', '#d8b4fe', '#22d3ee',
+  '#67e8f9', '#e0e7ff', '#f8fafc', '#f472b6',
 ] as const;
 
 export const FLAG_THIRD_PRESETS = [
-  '#f8fafc',
-  '#0f172a',
-  '#fbbf24',
-  '#dc2626',
-  '#2563eb',
-  '#16a34a',
+  '#0f172a', '#1e40af', '#4f46e5', '#7c3aed',
+  '#a855f7', '#0ea5e9', '#22d3ee', '#e0e7ff',
 ] as const;
 
 export const FLAG_EMBLEM_PRESETS = [
-  '🦁', '🐺', '🦅', '🐉', '🦊', '🐻', '🐗', '🦂',
+  '🐺', '🦅', '🐉', '🦁', '🦊', '🐻', '🦂', '🐗',
   '⚔️', '🛡️', '🏰', '👑', '🔱', '🏹', '🪓', '☠️',
   '🔥', '❄️', '⚡', '🌙', '☀️', '⭐', '💎', '🔮',
   '🌹', '🌲', '🌊', '🏔️', '⚜️', '🎯', '🧿', '💀',
 ] as const;
 
 export const FLAG_PATTERN_OPTIONS: { id: AllianceFlagPattern; label: string }[] = [
-  { id: 'solid', label: 'Düz' },
-  { id: 'split-h', label: 'Yarı üfüqi' },
-  { id: 'split-v', label: 'Yarı şaquli' },
-  { id: 'stripes-h', label: 'Üfüqi zolaq' },
-  { id: 'stripes-v', label: 'Şaquli zolaq' },
+  { id: 'solid', label: 'Sadə' },
+  { id: 'split-h', label: 'İki hissə' },
+  { id: 'split-v', label: 'Şaquli' },
+  { id: 'stripes-h', label: 'Zolaqlar' },
+  { id: 'stripes-v', label: 'Sütunlar' },
   { id: 'tricolor-h', label: 'Üç zolaq' },
   { id: 'tricolor-v', label: 'Üç sütun' },
   { id: 'diagonal', label: 'Diaqonal' },
   { id: 'cross', label: 'Xaç' },
   { id: 'saltire', label: 'Çarpaz' },
-  { id: 'chevron', label: 'Ox' },
+  { id: 'chevron', label: 'Ox ucu' },
   { id: 'canton', label: 'Kanton' },
   { id: 'border', label: 'Haşiyə' },
   { id: 'checkered', label: 'Şahmat' },
@@ -82,13 +52,13 @@ export const FLAG_PATTERN_OPTIONS: { id: AllianceFlagPattern; label: string }[] 
   { id: 'gradient', label: 'Qradient' },
   { id: 'triangle', label: 'Üçbucaq' },
   { id: 'fess', label: 'Kəmər' },
-  { id: 'pale', label: 'Sütun' },
+  { id: 'pale', label: 'Mərkəzi zolaq' },
 ];
 
 export const FLAG_SHAPE_OPTIONS: { id: AllianceFlagShape; label: string }[] = [
-  { id: 'rect', label: 'Düzbucaq' },
-  { id: 'swallowtail', label: 'Qırlangıc' },
-  { id: 'banner', label: 'Bayraq' },
+  { id: 'rect', label: 'Klassik' },
+  { id: 'swallowtail', label: 'Quyruqlu' },
+  { id: 'banner', label: 'Banner' },
   { id: 'shield', label: 'Qalxan' },
 ];
 
@@ -97,7 +67,7 @@ const SHAPE_IDS = new Set(FLAG_SHAPE_OPTIONS.map((s) => s.id));
 
 export function normalizeAllianceFlag(flag?: Partial<AllianceFlagConfig> | null): AllianceFlagConfig {
   const pattern = flag?.pattern && PATTERN_IDS.has(flag.pattern) ? flag.pattern : DEFAULT_ALLIANCE_FLAG.pattern;
-  const shape = flag?.shape && SHAPE_IDS.has(flag.shape) ? flag.shape : 'rect';
+  const shape = flag?.shape && SHAPE_IDS.has(flag.shape) ? flag.shape : DEFAULT_ALLIANCE_FLAG.shape;
 
   const normalized: AllianceFlagConfig = {
     backgroundColor: flag?.backgroundColor || DEFAULT_ALLIANCE_FLAG.backgroundColor,
@@ -110,10 +80,7 @@ export function normalizeAllianceFlag(flag?: Partial<AllianceFlagConfig> | null)
 
   if (typeof flag?.imageUrl === 'string' && flag.imageUrl.trim()) {
     normalized.imageUrl = flag.imageUrl.trim();
-    if (typeof flag.imageUpdatedAt === 'number') {
-      normalized.imageUpdatedAt = flag.imageUpdatedAt;
-    }
+    if (typeof flag.imageUpdatedAt === 'number') normalized.imageUpdatedAt = flag.imageUpdatedAt;
   }
-
   return normalized;
 }
