@@ -33,17 +33,18 @@ function isXpEnabled(player) {
 
 function writeXpLedgerTx({ tx, db, FieldValue, ref, input, now = Date.now() }) {
   const amount = Number(input.amount);
-  if (!Number.isSafeInteger(amount)) throw new TypeError('XP amount must be a safe integer.');
+  if (!Number.isFinite(amount) || Math.abs(amount) > Number.MAX_SAFE_INTEGER) throw new TypeError('XP amount must be a finite safe number.');
+  const normalizedAmount = Math.round(amount * 10) / 10;
   const playerId = String(input.playerId || '');
   if (!/^\\d{1,20}$/.test(playerId)) throw new TypeError('Invalid XP player ID.');
   const dayKey = bakuDayKey(now);
   const weekKey = bakuWeekKey(now);
-  const earned = Math.max(0, amount);
-  const spent = Math.max(0, -amount);
+  const earned = Math.max(0, normalizedAmount);
+  const spent = Math.max(0, -normalizedAmount);
 
   tx.create(ref, {
     authUid: input.uid, playerId, operationId: input.operationId, type: input.type,
-    amount, earnedAmount: earned, spentAmount: spent, xpAfter: input.xpAfter,
+    amount: normalizedAmount, earnedAmount: earned, spentAmount: spent, xpAfter: input.xpAfter,
     source: input.source, result: input.result, dayKey, weekKey,
     createdAt: FieldValue.serverTimestamp(),
   });
@@ -56,7 +57,7 @@ function writeXpLedgerTx({ tx, db, FieldValue, ref, input, now = Date.now() }) {
 
   tx.set(db.doc('xp_leaderboard_daily/' + dayKey + '/entries/' + playerId), {
     playerId, name: String(input.name || playerId).slice(0, 64),
-    score: FieldValue.increment(amount), earnedXp: FieldValue.increment(earned),
+    score: FieldValue.increment(normalizedAmount), earnedXp: FieldValue.increment(earned),
     spentXp: FieldValue.increment(spent), dayKey, updatedAt: FieldValue.serverTimestamp(),
   }, { merge: true });
 
