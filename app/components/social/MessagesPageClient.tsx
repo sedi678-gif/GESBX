@@ -2104,7 +2104,7 @@ export default function MessagesPageClient() {
                     {(selectedChatForDelete === chat.chatId || chatSwipeDrag?.id === chat.chatId) && (
                       <div
                         className={styles.msgCallDeleteConfirm}
-                        style={{ width: '100%', right: 0, clipPath: selectedChatForDelete === chat.chatId ? 'inset(0 0 0 0)' : `inset(0 ${100 - Math.min(100, (chatSwipeDrag?.progress || 0) / Math.max(1, chatSwipeStartRef.current?.width || 1) * 100)}% 0 0)`, transition: selectedChatForDelete === chat.chatId ? 'clip-path 150ms cubic-bezier(.2,.75,.25,1)' : 'none', maskImage: selectedChatForDelete === chat.chatId ? 'none' : 'linear-gradient(90deg, #000 0%, #000 calc(100% - 30px), transparent 100%)', WebkitMaskImage: selectedChatForDelete === chat.chatId ? 'none' : 'linear-gradient(90deg, #000 0%, #000 calc(100% - 30px), transparent 100%)' }}
+                        style={{ width: '100%', right: 0, clipPath: selectedChatForDelete === chat.chatId ? 'inset(0 0 0 0)' : `inset(0 ${100 - Math.min(100, (chatSwipeDrag?.progress || 0) / Math.max(1, chatSwipeStartRef.current?.width || 1) * 100)}% 0 0 round 12px)`, transition: selectedChatForDelete === chat.chatId ? 'clip-path 150ms cubic-bezier(.2,.75,.25,1)' : 'none' }}
                         role="group"
                         aria-label="Söhbəti silmək istəyirsiniz?"
                       >
