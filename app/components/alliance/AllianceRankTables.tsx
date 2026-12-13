@@ -383,15 +383,6 @@ function useServerLeaderboards() {
   return { period, xpPlayers, xpAlliances };
 }
 
-function boardToRows(board: LeaderboardBoard | null, subtitle?: (row: { id: string; activeUsers?: number }) => string | undefined): RankRow[] {
-  return (board?.rows ?? []).map((row) => ({
-    id: row.id,
-    rank: row.rank,
-    name: row.name,
-    score: row.score,
-    subtitle: subtitle?.(row),
-  }));
-}
 
 export function AllianceRankingBoard({ sheetMode = false }: { sheetMode?: boolean }) {
   const { period, xpPlayers, xpAlliances } = useServerLeaderboards();
