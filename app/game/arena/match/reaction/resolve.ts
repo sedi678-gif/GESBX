@@ -17,6 +17,7 @@ function grantScore(
   eventId: string
 ): ArenaMatchState {
   if (amount <= 0) return match;
+  const eventSequence = match.scoreHistory.filter((tick) => tick.id?.startsWith(eventId + ':')).length;
   if ((match.effects?.frozenUntil?.[toSide] ?? 0) > serverNow) return match;
   const added = addOfficialScore(match.sideScores[toSide], amount, ARENA_TRANSFER_MAX);
   if (added > BATTLE_SCORE_MAX) reject('REJECT');
@@ -55,7 +56,7 @@ function transferScore(
     },
     scoreHistory: [
       ...match.scoreHistory,
-      { id: `${eventId}:${match.scoreHistory.length}`, at: serverNow, side: toSide, score: taken.taken },
+      { id: `${eventId}:${eventSequence}`, at: serverNow, side: toSide, score: taken.taken },
     ].slice(-120),
   };
 }
