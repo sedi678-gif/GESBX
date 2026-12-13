@@ -9,7 +9,7 @@ const {
 } = require('../apiSecurity');
 
 const sha256 = (value) => crypto.createHash('sha256').update(value).digest('hex');
-const { writeXpLedgerTx, isXpEnabled, getLifetimeEarnedXpTx } = require('../../functions/src/xpEngine');
+const { writeXpLedgerTx, isXpEnabled, getLifetimeEarnedXpTx, REFERRAL_XP_THRESHOLD, REFERRAL_REWARD_XP } = require('../../functions/src/xpEngine');
 const storedXp = (player) => {
   const xp = Number(player?.xp);
   return Number.isFinite(xp) && xp >= 0 ? Math.round(xp * 10) / 10 : 0;
@@ -64,7 +64,7 @@ module.exports = async function checkReferralActivationHandler(req, res) {
       const referredXp = await getLifetimeEarnedXpTx({
         tx, db, playerId: referral.referredPlayerId, player: referredPlayer,
       });
-      const threshold = 8000;
+      const threshold = REFERRAL_XP_THRESHOLD;
       if (referredXp < threshold) {
         if (needsLifetimeBackfill) tx.set(referredPlayerRef, {
           lifetimeXpEarned: referredXp, lifetimeXpBackfilledAt: FieldValue.serverTimestamp(),
@@ -87,7 +87,7 @@ module.exports = async function checkReferralActivationHandler(req, res) {
 
       const inviterPlayer = inviterPlayerSnap.data() || {};
       const inviterXpEnabled = isXpEnabled(inviterPlayer);
-      const rewardXp = inviterXpEnabled ? 1000 : 0;
+      const rewardXp = inviterXpEnabled ? REFERRAL_REWARD_XP : 0;
       const nextXp = storedXp(inviterPlayer) + rewardXp;
       const now = Date.now();
       const response = {
