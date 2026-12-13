@@ -27,7 +27,7 @@ async function assertSuperAdmin(db, uid) {
   }
 }
 
-async function listPendingReviews(req, res) {
+async function listPendingReviewsCore(req, res) {
   const payload = req.body && typeof req.body === 'object' && !Array.isArray(req.body) ? req.body : {};
   if (Object.keys(payload).length !== 1 || payload.kind !== 'referrals') throw new ApiError(400, 'INVALID_REQUEST');
   const identity = await verifySecureRequest(req, 'listPendingReviews', payload, {
@@ -56,7 +56,7 @@ async function listPendingReviews(req, res) {
   }));
 }
 
-async function reviewReferral(req, res) {
+async function reviewReferralCore(req, res) {
   const payload = req.body && typeof req.body === 'object' && !Array.isArray(req.body) ? req.body : {};
   const allowed = new Set(['referralId', 'decision', 'note']);
   if (Object.keys(payload).some((key) => !allowed.has(key))
@@ -199,4 +199,30 @@ async function reviewReferral(req, res) {
   return sendJson(res, 200, result);
 }
 
-module.exports = { listPendingReviews, reviewReferral };
+async function runAdminReferralHandler(req, res, handler) {
+  if (applyCors(req, res)) return;
+  if (req.method !== 'POST') {
+    res.setHeader('Allow', 'POST, OPTIONS');
+    return sendJson(res, 405, { error: 'METHOD_NOT_ALLOWED' });
+  }
+  try {
+    return await handler(req, res);
+  } catch (error) {
+    const status = error instanceof ApiError ? error.status : 500;
+    const known = new Set([
+      'AUTH_HEADERS_REQUIRED', 'AUTH_TOKEN_INVALID', 'APP_CHECK_INVALID',
+      'AUTH_OR_APP_CHECK_REQUIRED', 'RATE_LIMITED', 'SECURITY_CONFIGURATION_MISSING',
+      'INVALID_REQUEST', 'ADMIN_REVIEW_FORBIDDEN', 'REFERRAL_NOT_FOUND',
+      'REFERRAL_ALREADY_REVIEWED', 'REFERRAL_WAITING_PERIOD', 'REFERRAL_INVITER_INVALID',
+      'REFERRAL_INVITEE_MISSING',
+    ]);
+    const code = known.has(error?.code) ? error.code : 'REFERRAL_REVIEW_FAILED';
+    if (status >= 500) console.error('[Vercel referral admin] request failed:', error?.message || error);
+    return sendJson(res, status, { error: code });
+  }
+}
+
+module.exports = {
+  listPendingReviews: (req, res) => runAdminReferralHandler(req, res, listPendingReviewsCore),
+  reviewReferral: (req, res) => runAdminReferralHandler(req, res, reviewReferralCore),
+};
