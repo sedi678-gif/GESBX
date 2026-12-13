@@ -7,6 +7,7 @@ import { uploadAllianceFlagImage } from '@/app/lib/allianceFlagMediaService';
 import { useAllianceBrain } from './AllianceBrainContext';
 import type { AllianceFlagConfig, AllianceFlagPattern, AllianceFlagShape } from './types';
 import AllianceFlagPreview from './AllianceFlagPreview';
+import AllianceFlagEmblem from './AllianceFlagEmblem';
 import styles from './allianceFlagPremium.module.css';
 
 type Preset = { id: string; name: string; colors: [string,string,string]; pattern: AllianceFlagPattern; emblem: string; shape: AllianceFlagShape };
@@ -17,7 +18,14 @@ const PRESETS: Preset[] = [
   { id:'syndicate', name:'Syndicate', colors:['#063d43','#65e3d2','#087b80'], pattern:'saltire', emblem:'faction-star', shape:'swallowtail' },
   { id:'vanguard', name:'Eternal Vanguard', colors:['#e8dfc8','#a8794e','#591f35'], pattern:'cross', emblem:'faction-vanguard', shape:'banner' },
 ];
-const EMBLEMS = ['🐺','🦁','🦅','🐉','🦊','🐻','🦂','🐗','⚔️','🛡️','🏰','👑','🔱','🏹','🔥','❄️','⚡','🌙','☀️','⭐','💎','🔮','🌹','🌊','🏔️','⚜️','🎯','💀'];
+const EMBLEMS: {id:string;label:string}[] = [
+  {id:'crest-lion',label:'Aslan'},{id:'crest-celestial',label:'Kosmos'},{id:'crest-fist',label:'Dəmir yumruq'},
+  {id:'crest-compass',label:'Ulduz kompası'},{id:'crest-winged-sword',label:'Qanadlı qılınc'},
+  {id:'crest-wolf',label:'Canavar'},{id:'crest-eagle',label:'Qartal'},{id:'crest-dragon',label:'Əjdaha'},
+  {id:'crest-crown',label:'Tac'},{id:'crest-tower',label:'Qala'},{id:'crest-crossed-swords',label:'Çarpaz qılınclar'},
+  {id:'crest-trident',label:'Üçdişli nizə'},{id:'crest-phoenix',label:'Feniks'},{id:'crest-scorpion',label:'Əqrəb'},
+  {id:'crest-fleur',label:'Heraldik zanbaq'}
+];
 const SHAPES: {id:AllianceFlagShape;label:string}[] = [
   {id:'rect',label:'Klassik'},{id:'swallowtail',label:'Quyruqlu'},{id:'banner',label:'Banner'},{id:'shield',label:'Qalxan'}
 ];
@@ -86,12 +94,12 @@ export default function AllianceFlagEditor() {
     <section className={styles.panel}>
       <div className={styles.sectionHead}><div><span className={styles.kicker}>01 / KOLLEKSİYA</span><h3>Hazır premium dizaynlar</h3></div><span className={styles.count}>5 FRAKSİYA ÜSLUBU</span></div>
       <div className={styles.presets}>{PRESETS.map(p=><button key={p.id} type="button" disabled={!canEdit||saving} onClick={()=>applyPreset(p)} className={`${styles.preset} ${activePreset?.id===p.id?styles.presetActive:''}`}>
-        <span className={styles.presetFlag} style={{'--p1':p.colors[0],'--p2':p.colors[1],'--p3':p.colors[2]} as React.CSSProperties}><b>{p.emblem}</b></span><span>{p.name}</span>
+        <span className={styles.presetFlag} style={{'--p1':p.colors[0],'--p2':p.colors[1],'--p3':p.colors[2]} as React.CSSProperties}><AllianceFlagEmblem emblem={p.emblem} size={34}/></span><span>{p.name}</span>
       </button>)}</div>
     </section>
     <section className={styles.panel}>
       <div className={styles.sectionHead}><div><span className={styles.kicker}>02 / RƏMZ</span><h3>Mərkəzi emblem</h3></div><span className={styles.count}>BÖYÜK FORMAT</span></div>
-      <div className={styles.emblems}>{EMBLEMS.map(e=><button key={e} type="button" disabled={!canEdit||saving} aria-pressed={draft.emblem===e} className={draft.emblem===e?styles.emblemActive:styles.emblem} onClick={()=>patch({emblem:e,imageUrl:undefined})}>{e}</button>)}</div>
+      <div className={styles.emblems}>{EMBLEMS.map(e=><button key={e.id} type="button" disabled={!canEdit||saving} aria-label={e.label} title={e.label} aria-pressed={draft.emblem===e.id} className={draft.emblem===e.id?styles.emblemActive:styles.emblem} onClick={()=>patch({emblem:e.id,imageUrl:undefined})}><AllianceFlagEmblem emblem={e.id} size={38}/></button>)}</div>
     </section>
     <section className={styles.panel}>
       <div className={styles.sectionHead}><div><span className={styles.kicker}>03 / FƏRDİLƏŞDİR</span><h3>Rəng və forma</h3></div></div>
