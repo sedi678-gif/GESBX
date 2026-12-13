@@ -5550,8 +5550,8 @@
   left: 50%;
   top: 50%;
   right: auto;
-  width: 70px;
-  height: 70px;
+  width: 100px;
+  height: 110px;
   display: grid;
   place-items: center;
   pointer-events: none;
@@ -5560,8 +5560,8 @@
 }
 .videoTapHeart svg {
   display: block;
-  width: 70px;
-  height: 70px;
+  width: 100px;
+  height: 110px;
   overflow: visible;
   transform: none;
   filter: drop-shadow(0 3px 8px rgba(167, 139, 250, .42));
