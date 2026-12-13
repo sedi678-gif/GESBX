@@ -197,7 +197,7 @@ export default function ReferralSection({ className }: ReferralSectionProps) {
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 18 }}>
             <div>
               <h2 style={{ margin: 0, color: '#0f172a', fontSize: 18, fontWeight: 800, letterSpacing: 0.5 }}>Dəvətlərdən qazanılan gəlir</h2>
-              <p style={{ margin: '4px 0 0', color: '#64748b', fontSize: 13 }}>Yalnız 6500 XP həddinə çataraq aktivləşmiş dəvətlər üzrə qazanc göstərilir</p>
+              <p style={{ margin: '4px 0 0', color: '#64748b', fontSize: 13 }}>Yalnız dəvət olunan şəxs 8 000 XP həddinə çatdıqdan sonra aktivləşən dəvətlər üzrə qazanc göstərilir</p>
             </div>
             <div style={{ textAlign: 'right' }}>
               <div style={{ fontSize: 26, fontWeight: 900, color: '#15803d', lineHeight: 1 }}>{totalEarnings.toLocaleString('az-AZ')}</div>
