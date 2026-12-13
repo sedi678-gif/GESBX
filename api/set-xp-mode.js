@@ -1,4 +1,5 @@
 const {
+const { settlePendingReferralsForPlayer } = require('../services/xpReferralAutomation');
   ApiError,
   FieldValue,
   applyCors,
@@ -248,6 +249,11 @@ module.exports = async function setXpModeHandler(req, res) {
       return operationResult;
     });
 
+    if (typeof payload.active === 'boolean' && payload.active === false) {
+      await settlePendingReferralsForPlayer(getAdminFirestore(), userId, { inviter: true }).catch((error) => {
+        console.error('[XP referral automation] inviter XP re-enabled settlement failed:', error?.message || error);
+      });
+    }
     return sendJson(res, 200, result);
   } catch (error) {
     const status = error instanceof ApiError ? error.status : 500;
