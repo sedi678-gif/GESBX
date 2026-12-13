@@ -12,6 +12,7 @@ const {
   header,
 } = require('../services/apiSecurity');
 const { r2Request } = require('../services/r2Storage');
+const { writeXpLedgerTx, isXpEnabled } = require('../functions/src/xpEngine');
 
 const ADMIN_PROFILE_ID = '98';
 const POST_ID_PATTERN = /^[A-Za-z0-9_-]{1,128}$/;
@@ -346,7 +347,6 @@ async function awardFirstTenPostXp(db, identity, postId, userId) {
   const counterRef = db.doc(`xp_post_counters/${userId}_${dayKey}`);
   const rewardRef = db.doc(`xp_post_rewards/${postId}`);
   const ledgerRef = db.doc(`xp_ledger/${sha256(`post:${postId}`).slice(0, 48)}`);
-  const leaderboardRef = db.doc(`xp_leaderboard_daily/${dayKey}/entries/${userId}`);
   return db.runTransaction(async (tx) => {
     const [rewardSnap, playerSnap, counterSnap] = await Promise.all([
       tx.get(rewardRef), tx.get(playerRef), tx.get(counterRef),
@@ -357,10 +357,10 @@ async function awardFirstTenPostXp(db, identity, postId, userId) {
     }
     const player = playerSnap.data() || {};
     const postCount = Math.max(0, Math.trunc(Number(counterSnap.data()?.count) || 0));
-    const xpEnabled = player.proPanelActive !== true;
+    const xpEnabled = isXpEnabled(player);
     const amount = xpEnabled && postCount < 10 ? 450 : 0;
     const nextCount = postCount + (xpEnabled && postCount < 10 ? 1 : 0);
-    const xpBefore = Math.max(0, Math.trunc(Number(player.xp) || 0));
+    const xpBefore = Math.max(0, Math.round((Number(player.xp) || 0) * 10) / 10);
     const xpAfter = xpBefore + amount;
     tx.create(rewardRef, {
       userId, postId, amount, postNumber: nextCount,
@@ -370,16 +370,16 @@ async function awardFirstTenPostXp(db, identity, postId, userId) {
     if (nextCount !== postCount) tx.set(counterRef, { userId, count: nextCount, updatedAt: FieldValue.serverTimestamp() }, { merge: true });
     if (amount > 0) {
       tx.set(playerRef, { xp: xpAfter, updatedAt: Date.now() }, { merge: true });
-      tx.create(ledgerRef, {
-        authUid: identity.uid, playerId: userId, operationId: `post:${postId}`,
-        type: 'post_create', amount, xpAfter, source: postId,
-        createdAt: FieldValue.serverTimestamp(),
+      writeXpLedgerTx({
+        tx, db, FieldValue, ref: ledgerRef,
+        input: {
+          uid: identity.uid, playerId: userId,
+          name: player.displayName || player.username || player.name || userId,
+          operationId: `post:${postId}`, type: 'post_create', amount,
+          xpAfter, source: postId, allianceId: player.allianceId || '',
+          result: { xp: amount, postNumber: nextCount, xpAfter },
+        },
       });
-      tx.set(leaderboardRef, {
-        playerId: userId,
-        name: String(player.displayName || player.username || player.name || userId).slice(0, 64),
-        score: FieldValue.increment(amount), dayKey, updatedAt: FieldValue.serverTimestamp(),
-      }, { merge: true });
     }
     return { xp: amount, postNumber: nextCount, xpAfter };
   });
