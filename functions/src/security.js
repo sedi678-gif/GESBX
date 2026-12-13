@@ -3,6 +3,7 @@ const { getAuth } = require('firebase-admin/auth');
 const { getFirestore, FieldValue } = require('firebase-admin/firestore');
 const { onCall, HttpsError } = require('firebase-functions/v2/https');
 const { defineSecret } = require('firebase-functions/params');
+const { writeXpLedgerTx } = require('./xpEngine');
 
 const ADMIN_UIDS = defineSecret('ADMIN_UIDS');
 const RISK_HASH_SECRET = defineSecret('RISK_HASH_SECRET');
@@ -289,32 +290,7 @@ function bakuDayKey(now = Date.now()) {
 }
 
 function writeXpLedger(tx, ref, input) {
-  tx.create(ref, {
-    authUid: input.uid,
-    playerId: input.playerId,
-    operationId: input.operationId,
-    type: input.type,
-    amount: input.amount,
-    xpAfter: input.xpAfter,
-    source: input.source,
-    result: input.result,
-    createdAt: FieldValue.serverTimestamp(),
-  });
-
-  // XP leaderboard is separate from battle-score leaderboards and payout weights.
-  const amount = Math.trunc(Number(input.amount) || 0);
-  const playerId = String(input.playerId || '').trim();
-  if (amount !== 0 && /^\d{1,20}$/.test(playerId)) {
-    const dayKey = bakuDayKey();
-    const entryRef = db.doc(`xp_leaderboard_daily/${dayKey}/entries/${playerId}`);
-    tx.set(entryRef, {
-      playerId,
-      name: String(input.name || playerId).slice(0, 64),
-      score: FieldValue.increment(amount),
-      dayKey,
-      updatedAt: FieldValue.serverTimestamp(),
-    }, { merge: true });
-  }
+  return writeXpLedgerTx({ tx, db, FieldValue, ref, input });
 }
 
 function storedManat(player) {
