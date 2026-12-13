@@ -81,6 +81,11 @@ export function normalizeAllianceFlag(flag?: Partial<AllianceFlagConfig> | null)
     emblem: isLegacyStarterPalette ? DEFAULT_ALLIANCE_FLAG.emblem : (flag?.emblem || DEFAULT_ALLIANCE_FLAG.emblem),
     pattern: isLegacyStarterPalette ? DEFAULT_ALLIANCE_FLAG.pattern : pattern,
     shape,
+    imageOffsetX: Math.max(-100, Math.min(100, Number.isFinite(flag?.imageOffsetX) ? Number(flag?.imageOffsetX) : 0)),
+    imageOffsetY: Math.max(-100, Math.min(100, Number.isFinite(flag?.imageOffsetY) ? Number(flag?.imageOffsetY) : 0)),
+    imageScale: Math.max(100, Math.min(220, Number.isFinite(flag?.imageScale) ? Number(flag?.imageScale) : 100)),
+    imageTint: ['none', 'gold', 'ice', 'violet', 'crimson'].includes(String(flag?.imageTint)) ? flag!.imageTint! : 'none',
+    imageFrame: ['none', 'gold', 'silver', 'obsidian'].includes(String(flag?.imageFrame)) ? flag!.imageFrame! : 'gold',
   };
 
   // Only persist shareable HTTPS URLs. Legacy data:/blob: previews are local-only and
