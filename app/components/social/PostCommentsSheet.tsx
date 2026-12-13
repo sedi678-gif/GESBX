@@ -155,7 +155,9 @@ export default function PostCommentsSheet(props: PostCommentsSheetProps) {
                   } finally { pendingCommentLikesRef.current.delete(comment.id); setLikeBusy((active) => active === comment.id ? null : active); }
                 }}
               >
-                <span aria-hidden="true">{stats.liked ? '♥' : '♡'}</span>
+                <svg className={styles.commentLikeIcon} viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                  <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78Z" />
+                </svg>
                 
                 {stats.count > 0 && <span className={styles.commentLikeCount}>{stats.count}</span>}
               </button>
