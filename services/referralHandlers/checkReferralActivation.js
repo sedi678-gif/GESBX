@@ -9,7 +9,7 @@ const {
 } = require('../apiSecurity');
 
 const sha256 = (value) => crypto.createHash('sha256').update(value).digest('hex');
-const { writeXpLedgerTx, isXpEnabled } = require('../../functions/src/xpEngine');
+const { writeXpLedgerTx, isXpEnabled, getLifetimeEarnedXpTx } = require('../../functions/src/xpEngine');
 const storedXp = (player) => {
   const xp = Number(player?.xp);
   return Number.isFinite(xp) && xp >= 0 ? Math.round(xp * 10) / 10 : 0;
@@ -60,11 +60,15 @@ module.exports = async function checkReferralActivationHandler(req, res) {
       ]);
       if (!referredPlayerSnap.exists) throw new ApiError(404, 'REFERRAL_RECRUITED_PROFILE_MISSING');
       const referredPlayer = referredPlayerSnap.data() || {};
-      const referredXp = Math.max(0, Number.isFinite(Number(referredPlayer.lifetimeXpEarned))
-        ? Number(referredPlayer.lifetimeXpEarned)
-        : storedXp(referredPlayer));
+      const needsLifetimeBackfill = !Number.isFinite(Number(referredPlayer.lifetimeXpEarned));
+      const referredXp = await getLifetimeEarnedXpTx({
+        tx, db, playerId: referral.referredPlayerId, player: referredPlayer,
+      });
       const threshold = 8000;
       if (referredXp < threshold) {
+        if (needsLifetimeBackfill) tx.set(referredPlayerRef, {
+          lifetimeXpEarned: referredXp, lifetimeXpBackfilledAt: FieldValue.serverTimestamp(),
+        }, { merge: true });
         return {
           referralId, status: 'pending', xpThreshold: threshold, currentXp: referredXp,
           progressPercent: Math.round((referredXp / threshold) * 100), notActive: true,
@@ -76,8 +80,10 @@ module.exports = async function checkReferralActivationHandler(req, res) {
       const xpLedgerRef = db.doc('xp_ledger/' + sha256(referral.inviterUid + ':' + deterministicId).slice(0, 48));
       const previousXpSnap = await tx.get(xpLedgerRef);
       if (previousXpSnap.exists) {
+        if (needsLifetimeBackfill) tx.set(referredPlayerRef, { lifetimeXpEarned: referredXp, lifetimeXpBackfilledAt: FieldValue.serverTimestamp() }, { merge: true });
         return { referralId, status: 'active', alreadyActive: true, duplicate: true };
       }
+      if (needsLifetimeBackfill) tx.set(referredPlayerRef, { lifetimeXpEarned: referredXp, lifetimeXpBackfilledAt: FieldValue.serverTimestamp() }, { merge: true });
 
       const inviterPlayer = inviterPlayerSnap.data() || {};
       const inviterXpEnabled = isXpEnabled(inviterPlayer);
