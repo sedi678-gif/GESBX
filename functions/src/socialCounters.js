@@ -1,7 +1,7 @@
 const { onDocumentCreated, onDocumentDeleted } = require('firebase-functions/v2/firestore');
 const { getFirestore } = require('firebase-admin/firestore');
 const { FieldValue, operationDocId, writeXpLedger, storedXp, bakuDayKey } = require('./security');
-const { calculateViewXp, isXpEnabled } = require('./xpEngine');
+const { calculateViewXp, isXpEnabled, bakuDayKey } = require('./xpEngine');
 
 const db = getFirestore();
 
