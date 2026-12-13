@@ -68,9 +68,11 @@ async function authenticate(req, db, profileId) {
   } catch {
     throw new ApiError(401, 'AUTH_TOKEN_INVALID');
   }
-  if (!identity?.uid || identity.firebase?.sign_in_provider === 'anonymous') {
-    throw new ApiError(401, 'REGISTERED_ACCOUNT_REQUIRED');
+  if (!identity?.uid) {
+    throw new ApiError(401, 'AUTH_REQUIRED');
   }
+  // A Firebase anonymous session is accepted only when it is linked to the
+  // requested app profile by users/{profileId}.firebaseUid below.
   if (!/^\d{1,20}$/.test(profileId)) throw new ApiError(400, 'PROFILE_ID_INVALID');
   const profile = await db.doc(`users/${profileId}`).get();
   if (!profile.exists || profile.data()?.firebaseUid !== identity.uid) {

@@ -74,10 +74,21 @@ async function zegoRegisterUserApi(req, res) {
     }
 
     const firestore = getAdminFirestore();
-    const callerProfiles = await firestore.collection('users')
-      .where('firebaseUid', '==', decoded.uid).limit(2).get();
-    if (callerProfiles.empty) {
-      return res.status(403).json({ error: 'caller_profile_not_linked' });
+    const callerProfileId = String(req.body?.callerProfileId || '').trim();
+    if (callerProfileId) {
+      const callerProfile = await firestore.doc(`users/${callerProfileId}`).get();
+      if (!callerProfile.exists || String(callerProfile.data()?.firebaseUid || '') !== decoded.uid
+        || callerProfile.data()?.banned === true || callerProfile.data()?.frozen === true) {
+        return res.status(403).json({ error: 'caller_profile_not_linked' });
+      }
+    } else {
+      // Backward compatibility for older clients; new clients send callerProfileId
+      // so this path avoids a collection query on every first-time invite.
+      const callerProfiles = await firestore.collection('users')
+        .where('firebaseUid', '==', decoded.uid).limit(1).get();
+      if (callerProfiles.empty) {
+        return res.status(403).json({ error: 'caller_profile_not_linked' });
+      }
     }
 
     const profileSnap = await firestore.collection('users').doc(requestedUserId).get();
@@ -175,12 +186,28 @@ async function zegoTokenApi(req, res) {
       return res.status(400).json({ error: 'invalid_user_or_room' });
     }
 
-    const profiles = await getAdminFirestore().collection('users')
-      .where('firebaseUid', '==', decoded.uid).limit(2).get();
-    const allowedIds = new Set([decoded.uid]);
-    profiles.forEach((profile) => allowedIds.add(zegoUserId(profile.id)));
-    if (!allowedIds.has(zegoUserId(requestedUserId))) {
-      return res.status(403).json({ error: 'user_id_not_linked_to_account' });
+    const profileId = String(req.body?.profileId || '').trim();
+    if (profileId) {
+      // New clients pass their app profile ID. Verify ownership with a single
+      // document read instead of a collection query that can hit Firestore
+      // streaming/read quotas during repeated call-token refreshes.
+      if (profileId.length > 120 || zegoUserId(profileId) !== zegoUserId(requestedUserId)) {
+        return res.status(403).json({ error: 'user_id_not_linked_to_account' });
+      }
+      const profile = await getAdminFirestore().doc(`users/${profileId}`).get();
+      if (!profile.exists || String(profile.data()?.firebaseUid || '') !== decoded.uid
+        || profile.data()?.banned === true || profile.data()?.frozen === true) {
+        return res.status(403).json({ error: 'user_id_not_linked_to_account' });
+      }
+    } else {
+      // Backward compatibility for older clients that do not send profileId.
+      const profiles = await getAdminFirestore().collection('users')
+        .where('firebaseUid', '==', decoded.uid).limit(2).get();
+      const allowedIds = new Set([decoded.uid]);
+      profiles.forEach((profile) => allowedIds.add(zegoUserId(profile.id)));
+      if (!allowedIds.has(zegoUserId(requestedUserId))) {
+        return res.status(403).json({ error: 'user_id_not_linked_to_account' });
+      }
     }
 
     return res.status(200).json({

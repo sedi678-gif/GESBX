@@ -45,6 +45,7 @@ let mediaJoinPromise: Promise<void> | null = null;
 let mediaJoinRoomId: string | null = null;
 
 let activeUserId: string | null = null;
+let activeAppProfileId = '';
 let activeUserName: string | null = null;
 let initPromise: Promise<ZegoInstance | null> | null = null;
 let lastInitError: string | null = null;
@@ -153,7 +154,8 @@ async function generateTestKitToken(
   _ZegoUIKitPrebuilt: ZegoUIKitModule['ZegoUIKitPrebuilt'],
   roomID: string,
   userID: string,
-  userName: string
+  userName: string,
+  profileId: string
 ): Promise<string> {
   const appID = Number(getZegoAppId());
   const rid = String(roomID ?? '');
@@ -173,6 +175,7 @@ async function generateTestKitToken(
     roomId: rid,
     userId: uid,
     userName: name,
+    profileId,
   });
   const metadata = encodeUtf8Base64(JSON.stringify({
     appID,
@@ -188,6 +191,7 @@ function prefetchZegoToken(input: {
   roomId: string;
   userId: string;
   userName: string;
+  profileId: string;
 }): Promise<string> {
   const key = `${input.userId}:${input.roomId}`;
   const cached = mediaTokenCache.get(key);
@@ -209,6 +213,7 @@ async function fetchZegoTokenFromServer(input: {
   roomId: string;
   userId: string;
   userName: string;
+  profileId: string;
 }): Promise<string | null> {
   try {
     const user = auth.currentUser;
@@ -221,7 +226,7 @@ async function fetchZegoTokenFromServer(input: {
         Authorization: `Bearer ${idToken}`,
         'Content-Type': 'application/json',
       },
-      body: JSON.stringify({ roomId: input.roomId, userId: input.userId, ...(zimLogin ? { purpose: 'zim' } : {}) }),
+      body: JSON.stringify({ roomId: input.roomId, userId: input.userId, profileId: input.profileId, ...(zimLogin ? { purpose: 'zim' } : {}) }),
       cache: 'no-store',
     });
     const data = await response.json().catch(() => ({}));
@@ -567,7 +572,7 @@ function bindZimListeners(zim: ZimLike) {
     pendingCallType = callType;
     // İstifadəçi qəbul düyməsinə basana qədər token hazır olsun.
     if (activeUserId) {
-      void prefetchZegoToken({ roomId: pendingRoomId, userId: activeUserId, userName: activeUserName || activeUserId })
+      void prefetchZegoToken({ roomId: pendingRoomId, userId: activeUserId, userName: activeUserName || activeUserId, profileId: activeAppProfileId })
         .catch((err) => console.warn('[Zego] incoming token prefetch:', err));
     }
     if (pendingSessionId) watchSession(pendingSessionId);
@@ -791,7 +796,8 @@ async function performJoinMediaRoom(roomId: string, callType: CallType): Promise
     ZegoUIKitPrebuilt,
     rid,
     uid,
-    String(activeUserName || uid)
+    String(activeUserName || uid),
+    activeAppProfileId
   );
   const zp = ZegoUIKitPrebuilt.create(kitToken);
   patchJoinRoom(zp);
@@ -877,6 +883,7 @@ export async function initZegoCallKit(
   options: ZegoCallKitOptions = {}
 ): Promise<ZegoInstance | null> {
   optionsRef.current = { ...optionsRef.current, ...options };
+  activeAppProfileId = String(userId || '').trim();
 
   const zegoUserId = String(toZegoUserId(userId));
   const zegoName = String(toZegoUserName(userName, userId));
@@ -948,8 +955,8 @@ export async function initZegoCallKit(
 
       const inviteRoomId = toZegoRoomId(zegoUserId, 'sig_');
       const [kitToken, zimToken] = await Promise.all([
-        generateTestKitToken(ZegoUIKitPrebuilt, inviteRoomId, zegoUserId, zegoName),
-        fetchZegoTokenFromServer({ roomId: '', userId: zegoUserId, userName: zegoName }),
+        generateTestKitToken(ZegoUIKitPrebuilt, inviteRoomId, zegoUserId, zegoName, activeAppProfileId),
+        fetchZegoTokenFromServer({ roomId: '', userId: zegoUserId, userName: zegoName, profileId: activeAppProfileId }),
       ]);
       if (!zimToken) throw new Error('ZEGO ZIM giriş tokeni alınmadı.');
 
@@ -1007,7 +1014,7 @@ async function ensureZegoInviteeRegistered(
         Authorization: `Bearer ${idToken}`,
         'Content-Type': 'application/json',
       },
-      body: JSON.stringify({ userId: appUserId, userName, userAvatar: userAvatar || '' }),
+      body: JSON.stringify({ userId: appUserId, callerProfileId: activeAppProfileId, userName, userAvatar: userAvatar || '' }),
       cache: 'no-store',
     });
     const data = await response.json().catch(() => ({}));
@@ -1114,7 +1121,7 @@ export async function sendZegoCallInvitation(
 
   // Media tokeni zəng siqnalı ilə paralel alırıq; cavab gələnədək hazır olacaq.
   if (activeUserId) {
-    void prefetchZegoToken({ roomId, userId: activeUserId, userName: activeUserName || activeUserId })
+    void prefetchZegoToken({ roomId, userId: activeUserId, userName: activeUserName || activeUserId, profileId: activeAppProfileId })
       .catch((err) => patchCallUiState({ hint: err instanceof Error ? err.message : 'Zəng tokeni alınmadı.' }));
   }
 
@@ -1211,6 +1218,7 @@ export function destroyZegoCallKit(): void {
   zimRef = null;
   zimBound = false;
   activeUserId = null;
+  activeAppProfileId = '';
   activeUserName = null;
   initPromise = null;
   pendingZimCallId = '';
@@ -1441,7 +1449,8 @@ export async function joinArenaVoiceRoom(input: {
       ZegoUIKitPrebuilt,
       roomId,
       zegoUserId,
-      zegoName
+      zegoName,
+      activeAppProfileId
     );
     const zp = ZegoUIKitPrebuilt.create(kitToken);
     patchJoinRoom(zp);
