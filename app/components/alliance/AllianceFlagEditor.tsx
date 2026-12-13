@@ -9,10 +9,11 @@ import ProfilePhotoEditorModal from '@/app/components/profile/ProfilePhotoEditor
 import { uploadAllianceFlagImage } from '@/app/lib/allianceFlagMediaService';
 import { useAllianceBrain } from './AllianceBrainContext';
 import { AllianceFlagConfig, AllianceFlagImageFrame, AllianceFlagImageTint } from './types';
-import AllianceFlagWaverPreview from './AllianceFlagWaverPreview';
+import AllianceFlagPreview from './AllianceFlagPreview';
+import { FLAG_EMBLEM_PRESETS, FLAG_PATTERN_OPTIONS, FLAG_SHAPE_OPTIONS } from './allianceFlagConfig';
 import styles from './alliance.module.css';
 
-type FlagTab = 'image' | 'finish' | 'color';
+type FlagTab = 'design' | 'image' | 'finish' | 'color';
 
 const TINTS: { id: AllianceFlagImageTint; label: string; color: string }[] = [
   { id: 'none', label: 'Orijinal', color: 'linear-gradient(135deg,#e2e8f0,#64748b)' },
@@ -81,8 +82,6 @@ export default function AllianceFlagEditor() {
   const uploadFlagPhoto = async (file: File) => {
     if (!activeAlliance || !canEdit || uploadingFlagImage) return;
     const previousDraft = draft;
-    const previewUrl = URL.createObjectURL(file);
-    setDraft({ ...previousDraft, imageUrl: previewUrl, imageUpdatedAt: Date.now(), imageOffsetX: 0, imageOffsetY: 0, imageScale: 100 });
     setFlagPhotoFile(null);
     setUploadingFlagImage(true);
     setSaving(true);
@@ -107,7 +106,6 @@ export default function AllianceFlagEditor() {
       setDraft(previousDraft);
       setError(err instanceof Error ? err.message : 'Şəkil yüklənmədi. Yenidən cəhd edin.');
     } finally {
-      URL.revokeObjectURL(previewUrl);
       setUploadingFlagImage(false);
       setSaving(false);
     }
@@ -132,6 +130,7 @@ export default function AllianceFlagEditor() {
   };
 
   const tabs: { id: FlagTab; label: string; icon: React.ReactNode }[] = [
+    { id: 'design', label: 'Dizayn', icon: <WandSparkles size={16} /> },
     { id: 'image', label: 'Şəkil', icon: <ImagePlus size={16} /> },
     { id: 'finish', label: 'Görünüş', icon: <Frame size={16} /> },
     { id: 'color', label: 'Rəng', icon: <Palette size={16} /> },
@@ -155,7 +154,7 @@ export default function AllianceFlagEditor() {
           <span>{activeAlliance?.name || 'İttifaq bayrağı'}</span>
         </div>
         <div className={styles.allianceFlagEditorPreviewRow}>
-          <AllianceFlagWaverPreview flag={draft} />
+          <AllianceFlagPreview flag={draft} size="lg" wave pole={false} />
         </div>
         <div className={styles.flagStudioStageBottom}>
           <span><Sparkles size={12} /> Dəyişikliklər dərhal görünür</span>
@@ -174,6 +173,41 @@ export default function AllianceFlagEditor() {
           </button>
         ))}
       </div>
+
+      {tab === 'design' && (
+        <div className={styles.flagStudioControlPanel}>
+          <div className={styles.flagStudioSectionTitle}><span>Bayrağın quruluşu</span><small>NAQŞ VƏ RƏMZ</small></div>
+          <div className={styles.flagStudioPatternGrid}>
+            {FLAG_PATTERN_OPTIONS.map((pattern) => (
+              <button key={pattern.id} type="button" disabled={!canEdit || saving}
+                className={`${styles.flagStudioPatternChoice} ${draft.pattern === pattern.id ? styles.flagStudioPatternChoiceActive : ''}`}
+                aria-pressed={draft.pattern === pattern.id} onClick={() => patchDraft({ pattern: pattern.id })}>
+                <span className={styles.flagStudioPatternSample} data-pattern={pattern.id}
+                  style={{ '--flag-bg': draft.backgroundColor, '--flag-accent': draft.accentColor, '--flag-third': draft.thirdColor || '#f8fafc' } as React.CSSProperties} />
+                <small>{pattern.label}</small>
+              </button>
+            ))}
+          </div>
+          <div className={styles.flagStudioSectionTitle}><span>İttifaq rəmzi</span><small>3D EMBLEM</small></div>
+          <div className={styles.flagStudioEmblemGrid}>
+            {FLAG_EMBLEM_PRESETS.map((emblem) => (
+              <button key={emblem} type="button" disabled={!canEdit || saving}
+                className={`${styles.flagStudioEmblemChoice} ${draft.emblem === emblem ? styles.flagStudioEmblemChoiceActive : ''}`}
+                aria-pressed={draft.emblem === emblem} onClick={() => patchDraft({ emblem })}>{emblem}</button>
+            ))}
+          </div>
+          <div className={styles.flagStudioSectionTitle}><span>Bayrağın silueti</span><small>FORM</small></div>
+          <div className={styles.flagStudioShapeGrid}>
+            {FLAG_SHAPE_OPTIONS.map((shape) => (
+              <button key={shape.id} type="button" disabled={!canEdit || saving}
+                className={`${styles.flagStudioShapeChoice} ${(draft.shape ?? 'rect') === shape.id ? styles.flagStudioShapeChoiceActive : ''}`}
+                aria-pressed={(draft.shape ?? 'rect') === shape.id} onClick={() => patchDraft({ shape: shape.id })}>
+                <span className={styles.flagStudioShapeSample} data-shape={shape.id} /><span>{shape.label}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
 
       {tab === 'image' && (
         <div className={styles.flagStudioControlPanel}>
