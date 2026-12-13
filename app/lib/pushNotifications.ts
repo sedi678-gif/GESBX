@@ -26,13 +26,13 @@ export async function registerNativePushDevice(profileId: string): Promise<boole
   const permission = await PushBridge.requestPermission();
   if (!permission.granted) {
     console.warn(permission.notificationsEnabled === false
-      ? '[GESBX Push] Android sistem ayarlarında GESBX bildirişləri söndürülüb; FCM tokeni qeydiyyata alınmadı.'
-      : '[GESBX Push] Android bildiriş icazəsi verilməyib.');
-    return false;
+      ? '[GESBX Push] Android bildiriş icazəsi bağlıdır. FCM tokeni qeydiyyata alınacaq, amma sistem icazəsi açılana qədər bildiriş görünməyəcək.'
+      : '[GESBX Push] Android bildiriş icazəsi verilməyib. FCM tokeni yenə qeydiyyata alınacaq.');
   }
 
-  // Full-screen intent is an optional Android 14+ special access. It must
-  // never block normal FCM token registration or message/social notifications.
+  // Register the device token even while notification permission is disabled.
+  // The server records it as disabled; the next app resume updates it to enabled
+  // after the user grants notification access. This avoids losing device identity.
   const { token } = await PushBridge.getToken();
   if (!token) throw new Error('Firebase FCM token boş qaytardı.');
   if (lastRegisteredProfileId === String(profileId) && lastRegisteredFcmToken === token) return true;
@@ -45,7 +45,7 @@ export async function registerNativePushDevice(profileId: string): Promise<boole
       Authorization: `Bearer ${await user.getIdToken()}`,
       'Content-Type': 'application/json',
     },
-    body: JSON.stringify({ profileId: String(profileId), token, platform: 'android' }),
+    body: JSON.stringify({ profileId: String(profileId), token, platform: 'android', notificationsEnabled: permission.granted }),
   });
   if (!response.ok) {
     const payload = await response.json().catch(() => ({}));
@@ -55,7 +55,7 @@ export async function registerNativePushDevice(profileId: string): Promise<boole
   lastRegisteredProfileId = String(profileId);
   lastRegisteredFcmToken = token;
   // Full-screen call access is optional; never open Android Settings during normal startup.
-  return true;
+  return permission.granted;
 }
 
 export async function sendPushNotification(input: {
