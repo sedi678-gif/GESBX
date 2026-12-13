@@ -290,7 +290,7 @@ function bakuDayKey(now = Date.now()) {
 }
 
 function writeXpLedger(tx, ref, input) {
-  return writeXpLedgerTx({ tx, db, FieldValue, ref, input });
+  return writeXpLedgerTx({ tx, db, FieldValue, ref, input, now: input.now || Date.now() });
 }
 
 function storedManat(player) {
