@@ -1,4 +1,5 @@
 const { z } = require('zod');
+const { isXpEnabled } = require('./xpEngine');
 const {
   db, HttpsError, secureCallable, getOwnedPlayer, requireOwnedPlayer, readOperation,
   ensureRateLimitTx, writeXpLedger, storedXp,
@@ -50,7 +51,7 @@ async function purchaseDiscoverBoost({ uid, payload, operationId, rateLimit }) {
     if (ledger.data) return ledger.data.result;
     const rate = await ensureRateLimitTx(tx, uid, 'purchaseDiscoverBoost', rateLimit, now);
     const owned = await getOwnedPlayer(uid, payload.userId, tx);
-    if (owned.player.xpModeEnabled === false) throw new HttpsError('failed-precondition', 'XP rejimi bağlıdır.');
+    if (!isXpEnabled(owned.player)) throw new HttpsError('failed-precondition', 'XP rejimi bağlıdır.');
     const balance = storedXp(owned.player);
     const durationMs = payload.durationMs;
     const vip = vipBoostRate(owned.player, now);
