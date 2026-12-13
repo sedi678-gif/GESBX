@@ -7,10 +7,9 @@ const {
   sha256,
   verifySecureRequest,
 } = require('../services/apiSecurity');
-const { getLifetimeEarnedXp } = require('../functions/src/xpEngine');
+const { getLifetimeEarnedXp, REFERRAL_XP_THRESHOLD } = require('../functions/src/xpEngine');
 
 const USER_ID_PATTERN = /^\d{1,20}$/;
-const REFERRAL_XP_THRESHOLD = 8000;
 
 module.exports = async function activateManatWalletHandler(req, res) {
   if (applyCors(req, res)) return;
