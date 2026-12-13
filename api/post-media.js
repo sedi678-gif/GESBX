@@ -8,9 +8,7 @@ const {
   header,
   sendJson,
 } = require('../services/apiSecurity');
-const { r2Request, presignPut } = require('../services/r2Storage');
-const { Readable } = require('node:stream');
-const { pipeline } = require('node:stream/promises');
+const { r2Request, presignPut, presignGet } = require('../services/r2Storage');
 
 const POST_ID_PATTERN = /^[A-Za-z0-9_-]{1,150}$/;
 const MAX_MEDIA_CHUNKS = 64;
@@ -86,6 +84,55 @@ function isValidChunk(chunk, index, chunkCount, ownerId, contentType) {
     && typeof chunk.data === 'string';
 }
 
+
+function redirectToR2(res, key) {
+  const signedUrl = presignGet(key, 3600);
+  res.status(302);
+  res.setHeader('Location', signedUrl);
+  res.setHeader('Cache-Control', 'public, max-age=60, stale-while-revalidate=300');
+  res.setHeader('Vercel-CDN-Cache-Control', 'public, s-maxage=60, stale-while-revalidate=300');
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  return res.end();
+}
+
+async function migrateLegacyMediaToR2(db, postId, post) {
+  const ownerId = String(post.userId || '');
+  const chunksSnap = await db.collection(`posts/${postId}/media`).orderBy('index', 'asc').get();
+  const chunks = chunksSnap.docs.map((snapshot) => snapshot.data() || {});
+  if (!chunks.length || chunks.length > MAX_MEDIA_CHUNKS) throw new ApiError(404, 'MEDIA_NOT_FOUND');
+  const first = chunks[0];
+  const contentType = String(first.contentType || '').toLowerCase();
+  const chunkCount = Number(first.chunkCount);
+  if (!CONTENT_TYPES.has(contentType) || !Number.isInteger(chunkCount)
+    || chunkCount !== chunks.length || chunkCount < 1 || chunkCount > MAX_MEDIA_CHUNKS) {
+    throw new ApiError(500, 'MEDIA_INVALID');
+  }
+  const buffers = [];
+  for (let index = 0; index < chunks.length; index += 1) {
+    const chunk = chunks[index];
+    if (!isValidChunk(chunk, index, chunkCount, ownerId, contentType)) {
+      throw new ApiError(500, 'MEDIA_INVALID');
+    }
+    buffers.push(Buffer.from(chunk.data, 'base64'));
+  }
+  const body = Buffer.concat(buffers);
+  const isImage = contentType.startsWith('image/');
+  const maxBytes = isImage ? 8 * 1024 * 1024 : 40 * 1024 * 1024;
+  if (!body.length || body.length > maxBytes || (post.mediaType === 'image') !== isImage) {
+    throw new ApiError(413, 'MEDIA_TOO_LARGE');
+  }
+  const key = `posts/${ownerId}/${postId}/legacy-media`;
+  const uploaded = await r2Request('PUT', key, { 'content-type': contentType }, body);
+  if (!uploaded.ok) throw new ApiError(502, 'R2_UNAVAILABLE');
+  await db.doc(`posts/${postId}`).update({
+    mediaStorage: 'r2', mediaPath: key,
+    mediaUrl: `/api/post-media?postId=${encodeURIComponent(postId)}`,
+    mediaType: isImage ? 'image' : 'video',
+    legacyMediaMigratedAt: Date.now(),
+  });
+  return key;
+}
+
 module.exports = async function postMediaHandler(req, res) {
   if (applyCors(req, res, 'GET, HEAD, POST, OPTIONS')) return;
 
@@ -155,136 +202,10 @@ module.exports = async function postMediaHandler(req, res) {
     if (post.mediaStorage === 'r2') {
       const key = String(post.mediaPath || '');
       if (!key.startsWith(`posts/${post.userId}/${postId}/`)) return sendJson(res, 404, { error: 'MEDIA_NOT_FOUND' });
-      const range = String(req.headers.range || '');
-      const object = await r2Request(req.method, key, range ? { range } : {});
-      if (object.status === 404) return sendJson(res, 404, { error: 'MEDIA_NOT_FOUND' });
-      if (!object.ok && object.status !== 206) return sendJson(res, 502, { error: 'MEDIA_UNAVAILABLE' });
-      res.status(object.status);
-      for (const name of ['content-type', 'content-length', 'content-range', 'accept-ranges', 'etag', 'last-modified']) {
-        const value = object.headers.get(name);
-        if (value) res.setHeader(name, value);
-      }
-      res.setHeader('Content-Disposition', 'inline');
-      res.setHeader('X-Content-Type-Options', 'nosniff');
-      res.setHeader('Cache-Control', 'public, max-age=60, stale-while-revalidate=300');
-      if (req.method === 'HEAD' || !object.body) return res.end();
-      return await pipeline(Readable.fromWeb(object.body), res);
+      return redirectToR2(res, key);
     }
-    const ownerId = String(post.userId || '');
-    // Read only chunk metadata first. The old handler downloaded and joined every
-    // video chunk even for a tiny browser Range request made for a preview frame.
-    const chunksQuery = db.collection(`posts/${postId}/media`)
-      .orderBy('index', 'asc')
-      .select('index', 'chunkCount', 'contentType', 'ownerId');
-    const metadataKey = `meta:${postId}`;
-    let metadata = getMediaCache(metadataKey);
-    if (!metadata) {
-      const metadataSnap = await chunksQuery.get();
-      metadata = metadataSnap.docs.map((snapshot) => snapshot.data());
-      setMediaCache(metadataKey, metadata, Math.max(512, metadata.length * 256));
-    }
-    if (!metadata.length || metadata.length > MAX_MEDIA_CHUNKS) {
-      return sendJson(res, 404, { error: 'MEDIA_NOT_FOUND' });
-    }
-
-    const firstMeta = metadata[0];
-    const contentType = String(firstMeta.contentType || '');
-    const chunkCount = Number(firstMeta.chunkCount);
-    if (!CONTENT_TYPES.has(contentType)
-      || !Number.isInteger(chunkCount)
-      || chunkCount !== metadata.length
-      || chunkCount < 1
-      || chunkCount > MAX_MEDIA_CHUNKS) {
-      return sendJson(res, 500, { error: 'MEDIA_INVALID' });
-    }
-
-    for (let index = 0; index < metadata.length; index++) {
-      const meta = metadata[index];
-      if (!isValidChunk({ ...meta, data: 'metadata' }, index, chunkCount, ownerId, contentType)) {
-        return sendJson(res, 500, { error: 'MEDIA_INVALID' });
-      }
-    }
-
-    // Cache the final chunk and requested range chunks briefly per warm
-    // function instance. Browsers issue several Range requests per video;
-    // re-reading the same Firestore documents for every segment wastes reads.
-    const chunkCollection = db.collection(`posts/${postId}/media`);
-    const lastChunkKey = `chunk:${postId}:${chunkCount - 1}`;
-    let lastChunk = getMediaCache(lastChunkKey);
-    if (!lastChunk) {
-      const lastSnap = await chunkCollection.doc(String(chunkCount - 1).padStart(3, '0')).get();
-      if (!lastSnap.exists) return sendJson(res, 500, { error: 'MEDIA_INVALID' });
-      lastChunk = lastSnap.data();
-      setMediaCache(lastChunkKey, lastChunk, Buffer.byteLength(String(lastChunk.data || ''), 'utf8'));
-    }
-    if (!isValidChunk(lastChunk, chunkCount - 1, chunkCount, ownerId, contentType)) {
-      return sendJson(res, 500, { error: 'MEDIA_INVALID' });
-    }
-    const lastBuffer = Buffer.from(lastChunk.data, 'base64');
-    const totalBytes = (chunkCount - 1) * MEDIA_CHUNK_BYTES + lastBuffer.length;
-    if (!Number.isSafeInteger(totalBytes) || totalBytes <= 0) {
-      return sendJson(res, 500, { error: 'MEDIA_INVALID' });
-    }
-
-    res.setHeader('Content-Type', contentType);
-    res.setHeader('Content-Disposition', 'inline');
-    res.setHeader('X-Content-Type-Options', 'nosniff');
-    res.setHeader('Accept-Ranges', 'bytes');
-    // Approved post media is public. Cache small/full responses at the edge;
-    // 206 Range responses are not edge-cacheable on Vercel, so warm-instance
-    // chunk caching above reduces repeated Firestore reads for those requests.
-    res.setHeader('Cache-Control', 'public, max-age=60, stale-while-revalidate=300');
-    res.setHeader('Vercel-CDN-Cache-Control', 'public, s-maxage=300, stale-while-revalidate=600');
-
-    const rangeHeader = String(req.headers.range || '');
-    const rangeMatch = rangeHeader.match(/^bytes=(\d*)-(\d*)$/);
-    let start = 0;
-    let end = totalBytes - 1;
-    if (rangeHeader) {
-      if (!rangeMatch || (!rangeMatch[1] && !rangeMatch[2])) {
-        res.setHeader('Content-Range', `bytes */${totalBytes}`);
-        return res.status(416).end();
-      }
-      start = rangeMatch[1]
-        ? Number(rangeMatch[1])
-        : Math.max(0, totalBytes - Number(rangeMatch[2]));
-      end = rangeMatch[2] && rangeMatch[1] ? Number(rangeMatch[2]) : totalBytes - 1;
-      if (!Number.isSafeInteger(start) || !Number.isSafeInteger(end)
-        || start < 0 || end < start || start >= totalBytes) {
-        res.setHeader('Content-Range', `bytes */${totalBytes}`);
-        return res.status(416).end();
-      }
-      end = Math.min(end, totalBytes - 1);
-    }
-
-    const firstChunkIndex = Math.floor(start / MEDIA_CHUNK_BYTES);
-    const lastChunkIndex = Math.floor(end / MEDIA_CHUNK_BYTES);
-    const buffers = [];
-    for (let index = firstChunkIndex; index <= lastChunkIndex; index++) {
-      const cacheKey = `chunk:${postId}:${index}`;
-      let chunk = index === chunkCount - 1 ? lastChunk : getMediaCache(cacheKey);
-      if (!chunk) {
-        const chunkSnap = await chunkCollection.doc(String(index).padStart(3, '0')).get();
-        if (!chunkSnap.exists) return sendJson(res, 500, { error: 'MEDIA_INVALID' });
-        chunk = chunkSnap.data();
-        setMediaCache(cacheKey, chunk, Buffer.byteLength(String(chunk.data || ''), 'utf8'));
-      }
-      if (!isValidChunk(chunk, index, chunkCount, ownerId, contentType)) {
-        return sendJson(res, 500, { error: 'MEDIA_INVALID' });
-      }
-      buffers.push(Buffer.from(chunk.data, 'base64'));
-    }
-
-    const joined = Buffer.concat(buffers);
-    const localStart = start - firstChunkIndex * MEDIA_CHUNK_BYTES;
-    const partial = joined.subarray(localStart, localStart + (end - start + 1));
-    if (rangeHeader) {
-      res.setHeader('Content-Length', String(partial.length));
-      res.setHeader('Content-Range', `bytes ${start}-${end}/${totalBytes}`);
-      return res.status(206).end(partial);
-    }
-    res.setHeader('Content-Length', String(totalBytes));
-    return res.status(200).end(partial);
+    const migratedKey = await migrateLegacyMediaToR2(db, postId, post);
+    return redirectToR2(res, migratedKey);
   } catch (error) {
     const status = error instanceof ApiError ? error.status : 500;
     const known = new Set(['AUTH_HEADERS_REQUIRED', 'AUTH_TOKEN_INVALID', 'RATE_LIMITED', 'R2_CONFIGURATION_MISSING', 'INVALID_POST_ID', 'POST_NOT_FOUND', 'POST_OWNER_FORBIDDEN', 'MEDIA_PATH_INVALID', 'MEDIA_INVALID']);
