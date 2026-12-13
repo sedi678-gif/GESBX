@@ -82,7 +82,7 @@ async function awardSoloArenaXp(uid, matchId) {
     const loserLedger = loserId === homeId ? homeLedgerRef : loserId === awayId ? awayLedgerRef : null;
     const winnerBalance = winnerPlayer ? storedXp(winnerPlayer) : 0;
     const loserBalance = loserPlayer ? storedXp(loserPlayer) : 0;
-    const bothXpEnabled = winnerPlayer?.xpModeEnabled !== false && loserPlayer?.xpModeEnabled !== false;
+    const bothXpEnabled = winnerPlayer?.proPanelActive !== true && loserPlayer?.proPanelActive !== true && winnerPlayer?.xpModeEnabled !== false && loserPlayer?.xpModeEnabled !== false;
     const transfer = winnerRef && loserRef && winnerLedger && loserLedger && bothXpEnabled
       && winnerPlayer?.banned !== true && winnerPlayer?.frozen !== true
       && loserPlayer?.banned !== true && loserPlayer?.frozen !== true
