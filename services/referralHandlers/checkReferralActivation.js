@@ -83,7 +83,11 @@ module.exports = async function checkReferralActivationHandler(req, res) {
 
       const deterministicId = 'referral_activate_' + referralId;
       const xpLedgerRef = db.doc('xp_ledger/' + sha256(referral.inviterUid + ':' + deterministicId).slice(0, 48));
-      const previousXpSnap = await tx.get(xpLedgerRef);
+      const notificationId = sha256('referral_reward:' + referralId).slice(0, 40);
+      const notificationRef = db.doc(`user_notifications/${referral.inviterPlayerId}/items/${notificationId}`);
+      const [previousXpSnap, notificationSnap] = await Promise.all([
+        tx.get(xpLedgerRef), tx.get(notificationRef),
+      ]);
       if (previousXpSnap.exists) {
         if (needsLifetimeBackfill) tx.set(referredPlayerRef, { lifetimeXpEarned: referredXp, lifetimeXpBackfilledAt: FieldValue.serverTimestamp() }, { merge: true });
         return { referralId, status: 'active', alreadyActive: true, duplicate: true };
@@ -121,6 +125,22 @@ module.exports = async function checkReferralActivationHandler(req, res) {
             result: response,
           },
           now,
+        });
+      }
+      if (rewardXp > 0 && !notificationSnap.exists) {
+        tx.create(notificationRef, {
+          type: 'referral_reward',
+          title: '1 000 XP qazandın!',
+          body: 'Dəvət etdiyin istifadəçi 8 000 XP həddinə çatdı. 1 000 XP balansına əlavə edildi.',
+          senderId: 'system',
+          senderName: 'GESBX',
+          referralId,
+          referredPlayerId: referral.referredPlayerId,
+          rewardXp: REFERRAL_REWARD_XP,
+          route: '/notifications',
+          eventId: `referral_reward_${referralId}`,
+          createdAt: FieldValue.serverTimestamp(),
+          read: false,
         });
       }
       tx.update(referralRef, {
