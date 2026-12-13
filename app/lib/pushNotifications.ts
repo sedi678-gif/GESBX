@@ -84,8 +84,11 @@ export async function sendPushNotification(input: {
     // HTTP 200 yalnız bildiriş qeydə alındı deməkdir; FCM cihaz tokeninə
     // faktiki göndəriş etməyibsə bunu uğur kimi göstərmə.
     if (response.ok && (payload.sent === true || payload.duplicate === true)) return;
-    const retryCallSession = input.type === 'call' && payload.error === 'CALL_EVENT_NOT_FOUND';
-    if ((retryCallSession || response.status >= 500) && attempt + 1 < maxAttempts) {
+    // Firestore quota exhaustion is not transient at the 500ms retry scale;
+    // retrying it multiplies reads while the project is already throttled.
+    const retryableServerError = response.status >= 500
+      && payload.error !== 'FIRESTORE_QUOTA_EXCEEDED';
+    if (retryableServerError && attempt + 1 < maxAttempts) {
       await new Promise((resolve) => window.setTimeout(resolve, 500 * (attempt + 1)));
       continue;
     }
