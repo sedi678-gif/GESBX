@@ -1,0 +1,72 @@
+'use strict';
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+const BAKU_OFFSET_MS = 4 * 60 * 60 * 1000;
+
+function bakuDayKey(timestampMs = Date.now()) {
+  return new Date(Number(timestampMs) + BAKU_OFFSET_MS).toISOString().slice(0, 10);
+}
+
+function bakuWeekKey(timestampMs = Date.now()) {
+  const shifted = new Date(Number(timestampMs) + BAKU_OFFSET_MS);
+  const day = new Date(Date.UTC(shifted.getUTCFullYear(), shifted.getUTCMonth(), shifted.getUTCDate()));
+  const weekday = (day.getUTCDay() + 6) % 7;
+  day.setUTCDate(day.getUTCDate() - weekday);
+  return day.toISOString().slice(0, 10);
+}
+
+function calculateViewXp(viewNumber) {
+  const n = Math.max(0, Math.trunc(Number(viewNumber) || 0));
+  if (n <= 0 || n > 800) return 0;
+  if (n <= 500) return 5;
+  return 0.1;
+}
+
+function calculatePostXp(dailyPostNumber) {
+  const n = Math.max(0, Math.trunc(Number(dailyPostNumber) || 0));
+  return n >= 1 && n <= 10 ? 450 : 0;
+}
+
+function isXpEnabled(player) {
+  return player?.xpModeEnabled !== false;
+}
+
+function writeXpLedgerTx({ tx, db, FieldValue, ref, input, now = Date.now() }) {
+  const amount = Number(input.amount);
+  if (!Number.isSafeInteger(amount)) throw new TypeError('XP amount must be a safe integer.');
+  const playerId = String(input.playerId || '');
+  if (!/^\\d{1,20}$/.test(playerId)) throw new TypeError('Invalid XP player ID.');
+  const dayKey = bakuDayKey(now);
+  const weekKey = bakuWeekKey(now);
+  const earned = Math.max(0, amount);
+  const spent = Math.max(0, -amount);
+
+  tx.create(ref, {
+    authUid: input.uid, playerId, operationId: input.operationId, type: input.type,
+    amount, earnedAmount: earned, spentAmount: spent, xpAfter: input.xpAfter,
+    source: input.source, result: input.result, dayKey, weekKey,
+    createdAt: FieldValue.serverTimestamp(),
+  });
+
+  tx.set(db.doc('players/' + playerId), {
+    lifetimeXpEarned: FieldValue.increment(earned),
+    lifetimeXpSpent: FieldValue.increment(spent),
+    xpLedgerUpdatedAt: FieldValue.serverTimestamp(),
+  }, { merge: true });
+
+  tx.set(db.doc('xp_leaderboard_daily/' + dayKey + '/entries/' + playerId), {
+    playerId, name: String(input.name || playerId).slice(0, 64),
+    score: FieldValue.increment(amount), earnedXp: FieldValue.increment(earned),
+    spentXp: FieldValue.increment(spent), dayKey, updatedAt: FieldValue.serverTimestamp(),
+  }, { merge: true });
+
+  const allianceId = String(input.allianceId || '').trim();
+  if (allianceId && /^[A-Za-z0-9_-]{1,128}$/.test(allianceId)) {
+    tx.set(db.doc('xp_leaderboard_weekly/' + weekKey + '/entries/' + allianceId), {
+      allianceId, score: FieldValue.increment(amount), earnedXp: FieldValue.increment(earned),
+      lostXp: FieldValue.increment(spent), weekKey, updatedAt: FieldValue.serverTimestamp(),
+    }, { merge: true });
+  }
+}
+
+module.exports = { DAY_MS, BAKU_OFFSET_MS, bakuDayKey, bakuWeekKey, calculateViewXp, calculatePostXp, isXpEnabled, writeXpLedgerTx };
