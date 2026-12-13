@@ -9,7 +9,7 @@ import AllianceFlagPreview from './AllianceFlagPreview';
 import { normalizeAllianceFlag } from './allianceFlagConfig';
 import styles from './alliance.module.css';
 import type { XpLeaderboardRow } from '@/app/lib/leaderboard/xpLeaderboardService';
-import type { AllianceData, PlayerProfile } from './types';
+import type { AllianceData } from './types';
 
 type RankItem = {
   id: string;
