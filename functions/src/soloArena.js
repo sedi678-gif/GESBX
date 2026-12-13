@@ -12,7 +12,6 @@ const {
 const queueSchema = z.object({ userId: z.string().regex(/^\d{1,20}$/) }).strict();
 const QUEUE_FRESH_MS = 45_000;
 const MAX_QUEUE_SCAN = 12;
-const MAX_OFFLINE_SCAN = 12;
 const ENERGY = 35;
 const ATTACK_COOLDOWN_MS = 3 * 60 * 60 * 1000;
 const ARENA_CARD_IDS = ['sehrbaz', '2x', 'qaya', 'casus', 'duman', 'joker', 'guzgu', 'tikanli', 'ogru', 'felaket', 'qutb'];
@@ -90,7 +89,7 @@ function verifiedIdentity(value) {
   return Number.isFinite(millis) && millis > 0;
 }
 
-function makeMatch({ matchId, home, away, now, offlineOpponent = false }) {
+function makeMatch({ matchId, home, away, now }) {
   const homePlayerIds = [home.playerId, null, null, null, null];
   const awayPlayerIds = [away.playerId, null, null, null, null];
   const playerState = (playerId, side) => ({
@@ -127,7 +126,7 @@ function makeMatch({ matchId, home, away, now, offlineOpponent = false }) {
     turnDuration: TURN_MS,
     lastActionId: null,
     lastActionTurnSeq: -1,
-    loadouts: offlineOpponent ? { [away.playerId]: defenseLoadout(away.player, away.playerId, matchId) } : {},
+    loadouts: {},
     usedActionIds: {},
     gameMode: '1v1',
     homeAllianceId: '',
@@ -141,7 +140,7 @@ function makeMatch({ matchId, home, away, now, offlineOpponent = false }) {
     energyMax: ENERGY,
     schemaVersion: 1,
     matchType: 'solo_random',
-    offlineOpponentId: offlineOpponent ? away.playerId : null,
+    offlineOpponentId: null,
     createdAt: now,
     updatedAt: now,
   };
@@ -242,8 +241,7 @@ async function queueSoloArenaMatch({ uid, payload }) {
       ? activeEligible[crypto.randomInt(activeEligible.length)]
       : null;
 
-    // No active searcher: select a registered non-searching account and use
-    // its saved defense deck as the offline AI loadout.
+
     if (!opponent) {
       stage = 'scan-offline-candidates';
       const registeredSnap = await tx.get(db.collection('players').orderBy('updatedAt', 'desc').limit(MAX_OFFLINE_SCAN));
@@ -351,7 +349,7 @@ async function queueSoloArenaMatch({ uid, payload }) {
       matchId: matchRef.id,
       playerIds: [home.playerId, away.playerId],
       authUids: [home.uid, away.uid],
-      offlineOpponentId: opponent.offline ? away.playerId : null,
+      offlineOpponentId: null,
       createdAt: FieldValue.serverTimestamp(),
     });
     tx.set(cooldownRef(home.playerId, away.playerId), {
