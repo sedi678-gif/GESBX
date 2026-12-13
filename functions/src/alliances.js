@@ -49,8 +49,8 @@ async function createAlliance({ uid, payload }) {
         members: [owned.playerId],
         createdAt: now,
         flag: {
-          backgroundColor: '#7f1d1d', accentColor: '#fbbf24', thirdColor: '#f8fafc',
-          emblem: '🦁', pattern: 'canton', shape: 'rect',
+          backgroundColor: '#312e81', accentColor: '#8b5cf6', thirdColor: '#38bdf8',
+          emblem: '🐺', pattern: 'gradient', shape: 'rect',
         },
         fortressLevel: 1,
         fortressQualifyingMs: 0,
