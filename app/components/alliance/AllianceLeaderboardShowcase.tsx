@@ -25,7 +25,7 @@ function avatarOf(value: unknown): string | undefined {
   if (!value || typeof value !== 'object') return undefined;
   const data = value as Record<string, unknown>;
   const candidate = [data.avatarUrl, data.avatar, data.photoURL, data.photoUrl, data.userAvatar, data.profileImage, data.profilePhoto]
-    .find((item) => typeof item === 'string' && /^https?:\\/\\//i.test(item));
+    .find((item) => typeof item === 'string' && item.startsWith('http'));
   return typeof candidate === 'string' ? candidate : undefined;
 }
 
