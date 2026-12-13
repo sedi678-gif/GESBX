@@ -61,6 +61,9 @@ export type AllianceFlagPattern =
 
 export type AllianceFlagShape = 'rect' | 'swallowtail' | 'banner' | 'shield';
 
+export type AllianceFlagImageTint = 'none' | 'gold' | 'ice' | 'violet' | 'crimson';
+export type AllianceFlagImageFrame = 'none' | 'gold' | 'silver' | 'obsidian';
+
 export interface AllianceFlagConfig {
   backgroundColor: string;
   accentColor: string;
@@ -70,6 +73,12 @@ export interface AllianceFlagConfig {
   imageUpdatedAt?: number;
   thirdColor?: string;
   shape?: AllianceFlagShape;
+  /** Image crop controls, kept additive for compatibility with older saved flags. */
+  imageOffsetX?: number;
+  imageOffsetY?: number;
+  imageScale?: number;
+  imageTint?: AllianceFlagImageTint;
+  imageFrame?: AllianceFlagImageFrame;
 }
 
 export type BattleCardId =
