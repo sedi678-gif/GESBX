@@ -194,6 +194,7 @@ export function AllianceBrainProvider({ userId, userName, firebaseUid = null, en
           list.push({
             odId: docSnap.id,
             displayName: String(data.displayName || `Oyunçu ${docSnap.id}`),
+            avatarUrl: String(data.avatar || data.photoURL || data.photoUrl || data.userAvatar || data.avatarUrl || data.profileImage || data.profilePhoto || '') || undefined,
             allianceId: typeof data.allianceId === 'string' ? data.allianceId : null,
             allianceName: typeof data.allianceName === 'string' ? data.allianceName : null,
             isLeader: data.isLeader === true,
