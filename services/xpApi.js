@@ -337,7 +337,7 @@ async function settleArenaMatchXp(req, payload) {
 
   const state = stateSnap.exists ? stateSnap.data() || {} : {};
   const lastProcessedKey = String(state.lastProcessedTickKey || '');
-  const lastProcessedIndex = historyEntries.findIndex((entry) => entry.tickKey && entry.tickKey === lastProcessedKey);
+  const lastProcessedIndex = historyEntries.findIndex((entry) => entry.tickKey === lastProcessedKey || entry.legacyTickKey === lastProcessedKey);
   let startIndex = 0;
   if (lastProcessedIndex >= 0) {
     startIndex = lastProcessedIndex + 1;
