@@ -60,7 +60,7 @@ module.exports = async function checkReferralActivationHandler(req, res) {
       ]);
       if (!referredPlayerSnap.exists) throw new ApiError(404, 'REFERRAL_RECRUITED_PROFILE_MISSING');
       const referredPlayer = referredPlayerSnap.data() || {};
-      const needsLifetimeBackfill = !Number.isFinite(Number(referredPlayer.lifetimeXpEarned));
+      const needsLifetimeBackfill = !referredPlayer.lifetimeXpBackfilledAt || !Number.isFinite(Number(referredPlayer.lifetimeXpEarned));
       const referredXp = await getLifetimeEarnedXpTx({
         tx, db, playerId: referral.referredPlayerId, player: referredPlayer,
       });
