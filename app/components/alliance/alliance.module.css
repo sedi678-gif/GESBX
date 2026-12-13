@@ -7676,3 +7676,57 @@
     min-height: 56px !important;
   }
 }
+
+
+/* Main-branch alliance layout: HÜCUM sits above the existing Kartlar/Xəritə pair.
+   Keep Kartlar and Xəritə fixed in their current positions. */
+.worldCastleHub .soloArenaDock {
+  position: fixed !important;
+  top: auto !important;
+  left: auto !important;
+  right: max(8px, env(safe-area-inset-right, 0px)) !important;
+  bottom: calc(
+    var(--map-dock-bottom, calc(var(--alliance-map-nav, 68px) + 8px)) +
+    (2 * var(--map-btn-size, 76px)) +
+    (2 * var(--map-btn-gap, 8px))
+  ) !important;
+  width: var(--map-btn-size, 76px) !important;
+  min-width: var(--map-btn-size, 76px) !important;
+  max-width: var(--map-btn-size, 76px) !important;
+  height: var(--map-btn-size, 76px) !important;
+  z-index: 963 !important;
+  transform: none !important;
+}
+.worldCastleHub .soloArenaDock .soloArenaIdle,
+.worldCastleHub .soloArenaDock .mapRoundBtn {
+  width: var(--map-btn-size, 76px) !important;
+  min-width: var(--map-btn-size, 76px) !important;
+  max-width: var(--map-btn-size, 76px) !important;
+  height: var(--map-btn-size, 76px) !important;
+  min-height: var(--map-btn-size, 76px) !important;
+  box-sizing: border-box !important;
+}
+
+/* Widen only the chat control by 3px on each side; keep its center and height. */
+.worldCastleHub .allianceChatStay.allianceChatStayCollapsed {
+  width: 66px !important;
+  min-width: 66px !important;
+  max-width: 66px !important;
+}
+.worldCastleHub .allianceChatStayCollapsed .allianceChatPreviewButton {
+  width: 66px !important;
+  min-width: 66px !important;
+  max-width: 66px !important;
+}
+@media (max-width: 380px) {
+  .worldCastleHub .allianceChatStay.allianceChatStayCollapsed {
+    width: 62px !important;
+    min-width: 62px !important;
+    max-width: 62px !important;
+  }
+  .worldCastleHub .allianceChatStayCollapsed .allianceChatPreviewButton {
+    width: 62px !important;
+    min-width: 62px !important;
+    max-width: 62px !important;
+  }
+}
