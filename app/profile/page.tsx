@@ -2134,28 +2134,30 @@ function ProfilePageContent() {
             </div>
             <form onSubmit={handleCreatePost}>
               <label style={{ fontSize: 11, fontWeight: 700, color: '#94a3b8', display: 'block', marginBottom: 6 }}>Başlıq</label>
-              <textarea
-                ref={postTitleTextareaRef}
-                placeholder="Paylaşım haqqında ətraflı məlumat yazın..."
-                value={newPostTitle}
-                onChange={(e) => {
-                  setNewPostTitle(e.target.value);
-                  postTitleCaretRef.current = e.target.selectionStart ?? e.target.value.length;
-                }}
-                onSelect={(e) => { postTitleCaretRef.current = e.currentTarget.selectionStart ?? 0; }}
-                onClick={(e) => { postTitleCaretRef.current = e.currentTarget.selectionStart ?? 0; }}
-                onKeyUp={(e) => { postTitleCaretRef.current = e.currentTarget.selectionStart ?? 0; }}
-                className={socialStyles.input}
-                rows={5}
-                style={{ minHeight: 120, resize: 'vertical', lineHeight: 1.5 }}
-                required
-              />
-              <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 6, marginBottom: 10 }}>
+              <div style={{ position: 'relative', marginBottom: 12 }}>
+                <textarea
+                  ref={postTitleTextareaRef}
+                  placeholder="Paylaşım haqqında ətraflı məlumat yazın..."
+                  value={newPostTitle}
+                  onChange={(e) => {
+                    setNewPostTitle(e.target.value);
+                    postTitleCaretRef.current = e.target.selectionStart ?? e.target.value.length;
+                  }}
+                  onSelect={(e) => { postTitleCaretRef.current = e.currentTarget.selectionStart ?? 0; }}
+                  onClick={(e) => { postTitleCaretRef.current = e.currentTarget.selectionStart ?? 0; }}
+                  onKeyUp={(e) => { postTitleCaretRef.current = e.currentTarget.selectionStart ?? 0; }}
+                  className={socialStyles.input}
+                  rows={5}
+                  style={{ minHeight: 120, resize: 'vertical', lineHeight: 1.5, paddingRight: 54, paddingBottom: 48 }}
+                  required
+                />
                 <button
                   type="button"
                   onClick={() => setShowPostEmojiPicker((open) => !open)}
+                  aria-label="Smaylik seç"
                   aria-expanded={showPostEmojiPicker}
-                  style={{ width: 40, height: 36, padding: 0, border: '1px solid rgba(139,92,246,.45)', borderRadius: 10, color: '#e9e7ff', background: 'linear-gradient(110deg, rgba(79,70,229,.28), rgba(124,58,237,.28))', fontSize: 22, fontWeight: 700 }}
+                  title="Smaylik seç"
+                  style={{ position: 'absolute', right: 10, bottom: 10, zIndex: 2, width: 36, height: 36, display: 'grid', placeItems: 'center', padding: 0, border: '1px solid rgba(139,92,246,.45)', borderRadius: 10, color: '#e9e7ff', background: 'linear-gradient(110deg, rgba(79,70,229,.32), rgba(124,58,237,.32))', fontSize: 22, cursor: 'pointer' }}
                 >
                   😊
                 </button>
