@@ -47,6 +47,9 @@ async function register(req, res) {
     return res.status(200).json({ registered: true });
   } catch (error) {
     console.error('[Push] token registration failed:', error?.message || error);
+    if (Number(error?.code) === 8 || error?.code === 'RESOURCE_EXHAUSTED') {
+      return res.status(503).json({ error: 'FIRESTORE_QUOTA_EXCEEDED' });
+    }
     return res.status(500).json({ error: 'PUSH_REGISTRATION_FAILED' });
   }
 }
