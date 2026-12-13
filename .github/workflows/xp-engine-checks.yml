@@ -3,14 +3,32 @@ name: XP Engine checks
 on:
   push:
     branches:
+      - main
       - refactor/unified-xp-engine
+    paths:
+      - "functions/**"
+      - "services/**"
+      - "api/**"
+      - "app/lib/postsService.ts"
+      - "app/lib/discoverBoost/**"
+      - "app/game/arena/ArenaScreen.tsx"
+      - "firestore.rules"
+      - "firestore.indexes.json"
+      - "package.json"
+      - "package-lock.json"
+      - ".github/workflows/xp-engine-checks.yml"
   pull_request:
     paths:
       - "functions/**"
       - "services/**"
       - "api/**"
+      - "app/lib/postsService.ts"
+      - "app/lib/discoverBoost/**"
+      - "app/game/arena/ArenaScreen.tsx"
       - "firestore.rules"
       - "firestore.indexes.json"
+      - "package.json"
+      - "package-lock.json"
 
 jobs:
   xp-engine:
@@ -22,6 +40,26 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
+          cache: npm
+      - name: Install app dependencies
+        run: npm ci --no-audit --no-fund
+      - name: Check Vercel API syntax
+        run: |
+          node --check api/post-media.js
+          node --check api/xp.js
+          node --check api/set-xp-mode.js
+          node --check api/admin-moderate-post.js
+          node --check services/r2Storage.js
+          node --check services/xpApi.js
+          node --check services/xpReferralAutomation.js
+          node --check services/reelRewards.js
+          node --check services/referralHandlers/applyReferral.js
+      - name: Test R2 media URL signing
+        run: node --test services/r2Storage.test.js
+      - name: TypeScript check
+        run: npx tsc --noEmit
+      - name: Build Vercel app
+        run: npm run build
       - name: Install Cloud Functions dependencies
         working-directory: functions
         run: npm install --ignore-scripts
