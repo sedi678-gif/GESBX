@@ -59,7 +59,8 @@ async function settleOneReferral(db, referralId) {
       return { settled: false, reason: 'threshold_not_reached', lifetimeXp };
     }
 
-    if (!isXpEnabled(inviter)) {
+    if (!isXpEnabled(inviter) || inviter.banned === true || inviter.frozen === true
+      || inviterUser.banned === true || inviterUser.frozen === true) {
       tx.update(referralRef, {
         thresholdReachedAt: Number(referral.thresholdReachedAt) || now,
         referredXpAtThreshold: lifetimeXp,
