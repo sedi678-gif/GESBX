@@ -65,7 +65,7 @@ import {
 } from '@/app/lib/adminConfig';
 
 import styles from '../social/social.module.css';
-import { callSecureFunction } from '@/app/lib/secureFunctions';
+import { callSecureApi, callSecureFunction } from '@/app/lib/secureFunctions';
 
 type WithdrawalReview = {
   id: string;
@@ -157,8 +157,9 @@ export default function AdminPanel({ userId, displayName }: AdminPanelProps) {
           'listSecurityReviews',
           { kind: 'withdrawals' }
         ),
-        callSecureFunction<{ kind: 'referrals' }, ReferralReview[]>(
-          'listSecurityReviews',
+        callSecureApi<{ kind: 'referrals' }, ReferralReview[]>(
+          '/api/referrals?action=listPendingReviews',
+          'listPendingReviews',
           { kind: 'referrals' }
         ),
       ]);
@@ -252,10 +253,14 @@ export default function AdminPanel({ userId, displayName }: AdminPanelProps) {
           { requestId: item.id, decision: decision as 'approve' | 'reject' | 'paid' }
         );
       } else {
-        await callSecureFunction('reviewReferral', {
-          referralId: item.id,
-          decision: decision === 'approve' ? 'approve' : 'reject',
-        });
+        await callSecureApi(
+          '/api/referrals?action=reviewReferral',
+          'reviewReferral',
+          {
+            referralId: item.id,
+            decision: decision === 'approve' ? 'approve' : 'reject',
+          },
+        );
       }
       await refreshSecurityReviews();
     } catch (error) {
