@@ -52,7 +52,7 @@ describe('arena interaction guards', () => {
   });
 
   it('Casus Duman göstərmir', () => {
-    assert.deepEqual(revealCasusCards(['duman', 'casus', 'qaya', 'guzgu']), ['casus', 'qaya', 'guzgu']);
+    assert.deepEqual(revealCasusCards(['duman', 'casus', 'qaya', 'guzgu']), ['casus', 'guzgu']);
     assert.deepEqual(sanitizeSpyReveal(['duman', 'duman', 'ogru']), ['ogru']);
   });
 
