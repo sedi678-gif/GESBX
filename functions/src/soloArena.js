@@ -399,7 +399,7 @@ async function listOfflineSoloArenaOpponents({ uid, payload }) {
   return db.runTransaction(async (tx) => {
     const own = await getOwnedPlayer(uid, payload.userId, tx);
     const publicSnap = await tx.get(db.collection('public_players').orderBy('score', 'desc').limit(MAX_OFFLINE_SCAN));
-    const candidates = publicSnap.docs.filter((doc) => doc.id !== own.playerId && /^\\d{1,20}$/.test(doc.id));
+    const candidates = publicSnap.docs.filter((doc) => doc.id !== own.playerId && /^\d{1,20}$/.test(doc.id));
     const playerSnaps = await Promise.all(candidates.map((doc) => tx.get(db.doc(`players/${doc.id}`))));
     const userSnaps = await Promise.all(candidates.map((doc) => tx.get(db.doc(`users/${doc.id}`))));
     const presenceSnaps = await Promise.all(candidates.map((doc) => tx.get(db.doc(`app_presence/${doc.id}`))));
