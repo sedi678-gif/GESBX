@@ -40,7 +40,7 @@ const onLikeDeleted = onDocumentDeleted('post_likes/{likeId}', async (event) => 
   await applyCounterEvent(`like-deleted-${event.id}`, ownerId, 'likesReceived', -1);
 });
 
-async function awardImageViewXp(event, view) {
+async function awardPostViewXp(event, view) {
   const viewerUid = String(event.params.viewerAuthUid || '');
   const viewerId = String(view.viewerId || '');
   const postId = String(view.postId || '');
@@ -71,7 +71,8 @@ async function awardImageViewXp(event, view) {
       || user.frozen === true || user.banned === true
       || !player.identityVerifiedAt
       || String(post.userId || '') !== String(view.ownerId || '')
-      || post.mediaType !== 'image') return;
+      || !['image', 'video'].includes(post.mediaType)
+      || view.rewardEligible === false) return;
 
     const counter = counterSnap.exists ? counterSnap.data() || {} : {};
     const viewNumber = Math.max(0, Math.trunc(Number(counter.viewsCount) || 0)) + 1;
@@ -79,11 +80,11 @@ async function awardImageViewXp(event, view) {
     const award = xpEnabled ? calculateViewXp(viewNumber) : 0;
     const xpAfter = storedXp(player) + award;
     const nextDailyXp = Math.round(((Number(counter.earnedXp) || 0) + award) * 10) / 10;
-    const result = { xp: award, dailyViews: viewNumber, dailyXp: nextDailyXp, dayKey, mediaType: 'image' };
+    const result = { xp: award, dailyViews: viewNumber, dailyXp: nextDailyXp, dayKey, mediaType: post.mediaType };
 
     tx.create(rewardRef, {
       viewerId, viewerUid, postId, ownerId: String(view.ownerId),
-      dayKey, viewNumber, amount: award, reason: xpEnabled ? (award > 0 ? 'image_view' : 'daily_view_cap') : 'xp_mode_disabled',
+      dayKey, viewNumber, amount: award, reason: xpEnabled ? (award > 0 ? (post.mediaType === 'image' ? 'image_view' : 'video_view') : 'daily_view_cap') : 'xp_mode_disabled',
       createdAt: FieldValue.serverTimestamp(),
     });
     tx.set(counterRef, {
@@ -108,7 +109,7 @@ const onPostViewCreated = onDocumentCreated(
   const view = event.data?.data();
   if (!view || view.viewerAuthUid !== event.params.viewerAuthUid) return;
   await applyCounterEvent(`view-created-${event.id}`, view.ownerId, 'viewsReceived', 1);
-  await awardImageViewXp(event, view);
+  await awardPostViewXp(event, view);
   },
 );
 
