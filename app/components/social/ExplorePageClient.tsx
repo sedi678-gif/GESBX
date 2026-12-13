@@ -148,6 +148,7 @@ export default function ExplorePageClient() {
   const [tapHeartNonce, setTapHeartNonce] = useState<number | null>(null);
   const tapHeartTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const tapHeartCounter = useRef(0);
+  const lastVideoTapAt = useRef(0);
 
   useEffect(() => () => {
     if (tapHeartTimer.current) clearTimeout(tapHeartTimer.current);
@@ -383,10 +384,16 @@ export default function ExplorePageClient() {
     // A single tap on a video shows the branded heart and toggles its like.
     if (Math.max(Math.abs(dx), Math.abs(dy)) < 44) {
       if (videoRef.current && media?.mediaType === 'video') {
-        setTapHeartNonce(++tapHeartCounter.current);
-        if (tapHeartTimer.current) clearTimeout(tapHeartTimer.current);
-        tapHeartTimer.current = setTimeout(() => setTapHeartNonce(null), 900);
-        void handleLike();
+        const now = Date.now();
+        if (now - lastVideoTapAt.current <= 320) {
+          lastVideoTapAt.current = 0;
+          setTapHeartNonce(++tapHeartCounter.current);
+          if (tapHeartTimer.current) clearTimeout(tapHeartTimer.current);
+          tapHeartTimer.current = setTimeout(() => setTapHeartNonce(null), 900);
+          void handleLike();
+        } else {
+          lastVideoTapAt.current = now;
+        }
       }
       return;
     }
