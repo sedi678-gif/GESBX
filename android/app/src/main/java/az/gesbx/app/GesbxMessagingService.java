@@ -93,7 +93,7 @@ public class GesbxMessagingService extends FirebaseMessagingService {
         if (call) {
             builder.setOngoing(true)
                 .setFullScreenIntent(contentIntent, true)
-                .setTimeoutAfter(125_000)
+                .setTimeoutAfter(185_000)
                 .addAction(R.drawable.ic_stat_gesbx, "Cavab ver", answerIntent)
                 .addAction(R.drawable.ic_stat_gesbx, "Rədd et", rejectIntent);
         }
