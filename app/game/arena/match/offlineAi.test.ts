@@ -3,6 +3,7 @@ import { describe, it } from 'node:test';
 import { createMatchSnapshot } from './turnOrder';
 import { buildArenaLoadout } from './loadout';
 import { chooseOfflineArenaMove } from './offlineAi';
+import { validateArenaDefenseLoadout } from '@/app/lib/arenaDefense/arenaDefenseConfig';
 import type { ArenaMatchState } from './types';
 
 function ids(id: string): Array<string | null> {
@@ -37,6 +38,13 @@ function offlineMatch(): ArenaMatchState {
 }
 
 describe('offline Arena AI policy', () => {
+  it('requires exactly five unique 1v1-compatible defense cards', () => {
+    assert.equal(validateArenaDefenseLoadout(['ogru', 'felaket', 'qutb', 'guzgu', 'duman']).length, 5);
+    assert.throws(() => validateArenaDefenseLoadout(['ogru', 'felaket', 'qutb', 'guzgu']));
+    assert.throws(() => validateArenaDefenseLoadout(['ogru', 'ogru', 'qutb', 'guzgu', 'duman']));
+    assert.throws(() => validateArenaDefenseLoadout(['ogru', 'felaket', 'qutb', 'guzgu', 'usyan']));
+  });
+
   it('chooses a legal move from the saved five-card defense deck', () => {
     const match = offlineMatch();
     const move = chooseOfflineArenaMove(match, 'B');
