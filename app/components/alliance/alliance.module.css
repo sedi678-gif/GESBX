@@ -9006,3 +9006,61 @@
 .rankPodiumStep { overflow:visible; }
 .rankPodiumStep:after { z-index:0; }
 .rankPodiumStep > * { position:relative; z-index:2; }
+
+
+/* Premium flag atelier controls — shared visual language with the live flag renderer. */
+.flagStudioPatternGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 9px;
+}
+.flagStudioPatternChoice {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 7px;
+  border: 1px solid rgba(148,163,184,.2);
+  border-radius: 12px;
+  color: #dbeafe;
+  background: linear-gradient(145deg,rgba(30,41,59,.92),rgba(2,6,23,.88));
+  box-shadow: inset 0 1px rgba(255,255,255,.07), 0 5px 12px rgba(0,0,0,.18);
+}
+.flagStudioPatternChoiceActive {
+  border-color: rgba(250,204,21,.82);
+  box-shadow: 0 0 0 1px rgba(250,204,21,.24), 0 0 18px rgba(250,204,21,.12), inset 0 1px rgba(255,255,255,.12);
+}
+.flagStudioPatternSample {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1.72;
+  border-radius: 6px;
+  border: 1px solid rgba(255,255,255,.24);
+  box-shadow: inset 0 1px 5px rgba(255,255,255,.16), 0 3px 6px rgba(0,0,0,.35);
+}
+.flagStudioPatternChoice small { font-size: 10px; font-weight: 800; text-align: center; }
+.flagStudioEmblemGrid {
+  display: grid;
+  grid-template-columns: repeat(8,minmax(0,1fr));
+  gap: 6px;
+}
+.flagStudioEmblemChoice {
+  min-width: 0;
+  aspect-ratio: 1;
+  border: 1px solid rgba(148,163,184,.2);
+  border-radius: 10px;
+  background: linear-gradient(145deg,rgba(51,65,85,.9),rgba(15,23,42,.95));
+  color: white;
+  font-size: 20px;
+  filter: drop-shadow(0 2px 2px rgba(0,0,0,.35));
+}
+.flagStudioEmblemChoiceActive {
+  border-color: #facc15;
+  background: linear-gradient(145deg,rgba(161,98,7,.55),rgba(30,41,59,.98));
+  box-shadow: 0 0 0 1px rgba(250,204,21,.3), 0 0 14px rgba(250,204,21,.16);
+}
+.flagStudioPatternChoice:disabled,.flagStudioEmblemChoice:disabled { opacity:.45; }
+@media (max-width: 420px) {
+  .flagStudioPatternGrid { grid-template-columns: repeat(3,minmax(0,1fr)); gap:6px; }
+  .flagStudioEmblemGrid { grid-template-columns: repeat(6,minmax(0,1fr)); }
+}
