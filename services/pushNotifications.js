@@ -268,7 +268,7 @@ async function inbox(req, res) {
     }
     const snapshot = await db.collection(`user_notifications/${profileId}/items`)
       .orderBy('createdAt', 'desc').limit(100).get();
-    const socialTypes = new Set(['follow', 'like', 'comment', 'comment_like']);
+    const socialTypes = new Set(['follow', 'like', 'comment', 'comment_like', 'referral_reward']);
     return res.status(200).json({
       notifications: snapshot.docs
         .filter((item) => socialTypes.has(String(item.data()?.type || '')))
