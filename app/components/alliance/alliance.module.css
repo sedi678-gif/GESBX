@@ -8558,18 +8558,19 @@
   height: 100%;
   filter: drop-shadow(0 2px 3px rgba(0,0,0,.55));
 }
-.allianceFlagPreviewEmblem .flagCrestIcon,
-.allianceFlagEmblemBtn .flagCrestIcon {
+:global(.flagCrestIcon) { display: inline-grid; place-items: center; line-height: 0; }
+.allianceFlagPreviewEmblem :global(.flagCrestIcon),
+.allianceFlagEmblemBtn :global(.flagCrestIcon) {
   display: inline-grid;
   place-items: center;
   line-height: 0;
 }
-.allianceFlagPreviewEmblem .flagCrestIcon svg {
+.allianceFlagPreviewEmblem :global(.flagCrestIcon) svg {
   width: 46%;
   height: 62%;
   overflow: visible;
 }
-.allianceFlagEmblemBtn .flagCrestIcon svg {
+.allianceFlagEmblemBtn :global(.flagCrestIcon) svg {
   width: 27px;
   height: 27px;
   overflow: visible;
@@ -8579,7 +8580,7 @@
   place-items: center;
   padding: 0;
 }
-.flagCrestRoar {
+:global(.flagCrestRoar) {
   transform-box: fill-box;
   transform-origin: center;
   animation: flagCrestRoar 1.6s ease-in-out infinite;
@@ -8589,5 +8590,15 @@
   52%, 68% { transform: scaleY(1.3); opacity: 1; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .flagCrestRoar { animation: none; }
+  :global(.flagCrestRoar) { animation: none; }
+}
+
+.allianceFlagEmblemBtn :global([data-emblem="🔥"]) svg,
+.allianceFlagPreviewEmblem :global([data-emblem="🔥"]) svg {
+  transform-origin: 50% 80%;
+  animation: flagFireFlicker .72s ease-in-out infinite alternate;
+}
+@keyframes flagFireFlicker {
+  from { transform: scale(.96, 1) rotate(-2deg); filter: drop-shadow(0 0 2px rgba(251,146,60,.45)); }
+  to { transform: scale(1.06, 1.08) rotate(2deg); filter: drop-shadow(0 0 8px rgba(251,146,60,.9)); }
 }
