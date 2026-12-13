@@ -98,7 +98,8 @@ module.exports = async function reelRewardsHandler(req, res) {
         });
         return { sessionId, startedAt: now, durationSeconds: duration };
       });
-      return sendJson(res, 200, result);
+      const { shouldCheckReferral, ...publicResult } = result || {};
+    return sendJson(res, 200, publicResult);
     }
 
     const sessionRef = db.doc('reel_view_sessions/' + payload.sessionId);
@@ -172,6 +173,7 @@ module.exports = async function reelRewardsHandler(req, res) {
         xp: award, dailyXp: nextDailyXp,
         dailyViews: capped ? VIEW_DAILY_LIMIT : viewNumber,
         capped: capped || viewNumber >= VIEW_DAILY_LIMIT,
+        shouldCheckReferral: award > 0 && player.hasAppliedReferral === true,
       };
       tx.update(sessionRef, { status: 'completed', completedAt: now, updatedAt: FieldValue.serverTimestamp() });
       tx.create(completionRef, {
@@ -206,7 +208,7 @@ module.exports = async function reelRewardsHandler(req, res) {
       }
       return response;
     });
-    if (action === 'completeReelRewardView' && Number(result?.xp) > 0) {
+    if (action === 'completeReelRewardView' && result?.shouldCheckReferral === true) {
       await settlePendingReferralsForPlayer(db, String(payload.userId), { referred: true }).catch((error) => {
         console.error('[XP referral automation] reel reward settlement failed:', error?.message || error);
       });
