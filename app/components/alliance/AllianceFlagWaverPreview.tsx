@@ -155,10 +155,45 @@ function drawFlagTexture(flag: AllianceFlagConfig, target: HTMLCanvasElement, do
     const image = new Image();
     image.crossOrigin = 'anonymous';
     image.onload = () => {
-      const scale = Math.max(width / image.width, height / image.height);
+      const coverScale = Math.max(width / image.width, height / image.height);
+      const scale = coverScale * Math.max(1, Math.min(2.2, (flag.imageScale ?? 100) / 100));
       const drawWidth = image.width * scale;
       const drawHeight = image.height * scale;
-      ctx.drawImage(image, (width - drawWidth) / 2, (height - drawHeight) / 2, drawWidth, drawHeight);
+      const offsetX = Math.max(-100, Math.min(100, flag.imageOffsetX ?? 0)) * width * 0.0035;
+      const offsetY = Math.max(-100, Math.min(100, flag.imageOffsetY ?? 0)) * height * 0.0035;
+      ctx.drawImage(image, (width - drawWidth) / 2 + offsetX, (height - drawHeight) / 2 + offsetY, drawWidth, drawHeight);
+
+      const tintColors: Record<string, string> = {
+        gold: '#f5b942', ice: '#7dd3fc', violet: '#a78bfa', crimson: '#e11d48',
+      };
+      const tint = flag.imageTint ? tintColors[flag.imageTint] : undefined;
+      if (tint) {
+        ctx.save();
+        ctx.globalCompositeOperation = 'source-atop';
+        ctx.globalAlpha = 0.24;
+        ctx.fillStyle = tint;
+        ctx.fillRect(0, 0, width, height);
+        ctx.restore();
+      }
+
+      const frame = flag.imageFrame ?? 'gold';
+      if (frame !== 'none') {
+        const inset = 13;
+        const colors: Record<string, string> = {
+          gold: '#f6d889', silver: '#dbeafe', obsidian: '#64748b',
+        };
+        ctx.save();
+        ctx.lineWidth = frame === 'obsidian' ? 18 : 14;
+        ctx.strokeStyle = colors[frame] ?? colors.gold;
+        ctx.shadowColor = colors[frame] ?? colors.gold;
+        ctx.shadowBlur = frame === 'gold' ? 13 : 7;
+        ctx.strokeRect(inset, inset, width - inset * 2, height - inset * 2);
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = 'rgba(255,255,255,.72)';
+        ctx.shadowBlur = 0;
+        ctx.strokeRect(inset + 5, inset + 5, width - (inset + 5) * 2, height - (inset + 5) * 2);
+        ctx.restore();
+      }
       ctx.restore();
       done();
     };
@@ -381,7 +416,7 @@ export default function AllianceFlagWaverPreview({ flag }: { flag: AllianceFlagC
       runtime.material.needsUpdate = true;
     });
     return () => { cancelled = true; };
-  }, [flag.backgroundColor, flag.accentColor, flag.thirdColor, flag.emblem, flag.pattern, flag.shape, flag.imageUrl]);
+  }, [flag.backgroundColor, flag.accentColor, flag.thirdColor, flag.emblem, flag.pattern, flag.shape, flag.imageUrl, flag.imageOffsetX, flag.imageOffsetY, flag.imageScale, flag.imageTint, flag.imageFrame]);
 
   return (
     <div className={styles.allianceFlagWaverStage} aria-label="FlagWaver 3D bayraq önizləməsi">
