@@ -21,6 +21,28 @@ function vipBoostRate(player, now) {
     && (player?.isVipLifetime === true || vipUntil > now);
 }
 
+const optionsSchema = z.object({
+  userId: z.string().regex(/^\\d{1,20}$/),
+}).strict();
+
+async function getDiscoverBoostOptions({ uid, payload }) {
+  const owned = await getOwnedPlayer(uid, payload.userId);
+  const isVip = vipBoostRate(owned.player, Date.now());
+  const unitSeconds = isVip ? 15 : 10;
+  const seconds = isVip
+    ? [15, 30, 45, 60, 120, 180, 240, 300]
+    : [10, 20, 30, 60, 120, 180, 240, 300];
+  return {
+    isVip,
+    xpModeEnabled: owned.player.proPanelActive !== true && owned.player.xpModeEnabled !== false,
+    options: seconds.map((durationSeconds) => ({
+      durationMs: durationSeconds * 1000,
+      cost: (durationSeconds / unitSeconds) * 100,
+      label: durationSeconds < 60 ? durationSeconds + ' saniyə' : (durationSeconds / 60) + ' dəqiqə',
+    })),
+  };
+}
+
 async function purchaseDiscoverBoost({ uid, payload, operationId, rateLimit }) {
   const now = Date.now();
   return db.runTransaction(async (tx) => {
@@ -59,3 +81,4 @@ async function purchaseDiscoverBoost({ uid, payload, operationId, rateLimit }) {
 }
 
 exports.purchaseDiscoverBoost = secureCallable('purchaseDiscoverBoost', schema, purchaseDiscoverBoost, { max: 5, windowMs: 60_000 });
+exports.getDiscoverBoostOptions = secureCallable('getDiscoverBoostOptions', optionsSchema, getDiscoverBoostOptions, { max: 10, windowMs: 60_000 });
