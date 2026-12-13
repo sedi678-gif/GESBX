@@ -11,10 +11,10 @@ import styles from './alliance.module.css';
 
 export default function AllianceChatDock() {
   const { user } = useUser();
-  const userName = user?.displayName || user?.email || getLocalProfileDisplayName();
+  const userName = myProfile?.displayName || user?.displayName || getLocalProfileDisplayName() || 'Oyunçu';
   const busy = useAllianceScreenBusy();
   const [open, setOpen] = useState(false);
-  const { activeAlliance, globalMessages, allianceMessages, handleSendMessage } = useAllianceBrain();
+  const { activeAlliance, myProfile, players, globalMessages, allianceMessages, handleSendMessage } = useAllianceBrain();
   const latestAllianceMessages = allianceMessages.slice(-2);
 
   useEffect(() => {
@@ -32,7 +32,7 @@ export default function AllianceChatDock() {
         <AllianceMapEmbeddedChat
           globalMessages={globalMessages}\n          allianceMessages={allianceMessages}
           activeAlliance={activeAlliance}
-          currentUserName={userName}
+          currentUserName={userName}\n          players={players}
           onSendMessage={(text, channel) => void handleSendMessage(text, channel)}
           onCollapse={() => setOpen(false)}
         />
