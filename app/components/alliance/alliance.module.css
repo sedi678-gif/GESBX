@@ -8624,3 +8624,39 @@
 @media (max-width: 420px) {
   .allianceFlag3DStage { width: min(100%, 230px); height: 154px; }
 }
+
+
+/* FlagWaver-inspired 3D fabric preview. The studio flag has no rigid silver frame. */
+.allianceFlagWaverStage {
+  position: relative;
+  width: min(100%, 300px);
+  height: 190px;
+  margin: 0 auto;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  isolation: isolate;
+}
+.allianceFlagWaverFallback {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  opacity: .98;
+}
+.allianceFlagWaverCanvas {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+.allianceFlagWaverCanvas canvas {
+  display: block;
+  width: 100% !important;
+  height: 100% !important;
+}
+@media (max-width: 420px) {
+  .allianceFlagWaverStage { width: min(100%, 260px); height: 168px; }
+}

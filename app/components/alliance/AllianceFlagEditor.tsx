@@ -10,7 +10,7 @@ import { uploadAllianceFlagImage } from '@/app/lib/allianceFlagMediaService';
 import { useAllianceBrain } from './AllianceBrainContext';
 import { AllianceFlagConfig } from './types';
 import AllianceFlagPreview from './AllianceFlagPreview';
-import AllianceFlag3DPreview from './AllianceFlag3DPreview';
+import AllianceFlagWaverPreview from './AllianceFlagWaverPreview';
 import AllianceFlagEmblem from './AllianceFlagEmblem';
 import {
   FLAG_ACCENT_PRESETS, FLAG_BG_PRESETS, FLAG_EMBLEM_PRESETS,
@@ -78,8 +78,8 @@ export default function AllianceFlagEditor() {
       setError('Yalnız PNG formatında bayraq şəkli seçə bilərsiniz.');
       return;
     }
-    if (file.size > 15 * 1024 * 1024) {
-      setError('Şəkil 15 MB-dan kiçik olmalıdır.');
+    if (file.size > 8 * 1024 * 1024) {
+      setError('PNG şəkli 8 MB-dan kiçik olmalıdır.');
       return;
     }
     setError('');
@@ -152,7 +152,7 @@ export default function AllianceFlagEditor() {
           <span>{activeAlliance?.name || 'İttifaq bayrağı'}</span>
         </div>
         <div className={styles.allianceFlagEditorPreviewRow}>
-          <AllianceFlag3DPreview flag={draft} />
+          <AllianceFlagWaverPreview flag={draft} />
         </div>
         <div className={styles.flagStudioStageBottom}>
           <span><Sparkles size={12} /> Hər dəyişiklik dərhal görünür</span>
