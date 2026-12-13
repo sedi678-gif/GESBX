@@ -260,8 +260,19 @@ export async function updateAllianceFlag(
 
   const patch: { flag: AllianceFlagConfig } = { flag: normalized };
 
-  await callSecureFunction('updateAllianceFlag', { userId: actorId, allianceId, flag: patch.flag });
-  return normalized;
+  // Firestore rules explicitly authorize this leader-only flag field update.
+  // Write the durable Storage URL directly, then read it back before reporting success.
+  await withTimeout(
+    updateDoc(allianceRef, { flag: patch.flag }),
+    10_000,
+    'Bayraq Firestore-da saxlanmadı. Yenidən cəhd edin.',
+  );
+  const verified = await withTimeout(getDoc(allianceRef), 8_000, 'Saxlanmış bayraq yoxlanıla bilmədi.');
+  const savedFlag = verified.exists() ? normalizeAllianceFlag((verified.data() as AllianceData).flag) : null;
+  if (!savedFlag || savedFlag.imageUrl !== normalized.imageUrl) {
+    throw new Error('Bayraq serverdə təsdiqlənmədi. Şəkil yadda saxlanmayıb.');
+  }
+  return savedFlag;
 }
 
 export async function updateAllianceName(
