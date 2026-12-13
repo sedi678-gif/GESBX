@@ -881,9 +881,8 @@ export async function recordPostView(
   const authUser = await ensureFirebaseAuth();
   if (!authUser) return false;
 
-  const day = new Date(Date.now() + 4 * 60 * 60 * 1000).toISOString().slice(0, 10);
-  const viewId = [postId, viewerId, day].map(encodeURIComponent).join('_');
-  const viewRef = doc(db, 'post_views', authUser.uid, 'views', viewId);
+  // Each client write is only a view event. Firebase derives the daily key and deduplicates it server-side.
+  const viewRef = doc(collection(db, 'post_views', authUser.uid, 'views'));
   const postRef = doc(db, 'posts', postId);
 
   return runTransaction(db, async (tx) => {
@@ -907,7 +906,7 @@ export async function recordPostView(
       viewedAt,
       rewardEligible,
     });
-    tx.update(postRef, { views: increment(1), lastViewMarker: viewId });
+    tx.update(postRef, { views: increment(1), lastViewMarker: viewRef.id });
     return true;
   });
 }
