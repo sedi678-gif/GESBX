@@ -90,6 +90,11 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="https" android:host="gesbx.vercel.app" />
             </intent-filter>
+
+            <intent-filter>
+                <action android:name="az.gesbx.app.OPEN_NOTIFICATION" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
         </activity>
 
         <provider
