@@ -81,6 +81,50 @@ function presenceIsOnline(snapshot, now) {
   return data.isOnline === true && updatedAt > 0 && now - updatedAt < PRESENCE_STALE_MS;
 }
 
+async function hasSuitableOnlineOpponent(tx, own, now) {
+  const presenceSnap = await tx.get(
+    db.collection('app_presence').where('isOnline', '==', true).limit(MAX_ONLINE_SCAN)
+  );
+  const docs = presenceSnap.docs.filter((doc) =>
+    doc.id !== own.playerId
+    && presenceIsOnline(doc, now)
+    && typeof doc.data()?.firebaseUid === 'string'
+  );
+  if (!docs.length) return false;
+
+  const playerSnaps = await Promise.all(docs.map((doc) => tx.get(db.doc(`players/${doc.id}`))));
+  const userSnaps = await Promise.all(docs.map((doc) => tx.get(db.doc(`users/${doc.id}`))));
+  const cooldownSnaps = await Promise.all(docs.map((doc) => tx.get(cooldownRef(own.playerId, doc.id))));
+  const ticketSnaps = await Promise.all(docs.map((doc) => tx.get(db.doc(`solo_arena_queue/${doc.data().firebaseUid}`))));
+  const matchSnaps = await Promise.all(docs.map((doc, index) => {
+    const ticket = ticketSnaps[index].exists ? ticketSnaps[index].data() : null;
+    const matchId = ticket?.state === 'matched' ? String(ticket.matchId || '') : '';
+    return matchId ? tx.get(db.doc(`arena_matches/${matchId}`)) : Promise.resolve(null);
+  }));
+
+  return docs.some((doc, index) => {
+    const playerSnap = playerSnaps[index];
+    const userSnap = userSnaps[index];
+    if (!playerSnap.exists || !userSnap.exists) return false;
+    const player = playerSnap.data();
+    const user = userSnap.data();
+    const candidateUid = String(doc.data()?.firebaseUid || '');
+    const ticket = ticketSnaps[index].exists ? ticketSnaps[index].data() : null;
+    const activeMatch = matchSnaps[index];
+    const hasActiveMatch = Boolean(activeMatch?.exists && activeMatch.data().status !== 'closed');
+    return !hasActiveMatch
+      && player.firebaseUid === candidateUid
+      && user.firebaseUid === candidateUid
+      && player.banned !== true && player.frozen !== true
+      && user.banned !== true && user.frozen !== true
+      && identityVerified(player)
+      && isXpEnabled(player)
+      && activeShields(player, now).length === 0
+      && !cooldownActive(cooldownSnaps[index], now)
+      && !(ticket?.state === 'matched' && hasActiveMatch);
+  });
+}
+
 function arenaDefenseLoadout(player, playerId, matchId) {
   const selected = [];
   const stored = Array.isArray(player?.arenaDefenseLoadout)
@@ -474,6 +518,9 @@ async function startOfflineSoloArenaMatch({ uid, payload }) {
       tx.get(targetPlayerRef), tx.get(targetUserRef), tx.get(targetPresenceRef),
       tx.get(targetCooldownRef), tx.get(ownTicketRef),
     ]);
+    if (await hasSuitableOnlineOpponent(tx, own, now)) {
+      throw new HttpsError('failed-precondition', 'Uyğun online rəqib mövcuddur. Əvvəl canlı döyüş axtarışı tamamlanmalıdır.');
+    }
     if (!targetPlayerSnap.exists || !targetUserSnap.exists) throw new HttpsError('not-found', 'Offline oyunçu tapılmadı.');
     const target = targetPlayerSnap.data();
     const targetUser = targetUserSnap.data();
