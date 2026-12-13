@@ -5,7 +5,7 @@ This document is the source-of-truth specification for XP behavior. All reward e
 ## Product rules
 
 - Post creation: 450 XP for each of the first 10 eligible posts in a Baku day. Images, videos, Shorts, and Reels use the same reward. Expiring/deleting a post never reverses an already-earned reward.
-- Views: one shared per-user daily counter across eligible images, videos, Shorts, and Reels. Views 1–500 award 5 XP each; views 501–800 award 0.1 XP each; views 801+ award 0 XP. Counter period uses Asia/Baku day keys.
+- Views: one shared per-user daily counter across image and video post views plus verified Shorts/Reels sessions. Views 1–500 award 5 XP each; views 501–800 award 0.1 XP each; views 801+ award 0 XP. Counter period uses Asia/Baku day keys.
 - Referral: the referred player's cumulative lifetime XP earned must reach 8,000 before the inviter receives 1,000 XP. Use cumulative earned XP, not the current spendable balance. Award at most once. If the inviter has XP/social mode disabled at threshold time, keep the reward pending until XP mode is enabled.
 - 1v1: each validated damage tick transfers up to the damage amount from the defender's current XP balance to the attacker. The transfer is capped by the defender's available balance. Equal damage ends as a draw without another round. XP-disabled players may initiate a match but are excluded from opponent selection; while either participant has XP disabled, no XP transfer occurs.
 - Discover boost: 100 XP buys 10 seconds for a standard account or 15 seconds for an active VIP account. Spending XP reduces the wallet but does not reduce earned-XP leaderboard totals or alliance contribution.
@@ -23,9 +23,9 @@ This document is the source-of-truth specification for XP behavior. All reward e
 - `xp_leaderboard_weekly/{BakuMonday}/entries/{allianceId}`: weekly alliance XP score.
 - `xp_view_rewards/{eventId}`, `xp_post_rewards/{postId}`, `arena_xp_processed/{matchId}_{tickIndex}`: idempotency records.
 
-## Referral UI requirement (planned)
+## Referral UI and notification
 
-When a user invites someone, show a clear pending-reward notice: “Dəvət etdiyin şəxs 8 000 XP qazandıqdan sonra sən 1 000 XP qazanacaqsan.” The notice should show progress toward 8,000 XP and change to a completed/rewarded state after the one-time credit. This UI requirement is intentionally recorded here for the referral screen implementation.
+When a user invites someone, show the pending-reward notice: “Dəvət etdiyin şəxs 8 000 XP qazandıqdan sonra sən 1 000 XP qazanacaqsan.” Show progress toward 8,000 XP. A Firestore player-update trigger awards the inviter once the threshold is reached, and creates a `user_notifications` inbox item. If the inviter has XP mode OFF, the reward remains pending and is automatically credited when XP mode is turned ON.
 
 ## Engineering constraints
 
