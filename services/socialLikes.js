@@ -135,9 +135,11 @@ module.exports = async function socialLikes(req, res) {
       }
       throw new ApiError(401, 'AUTH_TOKEN_INVALID');
     }
-    if (!identity?.uid || identity.firebase?.sign_in_provider === 'anonymous') {
-      throw new ApiError(401, 'REGISTERED_ACCOUNT_REQUIRED');
+    if (!identity?.uid) {
+      throw new ApiError(401, 'AUTH_REQUIRED');
     }
+    // The exact users/{profileId}.firebaseUid ownership check below remains
+    // mandatory, so anonymous sessions cannot act on another user's profile.
 
     const body = req.body || {};
     const profileId = String(body.userId || '').trim();
