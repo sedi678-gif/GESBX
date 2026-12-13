@@ -182,7 +182,7 @@ module.exports = async function reelRewardsHandler(req, res) {
       if ((Number(session.heartbeatCount) || 0) < heartbeats) throw new ApiError(409, 'WATCH_ACTIVITY_NOT_CONFIRMED');
       if (elapsed > Math.max(180, videoSeconds * 4)) throw new ApiError(408, 'SESSION_EXPIRED');
 
-      const dailyViews = Math.max(0, Math.trunc(Number(daily.viewsCount ?? daily.earnedXp) || 0));
+      const dailyViews = Math.max(0, Math.trunc(Number(daily.viewsCount ?? daily.count) || 0));
       const dailyXp = Math.max(0, Number(daily.earnedXp) || 0);
       const viewNumber = dailyViews + 1;
       const capped = viewNumber > VIEW_DAILY_LIMIT;
