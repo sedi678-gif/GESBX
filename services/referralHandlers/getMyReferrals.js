@@ -5,6 +5,7 @@ const {
   sendJson,
   verifySecureRequest,
 } = require('../apiSecurity');
+const { getLifetimeEarnedXp } = require('../../functions/src/xpEngine');
 
 const USER_ID_PATTERN = /^\d{1,20}$/;
 
@@ -60,15 +61,16 @@ module.exports = async function getMyReferralsHandler(req, res) {
       const referredPlayerId = String(referral.referredPlayerId || '').trim();
       if (!referredPlayerId) continue;
       const referredPlayerSnap = await db.doc(`players/${referredPlayerId}`).get();
+      const referredPlayer = referredPlayerSnap.exists ? referredPlayerSnap.data() || {} : {};
       const referredXp = referredPlayerSnap.exists
-        ? Math.max(0, Number(referredPlayerSnap.data()?.xp) || 0)
+        ? await getLifetimeEarnedXp({ db, playerId: referredPlayerId, player: referredPlayer })
         : 0;
       const isActive = referral.status === 'active';
       referrals.push({
         id: doc.id,
         ...referral,
         referredXp,
-        progressPercent: Math.min(100, Math.round((referredXp / 6000) * 100)),
+        progressPercent: Math.min(100, Math.round((referredXp / REFERRAL_XP_THRESHOLD) * 100)),
         isActive,
         isPending: referral.status === 'pending',
         rewardEarned: isActive ? Math.max(0, Number(referral.rewardXp) || 0) : 0,
@@ -87,7 +89,7 @@ module.exports = async function getMyReferralsHandler(req, res) {
       pendingCount,
       walletActivated: Number(player.walletActivatedAt) > 0,
       walletActivatedAt: Number(player.walletActivatedAt) || 0,
-      xpThreshold: 6000,
+      xpThreshold: REFERRAL_XP_THRESHOLD,
     });
   } catch (error) {
     const status = error instanceof ApiError ? error.status : 500;
