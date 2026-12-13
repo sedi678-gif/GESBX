@@ -333,6 +333,8 @@ function matchWrite(match: ArenaMatchState): Record<string, unknown> {
     loadouts: match.loadouts,
     usedActionIds: match.usedActionIds,
     gameMode: match.gameMode,
+    matchType: match.matchType ?? null,
+    offlineOpponentId: match.offlineOpponentId ?? null,
     homeAllianceId: match.homeAllianceId,
     awayAllianceId: match.awayAllianceId,
     reaction: match.reaction,
@@ -496,6 +498,7 @@ export async function createArenaMatch(input: {
   displayNames?: Record<string, string>;
   matchId?: string;
   gameMode?: '1v1' | '5v5';
+  matchType: 'solo_random' | 'alliance';
   homeAllianceId?: string;
   awayAllianceId?: string;
 }): Promise<ArenaMatchState> {
@@ -519,6 +522,7 @@ export async function createArenaMatch(input: {
         displayNames: input.displayNames,
         serverNow: now,
         gameMode: input.gameMode,
+        matchType: input.matchType,
         homeAllianceId: input.homeAllianceId,
         awayAllianceId: input.awayAllianceId,
       });
