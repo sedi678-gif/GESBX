@@ -37,6 +37,25 @@ function calculatePostXp(dailyPostNumber) {
   return n >= 1 && n <= POST_DAILY_LIMIT ? POST_XP_PER_POST : 0;
 }
 
+function calculateDamageTransfer(damage, defenderBalance, xpEnabled = true) {
+  if (!xpEnabled) return 0;
+  const damageXp = Math.max(0, Math.trunc(Number(damage) || 0));
+  const balance = Math.max(0, Math.round((Number(defenderBalance) || 0) * 10) / 10);
+  return Math.round(Math.min(damageXp, balance) * 10) / 10;
+}
+
+function isVipBoostRate(player, now = Date.now()) {
+  const cosmeticsVipUntil = Number(player?.cosmetics?.vip?.expiresAt) || 0;
+  const vipUntil = Math.max(
+    Number(player?.vipExpiresAt) || 0,
+    Number(player?.creatorPanelExpiresAt) || 0,
+    cosmeticsVipUntil,
+  );
+  return player?.userPlan === 'VIP_PRO'
+    && player?.hasVipPass === true
+    && (player?.isVipLifetime === true || vipUntil > now);
+}
+
 function isXpEnabled(player) {
   return player?.proPanelActive !== true && player?.xpModeEnabled !== false;
 }
@@ -156,6 +175,6 @@ module.exports = {
   VIEW_DAILY_LIMIT, VIEW_FIRST_TIER_LIMIT, VIEW_FIRST_TIER_XP, VIEW_NEXT_TIER_XP,
   REFERRAL_XP_THRESHOLD, REFERRAL_REWARD_XP,
   BOOST_STANDARD_SECONDS_PER_100_XP, BOOST_VIP_SECONDS_PER_100_XP,
-  bakuDayKey, bakuWeekKey, calculateViewXp, calculatePostXp, isXpEnabled,
+  bakuDayKey, bakuWeekKey, calculateViewXp, calculatePostXp, calculateDamageTransfer, isVipBoostRate, isXpEnabled,
   writeXpLedgerTx, getLifetimeEarnedXpTx, getLifetimeEarnedXp,
 };
