@@ -3,6 +3,7 @@ const { onCall, HttpsError } = require('firebase-functions/v2/https');
 const { getFirestore } = require('firebase-admin/firestore');
 const { ADMIN_UIDS, adminUid, operationDocId, writeXpLedger, bakuDayKey, FieldValue, storedXp } = require('./security');
 const { planWeeklyRewards } = require('./arenaWeeklyPlanner');
+const { processArenaMatchXp } = require('./arenaXp');
 
 const db = getFirestore();
 const REGION = 'us-central1';
@@ -11,6 +12,9 @@ async function awardSoloArenaXp(uid, matchId) {
   const matchRef = db.doc(`arena_matches/${matchId}`);
   const matchRewardRef = db.doc(`solo_arena_xp_rewards/${matchId}`);
   const matchProofRef = db.doc(`solo_arena_matches/${matchId}`);
+
+  // Ensure all damage ticks are applied before the match is considered settled.
+  const processed = await processArenaMatchXp(matchId);
   return db.runTransaction(async (tx) => {
     const [matchSnap, proofSnap, oldReward] = await Promise.all([
       tx.get(matchRef), tx.get(matchProofRef), tx.get(matchRewardRef),
@@ -40,84 +44,18 @@ async function awardSoloArenaXp(uid, matchId) {
       throw new HttpsError('failed-precondition', 'Təsadüfi 1v1 matçın iştirakçıları düzgün deyil.');
     }
 
-    const homeRef = db.doc(`players/${homeId}`);
-    const awayRef = db.doc(`players/${awayId}`);
-    const [homeSnap, awaySnap] = await Promise.all([tx.get(homeRef), tx.get(awayRef)]);
-    if (!homeSnap.exists || !awaySnap.exists) throw new HttpsError('not-found', 'Döyüşçü profili tapılmadı.');
-    const home = homeSnap.data();
-    const away = awaySnap.data();
-    const homeUid = String(home.firebaseUid || '');
-    const awayUid = String(away.firebaseUid || '');
-    if (!homeUid || !awayUid || homeUid === awayUid
-      || proof.authUids?.[0] !== homeUid || proof.authUids?.[1] !== awayUid) {
-      throw new HttpsError('permission-denied', 'Döyüşçü hesabları uyğun gəlmir.');
-    }
-
-    const winnerId = String(match.result?.winnerPlayerId || '');
-    const loserId = String(match.result?.loserPlayerId || '');
     const winnerScore = Math.max(0, Math.trunc(Number(match.result?.winnerScore) || 0));
     const loserScore = Math.max(0, Math.trunc(Number(match.result?.loserScore) || 0));
-    const difference = winnerId && loserId ? Math.max(0, winnerScore - loserScore) : 0;
-    const dayKey = bakuDayKey();
-    const homeDailyRef = db.doc(`xp_leaderboard_daily/${dayKey}/entries/${homeId}`);
-    const awayDailyRef = db.doc(`xp_leaderboard_daily/${dayKey}/entries/${awayId}`);
-    const homeLedgerRef = db.doc(`xp_ledger/${operationDocId(homeUid, `solo_arena_${matchId}`)}`);
-    const awayLedgerRef = db.doc(`xp_ledger/${operationDocId(awayUid, `solo_arena_${matchId}`)}`);
-    const [homeDaily, awayDaily, homeLedger, awayLedger] = await Promise.all([
-      tx.get(homeDailyRef), tx.get(awayDailyRef), tx.get(homeLedgerRef), tx.get(awayLedgerRef),
-    ]);
-    if (homeLedger.exists || awayLedger.exists) {
-      throw new HttpsError('failed-precondition', 'Döyüş XP köçürməsi əvvəl icra edilib.');
-    }
-
-    const winnerDaily = winnerId === homeId ? homeDaily : winnerId === awayId ? awayDaily : null;
-    const loserDaily = loserId === homeId ? homeDaily : loserId === awayId ? awayDaily : null;
-    const winnerRef = winnerId === homeId ? homeDailyRef : winnerId === awayId ? awayDailyRef : null;
-    const loserRef = loserId === homeId ? homeDailyRef : loserId === awayId ? awayDailyRef : null;
-    const winnerPlayer = winnerId === homeId ? home : winnerId === awayId ? away : null;
-    const loserPlayer = loserId === homeId ? home : loserId === awayId ? away : null;
-    const winnerUid = winnerId === homeId ? homeUid : winnerId === awayId ? awayUid : '';
-    const loserUid = loserId === homeId ? homeUid : loserId === awayId ? awayUid : '';
-    const winnerLedger = winnerId === homeId ? homeLedgerRef : winnerId === awayId ? awayLedgerRef : null;
-    const loserLedger = loserId === homeId ? homeLedgerRef : loserId === awayId ? awayLedgerRef : null;
-    const winnerBalance = winnerPlayer ? storedXp(winnerPlayer) : 0;
-    const loserBalance = loserPlayer ? storedXp(loserPlayer) : 0;
-    const bothXpEnabled = winnerPlayer?.proPanelActive !== true && loserPlayer?.proPanelActive !== true && winnerPlayer?.xpModeEnabled !== false && loserPlayer?.xpModeEnabled !== false;
-    const transfer = winnerRef && loserRef && winnerLedger && loserLedger && bothXpEnabled
-      && winnerPlayer?.banned !== true && winnerPlayer?.frozen !== true
-      && loserPlayer?.banned !== true && loserPlayer?.frozen !== true
-      ? Math.min(difference, loserBalance)
-      : 0;
-
-    if (transfer > 0) {
-      const winnerAfter = winnerBalance + transfer;
-      const loserAfter = loserBalance - transfer;
-      const winnerName = String(winnerPlayer.displayName || winnerPlayer.username || winnerPlayer.name || winnerId);
-      const loserName = String(loserPlayer.displayName || loserPlayer.username || loserPlayer.name || loserId);
-      tx.update(db.doc(`players/${winnerId}`), { xp: winnerAfter, updatedAt: Date.now() });
-      tx.update(db.doc(`players/${loserId}`), { xp: loserAfter, updatedAt: Date.now() });
-      writeXpLedger(tx, winnerLedger, {
-        uid: winnerUid, playerId: winnerId, name: winnerName, allianceId: winnerPlayer.allianceId || '',
-        operationId: `solo_arena_${matchId}`, type: 'solo_arena_transfer_in',
-        amount: transfer, xpAfter: winnerAfter, source: matchId,
-        result: { matchId, winnerPlayerId: winnerId, transfer },
-      });
-      writeXpLedger(tx, loserLedger, {
-        uid: loserUid, playerId: loserId, name: loserName, allianceId: loserPlayer.allianceId || '',
-        operationId: `solo_arena_${matchId}`, type: 'solo_arena_transfer_out',
-        amount: -transfer, xpAfter: loserAfter, source: matchId,
-        result: { matchId, winnerPlayerId: winnerId, transfer },
-      });
-    }
-
     const receipt = {
-      matchId, dateKey: dayKey, playerIds: [homeId, awayId],
-      winnerPlayerId: winnerId || null, loserPlayerId: loserId || null,
-      damageDifference: difference, transferredXp: transfer,
-      xpTransfers: transfer > 0 ? [
-        { playerId: winnerId, amount: transfer },
-        { playerId: loserId, amount: -transfer },
-      ] : [],
+      matchId,
+      dateKey: bakuDayKey(),
+      playerIds: [homeId, awayId],
+      winnerPlayerId: match.result?.winnerPlayerId || null,
+      loserPlayerId: match.result?.loserPlayerId || null,
+      damageDifference: Math.abs(winnerScore - loserScore),
+      transferredXp: processed.xpTransfers.reduce((sum, item) => sum + Math.max(0, Number(item.amount) || 0), 0),
+      xpTransfers: processed.xpTransfers,
+      settlementMode: 'per_damage_tick',
       createdAt: FieldValue.serverTimestamp(),
     };
     tx.create(matchRewardRef, receipt);
