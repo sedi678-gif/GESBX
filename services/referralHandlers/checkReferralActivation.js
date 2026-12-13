@@ -69,10 +69,16 @@ module.exports = async function checkReferralActivationHandler(req, res) {
         if (needsLifetimeBackfill) tx.set(referredPlayerRef, {
           lifetimeXpEarned: referredXp, lifetimeXpBackfilledAt: FieldValue.serverTimestamp(),
         }, { merge: true });
-        return {
+        const response = {
           referralId, status: 'pending', xpThreshold: threshold, currentXp: referredXp,
           progressPercent: Math.round((referredXp / threshold) * 100), notActive: true,
         };
+        tx.create(operationRef, {
+          authUid: identity.uid, operationId, action: 'checkReferralActivation',
+          result: response, createdAt: FieldValue.serverTimestamp(),
+        });
+        tx.set(rate.ref, rate.next);
+        return response;
       }
       if (!inviterPlayerSnap.exists) throw new ApiError(404, 'REFERRAL_INVITER_PROFILE_MISSING');
 
