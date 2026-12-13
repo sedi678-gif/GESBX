@@ -242,7 +242,18 @@ async function checkReferralActivation({ uid, payload, operationId, rateLimit, i
       return { referralId: referralRef.id, status: 'active', alreadyActive: true, duplicate: true };
     }
 
-    const nextXp = storedXp(inviterPlayerSnap.data()) + REFERRAL_REWARD_XP;
+    const inviterPlayer = inviterPlayerSnap.data() || {};
+    if (inviterPlayer.xpModeEnabled === false) {
+      const result = {
+        referralId: referralRef.id, status: 'pending', rewardXp: 0,
+        thresholdReached: true, rewardPending: true,
+      };
+      tx.update(referralRef, { thresholdReachedAt: now, rewardPending: true });
+      tx.create(operationRef, { authUid: uid, operationId, action: 'checkReferralActivation', result, createdAt: FieldValue.serverTimestamp() });
+      tx.set(rate.ref, rate.next);
+      return result;
+    }
+    const nextXp = storedXp(inviterPlayer) + REFERRAL_REWARD_XP;
     const result = {
       referralId: referralRef.id,
       status: 'active',
@@ -298,7 +309,10 @@ async function getMyReferrals({ uid, payload, operationId, rateLimit, ip }) {
 
     const enriched = await Promise.all(referrals.map(async (ref) => {
       const referredSnap = await tx.get(db.doc(`players/${ref.referredPlayerId}`));
-      const referredXp = referredSnap.exists ? storedXp(referredSnap.data()) : 0;
+      const referredData = referredSnap.exists ? referredSnap.data() || {} : {};
+      const referredXp = referredSnap.exists
+        ? Math.max(0, Number.isFinite(Number(referredData.lifetimeXpEarned)) ? Number(referredData.lifetimeXpEarned) : storedXp(referredData))
+        : 0;
       return {
         ...ref,
         referredXp,
