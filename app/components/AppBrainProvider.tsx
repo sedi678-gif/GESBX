@@ -9,7 +9,8 @@ import { CallProvider } from '@/context/CallContext';
 /** Tətbiq səviyyəsində tək mərkəzi beyin — bütün səhifələr eyni state paylaşır */
 export default function AppBrainProvider({ children }: { children: React.ReactNode }) {
   const { userId, user, playerProfile } = useUser();
-  const userName = playerProfile?.displayName || user?.displayName || getLocalProfileDisplayName() || 'Oyunçu';
+  const localProfileName = getLocalProfileDisplayName();
+  const userName = (localProfileName !== 'İstifadəçi' ? localProfileName : '') || playerProfile?.displayName || user?.displayName || 'Oyunçu';
 
   return (
     <AllianceBrainProvider userId={userId} userName={userName} firebaseUid={user?.uid ?? null}>
