@@ -36,9 +36,10 @@ const Icons = {
   ),
   Messages: ({ active }: IconProps) => (
     <svg className={styles.navIcon} viewBox="0 0 28 28" fill="none" aria-hidden="true">
-      <path d="M11.1 4.5h9.1a3.3 3.3 0 0 1 3.3 3.3v5.4a3.3 3.3 0 0 1-3.3 3.3h-1.1v3.1l-4-3.1h-4" className={styles.iconAccent} />
-      <path d="M4.5 9.1a3.6 3.6 0 0 1 3.6-3.6h8.8a3.6 3.6 0 0 1 3.6 3.6v7.1a3.6 3.6 0 0 1-3.6 3.6h-5.1l-4.7 3.5v-3.8a3.6 3.6 0 0 1-2.6-3.4V9.1Z" className={active ? styles.iconActive : styles.iconLine} />
-      <path d="M8.5 11.2h7.8M8.5 14.6h5.2" className={styles.iconAccent} />
+      <path d="M5 7.8A3.8 3.8 0 0 1 8.8 4h10.4A3.8 3.8 0 0 1 23 7.8v8.1a3.8 3.8 0 0 1-3.8 3.8h-6.1l-5.3 4v-4.2A3.8 3.8 0 0 1 5 15.9V7.8Z" className={active ? styles.iconActive : styles.iconLine} />
+      <circle cx="10" cy="12" r="1" className={styles.iconFill} />
+      <circle cx="14" cy="12" r="1" className={styles.iconFill} />
+      <circle cx="18" cy="12" r="1" className={styles.iconFill} />
     </svg>
   ),
   Alliance: ({ active }: IconProps) => (
