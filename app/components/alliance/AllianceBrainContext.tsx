@@ -144,14 +144,18 @@ export function AllianceBrainProvider({ userId, userName, firebaseUid = null, en
       console.warn('[App presence] heartbeat failed:', error);
     });
     const pulse = () => {
-      void writePresence(document.visibilityState === 'visible');
+      if (document.visibilityState === 'visible') void writePresence(true);
+    };
+    const onVisibilityChange = () => {
+      if (document.visibilityState === 'visible') pulse();
+      else void writePresence(false);
     };
     pulse();
     const timer = window.setInterval(pulse, 20_000);
-    document.addEventListener('visibilitychange', pulse);
+    document.addEventListener('visibilitychange', onVisibilityChange);
     return () => {
       window.clearInterval(timer);
-      document.removeEventListener('visibilitychange', pulse);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
       void writePresence(false);
     };
   }, [enabled, firebaseUid, userId]);
