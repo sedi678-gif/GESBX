@@ -7,7 +7,7 @@ import { apiBaseUrl } from '@/firebase';
 const PUSH_API = apiBaseUrl + '/api/paypal';
 
 interface PushBridgeApi {
-  requestPermission(): Promise<{ granted: boolean }>;
+  requestPermission(): Promise<{ granted: boolean; notificationsEnabled?: boolean }>;
   getToken(): Promise<{ token: string }>;
   requestFullScreenPermission(): Promise<{ granted: boolean; openedSettings?: boolean }>;
   cancelCallNotification(options: { eventId: string }): Promise<void>;
@@ -20,7 +20,9 @@ export async function registerNativePushDevice(profileId: string): Promise<boole
   if (!Capacitor.isNativePlatform() || !/^\d{1,20}$/.test(String(profileId || ''))) return false;
   const permission = await PushBridge.requestPermission();
   if (!permission.granted) {
-    console.warn('[GESBX Push] Android bildiriş icazəsi verilməyib.');
+    console.warn(permission.notificationsEnabled === false
+      ? '[GESBX Push] Android sistem ayarlarında GESBX bildirişləri söndürülüb; FCM tokeni qeydiyyata alınmadı.'
+      : '[GESBX Push] Android bildiriş icazəsi verilməyib.');
     return false;
   }
 
