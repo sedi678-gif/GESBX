@@ -4,20 +4,22 @@ const {
   ensureRateLimitTx, writeXpLedger, storedXp,
 } = require('./security');
 
-const XP_COST_BY_DURATION = new Map([
-  [5_000, 100],
-  [10_000, 200],
-  [25_000, 500],
-  [60_000, 1_000],
-  [2 * 60_000, 2_000],
-  [3 * 60_000, 3_000],
-  [4 * 60_000, 4_000],
-  [5 * 60_000, 5_000],
-]);
 const schema = z.object({
-  userId: z.string().regex(/^\d{1,20}$/),
-  durationMs: z.number().int().refine((durationMs) => XP_COST_BY_DURATION.has(durationMs)),
+  userId: z.string().regex(/^\\d{1,20}$/),
+  durationMs: z.number().int().min(10_000).max(15 * 60_000),
 }).strict();
+
+function vipBoostRate(player, now) {
+  const cosmeticsVipUntil = Number(player?.cosmetics?.vip?.expiresAt) || 0;
+  const vipUntil = Math.max(
+    Number(player?.vipExpiresAt) || 0,
+    Number(player?.creatorPanelExpiresAt) || 0,
+    cosmeticsVipUntil,
+  );
+  return player?.userPlan === 'VIP_PRO'
+    && player?.hasVipPass === true
+    && (player?.isVipLifetime === true || vipUntil > now);
+}
 
 async function purchaseDiscoverBoost({ uid, payload, operationId, rateLimit }) {
   const now = Date.now();
@@ -26,10 +28,14 @@ async function purchaseDiscoverBoost({ uid, payload, operationId, rateLimit }) {
     if (ledger.data) return ledger.data.result;
     const rate = await ensureRateLimitTx(tx, uid, 'purchaseDiscoverBoost', rateLimit, now);
     const owned = await getOwnedPlayer(uid, payload.userId, tx);
+    if (owned.player.xpModeEnabled === false) throw new HttpsError('failed-precondition', 'XP rejimi bağlıdır.');
     const balance = storedXp(owned.player);
     const durationMs = payload.durationMs;
-    const cost = XP_COST_BY_DURATION.get(durationMs);
-    if (cost == null) throw new HttpsError('invalid-argument', 'Kəşf boost müddəti düzgün deyil.');
+    const vip = vipBoostRate(owned.player, now);
+    const secondsPerHundredXp = vip ? 15 : 10;
+    const unitMs = secondsPerHundredXp * 1000;
+    if (durationMs % unitMs !== 0) throw new HttpsError('invalid-argument', `Bu hesab üçün boost müddəti ${secondsPerHundredXp} saniyənin qatları olmalıdır.`);
+    const cost = (durationMs / unitMs) * 100;
     if (balance < cost) throw new HttpsError('failed-precondition', `Bu boost üçün ${cost} XP lazımdır.`);
 
     const boostRef = db.doc(`discover_boosts/${owned.playerId}`);
@@ -42,7 +48,8 @@ async function purchaseDiscoverBoost({ uid, payload, operationId, rateLimit }) {
     tx.set(owned.playerRef, { xp: xpAfter, updatedAt: now }, { merge: true });
     tx.set(boostRef, { userId: owned.playerId, until, updatedAt: now, source: 'xp' }, { merge: true });
     writeXpLedger(tx, ledger.ref, {
-      uid, playerId: owned.playerId, operationId,
+      uid, playerId: owned.playerId, name: owned.player.displayName || owned.player.username || owned.player.name || owned.playerId,
+      allianceId: owned.player.allianceId || '', operationId,
       type: 'discover_boost_purchase', amount: -cost, xpAfter,
       source: `discover_${durationMs}ms`, result,
     });
