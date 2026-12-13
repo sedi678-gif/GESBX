@@ -7892,3 +7892,29 @@
   min-height: var(--map-btn-size, 76px) !important;
   box-sizing: border-box !important;
 }
+
+
+/* Widen only the collapsed alliance chat button horizontally by 3px per side.
+   Keep its center, vertical position, height, and all neighboring controls unchanged. */
+.worldCastleHub .allianceChatStay.allianceChatStayCollapsed {
+  width: 66px !important;
+  min-width: 66px !important;
+  max-width: 66px !important;
+}
+.worldCastleHub .allianceChatStayCollapsed .allianceChatPreviewButton {
+  width: 66px !important;
+  min-width: 66px !important;
+  max-width: 66px !important;
+}
+@media (max-width: 380px) {
+  .worldCastleHub .allianceChatStay.allianceChatStayCollapsed {
+    width: 62px !important;
+    min-width: 62px !important;
+    max-width: 62px !important;
+  }
+  .worldCastleHub .allianceChatStayCollapsed .allianceChatPreviewButton {
+    width: 62px !important;
+    min-width: 62px !important;
+    max-width: 62px !important;
+  }
+}
