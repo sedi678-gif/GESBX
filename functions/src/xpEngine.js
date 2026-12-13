@@ -57,7 +57,8 @@ function isVipBoostRate(player, now = Date.now()) {
 }
 
 function isXpEnabled(player) {
-  return player?.proPanelActive !== true && player?.xpModeEnabled !== false;
+  // proPanelActive is the single persisted XP OFF switch (social-only mode).
+  return player?.proPanelActive !== true;
 }
 
 function writeXpLedgerTx({ tx, db, FieldValue, ref, input, now = Date.now() }) {
@@ -180,7 +181,11 @@ async function getLifetimeEarnedXp({ db, playerId, player }) {
     if (!latest.exists) return candidate;
     const current = Number(latest.data()?.lifetimeXpEarned);
     if (latest.data()?.lifetimeXpBackfilledAt && Number.isFinite(current) && current >= 0) return Math.round(current * 10) / 10;
-    const safeCandidate = Math.max(candidate, Number(latest.data()?.xp) || 0);
+    const safeCandidate = Math.max(
+      candidate,
+      Number.isFinite(current) && current >= 0 ? current : 0,
+      Number(latest.data()?.xp) || 0,
+    );
     tx.set(playerRef, { lifetimeXpEarned: safeCandidate, lifetimeXpBackfilledAt: Date.now() }, { merge: true });
     return safeCandidate;
   });
