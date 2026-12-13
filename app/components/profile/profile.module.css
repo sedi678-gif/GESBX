@@ -137,6 +137,8 @@
 }
 
 .walletCurrencyIcon {
+  position: relative;
+  top: -1px;
   display: inline-block;
   flex: 0 0 auto;
   color: #fff;
