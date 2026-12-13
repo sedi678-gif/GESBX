@@ -104,13 +104,25 @@ public class MainActivity extends BridgeActivity {
     }
 
     private void loadNotificationRoute(Intent intent) {
-        if (intent == null || intent.getData() == null) return;
-        String host = intent.getData().getHost();
-        if (!"gesbx.vercel.app".equals(host)) return;
-        String url = intent.getData().toString();
+        if (intent == null) return;
+
+        String url = null;
+        if (intent.getData() != null && "gesbx.vercel.app".equals(intent.getData().getHost())) {
+            url = intent.getData().toString();
+        } else {
+            // FCM system-rendered notifications deliver their custom data fields
+            // as launcher Activity extras when the user taps the notification.
+            String route = intent.getStringExtra("route");
+            if (route != null && route.startsWith("/") && !route.startsWith("//")) {
+                url = "https://gesbx.vercel.app" + route;
+            }
+        }
+        if (url == null) return;
+
+        final String targetUrl = url;
         getWindow().getDecorView().post(() -> {
             Bridge bridge = getBridge();
-            if (bridge != null && bridge.getWebView() != null) bridge.getWebView().loadUrl(url);
+            if (bridge != null && bridge.getWebView() != null) bridge.getWebView().loadUrl(targetUrl);
         });
     }
 
