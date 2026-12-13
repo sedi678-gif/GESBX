@@ -62,6 +62,7 @@ jobs:
           node --check services/xpReferralAutomation.js
           node --check services/reelRewards.js
           node --check services/xpStatisticsHandler.js
+          node --test services/xpReferralAutomation.test.js
           node --check services/referralHandlers/applyReferral.js
           node --check services/referralHandlers/adminReview.js
       - name: Test R2 media URL signing
