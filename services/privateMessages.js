@@ -194,7 +194,7 @@ async function listChats(db, profileId) {
   const chatSnapshots = await Promise.allSettled(profileIdVariants.map((value) =>
     db.collection('private_chats')
       .where('participants', 'array-contains', value)
-      .limit(500)
+      .limit(150)
       .get()
   ));
   const chatDocsById = new Map();
