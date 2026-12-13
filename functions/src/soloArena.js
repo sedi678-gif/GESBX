@@ -49,44 +49,12 @@ function activeShields(player, now) {
     : [];
 }
 
-function defenseLoadout(player, playerId, matchId) {
-  const selected = [];
-  for (const raw of Array.isArray(player?.defenseLoadout) ? player.defenseLoadout : []) {
-    const id = String(raw || '').trim();
-    if (ARENA_CARD_IDS.includes(id) && !selected.includes(id)) selected.push(id);
-    if (selected.length === 5) break;
-  }
-  for (const id of DEFAULT_DEFENSE_LOADOUT) {
-    if (selected.length === 5) break;
-    if (!selected.includes(id)) selected.push(id);
-  }
-  for (const id of ARENA_CARD_IDS) {
-    if (selected.length === 5) break;
-    if (!selected.includes(id)) selected.push(id);
-  }
-  return {
-    playerId,
-    matchId,
-    cards: selected.map((cardId) => ({
-      cardId,
-      maxUses: 3,
-      used: 0,
-      remaining: 3,
-    })),
-  };
-}
-
 function cooldownRef(attackerId, targetId) {
   return db.doc(`solo_arena_attack_cooldowns/${attackerId}_${targetId}`);
 }
 
 function cooldownActive(snapshot, now) {
   return Boolean(snapshot?.exists && Number(snapshot.data()?.cooldownUntil) > now);
-}
-
-function verifiedIdentity(value) {
-  const millis = value && typeof value.toMillis === 'function' ? value.toMillis() : Number(value);
-  return Number.isFinite(millis) && millis > 0;
 }
 
 function makeMatch({ matchId, home, away, now }) {
@@ -233,7 +201,6 @@ async function queueSoloArenaMatch({ uid, payload }) {
         playerId: String(ticket.playerId),
         player,
         ticket,
-        offline: false,
       });
     });
 
@@ -267,7 +234,6 @@ async function queueSoloArenaMatch({ uid, payload }) {
       home,
       away,
       now,
-      offlineOpponent: opponent.offline,
     });
     const cooldownUntil = now + ATTACK_COOLDOWN_MS;
     if (ownHasActiveShield) tx.update(own.playerRef, { activeShields: [], updatedAt: now });
