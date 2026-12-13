@@ -101,7 +101,7 @@ function Podium({ items, allianceMode, onAllianceClick }: { items: RankItem[]; a
             <strong className={styles.rankPodiumName}>{item.name}</strong>
           </AppLink>
         )}
-        <span className={styles.rankPodiumScore}>{item.score.toLocaleString('en-US')} {allianceMode ? 'xal' : 'XP'}</span>
+        <span className={styles.rankPodiumScore}>{item.score.toLocaleString('en-US')} {'XP'}</span>
         <div className={styles.rankPodiumStep}>
           <span className={styles.rankStepLabel}>{place === 1 ? 'ÇEMPİON' : place === 2 ? 'ELİT' : 'USTA'}</span>
           <b>{place}</b>
