@@ -6,7 +6,7 @@ const {
   verifySecureRequest, verifyIdentityAndAppCheck, header,
 } = require('./apiSecurity');
 const {
-  calculateViewXp, isXpEnabled, isVipBoostRate, storedXp: _unusedStoredXp,
+  calculateViewXp, isXpEnabled, isVipBoostRate,
   calculateDamageTransfer, bakuDayKey, bakuWeekKey,
   BOOST_STANDARD_SECONDS_PER_100_XP, BOOST_VIP_SECONDS_PER_100_XP,
   writeXpLedgerTx,
@@ -73,7 +73,6 @@ async function recordPostView(req, res, payload) {
   const userRef = db.doc('users/' + userId);
   const postRef = db.doc('posts/' + postId);
   const counterRef = db.doc('xp_view_counters/' + userId + '_' + dayKey);
-  const ownerUserRef = null;
 
   const result = await db.runTransaction(async (tx) => {
     const [dedupeSnap, socialEventSnap, playerSnap, userSnap, postSnap] = await Promise.all([
@@ -425,8 +424,7 @@ module.exports = async function xpApiHandler(req, res) {
     let result;
     if (action === 'recordPostView') result = await recordPostView(req, res, payload);
     else if (action === 'getDiscoverBoostOptions') {
-      const identity = await verifySecureRequest(req, action, payload, { uidLimit: { max: 10, windowMs: 60_000 } });
-      result = await getDiscoverBoostOptions({ ...req, _verifiedIdentity: identity }, payload);
+      result = await getDiscoverBoostOptions(req, payload);
     } else if (action === 'purchaseDiscoverBoost') result = await purchaseDiscoverBoost(req, payload);
     else if (action === 'settleArenaMatchXp') result = await settleArenaMatchXp(req, payload);
     else throw new ApiError(400, 'INVALID_XP_ACTION');
