@@ -124,10 +124,12 @@ async function recordPostView(req, res, payload) {
       }
     }
 
-    tx.create(dedupeRef, {
-      viewerId: userId, viewerUid: identity.uid, postId, ownerId: postOwnerId,
-      dayKey, createdAt: FieldValue.serverTimestamp(),
-    });
+    if (payload.rewardEligible) {
+      tx.create(dedupeRef, {
+        viewerId: userId, viewerUid: identity.uid, postId, ownerId: postOwnerId,
+        dayKey, createdAt: FieldValue.serverTimestamp(), source: 'post',
+      });
+    }
     tx.create(socialEventRef, {
       userId: postOwnerId, field: 'viewsReceived', delta: 1,
       createdAt: FieldValue.serverTimestamp(),
