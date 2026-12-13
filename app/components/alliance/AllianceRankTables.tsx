@@ -8,8 +8,6 @@ import {
   type LeaderboardBoard,
 } from '@/app/lib/leaderboard';
 import { listenXpLeaderboardEntries } from '@/app/lib/leaderboard/xpLeaderboardService';
-import { useUser } from '@/context/UserContext';
-import { getLocalProfileDisplayName } from '@/app/lib/userId';
 import { PlayerProfile, AllianceData } from './types';
 import { EMPTY_BATTLE_CARDS } from './battleCardsConfig';
 import AllianceMapRoundBtn from './AllianceMapRoundBtn';
@@ -17,6 +15,7 @@ import AllianceMapSheet from './AllianceMapSheet';
 import { IconMapCrown, IconMapRank, IconMapShield } from './AllianceMapIcons';
 import { useAllianceBrain } from './AllianceBrainContext';
 import styles from './alliance.module.css';
+import AllianceLeaderboardShowcase from './AllianceLeaderboardShowcase';
 
 export interface RankRow {
   id: string;
@@ -403,64 +402,15 @@ function boardToRows(board: LeaderboardBoard | null, subtitle?: (row: { id: stri
 }
 
 export function AllianceRankingBoard({ sheetMode = false }: { sheetMode?: boolean }) {
-  const { userId, user } = useUser();
-  const userName = user?.displayName || user?.email || getLocalProfileDisplayName();
-  const { alliances, activeAlliance, notifyAllianceInfoViewed } = useAllianceBrain();
   const { period, weekly, xpPlayers } = useServerLeaderboards();
-
-  const allianceRows = useMemo(
-    () =>
-      boardToRows(weekly, (row) =>
-        row.activeUsers ? `aktiv ${row.activeUsers} · normallaşdırılıb` : 'həftəlik'
-      ),
-    [weekly]
-  );
-  const playerRows = xpPlayers;
-  const userAllianceRank = activeAlliance
-    ? allianceRows.find((row) => row.id === activeAlliance.id) ?? null
-    : null;
-  const userPlayerRank = playerRows.find((row) => row.id === userId) ?? null;
-
   return (
-    <div className={styles.rankTablesSplit}>
-      <section className={styles.rankTablesSplitCol}>
-        <h3 className={styles.rankTablesSplitTitle}>
-          İttifaq reytinqi
-          {period?.weekKey ? ` · həftə ${period.weekKey}` : ''}
-        </h3>
-        <RankTableContent
-          rows={allianceRows}
-          userRankRow={userAllianceRank}
-          userRankLabel={
-            userAllianceRank ? 'Sizin ittifaq sıranız' : 'Hələ heç bir ittifaqda deyilsiniz'
-          }
-          emptyMessage="Həftəlik cədvəl serverdən gözlənilir."
-          sheetMode={sheetMode}
-          onRowClick={(row) => {
-            const alliance = alliances.find((item) => item.id === row.id);
-            if (alliance) notifyAllianceInfoViewed(alliance);
-          }}
-        />
-      </section>
-      <section className={styles.rankTablesSplitCol}>
-        <h3 className={styles.rankTablesSplitTitle}>
-          Oyunçu XP reytinqi
-          {period?.dayKey ? ` · ${period.dayKey}` : ''}
-        </h3>
-        <RankTableContent
-          rows={playerRows}
-          userRankRow={userPlayerRank}
-          userRankLabel={
-            userPlayerRank
-              ? 'Sizin oyunçu sıranız'
-              : `${userName} — hələ reytinq cədvəlində deyilsiniz`
-          }
-          emptyMessage="Bu gün hələ XP qazanan oyunçu yoxdur."
-          sheetMode={sheetMode}
-          scoreSuffix="XP"
-        />
-      </section>
-    </div>
+    <AllianceLeaderboardShowcase
+      weekly={weekly}
+      xpPlayers={xpPlayers}
+      weekKey={period?.weekKey}
+      dayKey={period?.dayKey}
+      sheetMode={sheetMode}
+    />
   );
 }
 
