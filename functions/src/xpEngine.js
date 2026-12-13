@@ -46,7 +46,7 @@ function writeXpLedgerTx({ tx, db, FieldValue, ref, input, now = Date.now() }) {
   if (!Number.isFinite(amount) || Math.abs(amount) > Number.MAX_SAFE_INTEGER) throw new TypeError('XP amount must be a finite safe number.');
   const normalizedAmount = Math.round(amount * 10) / 10;
   const playerId = String(input.playerId || '');
-  if (!/^\\d{1,20}$/.test(playerId)) throw new TypeError('Invalid XP player ID.');
+  if (!/^\d{1,20}$/.test(playerId)) throw new TypeError('Invalid XP player ID.');
   const dayKey = bakuDayKey(now);
   const weekKey = bakuWeekKey(now);
   const earned = Math.max(0, normalizedAmount);
