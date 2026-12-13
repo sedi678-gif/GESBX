@@ -172,6 +172,7 @@ async function reviewReferral({ uid, payload, operationId, rateLimit }) {
           xpAfter: nextXp,
           source: payload.referralId,
           result,
+          now,
         });
       } else {
         result = { referralId: referralRef.id, status: 'approved', rewardXp: 0, duplicate: true };
@@ -277,6 +278,7 @@ async function checkReferralActivation({ uid, payload, operationId, rateLimit, i
       xpAfter: nextXp,
       source: payload.referralId,
       result,
+      now,
     });
 
     tx.update(referralRef, {
