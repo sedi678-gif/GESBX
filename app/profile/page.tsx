@@ -787,7 +787,8 @@ function ProfilePageContent() {
   const boostOptionsScrollRef = useRef<HTMLDivElement>(null);
   const [buyingDiscoverBoost, setBuyingDiscoverBoost] = useState(false);
   const [discoverBoostOptions, setDiscoverBoostOptions] = useState(DISCOVER_BOOST_OPTIONS);
-  const [discoverBoostXpModeEnabled, setDiscoverBoostXpModeEnabled] = useState(true);
+  const [discoverBoostOptionsLoaded, setDiscoverBoostOptionsLoaded] = useState(false);
+  const [discoverBoostXpModeEnabled, setDiscoverBoostXpModeEnabled] = useState(false);
   const [selectedDiscoverBoostDuration, setSelectedDiscoverBoostDuration] = useState<number>(
     DISCOVER_BOOST_OPTIONS[0].durationMs,
   );
@@ -799,22 +800,30 @@ function ProfilePageContent() {
   useEffect(() => {
     if (!/^\d{1,20}$/.test(userId)) {
       setDiscoverBoostOptions(DISCOVER_BOOST_OPTIONS);
+      setDiscoverBoostOptionsLoaded(false);
       setDiscoverBoostXpModeEnabled(false);
       return;
     }
     let cancelled = false;
+    setDiscoverBoostOptionsLoaded(false);
+    setDiscoverBoostXpModeEnabled(false);
     void fetchDiscoverBoostOptions(userId).then((result) => {
       if (cancelled) return;
       const options = Array.isArray(result.options) && result.options.length > 0
         ? result.options
         : DISCOVER_BOOST_OPTIONS;
       setDiscoverBoostOptions(options);
+      setDiscoverBoostOptionsLoaded(true);
       setDiscoverBoostXpModeEnabled(result.xpModeEnabled === true);
       setSelectedDiscoverBoostDuration((current) => (
         options.some((option) => option.durationMs === current) ? current : options[0].durationMs
       ));
     }).catch((error) => {
-      if (!cancelled) console.warn('[Discover boost] Firebase options unavailable; using display fallback.', error);
+      if (!cancelled) {
+        setDiscoverBoostOptionsLoaded(false);
+        setDiscoverBoostXpModeEnabled(false);
+        console.warn('[Discover boost] Firebase options unavailable; purchase is disabled until server pricing loads.', error);
+      }
     });
     return () => { cancelled = true; };
   }, [userId]);
@@ -2073,7 +2082,7 @@ function ProfilePageContent() {
                     key={option.durationMs}
                     type="button"
                     aria-pressed={selected}
-                    disabled={buyingDiscoverBoost}
+                    disabled={buyingDiscoverBoost || !discoverBoostOptionsLoaded}
                     onClick={() => setSelectedDiscoverBoostDuration(option.durationMs)}
                     style={{
                       display: 'flex',
@@ -2118,7 +2127,7 @@ function ProfilePageContent() {
             </div>
             <button
               type="button"
-              disabled={buyingDiscoverBoost || !userId || !discoverBoostXpModeEnabled || Number(playerProfile?.xp || 0) < selectedDiscoverBoostOption.cost}
+              disabled={buyingDiscoverBoost || !userId || !discoverBoostOptionsLoaded || !discoverBoostXpModeEnabled || Number(playerProfile?.xp || 0) < selectedDiscoverBoostOption.cost}
               onClick={async () => {
                 if (!userId || buyingDiscoverBoost) return;
                 setBuyingDiscoverBoost(true);
