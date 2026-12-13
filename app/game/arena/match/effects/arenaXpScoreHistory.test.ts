@@ -8,6 +8,14 @@ function ids(playerId: string): Array<string | null> {
 }
 
 describe('Arena XP score event history', () => {
+  it('keeps alliance practice matches explicitly separate from competitive 1v1', () => {
+    const practice = createMatchSnapshot({
+      matchId: 'alliance-practice', createdBy: 'A', homePlayerIds: ids('A'),
+      awayPlayerIds: ids('B'), serverNow: 1_000_000, gameMode: '1v1', matchType: 'alliance',
+    });
+    assert.equal(practice.matchType, 'alliance');
+  });
+
   it('keeps all score events and assigns unique IDs beyond the former 120-event cap', () => {
     let match = createMatchSnapshot({
       matchId: 'xp-history-regression',
