@@ -404,11 +404,11 @@ async function listOfflineSoloArenaOpponents({ uid, payload }) {
     const userSnaps = await Promise.all(candidates.map((doc) => tx.get(db.doc(`users/${doc.id}`))));
     const presenceSnaps = await Promise.all(candidates.map((doc) => tx.get(db.doc(`app_presence/${doc.id}`))));
     const cooldownSnaps = await Promise.all(candidates.map((doc) => tx.get(cooldownRef(own.playerId, doc.id))));
-    const ticketSnaps = await Promise.all(candidates.map((doc, index) =>
-      playerSnaps[index].exists
-        ? tx.get(db.doc(`solo_arena_queue/${playerSnaps[index].data().firebaseUid}`))
-        : Promise.resolve(null)
-    ));
+    const ticketSnaps = await Promise.all(candidates.map((doc, index) => {
+      const player = playerSnaps[index].exists ? playerSnaps[index].data() : null;
+      const candidateUid = String(player?.firebaseUid || '');
+      return candidateUid ? tx.get(db.doc(`solo_arena_queue/${candidateUid}`)) : Promise.resolve(null);
+    }));
     const activeMatchSnaps = await Promise.all(candidates.map((doc, index) => {
       const ticket = ticketSnaps[index]?.exists ? ticketSnaps[index].data() : null;
       const activeMatchId = ticket?.state === 'matched' ? String(ticket.matchId || '') : '';
@@ -467,6 +467,19 @@ async function startOfflineSoloArenaMatch({ uid, payload }) {
     if (!targetPlayerSnap.exists || !targetUserSnap.exists) throw new HttpsError('not-found', 'Offline oyunçu tapılmadı.');
     const target = targetPlayerSnap.data();
     const targetUser = targetUserSnap.data();
+    const targetTicketSnap = target.firebaseUid
+      ? await tx.get(db.doc(`solo_arena_queue/${target.firebaseUid}`))
+      : null;
+    const targetTicket = targetTicketSnap?.exists ? targetTicketSnap.data() : null;
+    const targetActiveMatchId = targetTicket?.state === 'matched' ? String(targetTicket.matchId || '') : '';
+    const targetActiveMatchSnap = targetActiveMatchId
+      ? await tx.get(db.doc(`arena_matches/${targetActiveMatchId}`))
+      : null;
+    const targetHasActiveMatch = Boolean(targetActiveMatchSnap?.exists && targetActiveMatchSnap.data().status !== 'closed');
+    const targetIsSearching = Boolean(targetTicket?.state === 'waiting' && Number(targetTicket.updatedAt) >= now - QUEUE_FRESH_MS);
+    if (targetHasActiveMatch || targetIsSearching) {
+      throw new HttpsError('failed-precondition', 'Bu oyunçu hazırda döyüşdədir və ya rəqib axtarır.');
+    }
     if (
       !target.firebaseUid || targetUser.firebaseUid !== target.firebaseUid
       || target.banned === true || target.frozen === true
