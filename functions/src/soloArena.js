@@ -207,6 +207,9 @@ async function queueSoloArenaMatch({ uid, payload }) {
     const candidateUserSnaps = await Promise.all(
       candidates.map((doc) => tx.get(db.doc(`users/${doc.data().playerId}`)))
     );
+    const candidatePresenceSnaps = await Promise.all(candidates.map((doc) =>
+      tx.get(db.doc(`app_presence/${doc.data().playerId}`))
+    ));
     const activeCooldownSnaps = await Promise.all(candidates.map((doc) =>
       tx.get(cooldownRef(own.playerId, String(doc.data().playerId)))
     ));
@@ -217,7 +220,8 @@ async function queueSoloArenaMatch({ uid, payload }) {
       const ticket = ticketSnap.data();
       const playerSnap = candidatePlayerSnaps[index];
       const userSnap = candidateUserSnaps[index];
-      if (!playerSnap.exists || !userSnap.exists) {
+      const presenceSnap = candidatePresenceSnaps[index];
+      if (!playerSnap.exists || !userSnap.exists || !presenceIsOnline(presenceSnap, now)) {
         ineligibleRefs.push(ticketSnap.ref);
         return;
       }
