@@ -148,6 +148,8 @@
 }
 
 .walletBalanceAmount {
+  position: relative;
+  top: 1px;
   display: inline-block;
   color: #fff;
   font-size: 16px;
