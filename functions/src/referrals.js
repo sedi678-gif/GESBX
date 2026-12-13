@@ -243,7 +243,7 @@ async function checkReferralActivation({ uid, payload, operationId, rateLimit, i
     }
 
     const inviterPlayer = inviterPlayerSnap.data() || {};
-    if (inviterPlayer.xpModeEnabled === false) {
+    if ((inviterPlayer.proPanelActive === true || inviterPlayer.xpModeEnabled === false)) {
       const result = {
         referralId: referralRef.id, status: 'pending', rewardXp: 0,
         thresholdReached: true, rewardPending: true,
