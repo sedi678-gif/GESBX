@@ -26,7 +26,7 @@ export function listenXpLeaderboardEntries(
         score: Math.round((Number(data.score) || 0) * 10) / 10,
         avatarUrl: String(data.avatar || data.photoURL || data.photoUrl || data.userAvatar || data.avatarUrl || data.profileImage || data.profilePhoto || '') || undefined,
       };
-    }).filter((row) => row.score > 0)
+    }).filter((row) => row.score !== 0)
       .map((row, index) => ({ ...row, rank: index + 1 }));
     onChange(rows);
   }, (error) => {
