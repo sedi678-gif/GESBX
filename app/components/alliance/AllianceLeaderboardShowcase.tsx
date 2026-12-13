@@ -84,8 +84,9 @@ function Podium({ items, allianceMode }: { items: RankItem[]; allianceMode: bool
         <strong className={styles.rankPodiumName}>{item.name}</strong>
         <span className={styles.rankPodiumScore}>{item.score.toLocaleString('en-US')} {allianceMode ? 'xal' : 'XP'}</span>
         <div className={styles.rankPodiumStep}>
-          {place === 1 ? <Crown size={20} /> : <Medal size={18} />}
+          <span className={styles.rankStepLabel}>{place === 1 ? 'CHAMPION' : place === 2 ? 'ELITE' : 'VETERAN'}</span>
           <b>{place}</b>
+          <span className={styles.rankStepRoman}>{place === 1 ? 'I' : place === 2 ? 'II' : 'III'}</span>
         </div>
       </div>
     );
