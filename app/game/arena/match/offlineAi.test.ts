@@ -3,7 +3,7 @@ import { describe, it } from 'node:test';
 import { createMatchSnapshot } from './turnOrder';
 import { buildArenaLoadout } from './loadout';
 import { chooseOfflineArenaMove } from './offlineAi';
-import { validateArenaDefenseLoadout } from '@/app/lib/arenaDefense/arenaDefenseConfig';
+import { validateArenaDefenseLoadout } from '../../../lib/arenaDefense/arenaDefenseConfig';
 import type { ArenaMatchState } from './types';
 
 function ids(id: string): Array<string | null> {
