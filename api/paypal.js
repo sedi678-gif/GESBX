@@ -16,6 +16,23 @@ const ZEGO_TOKEN_TTL_SEC = 3600;
 const zegoProfileCache = new Map();
 const ZEGO_PROFILE_CACHE_TTL_MS = 30_000;
 
+const zegoUidProfileCache = new Map();
+
+async function getCachedZegoProfileIdsByUid(db, uid) {
+  const now = Date.now();
+  const cached = zegoUidProfileCache.get(uid);
+  if (cached && cached.expiresAt > now) return cached.value;
+  const snapshot = await db.collection('users').where('firebaseUid', '==', uid).limit(2).get();
+  const value = snapshot.docs.map((profile) => profile.id);
+  if (zegoUidProfileCache.size >= 500) {
+    for (const [key, entry] of zegoUidProfileCache) {
+      if (entry.expiresAt <= now || zegoUidProfileCache.size >= 400) zegoUidProfileCache.delete(key);
+    }
+  }
+  zegoUidProfileCache.set(uid, { value, expiresAt: now + ZEGO_PROFILE_CACHE_TTL_MS });
+  return value;
+}
+
 async function getCachedZegoProfile(db, profileId) {
   const now = Date.now();
   const cached = zegoProfileCache.get(profileId);
@@ -230,10 +247,8 @@ async function zegoTokenApi(req, res) {
       }
     } else {
       // Backward compatibility for older clients that do not send profileId.
-      const profiles = await getAdminFirestore().collection('users')
-        .where('firebaseUid', '==', decoded.uid).limit(2).get();
-      const allowedIds = new Set([decoded.uid]);
-      profiles.forEach((profile) => allowedIds.add(zegoUserId(profile.id)));
+      const profileIds = await getCachedZegoProfileIdsByUid(getAdminFirestore(), decoded.uid);
+      const allowedIds = new Set([decoded.uid, ...profileIds.map(zegoUserId)]);
       if (!allowedIds.has(zegoUserId(requestedUserId))) {
         return res.status(403).json({ error: 'user_id_not_linked_to_account' });
       }
