@@ -8069,3 +8069,16 @@
   background: #818cf8;
   box-shadow: 0 0 9px rgba(129, 140, 248, .75);
 }
+
+
+/* Expanded chat sheet must cover every floating control, including HÜCUM.
+   The collapsed chat keeps its original stacking level and placement. */
+.worldCastleHub .allianceChatStayExpanded {
+  position: fixed !important;
+  z-index: 1200 !important;
+  isolation: isolate;
+}
+.worldCastleHub .allianceChatStayExpanded .mapChatPanel {
+  position: relative;
+  z-index: 1201;
+}
