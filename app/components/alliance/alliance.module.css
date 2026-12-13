@@ -7730,3 +7730,56 @@
     max-width: 62px !important;
   }
 }
+
+
+/* User-confirmed castle hub placement:
+   HÜCUM aligns with the marked upper-right castle wall position.
+   Chat expands symmetrically around its existing horizontal center. */
+.worldCastleHub .soloArenaDock {
+  position: fixed !important;
+  top: 58.8dvh !important;
+  bottom: auto !important;
+  left: auto !important;
+  right: max(8px, env(safe-area-inset-right, 0px)) !important;
+  width: var(--map-btn-size, 76px) !important;
+  min-width: var(--map-btn-size, 76px) !important;
+  max-width: var(--map-btn-size, 76px) !important;
+  height: var(--map-btn-size, 76px) !important;
+  min-height: var(--map-btn-size, 76px) !important;
+  transform: none !important;
+}
+.worldCastleHub .soloArenaDock .soloArenaIdle,
+.worldCastleHub .soloArenaDock .mapRoundBtn {
+  width: var(--map-btn-size, 76px) !important;
+  min-width: var(--map-btn-size, 76px) !important;
+  max-width: var(--map-btn-size, 76px) !important;
+  height: var(--map-btn-size, 76px) !important;
+  min-height: var(--map-btn-size, 76px) !important;
+}
+
+/* Extend the collapsed alliance chat to the pink guide marks.
+   The 50% + translateX(-50%) anchor preserves exact left/right symmetry. */
+.worldCastleHub .allianceChatStay.allianceChatStayCollapsed {
+  left: 50% !important;
+  right: auto !important;
+  width: min(56vw, 420px) !important;
+  min-width: min(56vw, 420px) !important;
+  max-width: min(56vw, 420px) !important;
+  height: 60px !important;
+  min-height: 60px !important;
+  transform: translateX(-50%) !important;
+}
+.worldCastleHub .allianceChatStayCollapsed .allianceChatPreviewButton {
+  width: 100% !important;
+  min-width: 100% !important;
+  max-width: 100% !important;
+  height: 60px !important;
+  min-height: 60px !important;
+}
+@media (max-width: 380px) {
+  .worldCastleHub .allianceChatStay.allianceChatStayCollapsed {
+    width: calc(100vw - 32px) !important;
+    min-width: calc(100vw - 32px) !important;
+    max-width: calc(100vw - 32px) !important;
+  }
+}
