@@ -378,6 +378,7 @@ async function awardFirstTenPostXp(db, identity, postId, userId) {
           name: player.displayName || player.username || player.name || userId,
           operationId: `post:${postId}`, type: 'post_create', amount,
           xpAfter, source: postId, allianceId: player.allianceId || '',
+          allianceName: player.allianceName || '',
           result: { xp: amount, postNumber: nextCount, xpAfter },
           now,
         },
