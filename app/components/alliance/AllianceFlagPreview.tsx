@@ -7,7 +7,7 @@ import AllianceFlagEmblem from './AllianceFlagEmblem';
 
 interface Props { flag: AllianceFlagConfig; size?: 'sm'|'md'|'lg'|'hub'; wave?: boolean; pole?: boolean; }
 
-export default function AllianceFlagPreview({flag,size='md',wave=false,pole=true}:Props) {
+export default function AllianceFlagPreview({flag,size='md',wave=false,pole=false}:Props) {
   const uid=useId().replace(/:/g,'');
   const shape=flag.shape||'rect';
   const emblemSize=size==='lg'?92:size==='hub'?48:size==='sm'?24:54;
