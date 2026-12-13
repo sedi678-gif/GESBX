@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { listenServerClock } from '@/app/lib/battlePlay/battleServerClock';
+import { callSecureApi } from '@/app/lib/secureFunctions';
 import ArenaHeader from './ArenaHeader';
 import HandCards from './HandCards';
 import PlayerRow from './PlayerRow';
@@ -48,6 +49,8 @@ export default function ArenaScreen({ onClose, view, matchId, playerId }: ArenaS
   const reactionLock = useRef(false);
   const offlineLoadoutLocks = useRef(new Set<string>());
   const offlineAiTurnLocks = useRef(new Set<string>());
+  const xpSettleRequestLocks = useRef(new Set<string>());
+  const latestScoreTick = match?.scoreHistory?.[match.scoreHistory.length - 1] || null;
 
   const proxyTargetId = useMemo(() => {
     if (!match || !playerId || serverNow <= 0) return null;
@@ -73,6 +76,31 @@ export default function ArenaScreen({ onClose, view, matchId, playerId }: ArenaS
     if (view || !matchId) return undefined;
     return listenServerClock((now) => setServerNow(now));
   }, [matchId, view]);
+
+  useEffect(() => {
+    if (
+      view || !match || !matchId || !playerId || !latestScoreTick
+      || match.matchType !== 'solo_random' || match.gameMode !== '1v1'
+    ) return;
+    const tickAt = Number(latestScoreTick.at) || 0;
+    const tickSide = latestScoreTick.side;
+    const tickScore = Number(latestScoreTick.score) || 0;
+    const requestKey = [matchId, tickAt, tickSide, tickScore].join(':');
+    if (xpSettleRequestLocks.current.has(requestKey)) return;
+    xpSettleRequestLocks.current.add(requestKey);
+    void callSecureApi<
+      { matchId: string },
+      { matchId: string; settledTicks: number }
+    >('/api/xp?action=settleArenaMatchXp', 'settleArenaMatchXp', { matchId })
+      .catch((error) => {
+        xpSettleRequestLocks.current.delete(requestKey);
+        console.warn('[Arena XP] Vercel settlement request failed:', error);
+      });
+  }, [
+    latestScoreTick?.at, latestScoreTick?.side, latestScoreTick?.score,
+    match?.status, match?.matchType, match?.gameMode, matchId, playerId, view,
+  ]);
+
 
   useEffect(() => {
     if (view || !matchId || !playerId) return undefined;
