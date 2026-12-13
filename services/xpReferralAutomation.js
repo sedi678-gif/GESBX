@@ -6,6 +6,10 @@ const { REFERRAL_XP_THRESHOLD, REFERRAL_REWARD_XP, getLifetimeEarnedXpTx, isXpEn
 
 const sha256 = (value) => crypto.createHash('sha256').update(String(value)).digest('hex');
 const operationDocId = (uid, operationId) => sha256(String(uid) + ':' + String(operationId)).slice(0, 48);
+function isValidPlayerId(value) {
+  return /^\d{1,20}$/.test(String(value || ''));
+}
+
 const storedXp = (player) => {
   const value = Number(player?.xp);
   return Number.isFinite(value) && value >= 0 ? Math.round(value * 10) / 10 : 0;
@@ -137,7 +141,7 @@ async function settlePendingReferralsForPlayer(db, playerId, options = {}) {
   const id = String(playerId || '');
   const referred = options.referred === true;
   const inviter = options.inviter === true;
-  if (!/^\\d{1,20}$/.test(id) || (!referred && !inviter)) return [];
+  if (!isValidPlayerId(id) || (!referred && !inviter)) return [];
   const queries = [];
   if (referred) queries.push(db.collection('referrals')
     .where('referredPlayerId', '==', id).where('status', '==', 'pending').get());
@@ -157,4 +161,4 @@ async function settlePendingReferralsForPlayer(db, playerId, options = {}) {
   return results;
 }
 
-module.exports = { settlePendingReferralsForPlayer, settleOneReferral };
+module.exports = { settlePendingReferralsForPlayer, settleOneReferral, isValidPlayerId };
