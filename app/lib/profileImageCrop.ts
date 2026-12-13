@@ -101,12 +101,13 @@ export async function exportProfileCrop(
   const blob = await new Promise<Blob>((resolve, reject) => {
     canvas.toBlob(
       (b) => (b ? resolve(b) : reject(new Error('Şəkil sıxıla bilmədi.'))),
-      'image/jpeg',
-      kind === 'avatar' ? 0.88 : kind === 'flag' ? 0.68 : 0.82
+      kind === 'flag' ? 'image/png' : 'image/jpeg',
+      kind === 'avatar' ? 0.88 : kind === 'flag' ? undefined : 0.82
     );
   });
 
   const name =
-    kind === 'avatar' ? 'avatar.jpg' : kind === 'flag' ? 'flag.jpg' : 'banner.jpg';
-  return new File([blob], name, { type: 'image/jpeg', lastModified: Date.now() });
+    kind === 'avatar' ? 'avatar.jpg' : kind === 'flag' ? 'flag.png' : 'banner.jpg';
+  const mimeType = kind === 'flag' ? 'image/png' : 'image/jpeg';
+  return new File([blob], name, { type: mimeType, lastModified: Date.now() });
 }
