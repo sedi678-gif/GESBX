@@ -141,8 +141,7 @@ async function getLifetimeEarnedXpTx({ tx, db, playerId, player }) {
     otherLedgerTotal += amount;
   });
   const total = otherLedgerTotal + Math.max(postLedgerTotal, postRewardsTotal);
-  total = Math.max(total, Number(player?.xp) || 0);
-  return Math.round(total * 10) / 10;
+  return Math.round(Math.max(total, Number(player?.xp) || 0) * 10) / 10;
 }
 
 async function getLifetimeEarnedXp({ db, playerId, player }) {
