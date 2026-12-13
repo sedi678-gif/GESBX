@@ -78,7 +78,7 @@ async function recordPostView(req, res, payload) {
     const [dedupeSnap, socialEventSnap, playerSnap, userSnap, postSnap] = await Promise.all([
       tx.get(dedupeRef), tx.get(socialEventRef), tx.get(playerRef), tx.get(userRef), tx.get(postRef),
     ]);
-    if (dedupeSnap.exists || socialEventSnap.exists) {
+    if (dedupeSnap.exists) {
       return { recorded: false, duplicate: true, xp: 0 };
     }
     if (!playerSnap.exists || !userSnap.exists || !postSnap.exists) throw new ApiError(404, 'POST_NOT_FOUND');
@@ -124,19 +124,21 @@ async function recordPostView(req, res, payload) {
       }
     }
 
+    if (!socialEventSnap.exists) {
+      tx.create(socialEventRef, {
+        userId: postOwnerId, field: 'viewsReceived', delta: 1,
+        createdAt: FieldValue.serverTimestamp(),
+      });
+      tx.update(postRef, { views: FieldValue.increment(1), lastViewMarker: dedupeId });
+      if (ownerSnap.exists) {
+        tx.set(ownerRef, { viewsReceived: FieldValue.increment(1), updatedAt: now }, { merge: true });
+      }
+    }
     if (payload.rewardEligible) {
       tx.create(dedupeRef, {
         viewerId: userId, viewerUid: identity.uid, postId, ownerId: postOwnerId,
         dayKey, createdAt: FieldValue.serverTimestamp(), source: 'post',
       });
-    }
-    tx.create(socialEventRef, {
-      userId: postOwnerId, field: 'viewsReceived', delta: 1,
-      createdAt: FieldValue.serverTimestamp(),
-    });
-    tx.update(postRef, { views: FieldValue.increment(1), lastViewMarker: dedupeId });
-    if (ownerSnap.exists) {
-      tx.set(ownerRef, { viewsReceived: FieldValue.increment(1), updatedAt: now }, { merge: true });
     }
 
     if (payload.rewardEligible) {
