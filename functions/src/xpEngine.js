@@ -54,20 +54,25 @@ function writeXpLedgerTx({ tx, db, FieldValue, ref, input, now = Date.now() }) {
     createdAt: FieldValue.serverTimestamp(),
   });
 
-  tx.set(db.doc('players/' + playerId), {
-    lifetimeXpEarned: FieldValue.increment(earned),
-    lifetimeXpSpent: FieldValue.increment(spent),
-    xpLedgerUpdatedAt: FieldValue.serverTimestamp(),
-  }, { merge: true });
+  if (earned > 0 || spent > 0) {
+    tx.set(db.doc('players/' + playerId), {
+      lifetimeXpEarned: FieldValue.increment(earned),
+      lifetimeXpSpent: FieldValue.increment(spent),
+      xpLedgerUpdatedAt: FieldValue.serverTimestamp(),
+    }, { merge: true });
+  }
 
-  tx.set(db.doc('xp_leaderboard_daily/' + dayKey + '/entries/' + playerId), {
-    playerId, name: String(input.name || playerId).slice(0, 64),
-    score: FieldValue.increment(rankDelta), earnedXp: FieldValue.increment(earned),
-    spentXp: FieldValue.increment(spent), dayKey, updatedAt: FieldValue.serverTimestamp(),
-  }, { merge: true });
+  if (rankDelta !== 0 || earned > 0 || spent > 0) {
+    tx.set(db.doc('xp_leaderboard_daily/' + dayKey + '/entries/' + playerId), {
+      playerId, name: String(input.name || playerId).slice(0, 64),
+      score: FieldValue.increment(rankDelta), earnedXp: FieldValue.increment(earned),
+      spentXp: FieldValue.increment(spent), dayKey, updatedAt: FieldValue.serverTimestamp(),
+    }, { merge: true });
+  }
 
   const allianceId = String(input.allianceId || '').trim();
-  if (allianceId && /^[A-Za-z0-9_-]{1,128}$/.test(allianceId)) {
+  if (allianceId && /^[A-Za-z0-9_-]{1,128}$/.test(allianceId)
+    && (allianceDelta !== 0 || earned > 0 || allianceLoss > 0)) {
     tx.set(db.doc('xp_leaderboard_weekly/' + weekKey + '/entries/' + allianceId), {
       allianceId, score: FieldValue.increment(allianceDelta), earnedXp: FieldValue.increment(earned),
       lostXp: FieldValue.increment(allianceLoss), weekKey, updatedAt: FieldValue.serverTimestamp(),
