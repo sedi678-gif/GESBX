@@ -100,11 +100,14 @@ async function awardImageViewXp(event, view) {
   });
 }
 
-const onPostViewCreated = onDocumentCreated('post_views/{viewerAuthUid}/views/{viewId}', async (event) => {
+const onPostViewCreated = onDocumentCreated(
+  { document: 'post_views/{viewerAuthUid}/views/{viewId}', retry: true },
+  async (event) => {
   const view = event.data?.data();
   if (!view || view.viewerAuthUid !== event.params.viewerAuthUid) return;
   await applyCounterEvent(`view-created-${event.id}`, view.ownerId, 'viewsReceived', 1);
   await awardImageViewXp(event, view);
-});
+  },
+);
 
 module.exports = { onLikeCreated, onLikeDeleted, onPostViewCreated, applyCounterEvent };
