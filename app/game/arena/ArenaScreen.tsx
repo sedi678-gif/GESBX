@@ -80,7 +80,7 @@ export default function ArenaScreen({ onClose, view, matchId, playerId }: ArenaS
   useEffect(() => {
     if (
       view || !match || !matchId || !playerId || !latestScoreTick
-      || match.matchType !== 'solo_random' || match.gameMode !== '1v1'
+      || match.matchType !== 'solo_random' || match.gameMode !== '1v1' || match.offlineOpponentId
     ) return;
     const tickAt = Number(latestScoreTick.at) || 0;
     const tickSide = latestScoreTick.side;
