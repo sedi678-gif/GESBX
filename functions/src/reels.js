@@ -136,7 +136,7 @@ function completeReelRewardViewHandler({ uid, payload, operationId, rateLimit })
     const viewNumber = dailyViews + 1;
     const award = xpModeDisabled ? 0 : calculateViewXp(viewNumber);
     if (xpModeDisabled || viewNumber > VIEW_DAILY_LIMIT) {
-      const result = { xp: 0, dailyXp, dailyViews, capped: viewNumber > VIEW_DAILY_LIMIT, xpModeDisabled };
+      const result = { xp: 0, dailyXp, dailyViews, capped: viewNumber >= VIEW_DAILY_LIMIT, xpModeDisabled };
       tx.update(sessionRef, { status: 'completed', completedAt: now, updatedAt: FieldValue.serverTimestamp() });
       tx.create(completionRef, { authUid: uid, playerId: owned.playerId, videoId: session.videoId, dateKey: dayKey, xp: 0, viewNumber, createdAt: FieldValue.serverTimestamp() });
       if (!xpModeDisabled) tx.set(dailyRef, { authUid: uid, dateKey: dayKey, viewsCount: viewNumber, earnedXp: dailyXp, updatedAt: FieldValue.serverTimestamp() }, { merge: true });
