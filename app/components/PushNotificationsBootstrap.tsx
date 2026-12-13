@@ -47,12 +47,17 @@ export default function PushNotificationsBootstrap() {
     };
     document.addEventListener('visibilitychange', retryOnResume);
     window.addEventListener('focus', retryOnResume);
-    // Let the first screen render before asking Android to register the push device.
+    window.addEventListener('pageshow', retryOnResume);
+    window.addEventListener('online', retryOnResume);
+    // Let Firebase Auth restore the linked profile and the first screen render
+    // before requesting the current FCM token and syncing it to the backend.
     retryTimer = window.setTimeout(() => void register(), 1800);
     return () => {
       active = false;
       document.removeEventListener('visibilitychange', retryOnResume);
       window.removeEventListener('focus', retryOnResume);
+      window.removeEventListener('pageshow', retryOnResume);
+      window.removeEventListener('online', retryOnResume);
       if (retryTimer !== undefined) window.clearTimeout(retryTimer);
     };
   }, [profileId, user?.uid, user?.isAnonymous]);
