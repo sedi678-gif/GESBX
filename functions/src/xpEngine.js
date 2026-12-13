@@ -41,6 +41,11 @@ function writeXpLedgerTx({ tx, db, FieldValue, ref, input, now = Date.now() }) {
   const weekKey = bakuWeekKey(now);
   const earned = Math.max(0, normalizedAmount);
   const spent = Math.max(0, -normalizedAmount);
+  const isBoostSpend = input.type === 'discover_boost_purchase';
+  const isBattleTransfer = String(input.type || '').startsWith('solo_arena_');
+  const rankDelta = input.rankDelta == null ? (isBoostSpend ? 0 : normalizedAmount) : Number(input.rankDelta);
+  const allianceDelta = input.allianceDelta == null ? (isBoostSpend ? 0 : normalizedAmount) : Number(input.allianceDelta);
+  const allianceLoss = isBattleTransfer ? spent : 0;
 
   tx.create(ref, {
     authUid: input.uid, playerId, operationId: input.operationId, type: input.type,
@@ -57,7 +62,7 @@ function writeXpLedgerTx({ tx, db, FieldValue, ref, input, now = Date.now() }) {
 
   tx.set(db.doc('xp_leaderboard_daily/' + dayKey + '/entries/' + playerId), {
     playerId, name: String(input.name || playerId).slice(0, 64),
-    score: FieldValue.increment(normalizedAmount), earnedXp: FieldValue.increment(earned),
+    score: FieldValue.increment(rankDelta), earnedXp: FieldValue.increment(earned),
     spentXp: FieldValue.increment(spent), dayKey, updatedAt: FieldValue.serverTimestamp(),
   }, { merge: true });
 
