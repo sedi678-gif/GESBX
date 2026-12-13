@@ -182,7 +182,6 @@ async function send(req, res) {
 
     const messaging = getMessaging(getAdminApp());
     const isIncomingCall = type === 'call';
-    const androidLink = `https://gesbx.vercel.app${route}`;
     const response = await messaging.sendEachForMulticast({
       tokens: tokens.map((item) => item.token),
       // Keep the data payload for the native GESBX service and deep-link metadata.
@@ -206,7 +205,7 @@ async function send(req, res) {
           defaultVibrateTimings: true,
           sticky: isIncomingCall,
           tag: isIncomingCall ? 'gesbx-incoming-call' : `gesbx-${type}-${eventId}`,
-          link: androidLink,
+          clickAction: 'az.gesbx.app.OPEN_NOTIFICATION',
         },
       },
       // Keep visible social alerts on iOS; Android uses channel-specific notification fallback.
