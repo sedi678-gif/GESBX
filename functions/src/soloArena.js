@@ -12,6 +12,9 @@ const {
 const queueSchema = z.object({ userId: z.string().regex(/^\d{1,20}$/) }).strict();
 const QUEUE_FRESH_MS = 45_000;
 const MAX_QUEUE_SCAN = 12;
+const MAX_ONLINE_SCAN = 40;
+const MAX_OFFLINE_SCAN = 40;
+const PRESENCE_STALE_MS = 20_000;
 const ENERGY = 35;
 const ATTACK_COOLDOWN_MS = 3 * 60 * 60 * 1000;
 const ARENA_CARD_IDS = ['sehrbaz', '2x', 'qaya', 'casus', 'duman', 'joker', 'guzgu', 'tikanli', 'ogru', 'felaket', 'qutb'];
@@ -57,7 +60,37 @@ function cooldownActive(snapshot, now) {
   return Boolean(snapshot?.exists && Number(snapshot.data()?.cooldownUntil) > now);
 }
 
-function makeMatch({ matchId, home, away, now }) {
+function timestampMillis(value) {
+  if (value && typeof value.toMillis === 'function') return value.toMillis();
+  return Number(value) || 0;
+}
+
+function presenceIsOnline(snapshot, now) {
+  if (!snapshot?.exists) return false;
+  const data = snapshot.data() || {};
+  const updatedAt = timestampMillis(data.updatedAt);
+  return data.isOnline === true && updatedAt > 0 && now - updatedAt < PRESENCE_STALE_MS;
+}
+
+function arenaDefenseLoadout(player, playerId, matchId) {
+  const selected = [];
+  for (const raw of Array.isArray(player?.arenaDefenseLoadout) ? player.arenaDefenseLoadout : []) {
+    const id = String(raw || '').trim();
+    if (ARENA_CARD_IDS.includes(id) && !selected.includes(id)) selected.push(id);
+    if (selected.length === 5) break;
+  }
+  for (const id of DEFAULT_DEFENSE_LOADOUT) {
+    if (selected.length === 5) break;
+    if (!selected.includes(id)) selected.push(id);
+  }
+  return {
+    playerId,
+    matchId,
+    cards: selected.map((cardId) => ({ cardId, maxUses: 3, used: 0, remaining: 3 })),
+  };
+}
+
+function makeMatch({ matchId, home, away, now, offlineOpponent = false }) {
   const homePlayerIds = [home.playerId, null, null, null, null];
   const awayPlayerIds = [away.playerId, null, null, null, null];
   const playerState = (playerId, side) => ({
@@ -94,7 +127,7 @@ function makeMatch({ matchId, home, away, now }) {
     turnDuration: TURN_MS,
     lastActionId: null,
     lastActionTurnSeq: -1,
-    loadouts: {},
+    loadouts: offlineOpponent ? { [away.playerId]: arenaDefenseLoadout(away.player, away.playerId, matchId) } : {},
     usedActionIds: {},
     gameMode: '1v1',
     homeAllianceId: '',
@@ -108,7 +141,7 @@ function makeMatch({ matchId, home, away, now }) {
     energyMax: ENERGY,
     schemaVersion: 1,
     matchType: 'solo_random',
-    offlineOpponentId: null,
+    offlineOpponentId: offlineOpponent ? away.playerId : null,
     createdAt: now,
     updatedAt: now,
   };
@@ -208,7 +241,52 @@ async function queueSoloArenaMatch({ uid, payload }) {
       ? activeEligible[crypto.randomInt(activeEligible.length)]
       : null;
 
-
+    // Tier 2: an online user who is in the app but did not open matchmaking.
+    // Offline profiles are deliberately not auto-matched; they are shown as
+    // recommendations and require an explicit attack tap.
+    if (!opponent) {
+      stage = 'scan-online-presence';
+      const presenceQuery = db.collection('app_presence').where('isOnline', '==', true).limit(MAX_ONLINE_SCAN);
+      const presenceSnap = await tx.get(presenceQuery);
+      const activeQueueIds = new Set(candidates.map((doc) => String(doc.data().playerId)));
+      const onlineDocs = presenceSnap.docs.filter((doc) =>
+        doc.id !== own.playerId
+        && !activeQueueIds.has(doc.id)
+        && presenceIsOnline(doc, now)
+        && typeof doc.data()?.firebaseUid === 'string'
+      );
+      const onlinePlayerSnaps = await Promise.all(onlineDocs.map((doc) => tx.get(db.doc(`players/${doc.id}`))));
+      const onlineUserSnaps = await Promise.all(onlineDocs.map((doc) => tx.get(db.doc(`users/${doc.id}`))));
+      const onlineCooldownSnaps = await Promise.all(onlineDocs.map((doc) => tx.get(cooldownRef(own.playerId, doc.id))));
+      const onlineEligible = [];
+      onlineDocs.forEach((presenceDoc, index) => {
+        const playerSnap = onlinePlayerSnaps[index];
+        const userSnap = onlineUserSnaps[index];
+        if (!playerSnap.exists || !userSnap.exists) return;
+        const player = playerSnap.data();
+        const user = userSnap.data();
+        const uidForPlayer = String(presenceDoc.data()?.firebaseUid || '');
+        if (
+          !uidForPlayer
+          || player.firebaseUid !== uidForPlayer
+          || user.firebaseUid !== uidForPlayer
+          || player.banned === true || player.frozen === true
+          || user.banned === true || user.frozen === true
+          || !isXpEnabled(player)
+          || activeShields(player, now).length > 0
+          || cooldownActive(onlineCooldownSnaps[index], now)
+        ) return;
+        onlineEligible.push({
+          ref: db.doc(`solo_arena_queue/${uidForPlayer}`),
+          uid: uidForPlayer,
+          playerId: presenceDoc.id,
+          player,
+          ticket: null,
+          offline: false,
+        });
+      });
+      if (onlineEligible.length) opponent = onlineEligible[crypto.randomInt(onlineEligible.length)];
+    }
 
     if (!opponent) {
       stage = 'write-waiting-ticket';
@@ -234,6 +312,7 @@ async function queueSoloArenaMatch({ uid, payload }) {
       home,
       away,
       now,
+      offlineOpponent: opponent.offline === true,
     });
     const cooldownUntil = now + ATTACK_COOLDOWN_MS;
     if (ownHasActiveShield) tx.update(own.playerRef, { activeShields: [], updatedAt: now });
@@ -242,7 +321,7 @@ async function queueSoloArenaMatch({ uid, payload }) {
       matchId: matchRef.id,
       playerIds: [home.playerId, away.playerId],
       authUids: [home.uid, away.uid],
-      offlineOpponentId: null,
+      offlineOpponentId: opponent.offline ? away.playerId : null,
       createdAt: FieldValue.serverTimestamp(),
     });
     tx.set(cooldownRef(home.playerId, away.playerId), {
@@ -294,6 +373,107 @@ async function queueSoloArenaMatch({ uid, payload }) {
   }
 }
 
+async function listOfflineSoloArenaOpponents({ uid, payload }) {
+  const now = Date.now();
+  return db.runTransaction(async (tx) => {
+    const own = await getOwnedPlayer(uid, payload.userId, tx);
+    const publicSnap = await tx.get(db.collection('public_players').orderBy('score', 'desc').limit(MAX_OFFLINE_SCAN));
+    const candidates = publicSnap.docs.filter((doc) => doc.id !== own.playerId && /^\\d{1,20}$/.test(doc.id));
+    const playerSnaps = await Promise.all(candidates.map((doc) => tx.get(db.doc(`players/${doc.id}`))));
+    const userSnaps = await Promise.all(candidates.map((doc) => tx.get(db.doc(`users/${doc.id}`))));
+    const presenceSnaps = await Promise.all(candidates.map((doc) => tx.get(db.doc(`app_presence/${doc.id}`))));
+    const cooldownSnaps = await Promise.all(candidates.map((doc) => tx.get(cooldownRef(own.playerId, doc.id))));
+    const results = [];
+    candidates.forEach((candidate, index) => {
+      const playerSnap = playerSnaps[index];
+      const userSnap = userSnaps[index];
+      if (!playerSnap.exists || !userSnap.exists || presenceIsOnline(presenceSnaps[index], now)) return;
+      const player = playerSnap.data();
+      const user = userSnap.data();
+      if (
+        !player.firebaseUid || user.firebaseUid !== player.firebaseUid
+        || player.banned === true || player.frozen === true
+        || user.banned === true || user.frozen === true
+        || !isXpEnabled(player)
+        || activeShields(player, now).length > 0
+        || cooldownActive(cooldownSnaps[index], now)
+      ) return;
+      const projection = candidate.data();
+      results.push({
+        playerId: candidate.id,
+        displayName: String(projection.displayName || displayName(player, candidate.id)).slice(0, 80),
+        avatar: String(projection.avatar || ''),
+        score: Math.max(0, Math.trunc(Number(projection.score) || 0)),
+        hasDefenseLoadout: Array.isArray(player.arenaDefenseLoadout)
+          && player.arenaDefenseLoadout.filter((id) => ARENA_CARD_IDS.includes(String(id))).length === 5,
+      });
+    });
+    return results.slice(0, 12);
+  });
+}
+
+async function startOfflineSoloArenaMatch({ uid, payload }) {
+  const now = Date.now();
+  const ownTicketRef = db.doc(`solo_arena_queue/${uid}`);
+  const matchRef = db.collection('arena_matches').doc();
+  return db.runTransaction(async (tx) => {
+    const own = await getOwnedPlayer(uid, payload.userId, tx);
+    const targetId = payload.opponentPlayerId;
+    if (targetId === own.playerId) throw new HttpsError('invalid-argument', 'Öz profilinə hücum edə bilməzsən.');
+    const targetPlayerRef = db.doc(`players/${targetId}`);
+    const targetUserRef = db.doc(`users/${targetId}`);
+    const targetPresenceRef = db.doc(`app_presence/${targetId}`);
+    const targetCooldownRef = cooldownRef(own.playerId, targetId);
+    const [targetPlayerSnap, targetUserSnap, presenceSnap, cooldownSnap, ownTicketSnap] = await Promise.all([
+      tx.get(targetPlayerRef), tx.get(targetUserRef), tx.get(targetPresenceRef),
+      tx.get(targetCooldownRef), tx.get(ownTicketRef),
+    ]);
+    if (!targetPlayerSnap.exists || !targetUserSnap.exists) throw new HttpsError('not-found', 'Offline oyunçu tapılmadı.');
+    const target = targetPlayerSnap.data();
+    const targetUser = targetUserSnap.data();
+    if (
+      !target.firebaseUid || targetUser.firebaseUid !== target.firebaseUid
+      || target.banned === true || target.frozen === true
+      || targetUser.banned === true || targetUser.frozen === true
+      || !isXpEnabled(target)
+      || activeShields(target, now).length > 0
+    ) throw new HttpsError('failed-precondition', 'Bu oyunçu hazırda hücum üçün uyğun deyil.');
+    if (presenceIsOnline(presenceSnap, now)) {
+      throw new HttpsError('failed-precondition', 'Bu oyunçu artıq online-dır. Canlı rəqib kimi axtarılır.');
+    }
+    if (cooldownActive(cooldownSnap, now)) {
+      throw new HttpsError('failed-precondition', 'Bu oyunçuya 3 saat ərzində yenidən hücum edə bilməzsən.');
+    }
+    const oldTicket = ownTicketSnap.exists ? ownTicketSnap.data() : null;
+    if (oldTicket?.state === 'matched' && oldTicket.matchId) {
+      const oldMatch = await tx.get(db.doc(`arena_matches/${oldTicket.matchId}`));
+      if (oldMatch.exists && oldMatch.data().status !== 'closed') return matchedResult(oldTicket, oldTicket.matchId);
+    }
+    const home = { uid, playerId: own.playerId, player: own.player };
+    const away = { uid: String(target.firebaseUid), playerId: targetId, player: target };
+    const match = makeMatch({ matchId: matchRef.id, home, away, now, offlineOpponent: true });
+    if (activeShields(own.player, now).length > 0) tx.update(own.playerRef, { activeShields: [], updatedAt: now });
+    tx.create(matchRef, match);
+    tx.create(db.doc(`solo_arena_matches/${matchRef.id}`), {
+      matchId: matchRef.id,
+      playerIds: [home.playerId, away.playerId],
+      authUids: [home.uid, away.uid],
+      offlineOpponentId: away.playerId,
+      createdAt: FieldValue.serverTimestamp(),
+    });
+    tx.set(targetCooldownRef, {
+      attackerPlayerId: home.playerId, targetPlayerId: away.playerId,
+      matchId: matchRef.id, cooldownUntil: now + ATTACK_COOLDOWN_MS, createdAt: now,
+    });
+    tx.set(ownTicketRef, {
+      state: 'matched', playerId: own.playerId, playerName: displayName(own.player, own.playerId),
+      matchId: matchRef.id, opponentName: displayName(target, targetId),
+      createdAt: now, updatedAt: now,
+    });
+    return { state: 'matched', matchId: matchRef.id, opponentName: displayName(target, targetId) };
+  });
+}
+
 async function cancelSoloArenaQueue({ uid, payload }) {
   const ticketRef = db.doc(`solo_arena_queue/${uid}`);
   return db.runTransaction(async (tx) => {
@@ -313,4 +493,6 @@ async function cancelSoloArenaQueue({ uid, payload }) {
 }
 
 exports.queueSoloArenaMatch = secureCallable('queueSoloArenaMatch', queueSchema, queueSoloArenaMatch, { max: 24, windowMs: 60_000 });
+exports.listOfflineSoloArenaOpponents = secureCallable('listOfflineSoloArenaOpponents', offlineListSchema, listOfflineSoloArenaOpponents, { max: 12, windowMs: 60_000 });
+exports.startOfflineSoloArenaMatch = secureCallable('startOfflineSoloArenaMatch', offlineStartSchema, startOfflineSoloArenaMatch, { max: 8, windowMs: 60_000 });
 exports.cancelSoloArenaQueue = secureCallable('cancelSoloArenaQueue', queueSchema, cancelSoloArenaQueue, { max: 10, windowMs: 60_000 });
