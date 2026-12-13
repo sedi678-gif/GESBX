@@ -394,7 +394,8 @@ export default function ArenaScreen({ onClose, view, matchId, playerId }: ArenaS
                 homeAllianceId={match.homeAllianceId}
                 awayAllianceId={match.awayAllianceId}
                 viewerSide={match.players[playerId]?.side ?? null}
-                opponentLabel={ui.awayAllianceName || 'Rəqib'}
+                opponentLabel={match.offlineOpponentId ? (match.displayNames[match.offlineOpponentId] || 'Offline rəqib') : (ui.awayAllianceName || 'Rəqib')}
+                offlineOpponent={Boolean(match.offlineOpponentId)}
               />
             ) : null}
             <div className={styles.energyWrap}>
