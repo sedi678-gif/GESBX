@@ -10,6 +10,7 @@ const PUSH_API = apiBaseUrl + '/api/paypal';
 // A rotated token naturally misses this cache and is registered immediately.
 let lastRegisteredProfileId = '';
 let lastRegisteredFcmToken = '';
+let lastRegisteredNotificationsEnabled: boolean | null = null;
 
 interface PushBridgeApi {
   requestPermission(): Promise<{ granted: boolean; notificationsEnabled?: boolean }>;
@@ -35,7 +36,8 @@ export async function registerNativePushDevice(profileId: string): Promise<boole
   // after the user grants notification access. This avoids losing device identity.
   const { token } = await PushBridge.getToken();
   if (!token) throw new Error('Firebase FCM token boş qaytardı.');
-  if (lastRegisteredProfileId === String(profileId) && lastRegisteredFcmToken === token) return true;
+  if (lastRegisteredProfileId === String(profileId) && lastRegisteredFcmToken === token
+    && lastRegisteredNotificationsEnabled === permission.granted) return permission.granted;
 
   const user = await ensureFirebaseAuth();
   if (!user) return false;
@@ -54,6 +56,7 @@ export async function registerNativePushDevice(profileId: string): Promise<boole
 
   lastRegisteredProfileId = String(profileId);
   lastRegisteredFcmToken = token;
+  lastRegisteredNotificationsEnabled = permission.granted;
   // Full-screen call access is optional; never open Android Settings during normal startup.
   return permission.granted;
 }
