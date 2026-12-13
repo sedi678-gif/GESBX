@@ -24,7 +24,7 @@ async function getDiscoverBoostOptions({ uid, payload }) {
     : [10, 20, 30, 60, 120, 180, 240, 300];
   return {
     isVip,
-    xpModeEnabled: owned.player.proPanelActive !== true && owned.player.xpModeEnabled !== false,
+    xpModeEnabled: isXpEnabled(owned.player),
     options: seconds.map((durationSeconds) => ({
       durationMs: durationSeconds * 1000,
       cost: (durationSeconds / unitSeconds) * 100,
