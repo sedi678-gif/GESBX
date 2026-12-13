@@ -85,7 +85,7 @@ export function normalizeAllianceFlag(flag?: Partial<AllianceFlagConfig> | null)
 
   // Only persist shareable HTTPS URLs. Legacy data:/blob: previews are local-only and
   // are replaced by a real Firebase Storage URL when a new image is uploaded.
-  if (typeof flag?.imageUrl === 'string' && /^https?:\\/\\/[^\\s]+$/i.test(flag.imageUrl.trim())) {
+  if (typeof flag?.imageUrl === 'string' && /^https?:\/\/[^\s]+$/i.test(flag.imageUrl.trim())) {
     normalized.imageUrl = flag.imageUrl.trim();
     if (typeof flag.imageUpdatedAt === 'number') normalized.imageUpdatedAt = flag.imageUpdatedAt;
   }
