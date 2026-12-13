@@ -14,7 +14,7 @@ export default function AllianceChatDock() {
   const userName = user?.displayName || user?.email || getLocalProfileDisplayName();
   const busy = useAllianceScreenBusy();
   const [open, setOpen] = useState(false);
-  const { activeAlliance, globalMessages, allianceMessages, handleSendMessage } = useAllianceBrain();
+  const { activeAlliance, allianceMessages, handleSendMessage } = useAllianceBrain();
   const latestAllianceMessages = allianceMessages.slice(-2);
 
   useEffect(() => {
@@ -30,11 +30,10 @@ export default function AllianceChatDock() {
     >
       {open ? (
         <AllianceMapEmbeddedChat
-          globalMessages={globalMessages}
           allianceMessages={allianceMessages}
           activeAlliance={activeAlliance}
           currentUserName={userName}
-          onSendMessage={(text, channel) => void handleSendMessage(text, channel)}
+          onSendMessage={(text) => void handleSendMessage(text, 'alliance')}
           onCollapse={() => setOpen(false)}
         />
       ) : (
