@@ -12,8 +12,8 @@ import {
   officialArenaRequiredClicks,
 } from './index';
 
-const ATTACK = ['qutb', 'felaket', 'qul', 'ogru', 'sehrbaz'] as const;
-const DEFEND = ['usyan', 'duman', 'casus', 'qaya', 'guzgu'] as const;
+const ATTACK = ['qutb', 'felaket', 'ogru', 'sehrbaz', 'duman'] as const;
+const DEFEND = ['duman', 'casus', 'qaya', 'guzgu', 'tikanli'] as const;
 
 function ids(...values: Array<string | null>): Array<string | null> {
   const next = [...values];
