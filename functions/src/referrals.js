@@ -466,7 +466,8 @@ async function settleThresholdReferral(referralId) {
       return { settled: false, reason: 'threshold_not_reached', lifetimeXp };
     }
 
-    if (!isXpEnabled(inviter)) {
+    const inviterUserEligible = inviterUser.banned !== true && inviterUser.frozen !== true;
+    if (!isXpEnabled(inviter) || inviter.banned === true || inviter.frozen === true || !inviterUserEligible) {
       tx.update(referralRef, {
         thresholdReachedAt: Number(referral.thresholdReachedAt) || now,
         referredXpAtThreshold: lifetimeXp,
@@ -532,6 +533,26 @@ async function settleThresholdReferral(referralId) {
   });
 }
 
+async function settlePendingReferralsForPlayer(playerId, options = {}) {
+  const safePlayerId = String(playerId || '');
+  if (!/^\\d{1,20}$/.test(safePlayerId)) return [];
+  const queries = [];
+  if (options.referred === true) {
+    queries.push(db.collection('referrals')
+      .where('referredPlayerId', '==', safePlayerId)
+      .where('status', '==', 'pending').get());
+  }
+  if (options.inviter === true) {
+    queries.push(db.collection('referrals')
+      .where('inviterPlayerId', '==', safePlayerId)
+      .where('status', '==', 'pending').get());
+  }
+  const snapshots = await Promise.all(queries);
+  const referralIds = new Set();
+  snapshots.forEach((snapshot) => snapshot.forEach((doc) => referralIds.add(doc.id)));
+  return Promise.all([...referralIds].map((id) => settleThresholdReferral(id)));
+}
+
 const onReferralPlayerUpdated = onDocumentUpdated(
   { document: 'players/{playerId}', retry: true },
   async (event) => {
@@ -583,4 +604,5 @@ module.exports = {
   checkReferralActivation: checkReferralActivationCallable,
   getMyReferrals: getMyReferralsCallable,
   onReferralPlayerUpdated,
+  settlePendingReferralsForPlayer,
 };
