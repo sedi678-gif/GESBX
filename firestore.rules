@@ -2144,7 +2144,9 @@ service cloud.firestore {
     // the matchmaking callable; clients can only publish their own profile.
     match /app_presence/{playerId} {
       allow read: if false;
-      allow create, update: if isPlayerOwner(playerId)
+      allow create, update: if ownsProfileId(playerId)
+        && exists(/databases/$(database)/documents/players/$(playerId))
+        && get(/databases/$(database)/documents/players/$(playerId)).data.firebaseUid == request.auth.uid
         && request.resource.data.playerId == playerId
         && request.resource.data.firebaseUid == request.auth.uid
         && request.resource.data.isOnline is bool
