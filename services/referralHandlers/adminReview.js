@@ -103,6 +103,7 @@ async function reviewReferral(req, res) {
       }
       if (!referredSnap.exists) throw new ApiError(409, 'REFERRAL_INVITEE_MISSING');
       inviter = inviterSnap.data() || {};
+      inviterPlayerId = String(referral.inviterPlayerId);
       const referred = referredSnap.data() || {};
       const needsLifetimeBackfill = !referred.lifetimeXpBackfilledAt
         || !Number.isFinite(Number(referred.lifetimeXpEarned));
@@ -190,8 +191,10 @@ async function reviewReferral(req, res) {
     return resultValue;
   });
 
-  if (result.status === 'active' && inviter?.hasAppliedReferral === true) {
-    await settlePendingReferralsForPlayer(db, String(referralRef.id), { referred: true }).catch(() => {});
+  if (result.status === 'active' && inviter?.hasAppliedReferral === true && inviterPlayerId) {
+    await settlePendingReferralsForPlayer(db, inviterPlayerId, { referred: true }).catch((error) => {
+      console.error('[XP referral automation] admin approval chain failed:', error?.message || error);
+    });
   }
   return sendJson(res, 200, result);
 }
