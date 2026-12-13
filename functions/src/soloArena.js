@@ -65,6 +65,10 @@ function timestampMillis(value) {
   return Number(value) || 0;
 }
 
+function identityVerified(player) {
+  return timestampMillis(player?.identityVerifiedAt) > 0;
+}
+
 function presenceIsOnline(snapshot, now) {
   if (!snapshot?.exists) return false;
   const data = snapshot.data() || {};
@@ -221,6 +225,7 @@ async function queueSoloArenaMatch({ uid, payload }) {
         || player.frozen === true
         || user.banned === true
         || user.frozen === true
+        || !identityVerified(player)
         || !isXpEnabled(player)
         || activeShields(player, now).length > 0
         || cooldownActive(activeCooldownSnaps[index], now)
@@ -258,6 +263,12 @@ async function queueSoloArenaMatch({ uid, payload }) {
       const onlinePlayerSnaps = await Promise.all(onlineDocs.map((doc) => tx.get(db.doc(`players/${doc.id}`))));
       const onlineUserSnaps = await Promise.all(onlineDocs.map((doc) => tx.get(db.doc(`users/${doc.id}`))));
       const onlineCooldownSnaps = await Promise.all(onlineDocs.map((doc) => tx.get(cooldownRef(own.playerId, doc.id))));
+      const onlineTicketSnaps = await Promise.all(onlineDocs.map((doc) => tx.get(db.doc(`solo_arena_queue/${doc.data().firebaseUid}`))));
+      const onlineActiveMatchSnaps = await Promise.all(onlineDocs.map((doc, index) => {
+        const ticket = onlineTicketSnaps[index].exists ? onlineTicketSnaps[index].data() : null;
+        const activeMatchId = ticket?.state === 'matched' ? String(ticket.matchId || '') : '';
+        return activeMatchId ? tx.get(db.doc(`arena_matches/${activeMatchId}`)) : Promise.resolve(null);
+      }));
       const onlineEligible = [];
       onlineDocs.forEach((presenceDoc, index) => {
         const playerSnap = onlinePlayerSnaps[index];
@@ -266,12 +277,17 @@ async function queueSoloArenaMatch({ uid, payload }) {
         const player = playerSnap.data();
         const user = userSnap.data();
         const uidForPlayer = String(presenceDoc.data()?.firebaseUid || '');
-        if (
+        const existingTicket = onlineTicketSnaps[index].exists ? onlineTicketSnaps[index].data() : null;
+        const existingMatch = onlineActiveMatchSnaps[index];
+        const hasActiveMatch = Boolean(existingTicket?.state === 'matched' && existingMatch?.exists && existingMatch.data().status !== 'closed');
+        const hasFreshSearch = Boolean(existingTicket?.state === 'waiting' && Number(existingTicket.updatedAt) >= now - QUEUE_FRESH_MS);
+        if (hasActiveMatch || hasFreshSearch || 
           !uidForPlayer
           || player.firebaseUid !== uidForPlayer
           || user.firebaseUid !== uidForPlayer
           || player.banned === true || player.frozen === true
           || user.banned === true || user.frozen === true
+          || !identityVerified(player)
           || !isXpEnabled(player)
           || activeShields(player, now).length > 0
           || cooldownActive(onlineCooldownSnaps[index], now)
@@ -383,17 +399,32 @@ async function listOfflineSoloArenaOpponents({ uid, payload }) {
     const userSnaps = await Promise.all(candidates.map((doc) => tx.get(db.doc(`users/${doc.id}`))));
     const presenceSnaps = await Promise.all(candidates.map((doc) => tx.get(db.doc(`app_presence/${doc.id}`))));
     const cooldownSnaps = await Promise.all(candidates.map((doc) => tx.get(cooldownRef(own.playerId, doc.id))));
+    const ticketSnaps = await Promise.all(candidates.map((doc, index) =>
+      playerSnaps[index].exists
+        ? tx.get(db.doc(`solo_arena_queue/${playerSnaps[index].data().firebaseUid}`))
+        : Promise.resolve(null)
+    ));
+    const activeMatchSnaps = await Promise.all(candidates.map((doc, index) => {
+      const ticket = ticketSnaps[index]?.exists ? ticketSnaps[index].data() : null;
+      const activeMatchId = ticket?.state === 'matched' ? String(ticket.matchId || '') : '';
+      return activeMatchId ? tx.get(db.doc(`arena_matches/${activeMatchId}`)) : Promise.resolve(null);
+    }));
     const results = [];
     candidates.forEach((candidate, index) => {
       const playerSnap = playerSnaps[index];
       const userSnap = userSnaps[index];
       if (!playerSnap.exists || !userSnap.exists || presenceIsOnline(presenceSnaps[index], now)) return;
+      const ticket = ticketSnaps[index]?.exists ? ticketSnaps[index].data() : null;
+      const activeMatch = activeMatchSnaps[index];
+      if ((ticket?.state === 'waiting' && Number(ticket.updatedAt) >= now - QUEUE_FRESH_MS)
+        || (ticket?.state === 'matched' && activeMatch?.exists && activeMatch.data().status !== 'closed')) return;
       const player = playerSnap.data();
       const user = userSnap.data();
       if (
         !player.firebaseUid || user.firebaseUid !== player.firebaseUid
         || player.banned === true || player.frozen === true
         || user.banned === true || user.frozen === true
+        || !identityVerified(player)
         || !isXpEnabled(player)
         || activeShields(player, now).length > 0
         || cooldownActive(cooldownSnaps[index], now)
@@ -435,6 +466,7 @@ async function startOfflineSoloArenaMatch({ uid, payload }) {
       !target.firebaseUid || targetUser.firebaseUid !== target.firebaseUid
       || target.banned === true || target.frozen === true
       || targetUser.banned === true || targetUser.frozen === true
+      || !identityVerified(target)
       || !isXpEnabled(target)
       || activeShields(target, now).length > 0
     ) throw new HttpsError('failed-precondition', 'Bu oyunçu hazırda hücum üçün uyğun deyil.');
