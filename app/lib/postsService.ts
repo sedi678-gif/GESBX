@@ -873,7 +873,8 @@ export function writeCachedViewsReceived(userId: string, views: number): void {
 export async function recordPostView(
   postId: string,
   viewerId: string,
-  ownerId?: string
+  ownerId?: string,
+  rewardEligible = true,
 ): Promise<boolean> {
   if (!postId || !viewerId || viewerId === ownerId) return false;
 
@@ -904,6 +905,7 @@ export async function recordPostView(
       viewerId,
       viewerAuthUid: authUser.uid,
       viewedAt,
+      rewardEligible,
     });
     tx.update(postRef, { views: increment(1), lastViewMarker: viewId });
     return true;
