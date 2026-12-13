@@ -29,7 +29,6 @@ exports.syncPublicPlayerProjection = publicPlayerProjection.syncPublicPlayerProj
 exports.backfillPublicPlayers = publicPlayerProjection.backfillPublicPlayers;
 exports.onLikeCreated = socialCounters.onLikeCreated;
 exports.onLikeDeleted = socialCounters.onLikeDeleted;
-exports.onPostViewCreated = socialCounters.onPostViewCreated;
 exports.purchaseDiscoverBoost = discoverBoost.purchaseDiscoverBoost;
 exports.getDiscoverBoostOptions = discoverBoost.getDiscoverBoostOptions;
 exports.queueSoloArenaMatch = soloArena.queueSoloArenaMatch;
