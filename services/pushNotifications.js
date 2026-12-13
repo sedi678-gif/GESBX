@@ -119,19 +119,9 @@ async function send(req, res) {
       if (!targetRef || targetRef.length > 180) {
         return res.status(400).json({ error: 'CALL_EVENT_INVALID' });
       }
-      // The ZIM invitation is the authoritative real-time call signal. The
-      // optional Firestore session is best-effort and must not block FCM if
-      // its write is still pending or temporarily unavailable.
-      const session = await db.doc(`call_sessions/${targetRef}`).get();
-      if (session.exists) {
-        const participants = Array.isArray(session.data()?.participants)
-          ? session.data().participants.map(String) : [];
-        if (String(session.data()?.callerId || '') !== senderId
-          || String(session.data()?.calleeId || '') !== targetId
-          || !participants.includes(senderId) || !participants.includes(targetId)) {
-          return res.status(403).json({ error: 'CALL_EVENT_NOT_FOUND' });
-        }
-      }
+      // ZIM is the authoritative call signal. Do not read call_sessions here:
+      // the session write is deliberately best-effort and Firestore quota or
+      // replication latency must not prevent the independent FCM wake-up.
     }
     const senderName = clean(body.senderName || senderSnap.data()?.name, 100) || 'İstifadəçi';
     const title = clean(body.title, 120) || ({
@@ -156,10 +146,15 @@ async function send(req, res) {
           : type === 'comment' || type === 'comment_like'
             ? `/profile?post=${encodeURIComponent(clean(body.postId, 180))}&comments=1`
             : ROUTES[type];
+    // Call alerts are transient. The ZIM invitation owns call state; persisting
+    // a call row in the social notification inbox adds Firestore reads/writes
+    // without being consumed by that inbox. Keep idempotent persistence for
+    // social/message notifications only.
+    const isIncomingCall = type === 'call';
     const notificationId = crypto.createHash('sha256').update(`${eventId}:${senderId}:${targetId}:${type}`).digest('hex').slice(0, 40);
-    const notificationRef = db.doc(`user_notifications/${targetId}/items/${notificationId}`);
-    const existing = await notificationRef.get();
-    if (existing.exists && existing.data()?.pushSentAt === true) {
+    const notificationRef = isIncomingCall ? null : db.doc(`user_notifications/${targetId}/items/${notificationId}`);
+    const existing = notificationRef ? await notificationRef.get() : null;
+    if (existing?.exists && existing.data()?.pushSentAt === true) {
       return res.status(200).json({ sent: false, duplicate: true });
     }
 
@@ -170,18 +165,17 @@ async function send(req, res) {
       ...(['like', 'comment', 'comment_like'].includes(type) && clean(body.postId, 180) ? { postId: clean(body.postId, 180) } : {}),
       ...(clean(body.callType, 12) ? { callType: clean(body.callType, 12) } : {}),
     };
-    if (!existing.exists) await notificationRef.create(data);
+    if (notificationRef && !existing?.exists) await notificationRef.create(data);
 
     const devices = await db.collection('push_devices').where('profileId', '==', targetId).get();
     const tokens = devices.docs.map((doc) => ({ ref: doc.ref, token: doc.data().token, enabled: doc.data().enabled }))
       .filter((item) => item.enabled === true && typeof item.token === 'string' && item.token.length > 40);
     if (!tokens.length) {
       console.warn('[Push] no registered Android/iOS device for recipient:', { recipientId: targetId, type });
-      return res.status(200).json({ sent: false, saved: true, reason: 'NO_REGISTERED_DEVICE' });
+      return res.status(200).json({ sent: false, saved: !isIncomingCall, reason: 'NO_REGISTERED_DEVICE' });
     }
 
     const messaging = getMessaging(getAdminApp());
-    const isIncomingCall = type === 'call';
     const response = await messaging.sendEachForMulticast({
       tokens: tokens.map((item) => item.token),
       // Keep the data payload for the native GESBX service and deep-link metadata.
@@ -190,24 +184,22 @@ async function send(req, res) {
         priority: 'high',
         ttl: isIncomingCall ? 60_000 : 24 * 60 * 60 * 1000,
         ...(isIncomingCall ? { collapseKey: 'gesbx-incoming-call' } : {}),
-        // Calls stay data-only: the native GESBX FirebaseMessagingService must
-        // receive them to build the full-screen incoming-call notification with
-        // Answer/Decline actions. Social alerts use Android's system-rendered
-        // notification fallback so they remain visible when the WebView is paused.
-        ...(!isIncomingCall ? {
-          notification: {
-            title,
-            body: message,
-            channelId: 'gesbx_social_v2',
-            priority: 'high',
-            visibility: 'public',
-            sound: 'default',
-            defaultSound: true,
-            defaultVibrateTimings: true,
-            tag: `gesbx-${type}-${eventId}`,
-            clickAction: 'az.gesbx.app.OPEN_NOTIFICATION',
-          },
-        } : {}),
+        // Include a system-rendered notification fallback for calls as well.
+        // Android displays notification+data payloads while the app is backgrounded;
+        // the native service still renders the richer Answer/Decline notification
+        // while the app is foregrounded. The call channel is kept separate.
+        notification: {
+          title,
+          body: message,
+          channelId: isIncomingCall ? 'gesbx_calls_v2' : 'gesbx_social_v2',
+          priority: isIncomingCall ? 'max' : 'high',
+          visibility: 'public',
+          sound: 'default',
+          defaultSound: true,
+          defaultVibrateTimings: true,
+          ...(isIncomingCall ? { sticky: true, tag: 'gesbx-incoming-call' } : { tag: `gesbx-${type}-${eventId}` }),
+          clickAction: 'az.gesbx.app.OPEN_NOTIFICATION',
+        },
       },
       // Keep visible social alerts on iOS; Android uses channel-specific notification fallback.
       ...(!isIncomingCall ? {
@@ -228,12 +220,15 @@ async function send(req, res) {
       }
     });
     if (stale.length) await Promise.allSettled(stale);
-    if (response.successCount > 0) {
+    if (response.successCount > 0 && notificationRef) {
       await notificationRef.set({ pushSentAt: true, pushSentAtAt: Date.now() }, { merge: true });
     }
-    return res.status(200).json({ sent: response.successCount > 0, saved: true, devices: tokens.length, successCount: response.successCount });
+    return res.status(200).json({ sent: response.successCount > 0, saved: !isIncomingCall, devices: tokens.length, successCount: response.successCount });
   } catch (error) {
     console.error('[Push] send failed:', error?.message || error);
+    if (Number(error?.code) === 8 || error?.code === 'RESOURCE_EXHAUSTED') {
+      return res.status(503).json({ error: 'FIRESTORE_QUOTA_EXCEEDED' });
+    }
     return res.status(500).json({ error: 'PUSH_SEND_FAILED' });
   }
 }
