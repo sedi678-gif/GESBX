@@ -8,6 +8,7 @@ const admin = require('./src/admin');
 const account = require('./src/account');
 const alliances = require('./src/alliances');
 const arenaRewards = require('./src/arenaRewards');
+const arenaXp = require('./src/arenaXp');
 const zegoToken = require('./src/zegoToken');
 const contentModeration = require('./src/contentModeration');
 const publicPlayerProjection = require('./src/publicPlayerProjection');
@@ -19,6 +20,7 @@ const xpStatistics = require('./src/xpStatistics');
 const soloArena = require('./src/soloArena');
 
 exports.awardArenaMatchRewards = arenaRewards.awardArenaMatchRewards;
+exports.onArenaMatchUpdated = arenaXp.onArenaMatchUpdated;
 exports.settleArenaWeeklyRewards = arenaRewards.settleArenaWeeklyRewards;
 exports.createZegoToken = zegoToken.createZegoToken;
 exports.moderateUploadedPost = contentModeration.moderateUploadedPost;
