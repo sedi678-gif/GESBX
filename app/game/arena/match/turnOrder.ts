@@ -169,6 +169,7 @@ export function createMatchSnapshot(input: {
   displayNames?: Record<string, string>;
   serverNow: number;
   gameMode?: '1v1' | '5v5';
+  matchType?: 'solo_random' | 'alliance';
   homeAllianceId?: string;
   awayAllianceId?: string;
 }): ArenaMatchState {
@@ -190,6 +191,8 @@ export function createMatchSnapshot(input: {
     loadouts: {},
     usedActionIds: {},
     gameMode,
+    matchType: input.matchType,
+    offlineOpponentId: null,
     homeAllianceId: input.homeAllianceId ?? '',
     awayAllianceId: input.awayAllianceId ?? '',
     sideScores: { home: 0, away: 0 },
