@@ -75,10 +75,10 @@ async function recordPostView(req, res, payload) {
   const counterRef = db.doc('xp_view_counters/' + userId + '_' + dayKey);
 
   const result = await db.runTransaction(async (tx) => {
-    const [dedupeSnap, socialEventSnap, playerSnap, userSnap, postSnap] = await Promise.all([
-      tx.get(dedupeRef), tx.get(socialEventRef), tx.get(playerRef), tx.get(userRef), tx.get(postRef),
+    const [dedupeSnap, rewardSnap, socialEventSnap, playerSnap, userSnap, postSnap] = await Promise.all([
+      tx.get(dedupeRef), tx.get(rewardRef), tx.get(socialEventRef), tx.get(playerRef), tx.get(userRef), tx.get(postRef),
     ]);
-    if (dedupeSnap.exists) {
+    if (rewardSnap.exists) {
       return { recorded: false, duplicate: true, xp: 0 };
     }
     if (!playerSnap.exists || !userSnap.exists || !postSnap.exists) throw new ApiError(404, 'POST_NOT_FOUND');
@@ -134,7 +134,7 @@ async function recordPostView(req, res, payload) {
         tx.set(ownerRef, { viewsReceived: FieldValue.increment(1), updatedAt: now }, { merge: true });
       }
     }
-    if (payload.rewardEligible) {
+    if (payload.rewardEligible && !dedupeSnap.exists) {
       tx.create(dedupeRef, {
         viewerId: userId, viewerUid: identity.uid, postId, ownerId: postOwnerId,
         dayKey, createdAt: FieldValue.serverTimestamp(), source: 'post',
