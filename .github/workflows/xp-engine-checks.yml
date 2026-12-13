@@ -63,6 +63,8 @@ jobs:
         run: node --test services/r2Storage.test.js
       - name: TypeScript check
         run: npx tsc --noEmit
+      - name: Test Arena match rules and offline AI
+        run: npm run test:arena-match
       - name: Test Arena XP score history
         run: npx tsx --test app/game/arena/match/effects/arenaXpScoreHistory.test.ts
       - name: Build Vercel app
