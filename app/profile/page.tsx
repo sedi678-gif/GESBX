@@ -865,7 +865,7 @@ function ProfilePageContent() {
       setBoostOptionsReady(false);
     });
     return () => { active = false; };
-  }, [userId, playerProfile?.userPlan, playerProfile?.hasVipPass, playerProfile?.isVipLifetime, playerProfile?.cosmetics?.vip?.expiresAt]);
+  }, [userId, playerProfile?.userPlan, playerProfile?.hasVipPass]);
 
   useEffect(() => {
     if (!currentUser.id) return;
