@@ -516,7 +516,7 @@ const onReferralPlayerUpdated = onDocumentUpdated(
     const before = event.data?.before?.data() || {};
     const after = event.data?.after?.data() || {};
     const playerId = String(event.params.playerId || '');
-    if (!/^\\d{1,20}$/.test(playerId)) return;
+    if (!/^\d{1,20}$/.test(playerId)) return;
 
     const xpChanged = Number(before.lifetimeXpEarned) !== Number(after.lifetimeXpEarned)
       || Number(before.xp) !== Number(after.xp);
