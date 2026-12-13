@@ -572,7 +572,7 @@ function bindZimListeners(zim: ZimLike) {
     pendingCallType = callType;
     // İstifadəçi qəbul düyməsinə basana qədər token hazır olsun.
     if (activeUserId) {
-      void prefetchZegoToken({ roomId: pendingRoomId, userId: activeUserId, userName: activeUserName || activeUserId })
+      void prefetchZegoToken({ roomId: pendingRoomId, userId: activeUserId, userName: activeUserName || activeUserId, profileId: activeAppProfileId })
         .catch((err) => console.warn('[Zego] incoming token prefetch:', err));
     }
     if (pendingSessionId) watchSession(pendingSessionId);
@@ -796,7 +796,8 @@ async function performJoinMediaRoom(roomId: string, callType: CallType): Promise
     ZegoUIKitPrebuilt,
     rid,
     uid,
-    String(activeUserName || uid)
+    String(activeUserName || uid),
+    activeAppProfileId
   );
   const zp = ZegoUIKitPrebuilt.create(kitToken);
   patchJoinRoom(zp);
@@ -1448,7 +1449,8 @@ export async function joinArenaVoiceRoom(input: {
       ZegoUIKitPrebuilt,
       roomId,
       zegoUserId,
-      zegoName
+      zegoName,
+      activeAppProfileId
     );
     const zp = ZegoUIKitPrebuilt.create(kitToken);
     patchJoinRoom(zp);
