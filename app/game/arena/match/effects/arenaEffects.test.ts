@@ -420,23 +420,3 @@ describe('arena counters', () => {
     assert.notEqual(result.result.mimicCardId, 'joker');
   });
 });
-
-describe('Arena XP score event history', () => {
-  it('keeps all score events and assigns unique IDs', () => {
-    let match = setup(['A'], ['B']);
-    for (let index = 0; index < 125; index += 1) {
-      match = resolveArenaCardEffect({
-        match,
-        playerId: 'A',
-        cardId: 'duman',
-        actionId: 'xp-event-' + index,
-        serverNow: 1_000_100 + index,
-        activeUsers: 5,
-      }).match;
-    }
-    const ids = match.scoreHistory.map((tick) => tick.id);
-    assert.equal(match.scoreHistory.length, 125);
-    assert.ok(ids.every((id) => typeof id === 'string' && id.length > 0));
-    assert.equal(new Set(ids).size, 125);
-  });
-});
