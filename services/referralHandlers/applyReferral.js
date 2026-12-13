@@ -13,6 +13,7 @@ const USER_ID_PATTERN = /^\d{1,20}$/;
 const CODE_PATTERN = /^[A-Z0-9]{6,20}$/;
 const sha256 = (value) => crypto.createHash('sha256').update(value).digest('hex');
 const { REFERRAL_XP_THRESHOLD } = require('../../functions/src/xpEngine');
+const { settlePendingReferralsForPlayer } = require('../xpReferralAutomation');
 
 function verifiedAtMillis(value) {
   if (value && typeof value.toMillis === 'function') return value.toMillis();
@@ -139,6 +140,9 @@ module.exports = async function applyReferralHandler(req, res) {
       return response;
     });
 
+    await settlePendingReferralsForPlayer(getAdminFirestore(), userId, { referred: true }).catch((error) => {
+      console.error('[XP referral automation] newly applied referral settlement failed:', error?.message || error);
+    });
     return sendJson(res, 200, result);
   } catch (error) {
     const status = error instanceof ApiError ? error.status : 500;
