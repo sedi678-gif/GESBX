@@ -162,13 +162,17 @@ module.exports = async function reelRewardsHandler(req, res) {
         || String(videoSnap.data()?.userId || '') === String(payload.userId)) {
         throw new ApiError(409, 'VIDEO_NOT_ELIGIBLE');
       }
-      const sharedDedupeRef = db.doc('post_view_dedup/' + sha256(identity.uid + ':' + String(payload.userId) + ':' + String(session.videoId) + ':' + date).slice(0, 48));
-      const sharedDedupeSnap = await tx.get(sharedDedupeRef);
+      const sharedDedupeId = sha256(identity.uid + ':' + String(payload.userId) + ':' + String(session.videoId) + ':' + date).slice(0, 48);
+      const sharedDedupeRef = db.doc('post_view_dedup/' + sharedDedupeId);
+      const sharedRewardRef = db.doc('xp_view_rewards/' + sharedDedupeId);
+      const [sharedDedupeSnap, sharedRewardSnap] = await Promise.all([
+        tx.get(sharedDedupeRef), tx.get(sharedRewardRef),
+      ]);
       const daily = dailySnap.exists ? dailySnap.data() || {} : {};
       if (completionSnap.exists || session.status === 'completed') {
         return { xp: 0, dailyXp: Number(daily.earnedXp) || 0, duplicate: true };
       }
-      if (sharedDedupeSnap.exists) {
+      if (sharedRewardSnap.exists) {
         tx.update(sessionRef, { status: 'completed', completedAt: now, updatedAt: FieldValue.serverTimestamp() });
         tx.create(completionRef, {
           authUid: identity.uid, playerId: String(payload.userId), videoId: session.videoId,
@@ -206,9 +210,17 @@ module.exports = async function reelRewardsHandler(req, res) {
         authUid: identity.uid, playerId: String(payload.userId), videoId: session.videoId,
         dateKey: date, xp: award, viewNumber, createdAt: FieldValue.serverTimestamp(),
       });
-      tx.create(sharedDedupeRef, {
+      if (!sharedDedupeSnap.exists) {
+        tx.create(sharedDedupeRef, {
+          viewerId: String(payload.userId), viewerUid: identity.uid, postId: String(session.videoId),
+          dayKey: date, source: 'reel', createdAt: FieldValue.serverTimestamp(),
+        });
+      }
+      tx.create(sharedRewardRef, {
         viewerId: String(payload.userId), viewerUid: identity.uid, postId: String(session.videoId),
-        dayKey: date, source: 'reel', createdAt: FieldValue.serverTimestamp(),
+        ownerId: String(videoSnap.data()?.userId || ''), dayKey: date, viewNumber,
+        amount: award, reason: capped ? 'daily_limit_reached' : (isXpEnabled(player) ? (award > 0 ? 'reel_view' : 'no_reward') : 'xp_mode_disabled'),
+        createdAt: FieldValue.serverTimestamp(), source: 'reel',
       });
       if (!capped) {
         tx.set(dailyRef, {
