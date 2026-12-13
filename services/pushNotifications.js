@@ -25,7 +25,7 @@ async function register(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'METHOD_NOT_ALLOWED' });
   try {
     const identity = await authenticate(req);
-    if (!identity?.uid || identity.firebase?.sign_in_provider === 'anonymous') {
+    if (!identity?.uid) {
       return res.status(401).json({ error: 'AUTH_REQUIRED' });
     }
     const profileId = clean(req.body?.profileId, 20);
@@ -53,7 +53,7 @@ async function send(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'METHOD_NOT_ALLOWED' });
   try {
     const identity = await authenticate(req);
-    if (!identity?.uid || identity.firebase?.sign_in_provider === 'anonymous') {
+    if (!identity?.uid) {
       return res.status(401).json({ error: 'AUTH_REQUIRED' });
     }
     const senderId = clean(req.body?.senderId, 20);
@@ -221,7 +221,7 @@ async function inbox(req, res) {
   if (req.method !== 'GET') return res.status(405).json({ error: 'METHOD_NOT_ALLOWED' });
   try {
     const identity = await authenticate(req);
-    if (!identity?.uid || identity.firebase?.sign_in_provider === 'anonymous') {
+    if (!identity?.uid) {
       return res.status(401).json({ error: 'AUTH_REQUIRED' });
     }
     const profileId = clean(req.query?.profileId, 20);
@@ -250,7 +250,7 @@ async function markRead(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'METHOD_NOT_ALLOWED' });
   try {
     const identity = await authenticate(req);
-    if (!identity?.uid || identity.firebase?.sign_in_provider === 'anonymous') {
+    if (!identity?.uid) {
       return res.status(401).json({ error: 'AUTH_REQUIRED' });
     }
     const profileId = clean(req.body?.profileId, 20);

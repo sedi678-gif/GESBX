@@ -30,7 +30,7 @@ export async function registerNativePushDevice(profileId: string): Promise<boole
   if (!token) throw new Error('Firebase FCM token boş qaytardı.');
 
   const user = await ensureFirebaseAuth();
-  if (!user || user.isAnonymous) return false;
+  if (!user) return false;
   const response = await fetch(PUSH_API + '?handler=push-register', {
     method: 'POST',
     headers: {
@@ -62,7 +62,7 @@ export async function sendPushNotification(input: {
 }): Promise<void> {
   if (!input.senderId || !input.targetProfileId || input.senderId === input.targetProfileId) return;
   const user = await ensureFirebaseAuth();
-  if (!user || user.isAnonymous) return;
+  if (!user) return;
   const requestBody = JSON.stringify(input);
   const maxAttempts = input.type === 'call' ? 3 : 2;
   for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
@@ -114,7 +114,7 @@ export interface AppNotification {
 
 async function authenticatedPushRequest(path: string, profileId: string, method: 'GET' | 'POST', body?: Record<string, unknown>) {
   const user = await ensureFirebaseAuth();
-  if (!user || user.isAnonymous) throw new Error('Bildirişləri görmək üçün hesaba daxil olun.');
+  if (!user) throw new Error('Bildirişləri görmək üçün Firebase sessiyası lazımdır.');
   const url = PUSH_API + '?handler=' + encodeURIComponent(path) + (method === 'GET' ? '&profileId=' + encodeURIComponent(profileId) : '');
   return fetch(url, {
     method,
