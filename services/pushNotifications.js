@@ -197,7 +197,7 @@ async function send(req, res) {
           sound: 'default',
           defaultSound: true,
           defaultVibrateTimings: true,
-          ...(isIncomingCall ? { sticky: true, tag: 'gesbx-incoming-call' } : { tag: `gesbx-${type}-${eventId}` }),
+          tag: isIncomingCall ? `gesbx-call-${eventId}` : `gesbx-${type}-${eventId}`,
           clickAction: 'az.gesbx.app.OPEN_NOTIFICATION',
         },
       },
