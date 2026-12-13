@@ -27,4 +27,5 @@ test('XP mode defaults on for legacy profiles and respects explicit off', () => 
   assert.equal(isXpEnabled({}), true);
   assert.equal(isXpEnabled({ xpModeEnabled: true }), true);
   assert.equal(isXpEnabled({ xpModeEnabled: false }), false);
+  assert.equal(isXpEnabled({ proPanelActive: true }), false);
 });
