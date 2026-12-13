@@ -5593,12 +5593,13 @@
   gap: 10px;
   margin: 0;
   padding: 0 16px;
+  border-radius: inherit;
   white-space: nowrap;
   background: linear-gradient(100deg, #b91c1c, #dc2626);
   color: #fff;
   font-size: 13px;
   font-weight: 800;
-  box-shadow: inset 0 0 0 1px rgba(255,255,255,.14);
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.10), 0 3px 12px rgba(185,28,28,.16);
   transition: width 160ms cubic-bezier(.2,.75,.25,1);
   will-change: width;
   overflow: hidden;
