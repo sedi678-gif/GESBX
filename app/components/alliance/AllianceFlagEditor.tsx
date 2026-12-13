@@ -11,18 +11,11 @@ import styles from './allianceFlagPremium.module.css';
 
 type Preset = { id: string; name: string; colors: [string,string,string]; pattern: AllianceFlagPattern; emblem: string };
 const PRESETS: Preset[] = [
-  { id:'imperial', name:'Imperial Gold', colors:['#111827','#f6c453','#7c2d12'], pattern:'gradient', emblem:'🦁' },
-  { id:'aurora', name:'Aurora', colors:['#082f49','#22d3ee','#312e81'], pattern:'diagonal', emblem:'🐺' },
-  { id:'obsidian', name:'Obsidian', colors:['#09090b','#a1a1aa','#27272a'], pattern:'border', emblem:'⚔️' },
-  { id:'royal', name:'Royal Purple', colors:['#2e1065','#c4b5fd','#701a75'], pattern:'sunburst', emblem:'👑' },
-  { id:'inferno', name:'Inferno', colors:['#450a0a','#fb923c','#facc15'], pattern:'chevron', emblem:'🔥' },
-  { id:'glacier', name:'Glacier', colors:['#0c4a6e','#bae6fd','#164e63'], pattern:'tricolor-h', emblem:'❄️' },
-  { id:'emerald', name:'Emerald', colors:['#064e3b','#6ee7b7','#14532d'], pattern:'saltire', emblem:'🐉' },
-  { id:'crimson', name:'Crimson', colors:['#4c0519','#fb7185','#fda4af'], pattern:'split-v', emblem:'🦂' },
-  { id:'storm', name:'Storm', colors:['#172554','#60a5fa','#0f172a'], pattern:'stripes-h', emblem:'⚡' },
-  { id:'sunrise', name:'Solar', colors:['#7c2d12','#fde68a','#be123c'], pattern:'sunburst', emblem:'☀️' },
-  { id:'ocean', name:'Oceanic', colors:['#082f49','#67e8f9','#0f766e'], pattern:'saltire', emblem:'🌊' },
-  { id:'steel', name:'Steel Legion', colors:['#1e293b','#e2e8f0','#475569'], pattern:'cross', emblem:'🛡️' },
+  { id:'aegis', name:'Aegis Pact', colors:['#071b43','#d8b45d','#163d72'], pattern:'diagonal', emblem:'faction-lion' },
+  { id:'celestial', name:'Celestial', colors:['#17152f','#c7c5ed','#34305d'], pattern:'gradient', emblem:'faction-celestial' },
+  { id:'iron', name:'Iron Coalition', colors:['#101316','#b94a4d','#34383d'], pattern:'border', emblem:'faction-iron' },
+  { id:'syndicate', name:'Syndicate', colors:['#063d43','#65e3d2','#087b80'], pattern:'saltire', emblem:'faction-star' },
+  { id:'vanguard', name:'Eternal Vanguard', colors:['#e8dfc8','#a8794e','#591f35'], pattern:'cross', emblem:'faction-vanguard' },
 ];
 const EMBLEMS = ['🐺','🦁','🦅','🐉','🦊','🐻','🦂','🐗','⚔️','🛡️','🏰','👑','🔱','🏹','🔥','❄️','⚡','🌙','☀️','⭐','💎','🔮','🌹','🌊','🏔️','⚜️','🎯','💀'];
 const SHAPES: {id:AllianceFlagShape;label:string}[] = [
@@ -86,12 +79,12 @@ export default function AllianceFlagEditor() {
     </header>
     <div className={styles.stage}>
       <div className={styles.stageTop}><span><i/> CANLI ÖNİZLƏMƏ</span><span>{activeAlliance?.name || 'İttifaq'}</span></div>
-      <div className={styles.preview}><AllianceFlagPreview flag={draft} size="lg" wave pole/></div>
+      <div className={styles.preview}><AllianceFlagPreview flag={draft} size="lg" wave/></div>
       <div className={styles.stageBottom}><span>3D parça • metal işıqlandırma</span>{saved&&<span className={styles.saved}><Check size={13}/> Yadda saxlanılıb</span>}</div>
     </div>
     {!canEdit&&<p className={styles.permission}><Crown size={15}/> Bayrağı yalnız ittifaq lideri dəyişə bilər.</p>}
     <section className={styles.panel}>
-      <div className={styles.sectionHead}><div><span className={styles.kicker}>01 / KOLLEKSİYA</span><h3>Hazır premium dizaynlar</h3></div><span className={styles.count}>12 ÜSLUB</span></div>
+      <div className={styles.sectionHead}><div><span className={styles.kicker}>01 / KOLLEKSİYA</span><h3>Hazır premium dizaynlar</h3></div><span className={styles.count}>5 FRAKSİYA ÜSLUBU</span></div>
       <div className={styles.presets}>{PRESETS.map(p=><button key={p.id} type="button" disabled={!canEdit||saving} onClick={()=>applyPreset(p)} className={`${styles.preset} ${activePreset?.id===p.id?styles.presetActive:''}`}>
         <span className={styles.presetFlag} style={{'--p1':p.colors[0],'--p2':p.colors[1],'--p3':p.colors[2]} as React.CSSProperties}><b>{p.emblem}</b></span><span>{p.name}</span>
       </button>)}</div>
