@@ -110,6 +110,7 @@ export type DisasterType = 'earthquake' | 'tsunami' | 'fire';
 export interface PlayerProfile {
   odId: string;
   displayName: string;
+  avatarUrl?: string;
   allianceId: string | null;
   allianceName: string | null;
   isLeader: boolean;
