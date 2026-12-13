@@ -5,6 +5,7 @@ import { Shield, Users, Sparkles, Trophy } from 'lucide-react';
 import { useUser } from '@/context/UserContext';
 import { useAllianceBrain } from './AllianceBrainContext';
 import { useAppStrings } from '@/app/lib/useAppStrings';
+import AppLink from '@/app/components/AppLink';
 import AllianceFlagPreview from './AllianceFlagPreview';
 import { normalizeAllianceFlag } from './allianceFlagConfig';
 import styles from './alliance.module.css';
@@ -68,20 +69,38 @@ function WinnerInsignia({ place }: { place: 1 | 2 | 3 }) {
 
 function Podium({ items, allianceMode }: { items: RankItem[]; allianceMode: boolean }) {
   const first = items[0];
-  if (!first) return null;
   const second = items[1];
   const third = items[2];
   const renderWinner = (item: RankItem | undefined, place: 1 | 2 | 3) => {
-    if (!item) return <div className={`${styles.rankPodiumWinner} ${styles['rankPodiumPlace' + place]}`} />;
+    if (!item) return (
+      <div className={`${styles.rankPodiumWinner} ${styles['rankPodiumPlace' + place]} ${styles.rankPodiumEmpty}`} key={`empty-${place}`}>
+        <div className={styles.rankPodiumIdentity}>
+          <span className={styles.rankInsignia}><WinnerInsignia place={place} /></span>
+          <span className={styles.rankPodiumEmptyMark}>{place}</span>
+        </div>
+        <strong className={styles.rankPodiumName}>Boş yer</strong>
+        <span className={styles.rankPodiumScore}>Hələ iştirakçı yoxdur</span>
+        <div className={styles.rankPodiumStep}>
+          <span className={styles.rankStepLabel}>{place === 1 ? 'ÇEMPİON' : place === 2 ? 'ELİT' : 'USTA'}</span>
+          <b>{place}</b>
+          <span className={styles.rankStepRoman}>{place === 1 ? 'I' : place === 2 ? 'II' : 'III'}</span>
+        </div>
+      </div>
+    );
     return (
       <div className={`${styles.rankPodiumWinner} ${styles['rankPodiumPlace' + place]}`} key={item.id}>
         <div className={styles.rankPodiumGlow} /><div className={styles.rankEmbers} aria-hidden="true"><i/><i/><i/><i/><i/><i/></div>
-        <div className={styles.rankPodiumIdentity}><span className={styles.rankInsignia}><WinnerInsignia place={place} /></span>
-          {allianceMode && item.alliance
-            ? <AllianceFlagPreview flag={normalizeAllianceFlag(item.alliance.flag)} size="md" pole={false} />
-            : <PlayerAvatar item={item} size="large" />}
-        </div>
-        <strong className={styles.rankPodiumName}>{item.name}</strong>
+        {allianceMode && item.alliance ? (
+          <button type="button" className={styles.rankPodiumProfileLink} onClick={() => notifyAllianceInfoViewed(item.alliance!)} aria-label={`${item.name} ittifaqına bax`}>
+            <div className={styles.rankPodiumIdentity}><span className={styles.rankInsignia}><WinnerInsignia place={place} /></span><AllianceFlagPreview flag={normalizeAllianceFlag(item.alliance.flag)} size="md" pole={false} /></div>
+            <strong className={styles.rankPodiumName}>{item.name}</strong>
+          </button>
+        ) : (
+          <AppLink href={`/profile/?user=${encodeURIComponent(item.id)}`} className={styles.rankPodiumProfileLink} aria-label={`${item.name} profilinə keç`}>
+            <div className={styles.rankPodiumIdentity}><span className={styles.rankInsignia}><WinnerInsignia place={place} /></span><PlayerAvatar item={item} size="large" /></div>
+            <strong className={styles.rankPodiumName}>{item.name}</strong>
+          </AppLink>
+        )}
         <span className={styles.rankPodiumScore}>{item.score.toLocaleString('en-US')} {allianceMode ? 'xal' : 'XP'}</span>
         <div className={styles.rankPodiumStep}>
           <span className={styles.rankStepLabel}>{place === 1 ? 'CHAMPION' : place === 2 ? 'ELITE' : 'VETERAN'}</span>
@@ -163,25 +182,30 @@ export default function AllianceLeaderboardShowcase({
         <span className={styles.rankShowPeriod}>{tab === 'alliances' ? (weekKey ? `Həftə ${weekKey}` : 'Həftəlik') : (dayKey || 'Bu gün')}</span>
       </header>
 
-      {items.length >= 1 ? <Podium items={items.slice(0, 3)} allianceMode={tab === 'alliances'} /> : (
-        <div className={styles.rankShowEmpty}><Trophy size={28} /><strong>Reytinq hələ formalaşmayıb</strong><span>{tab === 'alliances' ? 'Həftəlik ittifaq xalları yeniləndikdə burada görünəcək.' : 'Bu gün XP qazanan oyunçu yoxdur.'}</span></div>
+      <Podium items={items.slice(0, 3)} allianceMode={tab === 'alliances'} />
+      {items.length === 0 && (
+        <div className={styles.rankShowEmpty}><Trophy size={22} /><strong>Reytinq hələ formalaşmayıb</strong><span>{tab === 'alliances' ? 'İttifaqlar xal topladıqca ilk üçlük burada görünəcək.' : 'Oyunçular XP qazandıqca ilk üçlük burada görünəcək.'}</span></div>
       )}
 
       {items.length > 3 && (
         <section className={styles.rankShowList}>
           <div className={styles.rankShowListHead}><strong>Digər sıralamalar</strong><span>4–{items.length}</span></div>
-          {items.slice(3, 100).map((item) => (
-            <button type="button" key={item.id} className={`${styles.rankShowRow} ${currentRank?.id === item.id ? styles.rankShowRowMe : ''}`} onClick={() => {
-              if (tab === 'alliances' && item.alliance) notifyAllianceInfoViewed(item.alliance);
-            }}>
+          {items.slice(3, 100).map((item) => {
+            const rowContent = <>
               <span className={styles.rankShowRank}>{item.rank}</span>
               {tab === 'alliances' && item.alliance
                 ? <AllianceFlagPreview flag={normalizeAllianceFlag(item.alliance.flag)} size="sm" pole={false} />
                 : <PlayerAvatar item={item} />}
               <span className={styles.rankShowRowInfo}><strong>{item.name}</strong><small>{item.subtitle}</small></span>
               <b className={styles.rankShowPoints}>{item.score.toLocaleString('en-US')}<small>{tab === 'alliances' ? 'xal' : 'XP'}</small></b>
-            </button>
-          ))}
+            </>;
+            const className = `${styles.rankShowRow} ${currentRank?.id === item.id ? styles.rankShowRowMe : ''}`;
+            return tab === 'players' ? (
+              <AppLink key={item.id} href={`/profile/?user=${encodeURIComponent(item.id)}`} className={className} aria-label={`${item.name} profilinə keç`}>{rowContent}</AppLink>
+            ) : (
+              <button type="button" key={item.id} className={className} onClick={() => { if (item.alliance) notifyAllianceInfoViewed(item.alliance); }}>{rowContent}</button>
+            );
+          })}
         </section>
       )}
 
