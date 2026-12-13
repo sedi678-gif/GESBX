@@ -23,12 +23,49 @@ export function listenXpLeaderboardEntries(
         id: String(data.playerId || item.id),
         rank: index + 1,
         name: String(data.name || data.playerId || item.id),
-        score: Math.max(0, Math.trunc(Number(data.score) || 0)),
+        score: Math.round((Number(data.score) || 0) * 10) / 10,
         avatarUrl: String(data.avatar || data.photoURL || data.photoUrl || data.userAvatar || data.avatarUrl || data.profileImage || data.profilePhoto || '') || undefined,
       };
     }));
   }, (error) => {
     console.warn('[XP leaderboard] Listener failed:', error);
+    onChange([]);
+  });
+}
+
+
+export interface AllianceXpLeaderboardRow {
+  id: string;
+  rank: number;
+  name: string;
+  score: number;
+  earnedXp: number;
+  lostXp: number;
+}
+
+/** Weekly alliance XP ranking, independent from the battle-score/payout board. */
+export function listenAllianceXpLeaderboardEntries(
+  weekKey: string,
+  onChange: (rows: AllianceXpLeaderboardRow[]) => void
+): Unsubscribe {
+  const entries = collection(db, 'xp_leaderboard_weekly', weekKey, 'entries');
+  const ranked = query(entries, orderBy('score', 'desc'), limit(100));
+  return onSnapshot(ranked, (snapshot) => {
+    const rows = snapshot.docs.map((item) => {
+      const data = item.data();
+      return {
+        id: String(data.allianceId || item.id),
+        rank: 0,
+        name: String(data.name || data.allianceId || item.id),
+        score: Math.round((Number(data.score) || 0) * 10) / 10,
+        earnedXp: Math.round((Number(data.earnedXp) || 0) * 10) / 10,
+        lostXp: Math.round((Number(data.lostXp) || 0) * 10) / 10,
+      };
+    }).filter((row) => row.score > 0)
+      .map((row, index) => ({ ...row, rank: index + 1 }));
+    onChange(rows);
+  }, (error) => {
+    console.warn('[Alliance XP leaderboard] Listener failed:', error);
     onChange([]);
   });
 }
