@@ -10,6 +10,11 @@ const {
 } = require('./security');
 
 const queueSchema = z.object({ userId: z.string().regex(/^\d{1,20}$/) }).strict();
+const offlineListSchema = queueSchema;
+const offlineStartSchema = z.object({
+  userId: z.string().regex(/^\d{1,20}$/),
+  opponentPlayerId: z.string().regex(/^\d{1,20}$/),
+}).strict();
 const QUEUE_FRESH_MS = 45_000;
 const MAX_QUEUE_SCAN = 12;
 const MAX_ONLINE_SCAN = 40;
