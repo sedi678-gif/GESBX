@@ -77,7 +77,6 @@ module.exports = async function checkReferralActivationHandler(req, res) {
           authUid: identity.uid, operationId, action: 'checkReferralActivation',
           result: response, createdAt: FieldValue.serverTimestamp(),
         });
-        tx.set(rate.ref, rate.next);
         return response;
       }
       if (!inviterPlayerSnap.exists) throw new ApiError(404, 'REFERRAL_INVITER_PROFILE_MISSING');
