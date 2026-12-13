@@ -110,7 +110,13 @@ type ZimLike = {
   login: (userID: string, config: { userName: string; token: string; isOfflineLogin: boolean }) => Promise<void>;
   callInvite: (
     invitees: string[],
-    config: { timeout: number; extendedData: string; mode?: number; enableNotReceivedCheck?: boolean }
+    config: {
+      timeout: number;
+      extendedData: string;
+      mode?: number;
+      enableNotReceivedCheck?: boolean;
+      pushConfig?: { title: string; content: string; payload: string; resourcesID?: string };
+    }
   ) => Promise<{ callID: string; errorUserList?: ZimUser[]; errorInvitees?: ZimUser[] }>;
   callCancel: (callID: string, invitees: string[], config: { extendedData: string }) => Promise<unknown>;
   callAccept: (callID: string, config: { extendedData: string }) => Promise<unknown>;
@@ -1144,11 +1150,22 @@ export async function sendZegoCallInvitation(
   await ensureZegoInviteeRegistered(params.calleeId, params.calleeName, params.calleeAvatar);
   const registrationMs = Date.now() - registrationStartedAt;
 
+  const callTitle = params.callType === 'video' ? 'Gələn video zəng' : 'Gələn səsli zəng';
+  const callBody = `${activeUserName || 'İstifadəçi'} sizə ${params.callType === 'video' ? 'video' : 'səsli'} zəng edir.`;
+  const pushResourceId = String(process.env.NEXT_PUBLIC_ZEGO_PUSH_RESOURCE_ID || '').trim();
   const inviteConfig = {
-    timeout: params.timeout ?? 120,
+    timeout: params.timeout ?? 180,
     mode: 1,
     enableNotReceivedCheck: true,
     extendedData: JSON.stringify(payload),
+    // ZEGO ZIM offline push: resourceID must match a Data-message resource
+    // configured for this ZEGO project in the Admin Console.
+    pushConfig: {
+      title: callTitle,
+      content: callBody,
+      payload: JSON.stringify({ type: 'call', callType: params.callType, callerId: activeUserId, callerName: activeUserName || 'İstifadəçi' }),
+      ...(pushResourceId ? { resourcesID: pushResourceId } : {}),
+    },
   };
   const inviteStartedAt = Date.now();
   let result: Awaited<ReturnType<typeof zim.callInvite>>;
@@ -1202,7 +1219,7 @@ export async function sendZegoCallInvitation(
       // stable fallback so the FCM alert is not rejected for direct calls.
       targetId: pendingSessionId || result.callID,
       eventId: `call_${result.callID}`,
-      body: `${activeUserName || 'İstifadəçi'} sizə ${params.callType === 'video' ? 'video' : 'səsli'} zəng edir.`,
+      body: callBody,
     }).catch((error) => console.warn('[Push] incoming call notification failed:', error));
   }
   return { errorInvitees: errors.map((u) => ({ userID: u.userID })) };
