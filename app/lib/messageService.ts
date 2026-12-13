@@ -95,7 +95,7 @@ export async function privateMessagesRequest<T = any>(
 
   // Mobil şəbəkə və API limitlənməsi zamanı tarixçə sorğusunu bir neçə dəfə
   // yenidən yoxla. GET təhlükəsiz təkrarlana bilər; POST da message ID ilə qorunur.
-  const maxAttempts = method === 'GET' ? 5 : 3;
+  const maxAttempts = method === 'GET' ? 2 : 3;
   for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
     try {
       response = await send(refreshedToken);
@@ -109,10 +109,15 @@ export async function privateMessagesRequest<T = any>(
         response = await send(true);
         result = await response.json().catch(() => ({}));
       }
+      // Do not amplify Firestore quota/index failures with five rapid GET retries.
+      // Retry only transient gateway/availability statuses once; validation and
+      // application 500s must surface immediately for diagnosis.
       const retryableStatus = response.status === 408
         || response.status === 425
         || response.status === 429
-        || response.status >= 500;
+        || response.status === 502
+        || response.status === 503
+        || response.status === 504;
       if (response.ok || !retryableStatus || attempt === maxAttempts - 1) break;
     } catch (error) {
       lastNetworkError = error;
