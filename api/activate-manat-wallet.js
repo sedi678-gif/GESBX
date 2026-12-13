@@ -7,9 +7,10 @@ const {
   sha256,
   verifySecureRequest,
 } = require('../services/apiSecurity');
+const { getLifetimeEarnedXp } = require('../functions/src/xpEngine');
 
 const USER_ID_PATTERN = /^\d{1,20}$/;
-const REFERRAL_XP_THRESHOLD = 6500;
+const REFERRAL_XP_THRESHOLD = 8000;
 
 module.exports = async function activateManatWalletHandler(req, res) {
   if (applyCors(req, res)) return;
@@ -44,7 +45,9 @@ module.exports = async function activateManatWalletHandler(req, res) {
       .get();
     const referralIds = [...new Set(referralsSnap.docs.map((doc) => String(doc.data()?.referredPlayerId || '').trim()).filter(Boolean))];
     const referredPlayers = await Promise.all(referralIds.map((id) => db.doc(`players/${id}`).get()));
-    const qualifiedCount = referredPlayers.filter((snap) => snap.exists && Number(snap.data()?.xp) >= REFERRAL_XP_THRESHOLD).length;
+    const qualification = await Promise.all(referredPlayers.map(async (snap) => snap.exists
+      && (await getLifetimeEarnedXp({ db, playerId: snap.id, player: snap.data() || {} })) >= REFERRAL_XP_THRESHOLD));
+    const qualifiedCount = qualification.filter(Boolean).length;
     if (qualifiedCount < 2) throw new ApiError(409, 'TWO_QUALIFIED_REFERRALS_REQUIRED');
 
     const now = Date.now();
