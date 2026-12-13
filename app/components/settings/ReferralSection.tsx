@@ -73,7 +73,7 @@ export default function ReferralSection({ className }: ReferralSectionProps) {
       } else if (result.notActive) {
         alert(`Hələ aktiv deyil: ${result.currentXp}/${result.xpThreshold} XP (${result.progressPercent}%)`);
       } else if (result.rewardPending) {
-        alert('Dəvət etdiyin şəxs 8 000 XP həddinə çatıb. 1 000 XP mükafatını almaq üçün XP rejimini aktiv et və yenidən yoxla.');
+        alert('Dəvət etdiyin şəxs 8 000 XP həddinə çatıb. XP rejimini aktiv etdikdə 1 000 XP avtomatik balansına köçəcək.');
         await loadMyReferrals();
       }
     } catch (err) {
@@ -245,7 +245,7 @@ export default function ReferralSection({ className }: ReferralSectionProps) {
                       </div>
                       <div style={{ fontSize: 11, color: '#64748b', display: 'flex', justifyContent: 'space-between' }}>
                         <span>{Number(ref.referredXp || 0).toLocaleString('az-AZ')} / {xpThreshold.toLocaleString('az-AZ')} XP</span>
-                        <span>{ref.isActive ? ref.rewardEarned + ' XP qazandınız' : (ref.rewardPending && Number(ref.referredXp || 0) >= xpThreshold ? 'Hədd tamamlandı — XP rejimini aktiv et və 1 000 XP-ni al' : `${xpThreshold.toLocaleString('az-AZ')} XP tamamlananda 1 000 XP qazanacaqsan`)}</span>
+                        <span>{ref.isActive ? ref.rewardEarned + ' XP qazandınız' : (ref.rewardPending && Number(ref.referredXp || 0) >= xpThreshold ? 'Hədd tamamlandı — XP rejimini aktiv et, 1 000 XP avtomatik köçəcək' : `${xpThreshold.toLocaleString('az-AZ')} XP tamamlananda 1 000 XP qazanacaqsan`)}</span>
                       </div>
                     </div>
                     {!ref.isActive && (
