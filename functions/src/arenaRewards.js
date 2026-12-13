@@ -1,7 +1,7 @@
 /* eslint @typescript-eslint/no-require-imports: off */
 const { onCall, HttpsError } = require('firebase-functions/v2/https');
 const { getFirestore } = require('firebase-admin/firestore');
-const { ADMIN_UIDS, adminUid, operationDocId, writeXpLedger, bakuDayKey, FieldValue } = require('./security');
+const { ADMIN_UIDS, adminUid, operationDocId, writeXpLedger, bakuDayKey, FieldValue, storedXp } = require('./security');
 const { planWeeklyRewards } = require('./arenaWeeklyPlanner');
 
 const db = getFirestore();
@@ -80,27 +80,30 @@ async function awardSoloArenaXp(uid, matchId) {
     const loserUid = loserId === homeId ? homeUid : loserId === awayId ? awayUid : '';
     const winnerLedger = winnerId === homeId ? homeLedgerRef : winnerId === awayId ? awayLedgerRef : null;
     const loserLedger = loserId === homeId ? homeLedgerRef : loserId === awayId ? awayLedgerRef : null;
-    const winnerDailyBalance = Math.max(0, Math.trunc(Number(winnerDaily?.data()?.score) || 0));
-    const loserDailyBalance = Math.max(0, Math.trunc(Number(loserDaily?.data()?.score) || 0));
-    const transfer = winnerRef && loserRef && winnerLedger && loserLedger
+    const winnerBalance = winnerPlayer ? storedXp(winnerPlayer) : 0;
+    const loserBalance = loserPlayer ? storedXp(loserPlayer) : 0;
+    const bothXpEnabled = winnerPlayer?.xpModeEnabled !== false && loserPlayer?.xpModeEnabled !== false;
+    const transfer = winnerRef && loserRef && winnerLedger && loserLedger && bothXpEnabled
       && winnerPlayer?.banned !== true && winnerPlayer?.frozen !== true
       && loserPlayer?.banned !== true && loserPlayer?.frozen !== true
-      ? Math.min(difference, loserDailyBalance)
+      ? Math.min(difference, loserBalance)
       : 0;
 
     if (transfer > 0) {
-      const winnerAfter = winnerDailyBalance + transfer;
-      const loserAfter = loserDailyBalance - transfer;
+      const winnerAfter = winnerBalance + transfer;
+      const loserAfter = loserBalance - transfer;
       const winnerName = String(winnerPlayer.displayName || winnerPlayer.username || winnerPlayer.name || winnerId);
       const loserName = String(loserPlayer.displayName || loserPlayer.username || loserPlayer.name || loserId);
+      tx.update(db.doc(`players/${winnerId}`), { xp: winnerAfter, updatedAt: Date.now() });
+      tx.update(db.doc(`players/${loserId}`), { xp: loserAfter, updatedAt: Date.now() });
       writeXpLedger(tx, winnerLedger, {
-        uid: winnerUid, playerId: winnerId, name: winnerName,
+        uid: winnerUid, playerId: winnerId, name: winnerName, allianceId: winnerPlayer.allianceId || '',
         operationId: `solo_arena_${matchId}`, type: 'solo_arena_transfer_in',
         amount: transfer, xpAfter: winnerAfter, source: matchId,
         result: { matchId, winnerPlayerId: winnerId, transfer },
       });
       writeXpLedger(tx, loserLedger, {
-        uid: loserUid, playerId: loserId, name: loserName,
+        uid: loserUid, playerId: loserId, name: loserName, allianceId: loserPlayer.allianceId || '',
         operationId: `solo_arena_${matchId}`, type: 'solo_arena_transfer_out',
         amount: -transfer, xpAfter: loserAfter, source: matchId,
         result: { matchId, winnerPlayerId: winnerId, transfer },
