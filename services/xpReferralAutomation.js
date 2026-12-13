@@ -144,7 +144,13 @@ async function settlePendingReferralsForPlayer(db, playerId, options = {}) {
     .where('inviterPlayerId', '==', id).where('status', '==', 'pending').get());
   const snapshots = await Promise.all(queries);
   const ids = new Set();
-  snapshots.forEach((snapshot) => snapshot.forEach((doc) => ids.add(doc.id)));
+  snapshots.forEach((snapshot) => snapshot.forEach((doc) => {
+    // Once the inviter is XP-OFF, the referred user's future XP events should
+    // not retry the same pending reward. Re-enabling the inviter explicitly
+    // queries this pending referral again.
+    if (referred && !inviter && doc.data()?.rewardPending === true) return;
+    ids.add(doc.id);
+  }));
   const results = [];
   for (const referralId of ids) results.push(await settleOneReferral(db, referralId));
   return results;
