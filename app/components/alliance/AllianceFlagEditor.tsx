@@ -151,7 +151,7 @@ export default function AllianceFlagEditor() {
           <span>{activeAlliance?.name || 'İttifaq bayrağı'}</span>
         </div>
         <div className={styles.allianceFlagEditorPreviewRow}>
-          <AllianceFlagPreview flag={draft} size="lg" wave />
+          <AllianceFlagPreview flag={draft} size="lg" wave pole={false} />
         </div>
         <div className={styles.flagStudioStageBottom}>
           <span><Sparkles size={12} /> Hər dəyişiklik dərhal görünür</span>
@@ -248,7 +248,7 @@ export default function AllianceFlagEditor() {
                 className={`${styles.allianceFlagEmblemBtn} ${draft.emblem === emblem ? styles.allianceFlagEmblemBtnActive : ''}`}
                 disabled={!canEdit || saving} onClick={() => patchDraft({ emblem }, Boolean(draft.imageUrl))}
                 aria-label={`Simvol ${emblem}`} aria-pressed={draft.emblem === emblem}>
-                {emblem}
+                <AllianceFlagEmblem emblem={emblem} size={28} animated />
               </button>
             ))}
           </div>
@@ -258,7 +258,7 @@ export default function AllianceFlagEditor() {
       {tab === 'photo' && (
         <div className={styles.allianceFlagToolGroup}>
           <div className={styles.flagStudioSectionTitle}><span>Şəxsi bayraq şəkli</span><small>ÖZ DİZAYNIN</small></div>
-          <p className={styles.allianceFlagPhotoHint}>Qalereyandan istənilən şəkli seç, kəs və ittifaq bayrağına yerləşdir. Şəkil bütün üzvlər üçün paylaşılacaq.</p>
+          <p className={styles.allianceFlagPhotoHint}>Şəffaf fonlu PNG şəkli seç və ittifaq bayrağına yerləşdir. Şəkil bütün üzvlər üçün paylaşılacaq.</p>
           <button type="button" className={styles.allianceFlagImageDrop}
             disabled={!canEdit || uploadingFlagImage || saving} onClick={() => flagInputRef.current?.click()}>
             {draft.imageUrl ? <img src={draft.imageUrl} alt="Bayrağın hazırkı şəkli" className={styles.allianceFlagImageDropImg} /> :
