@@ -312,6 +312,9 @@ async function settleArenaMatchXp(req, payload) {
   if (!matchSnap.exists || !proofSnap.exists) throw new ApiError(404, 'MATCH_NOT_FOUND');
   const match = matchSnap.data() || {};
   const proof = proofSnap.data() || {};
+  if (match.offlineOpponentId || proof.offlineOpponentId) {
+    throw new ApiError(409, 'OFFLINE_OPPONENT_NOT_XP_ELIGIBLE');
+  }
   if (match.matchType !== 'solo_random' || match.gameMode !== '1v1') return { matchId, settledTicks: 0 };
   if (!Array.isArray(proof.authUids) || !proof.authUids.includes(identity.uid)) {
     throw new ApiError(403, 'MATCH_ACCESS_DENIED');
