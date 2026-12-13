@@ -74,6 +74,7 @@ async function reviewReferralCore(req, res) {
   const referralRef = db.doc('referrals/' + payload.referralId);
   const operationRef = db.doc('operation_ledger/' + operationDocId(identity.uid, identity.operationId));
   const now = Date.now();
+  let inviterPlayerId = '';
   const result = await db.runTransaction(async (tx) => {
     const operationSnap = await tx.get(operationRef);
     if (operationSnap.exists) return operationSnap.data()?.result || {};
