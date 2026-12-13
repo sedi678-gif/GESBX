@@ -2,7 +2,7 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { calculateViewXp, calculatePostXp, calculateDamageTransfer, bakuDayKey, bakuWeekKey, isXpEnabled } = require('../src/xpEngine');
+const { calculateViewXp, calculatePostXp, calculateDamageTransfer, isVipBoostRate, bakuDayKey, bakuWeekKey, isXpEnabled } = require('../src/xpEngine');
 
 test('view XP tiers reset by Baku calendar day', () => {
   assert.equal(calculateViewXp(1), 5);
@@ -41,4 +41,11 @@ test('XP-disabled players are ineligible for rewards and attack targets', () => 
   assert.equal(isXpEnabled({ proPanelActive: true }), false);
   assert.equal(isXpEnabled({ xpModeEnabled: false }), false);
   assert.equal(isXpEnabled({ proPanelActive: false, xpModeEnabled: true }), true);
+});
+
+test('VIP Discover boost pricing requires an active VIP entitlement', () => {
+  assert.equal(isVipBoostRate({ userPlan: 'VIP_PRO', hasVipPass: true, isVipLifetime: true }), true);
+  assert.equal(isVipBoostRate({ userPlan: 'VIP_PRO', hasVipPass: true, vipExpiresAt: Date.now() + 60_000 }), true);
+  assert.equal(isVipBoostRate({ userPlan: 'PRO', hasVipPass: true, isVipLifetime: true }), false);
+  assert.equal(isVipBoostRate({ userPlan: 'VIP_PRO', hasVipPass: false, isVipLifetime: true }), false);
 });
