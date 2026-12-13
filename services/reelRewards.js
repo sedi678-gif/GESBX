@@ -132,7 +132,7 @@ module.exports = async function reelRewardsHandler(req, res) {
     const operationId = identity.operationId;
     const operationRef = db.doc('xp_ledger/' + opDoc(identity.uid, operationId));
     const date = dayKey(now);
-    const dailyRef = db.doc('reel_reward_daily/' + sha256(identity.uid).slice(0, 32) + '_' + date);
+    const dailyRef = db.doc('xp_view_counters/' + String(payload.userId) + '_' + date);
     const completionRef = db.doc('reel_reward_views/' + sha256(identity.uid + ':' + payload.sessionId + ':' + date).slice(0, 48));
     const result = await db.runTransaction(async (tx) => {
       const [operationSnap, sessionSnap, playerSnap, userSnap, dailySnap, completionSnap] = await Promise.all([
