@@ -40,8 +40,10 @@ async function register(req, res) {
       return res.status(403).json({ error: 'PROFILE_ACCOUNT_MISMATCH' });
     }
     await db.doc(`push_devices/${tokenId(token)}`).set({
-      profileId, firebaseUid: identity.uid, token, platform, enabled: true, updatedAt: Date.now(),
+      profileId, firebaseUid: identity.uid, token, platform, enabled: true,
+      updatedAt: Date.now(), lastSeenAt: Date.now(),
     }, { merge: true });
+    console.info('[Push] device token registered:', { profileId, platform });
     return res.status(200).json({ registered: true });
   } catch (error) {
     console.error('[Push] token registration failed:', error?.message || error);
@@ -173,19 +175,39 @@ async function send(req, res) {
     const devices = await db.collection('push_devices').where('profileId', '==', targetId).get();
     const tokens = devices.docs.map((doc) => ({ ref: doc.ref, token: doc.data().token, enabled: doc.data().enabled }))
       .filter((item) => item.enabled === true && typeof item.token === 'string' && item.token.length > 40);
-    if (!tokens.length) return res.status(200).json({ sent: false, saved: true, reason: 'NO_REGISTERED_DEVICE' });
+    if (!tokens.length) {
+      console.warn('[Push] no registered Android/iOS device for recipient:', { recipientId: targetId, type });
+      return res.status(200).json({ sent: false, saved: true, reason: 'NO_REGISTERED_DEVICE' });
+    }
 
     const messaging = getMessaging(getAdminApp());
     const isIncomingCall = type === 'call';
+    const androidLink = `https://gesbx.vercel.app${route}`;
     const response = await messaging.sendEachForMulticast({
       tokens: tokens.map((item) => item.token),
-      // Android pushes are data-only so GesbxMessagingService owns the tap intent
-      // and can deep-link to the exact chat or post instead of opening the launcher.
+      // Keep the data payload for the native GESBX service and deep-link metadata.
       data: Object.fromEntries(Object.entries(data).map(([key, value]) => [key, String(value)])),
       android: {
         priority: 'high',
         ttl: isIncomingCall ? 60_000 : 24 * 60 * 60 * 1000,
         ...(isIncomingCall ? { collapseKey: 'gesbx-incoming-call' } : {}),
+        // Android system-rendered notification is the delivery fallback when
+        // the WebView process is backgrounded or the custom service is delayed.
+        // In foreground, GesbxMessagingService still receives the message and
+        // renders the richer local notification with call actions.
+        notification: {
+          title,
+          body: message,
+          channelId: isIncomingCall ? 'gesbx_calls_v2' : 'gesbx_social_v2',
+          priority: isIncomingCall ? 'max' : 'high',
+          visibility: 'public',
+          sound: 'default',
+          defaultSound: true,
+          defaultVibrateTimings: true,
+          sticky: isIncomingCall,
+          tag: isIncomingCall ? 'gesbx-incoming-call' : `gesbx-${type}-${eventId}`,
+          link: androidLink,
+        },
       },
       // Keep visible social alerts on iOS while Android uses data-only intents.
       ...(!isIncomingCall ? {
