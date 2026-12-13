@@ -14,7 +14,7 @@ export default function AllianceFlagPreview({flag,size='md',wave=false,pole=true
   return <div className={`${styles.flagMount} ${styles['size_'+size]} ${wave?styles.wave:''}`} data-shape={shape}>
     {pole&&<span className={styles.pole}><i/><b/><em/></span>}
     <div className={styles.flagShadow}/>
-    <div className={styles.cloth} data-shape={shape} style={{'--flag-bg':flag.backgroundColor,'--flag-accent':flag.accentColor,'--flag-third':flag.thirdColor||'#f8fafc'} as React.CSSProperties} data-pattern={flag.pattern}>
+    <div className={styles.cloth} data-shape={shape} style={{'--flag-bg':flag.backgroundColor,'--flag-accent':flag.accentColor,'--flag-third':flag.thirdColor||'#f8fafc',filter:wave?`url(#cloth-${uid}) saturate(1.18) contrast(1.08)`:undefined} as React.CSSProperties} data-pattern={flag.pattern}>
       {flag.imageUrl?<img className={styles.uploadedArt} src={flag.imageUrl} alt="" draggable={false}/>:<span className={styles.crest}><i/><b><AllianceFlagEmblem emblem={flag.emblem} size={emblemSize} animated/></b></span>}
       <span className={styles.fabricSheen}/><span className={styles.fabricFold}/><span className={styles.fabricEdge}/>
     </div>
