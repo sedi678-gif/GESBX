@@ -12,9 +12,8 @@ const { r2Request, presignPut, presignGet } = require('../services/r2Storage');
 
 const POST_ID_PATTERN = /^[A-Za-z0-9_-]{1,150}$/;
 const MAX_MEDIA_CHUNKS = 64;
-// A browser can issue several Range requests while opening one video.
-// Reuse the approved post metadata briefly instead of reading posts/{id}
-// from Firestore for every media segment request.
+// Redirect playback directly to a short-lived R2 URL. The approved post
+// metadata is cached briefly so media segments do not repeatedly read Firestore.
 const approvedPostCache = new Map();
 const APPROVED_POST_CACHE_TTL_MS = 60_000;
 function getApprovedPostCache(postId) {
@@ -43,7 +42,9 @@ function isValidChunk(chunk, index, chunkCount, ownerId, contentType) {
     && Number(chunk.chunkCount) === chunkCount
     && chunk.contentType === contentType
     && chunk.ownerId === ownerId
-    && typeof chunk.data === 'string';
+    && typeof chunk.data === 'string'
+    && chunk.data.length > 0 && chunk.data.length <= 980_000
+    && /^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(chunk.data);
 }
 
 
