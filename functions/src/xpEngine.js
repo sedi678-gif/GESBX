@@ -69,8 +69,8 @@ function writeXpLedgerTx({ tx, db, FieldValue, ref, input, now = Date.now() }) {
   const allianceId = String(input.allianceId || '').trim();
   if (allianceId && /^[A-Za-z0-9_-]{1,128}$/.test(allianceId)) {
     tx.set(db.doc('xp_leaderboard_weekly/' + weekKey + '/entries/' + allianceId), {
-      allianceId, score: FieldValue.increment(amount), earnedXp: FieldValue.increment(earned),
-      lostXp: FieldValue.increment(spent), weekKey, updatedAt: FieldValue.serverTimestamp(),
+      allianceId, score: FieldValue.increment(allianceDelta), earnedXp: FieldValue.increment(earned),
+      lostXp: FieldValue.increment(allianceLoss), weekKey, updatedAt: FieldValue.serverTimestamp(),
     }, { merge: true });
   }
 }
