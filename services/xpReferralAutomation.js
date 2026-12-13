@@ -14,7 +14,7 @@ const storedXp = (player) => {
 async function settleOneReferral(db, referralId) {
   const referralRef = db.doc('referrals/' + referralId);
   const now = Date.now();
-  return db.runTransaction(async (tx) => {
+  const result = await db.runTransaction(async (tx) => {
     const referralSnap = await tx.get(referralRef);
     if (!referralSnap.exists) return { settled: false, reason: 'referral_missing' };
     const referral = referralSnap.data() || {};
@@ -121,8 +121,15 @@ async function settleOneReferral(db, referralId) {
         read: false,
       });
     }
-    return { settled: true, referralId, rewardXp: REFERRAL_REWARD_XP };
+    return {
+      settled: true, referralId, rewardXp: REFERRAL_REWARD_XP,
+      chainPlayerId: inviter.hasAppliedReferral === true ? String(referral.inviterPlayerId) : '',
+    };
   });
+  if (result?.settled && result.chainPlayerId) {
+    await settlePendingReferralsForPlayer(db, result.chainPlayerId, { referred: true });
+  }
+  return result;
 }
 
 async function settlePendingReferralsForPlayer(db, playerId, options = {}) {
