@@ -30,7 +30,7 @@ import { ARENA_PRESENCE_HEARTBEAT_MS, canArenaPlayerControl, isArenaPlayerOfflin
 import { matchToArenaView } from './match/matchView';
 import { officialArenaFinishReason } from './match/completion';
 import { chooseOfflineArenaMove } from './match/offlineAi';
-import { arenaCardMeta, isArenaCardId, officialArenaCardCost } from './match/catalog';
+import { arenaCardMeta, isArenaCardId } from './match/catalog';
 import { EMPTY_ARENA_VIEW, type ArenaViewModel } from './types';
 import styles from '../table/gameTable.module.css';
 
