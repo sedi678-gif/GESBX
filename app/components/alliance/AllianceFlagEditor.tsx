@@ -73,8 +73,8 @@ export default function AllianceFlagEditor() {
     const file = event.target.files?.[0];
     event.target.value = '';
     if (!file || !canEdit) return;
-    if (!file.type.startsWith('image/')) {
-      setError('Zəhmət olmasa şəkil faylı seçin.');
+    if (file.type !== 'image/png' || !file.name.toLowerCase().endsWith('.png')) {
+      setError('Yalnız PNG formatında bayraq şəkli seçə bilərsiniz.');
       return;
     }
     if (file.size > 15 * 1024 * 1024) {
@@ -264,9 +264,9 @@ export default function AllianceFlagEditor() {
             {draft.imageUrl ? <img src={draft.imageUrl} alt="Bayrağın hazırkı şəkli" className={styles.allianceFlagImageDropImg} /> :
               <span className={styles.flagUploadIcon}><UploadCloud size={27} /></span>}
             <strong>{uploadingFlagImage ? 'Şəkil yüklənir…' : draft.imageUrl ? 'Başqa şəkil seç' : 'Qalereyadan şəkil seç'}</strong>
-            <span className={styles.allianceFlagImageDropLabel}>JPG · PNG · WEBP · maksimum 15 MB</span>
+            <span className={styles.allianceFlagImageDropLabel}>Yalnız PNG · maksimum 8 MB · şəffaf fon dəstəklənir</span>
           </button>
-          <input ref={flagInputRef} type="file" accept="image/*" hidden onChange={handleFlagFile} />
+          <input ref={flagInputRef} type="file" accept="image/png,.png" hidden onChange={handleFlagFile} />
           {draft.imageUrl && canEdit && (
             <button type="button" className={styles.allianceFlagRemoveImageBtn}
               disabled={uploadingFlagImage || saving} onClick={() => void handleRemoveFlagImage()}>
