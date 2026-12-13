@@ -8789,3 +8789,42 @@
 .rankPodiumEmpty .rankPodiumStep { filter:saturate(.45); }
 .rankPodiumEmptyMark { display:grid; place-items:center; width:100%; height:100%; border-radius:50%; color:#e2e8f0; font-size:22px; font-weight:950; background:radial-gradient(circle at 35% 25%,rgba(255,255,255,.22),rgba(30,41,59,.9) 70%); }
 .rankShowRow[href] { text-decoration:none; }
+
+
+/* Flag Atelier — focused image controls and premium metal finishing. */
+.flagStudioControlPanel { display:flex; flex-direction:column; gap:13px; padding:14px; border:1px solid rgba(125,211,252,.18); border-radius:17px; background:linear-gradient(145deg,rgba(14,31,61,.94),rgba(16,24,49,.94)); box-shadow:inset 0 1px rgba(255,255,255,.045),0 10px 24px rgba(2,8,23,.16); }
+.flagStudioSlider { display:flex; flex-direction:column; gap:8px; color:#dbeafe; font-size:10px; font-weight:800; }
+.flagStudioSlider > span { display:flex; justify-content:space-between; gap:8px; }
+.flagStudioSlider output { color:#67e8f9; font-variant-numeric:tabular-nums; }
+.flagStudioSlider input { width:100%; accent-color:#38bdf8; min-height:22px; }
+.flagStudioResetBtn { display:flex; align-items:center; justify-content:center; gap:7px; min-height:38px; border:1px solid rgba(103,232,249,.2); border-radius:11px; color:#bae6fd; background:rgba(8,145,178,.1); font-size:10px; font-weight:800; }
+.flagStudioFrameGrid,.flagStudioShapeGrid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:7px; }
+.flagStudioFrameChoice,.flagStudioShapeChoice { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:7px; min-width:0; min-height:75px; padding:8px 4px; border:1px solid rgba(148,163,184,.2); border-radius:12px; color:#cbd5e1; background:rgba(15,23,42,.7); font-size:9px; font-weight:800; }
+.flagStudioFrameChoiceActive,.flagStudioShapeChoiceActive { border-color:rgba(103,232,249,.7); color:#f0fdff; background:linear-gradient(145deg,rgba(8,145,178,.2),rgba(79,70,229,.16)); box-shadow:0 0 0 1px rgba(103,232,249,.13),0 6px 16px rgba(14,165,233,.1); }
+.flagStudioFrameSample { display:block; width:48px; height:29px; padding:3px; border:2px solid #64748b; border-radius:5px; background:linear-gradient(135deg,#0e7490,#312e81); box-shadow:inset 0 0 0 1px rgba(255,255,255,.16); }
+.flagStudioFrameSample i { display:block; width:100%; height:100%; border:1px solid rgba(255,255,255,.38); }
+.flagStudioFrameSample[data-frame='gold'] { border-color:#e8bd61; box-shadow:0 0 9px rgba(245,158,11,.35),inset 0 0 0 1px #fff1b8; }
+.flagStudioFrameSample[data-frame='silver'] { border-color:#dbeafe; box-shadow:0 0 9px rgba(203,213,225,.32),inset 0 0 0 1px #fff; }
+.flagStudioFrameSample[data-frame='obsidian'] { border-color:#475569; box-shadow:inset 0 0 0 1px #94a3b8; }
+.flagStudioShapeSample { display:block; width:43px; height:29px; background:linear-gradient(135deg,#0e7490,#312e81); border:1px solid rgba(255,255,255,.55); box-shadow:0 4px 9px rgba(0,0,0,.25); }
+.flagStudioShapeSample[data-shape='swallowtail'] { clip-path:polygon(0 0,100% 0,78% 50%,100% 100%,0 100%); }
+.flagStudioShapeSample[data-shape='banner'] { clip-path:polygon(0 0,100% 0,100% 78%,50% 100%,0 78%); }
+.flagStudioShapeSample[data-shape='shield'] { clip-path:polygon(8% 0,92% 0,100% 18%,100% 62%,50% 100%,0 62%,0 18%); }
+.flagStudioTintGrid { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:7px; }
+.flagStudioTintChoice { display:flex; flex-direction:column; align-items:center; gap:6px; min-width:0; padding:7px 3px; border:1px solid rgba(148,163,184,.16); border-radius:11px; color:#cbd5e1; background:rgba(15,23,42,.62); }
+.flagStudioTintChoice > span { display:block; width:29px; height:29px; border:1px solid rgba(255,255,255,.4); border-radius:50%; box-shadow:inset 0 1px rgba(255,255,255,.5),0 3px 8px rgba(0,0,0,.25); }
+.flagStudioTintChoice small { font-size:8px; font-weight:800; }
+.flagStudioTintChoiceActive { border-color:#67e8f9; background:rgba(8,145,178,.15); box-shadow:0 0 0 1px rgba(103,232,249,.14); }
+.flagStudioColorPicker { display:flex; align-items:center; gap:10px; color:#a9c4e8; font-size:9px; }
+.flagStudioColorPicker input { width:38px; height:34px; padding:2px; border:1px solid rgba(103,232,249,.35); border-radius:9px; background:#0f1d38; }
+.allianceFlagImageTint { position:absolute; z-index:1; inset:0; pointer-events:none; mix-blend-mode:color; opacity:.42; }
+.allianceFlagImageTint[data-tint='gold'] { background:#f5b942; }
+.allianceFlagImageTint[data-tint='ice'] { background:#7dd3fc; }
+.allianceFlagImageTint[data-tint='violet'] { background:#a78bfa; }
+.allianceFlagImageTint[data-tint='crimson'] { background:#e11d48; }
+.allianceFlagImageFrame { position:absolute; z-index:3; inset:3px; pointer-events:none; border:2px solid #e8bd61; border-radius:2px; box-shadow:inset 0 0 0 1px rgba(255,255,255,.55),0 0 9px rgba(245,158,11,.34); }
+.allianceFlagImageFrame[data-frame='silver'] { border-color:#dbeafe; box-shadow:inset 0 0 0 1px rgba(255,255,255,.8),0 0 9px rgba(203,213,225,.32); }
+.allianceFlagImageFrame[data-frame='obsidian'] { border:3px solid #475569; box-shadow:inset 0 0 0 1px #cbd5e1; }
+.allianceFlagImageFrame[data-frame='none'] { display:none; }
+@media (max-width:360px) { .flagStudioFrameGrid,.flagStudioShapeGrid { gap:5px; } .flagStudioFrameChoice,.flagStudioShapeChoice { font-size:8px; } .flagStudioTintChoice small { font-size:7px; } }
+@media (prefers-reduced-motion:reduce) { .flagStudioControlPanel *, .flagStudioFrameChoice,.flagStudioTintChoice { transition:none !important; } }
