@@ -185,7 +185,7 @@ async function send(req, res) {
       data: Object.fromEntries(Object.entries(data).map(([key, value]) => [key, String(value)])),
       android: {
         priority: 'high',
-        ttl: isIncomingCall ? 120_000 : 24 * 60 * 60 * 1000,
+        ttl: isIncomingCall ? 180_000 : 24 * 60 * 60 * 1000,
         ...(isIncomingCall ? { collapseKey: 'gesbx-incoming-call' } : {}),
         // Include a system-rendered notification fallback for calls as well.
         // Android displays notification+data payloads while the app is backgrounded;
