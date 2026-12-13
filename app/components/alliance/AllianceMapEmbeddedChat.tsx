@@ -11,6 +11,7 @@ interface AllianceMapEmbeddedChatProps {
   allianceMessages: MessageData[];
   activeAlliance: AllianceData | null;
   currentUserName: string;
+  currentUserId?: string;
   players: PlayerProfile[];
   onSendMessage: (text: string, channel: ChatChannel) => void;
   onCollapse?: () => void;
@@ -21,6 +22,7 @@ export default function AllianceMapEmbeddedChat({
   allianceMessages,
   activeAlliance,
   currentUserName,
+  currentUserId,
   players,
   onSendMessage,
   onCollapse,
@@ -129,9 +131,11 @@ export default function AllianceMapEmbeddedChat({
               <p className={styles.epChatEmpty}>Hələ mesaj yoxdur. İlk mesajı sən yaz!</p>
             ) : (
               messages.map((message) => {
-                const profileName = message.userId
-                  ? players.find((player) => player.odId === message.userId)?.displayName
-                  : undefined;
+                const profileName = message.userId === currentUserId
+                  ? currentUserName
+                  : message.userId
+                    ? players.find((player) => player.odId === message.userId)?.displayName
+                    : undefined;
                 const safeName = profileName || (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(message.user) ? 'Oyunçu' : message.user);
                 const displayMessage = { ...message, user: safeName };
                 return (
