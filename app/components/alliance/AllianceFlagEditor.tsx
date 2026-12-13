@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from 'react';
-import { Check, Crown, ImagePlus, LoaderCircle, Palette, RotateCcw, Sparkles, Trash2, UploadCloud } from 'lucide-react';
+import { Check, Crown, ImagePlus, LoaderCircle, RotateCcw, Sparkles, Trash2, UploadCloud } from 'lucide-react';
 import ProfilePhotoEditorModal from '@/app/components/profile/ProfilePhotoEditorModal';
 import { uploadAllianceFlagImage } from '@/app/lib/allianceFlagMediaService';
 import { useAllianceBrain } from './AllianceBrainContext';
@@ -113,7 +113,7 @@ export default function AllianceFlagEditor() {
         {draft.imageUrl?<img src={draft.imageUrl} alt="Cari ittifaq bayrağı təsviri"/>:<span className={styles.uploadIcon}><UploadCloud size={24}/></span>}
         <span><b>{draft.imageUrl?'Şəkli dəyiş':'Qalereyadan şəkil seç'}</b><small>Şəkil kəsilir, optimallaşdırılır və bayrağa yerləşdirilir.</small></span><ImagePlus size={20}/>
       </button>
-      <input ref={inputRef} type="file" accept="image/*" hidden onChange={chooseFile}/>
+      <input ref={inputRef} type="file" accept="image/png,image/jpeg,image/webp" hidden onChange={chooseFile}/>
       {draft.imageUrl&&<button type="button" className={styles.remove} disabled={!canEdit||saving} onClick={()=>void removeImage()}><Trash2 size={15}/> Şəkli sil</button>}
     </section>
     {error&&<p className={styles.error} role="alert">{error}</p>}
