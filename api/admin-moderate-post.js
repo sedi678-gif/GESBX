@@ -343,7 +343,8 @@ async function publishOwnedPost(db, identity, postId, userId, thumbnailUrl) {
 
 async function awardFirstTenPostXp(db, identity, postId, userId) {
   const playerRef = db.doc(`players/${userId}`);
-  const dayKey = bakuDayKey();
+  const now = Date.now();
+  const dayKey = bakuDayKey(now);
   const counterRef = db.doc(`xp_post_counters/${userId}_${dayKey}`);
   const rewardRef = db.doc(`xp_post_rewards/${postId}`);
   const ledgerRef = db.doc(`xp_ledger/${sha256(`post:${postId}`).slice(0, 48)}`);
@@ -369,7 +370,7 @@ async function awardFirstTenPostXp(db, identity, postId, userId) {
     });
     if (nextCount !== postCount) tx.set(counterRef, { userId, count: nextCount, updatedAt: FieldValue.serverTimestamp() }, { merge: true });
     if (amount > 0) {
-      tx.set(playerRef, { xp: xpAfter, updatedAt: Date.now() }, { merge: true });
+      tx.set(playerRef, { xp: xpAfter, updatedAt: now }, { merge: true });
       writeXpLedgerTx({
         tx, db, FieldValue, ref: ledgerRef,
         input: {
@@ -378,6 +379,7 @@ async function awardFirstTenPostXp(db, identity, postId, userId) {
           operationId: `post:${postId}`, type: 'post_create', amount,
           xpAfter, source: postId, allianceId: player.allianceId || '',
           result: { xp: amount, postNumber: nextCount, xpAfter },
+          now,
         },
       });
     }
