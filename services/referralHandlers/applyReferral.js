@@ -12,6 +12,7 @@ const {
 const USER_ID_PATTERN = /^\d{1,20}$/;
 const CODE_PATTERN = /^[A-Z0-9]{6,20}$/;
 const sha256 = (value) => crypto.createHash('sha256').update(value).digest('hex');
+const { REFERRAL_XP_THRESHOLD } = require('../../functions/src/xpEngine');
 
 function verifiedAtMillis(value) {
   if (value && typeof value.toMillis === 'function') return value.toMillis();
@@ -104,7 +105,7 @@ module.exports = async function applyReferralHandler(req, res) {
         riskFlags.push('shared_installation');
       }
       const createdAtMillis = Date.now();
-      const response = { referralId: referralRef.id, status: 'pending', xpThreshold: 8000 };
+      const response = { referralId: referralRef.id, status: 'pending', xpThreshold: REFERRAL_XP_THRESHOLD };
       tx.create(referralRef, {
         inviterUid: inviter.authUid,
         inviterPlayerId: String(inviter.playerId),
@@ -113,7 +114,7 @@ module.exports = async function applyReferralHandler(req, res) {
         code,
         dateKey: dayKey,
         status: 'pending',
-        xpThreshold: 8000,
+        xpThreshold: REFERRAL_XP_THRESHOLD,
         rewardXp: 1000,
         riskFlags,
         ipHash,
