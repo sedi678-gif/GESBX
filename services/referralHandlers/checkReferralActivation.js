@@ -54,9 +54,11 @@ module.exports = async function checkReferralActivationHandler(req, res) {
 
       const referredPlayerRef = db.doc('players/' + referral.referredPlayerId);
       const inviterPlayerRef = db.doc('players/' + referral.inviterPlayerId);
-      const [referredPlayerSnap, inviterPlayerSnap] = await Promise.all([
+      const inviterUserRef = db.doc('users/' + referral.inviterPlayerId);
+      const [referredPlayerSnap, inviterPlayerSnap, inviterUserSnap] = await Promise.all([
         tx.get(referredPlayerRef),
         tx.get(inviterPlayerRef),
+        tx.get(inviterUserRef),
       ]);
       if (!referredPlayerSnap.exists) throw new ApiError(404, 'REFERRAL_RECRUITED_PROFILE_MISSING');
       const referredPlayer = referredPlayerSnap.data() || {};
@@ -79,7 +81,7 @@ module.exports = async function checkReferralActivationHandler(req, res) {
         });
         return response;
       }
-      if (!inviterPlayerSnap.exists) throw new ApiError(404, 'REFERRAL_INVITER_PROFILE_MISSING');
+      if (!inviterPlayerSnap.exists || !inviterUserSnap.exists) throw new ApiError(404, 'REFERRAL_INVITER_PROFILE_MISSING');
 
       const deterministicId = 'referral_activate_' + referralId;
       const xpLedgerRef = db.doc('xp_ledger/' + sha256(referral.inviterUid + ':' + deterministicId).slice(0, 48));
@@ -95,7 +97,11 @@ module.exports = async function checkReferralActivationHandler(req, res) {
       if (needsLifetimeBackfill) tx.set(referredPlayerRef, { lifetimeXpEarned: referredXp, lifetimeXpBackfilledAt: FieldValue.serverTimestamp() }, { merge: true });
 
       const inviterPlayer = inviterPlayerSnap.data() || {};
-      const inviterXpEnabled = isXpEnabled(inviterPlayer);
+      const inviterUser = inviterUserSnap.data() || {};
+      const inviterXpEnabled = isXpEnabled(inviterPlayer)
+        && inviterPlayer.banned !== true && inviterPlayer.frozen !== true
+        && inviterUser.firebaseUid === referral.inviterUid
+        && inviterUser.banned !== true && inviterUser.frozen !== true;
       const rewardXp = inviterXpEnabled ? REFERRAL_REWARD_XP : 0;
       const nextXp = storedXp(inviterPlayer) + rewardXp;
       const now = Date.now();
