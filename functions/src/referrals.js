@@ -16,6 +16,7 @@ const {
   REFERRAL_CODE_SECRET,
   ADMIN_UIDS,
 } = require('./security');
+const { getLifetimeEarnedXpTx, REFERRAL_XP_THRESHOLD, REFERRAL_REWARD_XP } = require('./xpEngine');
 
 const playerIdSchema = z.string().regex(/^\d{1,20}$/);
 const codeSchema = z.string().trim().min(6).max(20).transform((value) => value.toUpperCase());
