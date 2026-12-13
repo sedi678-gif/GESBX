@@ -5,7 +5,7 @@ const {
   sendJson,
   verifySecureRequest,
 } = require('../apiSecurity');
-const { getLifetimeEarnedXp } = require('../../functions/src/xpEngine');
+const { getLifetimeEarnedXp, REFERRAL_XP_THRESHOLD } = require('../../functions/src/xpEngine');
 
 const USER_ID_PATTERN = /^\d{1,20}$/;
 
