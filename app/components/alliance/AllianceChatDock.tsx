@@ -32,7 +32,7 @@ export default function AllianceChatDock() {
 
   return (
     <div
-      className={`${styles.allianceChatStay} ${open ? '' : styles.allianceChatStayCollapsed} ${
+      className={`${styles.allianceChatStay} ${open ? styles.allianceChatStayExpanded : styles.allianceChatStayCollapsed} ${
         busy ? styles.allianceChatStayHidden : ''
       }`}
       aria-hidden={busy}
