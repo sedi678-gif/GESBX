@@ -1,7 +1,6 @@
 require('firebase-admin/app').initializeApp();
 
 const economy = require('./src/economy');
-const referrals = require('./src/referrals');
 const withdrawals = require('./src/withdrawals');
 const identity = require('./src/identity');
 const admin = require('./src/admin');
@@ -41,7 +40,6 @@ exports.adminGrantManat = economy.adminGrantManat;
 exports.purchaseFortressLevel = economy.purchaseFortressLevel;
 exports.claimQuestReward = economy.claimQuestReward;
 exports.refreshQuestProgress = economy.refreshQuestProgress;
-exports.reviewReferral = referrals.reviewReferral;
 exports.createWithdrawalRequest = withdrawals.createWithdrawalRequest;
 exports.reviewWithdrawal = withdrawals.reviewWithdrawal;
 exports.listSecurityReviews = withdrawals.listSecurityReviews;
