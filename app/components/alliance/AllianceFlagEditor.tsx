@@ -1,38 +1,45 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from 'react';
+import {
+  Check, Crown, ImagePlus, LoaderCircle, Palette, Shapes, Shield,
+  Sparkles, Trash2, UploadCloud, WandSparkles,
+} from 'lucide-react';
 import ProfilePhotoEditorModal from '@/app/components/profile/ProfilePhotoEditorModal';
 import { uploadAllianceFlagImage } from '@/app/lib/allianceFlagMediaService';
 import { useAllianceBrain } from './AllianceBrainContext';
 import { AllianceFlagConfig } from './types';
 import AllianceFlagPreview from './AllianceFlagPreview';
 import {
-  FLAG_ACCENT_PRESETS,
-  FLAG_BG_PRESETS,
-  FLAG_EMBLEM_PRESETS,
-  FLAG_PATTERN_OPTIONS,
-  FLAG_SHAPE_OPTIONS,
-  FLAG_THIRD_PRESETS,
+  FLAG_ACCENT_PRESETS, FLAG_BG_PRESETS, FLAG_EMBLEM_PRESETS,
+  FLAG_PATTERN_OPTIONS, FLAG_SHAPE_OPTIONS, FLAG_THIRD_PRESETS,
 } from './allianceFlagConfig';
 import styles from './alliance.module.css';
 
-type FlagTab = 'pattern' | 'color' | 'emblem' | 'photo';
+type FlagTab = 'style' | 'color' | 'emblem' | 'photo';
+
+const TABS: { id: FlagTab; label: string; icon: React.ReactNode }[] = [
+  { id: 'style', label: 'Dizayn', icon: <Shapes size={16} /> },
+  { id: 'color', label: 'Rənglər', icon: <Palette size={16} /> },
+  { id: 'emblem', label: 'Simvol', icon: <Shield size={16} /> },
+  { id: 'photo', label: 'Şəkil', icon: <ImagePlus size={16} /> },
+];
 
 export default function AllianceFlagEditor() {
   const { activeAlliance, hubVisuals, handleUpdateAllianceFlag } = useAllianceBrain();
   const [draft, setDraft] = useState<AllianceFlagConfig>(hubVisuals.allianceFlag);
-  const [tab, setTab] = useState<FlagTab>('pattern');
+  const [tab, setTab] = useState<FlagTab>('style');
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [flagPhotoFile, setFlagPhotoFile] = useState<File | null>(null);
   const [uploadingFlagImage, setUploadingFlagImage] = useState(false);
+  const [error, setError] = useState('');
   const flagInputRef = useRef<HTMLInputElement>(null);
+  const canEdit = hubVisuals.canEditAllianceFlag;
 
   useEffect(() => {
     setDraft(hubVisuals.allianceFlag);
   }, [hubVisuals.allianceFlag]);
-
-  const canEdit = hubVisuals.canEditAllianceFlag;
 
   const patchDraft = (patch: Partial<AllianceFlagConfig>, clearImage = false) => {
     setDraft((prev) => {
@@ -44,151 +51,157 @@ export default function AllianceFlagEditor() {
       return next;
     });
     setSaved(false);
+    setError('');
   };
 
   const handleSave = async () => {
-    if (!canEdit) return;
+    if (!canEdit || saving) return;
     setSaving(true);
+    setError('');
     try {
       await handleUpdateAllianceFlag(draft);
       setSaved(true);
     } catch (err) {
-      alert(err instanceof Error ? err.message : 'Bayraq saxlanmadı.');
+      setError(err instanceof Error ? err.message : 'Bayraq saxlanmadı. Yenidən cəhd edin.');
     } finally {
       setSaving(false);
     }
   };
 
-  const handleFlagFile = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    e.target.value = '';
+  const handleFlagFile = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    event.target.value = '';
     if (!file || !canEdit) return;
     if (!file.type.startsWith('image/')) {
-      alert('Yalnız şəkil faylı seçin.');
+      setError('Zəhmət olmasa şəkil faylı seçin.');
       return;
     }
+    if (file.size > 15 * 1024 * 1024) {
+      setError('Şəkil 15 MB-dan kiçik olmalıdır.');
+      return;
+    }
+    setError('');
     setFlagPhotoFile(file);
   };
 
   const uploadFlagPhoto = async (file: File) => {
-    if (!activeAlliance || !canEdit) return;
+    if (!activeAlliance || !canEdit || uploadingFlagImage) return;
+    const previousDraft = draft;
     const previewUrl = URL.createObjectURL(file);
-    const localFlag: AllianceFlagConfig = {
-      ...draft,
-      imageUrl: previewUrl,
-      imageUpdatedAt: Date.now(),
-    };
-    setDraft(localFlag);
+    setDraft({ ...previousDraft, imageUrl: previewUrl, imageUpdatedAt: Date.now() });
     setFlagPhotoFile(null);
-    setSaved(true);
-
-    void (async () => {
-      setUploadingFlagImage(true);
-      setSaving(true);
-      try {
-        const url = await uploadAllianceFlagImage(activeAlliance.id, file);
-        const persisted: AllianceFlagConfig = {
-          ...localFlag,
-          imageUrl: url,
-          imageUpdatedAt: Date.now(),
-        };
-        setDraft(persisted);
-        await handleUpdateAllianceFlag(persisted);
-        URL.revokeObjectURL(previewUrl);
-      } catch (err) {
-        console.error(err);
-        alert(err instanceof Error ? err.message : 'Bayraq şəkli paylaşılmadı.');
-      } finally {
-        setUploadingFlagImage(false);
-        setSaving(false);
-      }
-    })();
+    setUploadingFlagImage(true);
+    setSaving(true);
+    setSaved(false);
+    setError('');
+    try {
+      const url = await uploadAllianceFlagImage(activeAlliance.id, file);
+      const persisted: AllianceFlagConfig = {
+        ...previousDraft,
+        imageUrl: url,
+        imageUpdatedAt: Date.now(),
+      };
+      await handleUpdateAllianceFlag(persisted);
+      setDraft(persisted);
+      setSaved(true);
+    } catch (err) {
+      setDraft(previousDraft);
+      setError(err instanceof Error ? err.message : 'Şəkil yüklənmədi. Yenidən cəhd edin.');
+    } finally {
+      URL.revokeObjectURL(previewUrl);
+      setUploadingFlagImage(false);
+      setSaving(false);
+    }
   };
 
   const handleRemoveFlagImage = async () => {
-    if (!canEdit) return;
+    if (!canEdit || saving) return;
     const nextFlag = { ...draft };
     delete nextFlag.imageUrl;
     delete nextFlag.imageUpdatedAt;
-    setDraft(nextFlag);
     setSaving(true);
+    setError('');
     try {
       await handleUpdateAllianceFlag(nextFlag);
+      setDraft(nextFlag);
       setSaved(true);
     } catch (err) {
-      alert(err instanceof Error ? err.message : 'Bayraq şəkli silinmədi.');
+      setError(err instanceof Error ? err.message : 'Bayraq şəkli silinmədi.');
     } finally {
       setSaving(false);
     }
   };
 
   return (
-    <div className={styles.allianceFlagEditorSheet}>
-      <div className={styles.allianceFlagEditorHead}>
-        <span>Canlı önizləmə</span>
-        {!canEdit && <span className={styles.allianceFlagEditorHint}>Yalnız lider dəyişə bilər</span>}
+    <section className={styles.allianceFlagEditorSheet} aria-label="İttifaq bayrağı redaktoru">
+      <header className={styles.flagStudioHeader}>
+        <div>
+          <span className={styles.flagStudioEyebrow}><Sparkles size={13} /> FLAG STUDIO</span>
+          <h3>Öz bayrağını yarat</h3>
+          <p>İttifaqının ruhunu əks etdirən unikal bayraq hazırla.</p>
+        </div>
+        <span className={styles.flagStudioCrest}><WandSparkles size={21} /></span>
+      </header>
+
+      <div className={styles.flagStudioStage}>
+        <div className={styles.flagStudioStageGlow} />
+        <div className={styles.flagStudioStageTop}>
+          <span><span className={styles.flagStudioLiveDot} /> CANLI ÖNİZLƏMƏ</span>
+          <span>{activeAlliance?.name || 'İttifaq bayrağı'}</span>
+        </div>
+        <div className={styles.allianceFlagEditorPreviewRow}>
+          <AllianceFlagPreview flag={draft} size="lg" wave />
+        </div>
+        <div className={styles.flagStudioStageBottom}>
+          <span><Sparkles size={12} /> Hər dəyişiklik dərhal görünür</span>
+          {saved && <span className={styles.flagStudioSaved}><Check size={12} /> Yadda saxlanılıb</span>}
+        </div>
       </div>
 
-      <div className={styles.allianceFlagEditorPreviewRow}>
-        <AllianceFlagPreview flag={draft} size="lg" wave />
-      </div>
+      {!canEdit && (
+        <div className={styles.flagStudioPermission}><Crown size={16} /> Bayrağı yalnız ittifaq lideri dəyişə bilər.</div>
+      )}
 
       <div className={styles.allianceFlagTabs} role="tablist" aria-label="Bayraq alətləri">
-        {(
-          [
-            ['pattern', 'Naxış'],
-            ['color', 'Rəng'],
-            ['emblem', 'Emblem'],
-            ['photo', 'Şəkil'],
-          ] as const
-        ).map(([id, label]) => (
+        {TABS.map((item) => (
           <button
-            key={id}
+            key={item.id}
             type="button"
             role="tab"
-            aria-selected={tab === id}
-            className={`${styles.allianceFlagTab} ${tab === id ? styles.allianceFlagTabActive : ''}`}
-            onClick={() => setTab(id)}
+            aria-selected={tab === item.id}
+            className={`${styles.allianceFlagTab} ${tab === item.id ? styles.allianceFlagTabActive : ''}`}
+            onClick={() => setTab(item.id)}
           >
-            {label}
+            {item.icon}<span>{item.label}</span>
           </button>
         ))}
       </div>
 
-      {tab === 'pattern' && (
+      {tab === 'style' && (
         <>
           <div className={styles.allianceFlagToolGroup}>
-            <span className={styles.allianceFlagToolLabel}>Forma</span>
+            <div className={styles.flagStudioSectionTitle}><span>Bayraq forması</span><small>GÖRÜNÜŞ</small></div>
             <div className={styles.allianceFlagShapes}>
-              {FLAG_SHAPE_OPTIONS.map((option) => (
-                <button
-                  key={option.id}
-                  type="button"
+              {FLAG_SHAPE_OPTIONS.map((option, index) => (
+                <button key={option.id} type="button"
                   className={`${styles.allianceFlagPatternBtn} ${draft.shape === option.id ? styles.allianceFlagPatternBtnActive : ''}`}
-                  disabled={!canEdit}
-                  onClick={() => patchDraft({ shape: option.id }, Boolean(draft.imageUrl))}
-                >
-                  {option.label}
+                  disabled={!canEdit || saving}
+                  aria-pressed={draft.shape === option.id}
+                  onClick={() => patchDraft({ shape: option.id }, Boolean(draft.imageUrl))}>
+                  <span className={styles.flagShapeGlyph}>{['▰', '⚑', '▱', '⬟'][index]}</span>{option.label}
                 </button>
               ))}
             </div>
           </div>
           <div className={styles.allianceFlagToolGroup}>
-            <span className={styles.allianceFlagToolLabel}>Naxış</span>
+            <div className={styles.flagStudioSectionTitle}><span>Naxış kolleksiyası</span><small>{FLAG_PATTERN_OPTIONS.length} DİZAYN</small></div>
             <div className={styles.allianceFlagPatternGrid}>
               {FLAG_PATTERN_OPTIONS.map((option) => (
-                <button
-                  key={option.id}
-                  type="button"
+                <button key={option.id} type="button"
                   className={`${styles.allianceFlagPatternCard} ${draft.pattern === option.id && !draft.imageUrl ? styles.allianceFlagPatternCardActive : ''}`}
-                  disabled={!canEdit}
-                  onClick={() => patchDraft({ pattern: option.id }, true)}
-                  title={option.label}
-                >
-                  <AllianceFlagPreview
-                    flag={{ ...draft, pattern: option.id, imageUrl: undefined, shape: 'rect' }}
-                    size="sm"
-                  />
+                  disabled={!canEdit || saving} aria-pressed={draft.pattern === option.id && !draft.imageUrl}
+                  onClick={() => patchDraft({ pattern: option.id }, true)} title={option.label}>
+                  <AllianceFlagPreview flag={{ ...draft, pattern: option.id, imageUrl: undefined, shape: 'rect' }} size="sm" />
                   <span>{option.label}</span>
                 </button>
               ))}
@@ -199,69 +212,41 @@ export default function AllianceFlagEditor() {
 
       {tab === 'color' && (
         <>
-          <div className={styles.allianceFlagToolGroup}>
-            <span className={styles.allianceFlagToolLabel}>Əsas rəng</span>
-            <div className={styles.allianceFlagSwatches}>
-              {FLAG_BG_PRESETS.map((color) => (
-                <button
-                  key={color}
-                  type="button"
-                  className={`${styles.allianceFlagSwatch} ${draft.backgroundColor === color ? styles.allianceFlagSwatchActive : ''}`}
-                  style={{ backgroundColor: color }}
-                  disabled={!canEdit}
-                  onClick={() => patchDraft({ backgroundColor: color }, Boolean(draft.imageUrl))}
-                  aria-label={`Fon ${color}`}
-                />
-              ))}
+          {([
+            ['Əsas rəng', 'backgroundColor', FLAG_BG_PRESETS],
+            ['Vurğu rəngi', 'accentColor', FLAG_ACCENT_PRESETS],
+            ['Əlavə rəng', 'thirdColor', FLAG_THIRD_PRESETS],
+          ] as const).map(([label, key, colors]) => (
+            <div className={styles.allianceFlagToolGroup} key={key}>
+              <div className={styles.flagStudioSectionTitle}><span>{label}</span><small>{draft[key]}</small></div>
+              <div className={styles.allianceFlagSwatches}>
+                {colors.map((color) => (
+                  <button key={color} type="button"
+                    className={`${styles.allianceFlagSwatch} ${draft[key] === color ? styles.allianceFlagSwatchActive : ''}`}
+                    style={{ backgroundColor: color }} disabled={!canEdit || saving}
+                    onClick={() => patchDraft({ [key]: color })} aria-label={`${label}: ${color}`}
+                    aria-pressed={draft[key] === color} />
+                ))}
+                <label className={styles.flagCustomColor} title="İstənilən rəngi seç">
+                  <input type="color" value={draft[key]} disabled={!canEdit || saving}
+                    onChange={(event) => patchDraft({ [key]: event.target.value })} />
+                  <span>+</span>
+                </label>
+              </div>
             </div>
-          </div>
-          <div className={styles.allianceFlagToolGroup}>
-            <span className={styles.allianceFlagToolLabel}>Vurğu rəngi</span>
-            <div className={styles.allianceFlagSwatches}>
-              {FLAG_ACCENT_PRESETS.map((color) => (
-                <button
-                  key={color}
-                  type="button"
-                  className={`${styles.allianceFlagSwatch} ${draft.accentColor === color ? styles.allianceFlagSwatchActive : ''}`}
-                  style={{ backgroundColor: color }}
-                  disabled={!canEdit}
-                  onClick={() => patchDraft({ accentColor: color }, Boolean(draft.imageUrl))}
-                  aria-label={`Vurğu ${color}`}
-                />
-              ))}
-            </div>
-          </div>
-          <div className={styles.allianceFlagToolGroup}>
-            <span className={styles.allianceFlagToolLabel}>Üçüncü rəng</span>
-            <div className={styles.allianceFlagSwatches}>
-              {FLAG_THIRD_PRESETS.map((color) => (
-                <button
-                  key={color}
-                  type="button"
-                  className={`${styles.allianceFlagSwatch} ${draft.thirdColor === color ? styles.allianceFlagSwatchActive : ''}`}
-                  style={{ backgroundColor: color }}
-                  disabled={!canEdit}
-                  onClick={() => patchDraft({ thirdColor: color }, Boolean(draft.imageUrl))}
-                  aria-label={`Üçüncü ${color}`}
-                />
-              ))}
-            </div>
-          </div>
+          ))}
         </>
       )}
 
       {tab === 'emblem' && (
         <div className={styles.allianceFlagToolGroup}>
-          <span className={styles.allianceFlagToolLabel}>Emblem</span>
+          <div className={styles.flagStudioSectionTitle}><span>İttifaq simvolu</span><small>{FLAG_EMBLEM_PRESETS.length} SİMVOL</small></div>
           <div className={styles.allianceFlagEmblems}>
             {FLAG_EMBLEM_PRESETS.map((emblem) => (
-              <button
-                key={emblem}
-                type="button"
+              <button key={emblem} type="button"
                 className={`${styles.allianceFlagEmblemBtn} ${draft.emblem === emblem ? styles.allianceFlagEmblemBtnActive : ''}`}
-                disabled={!canEdit}
-                onClick={() => patchDraft({ emblem }, Boolean(draft.imageUrl))}
-              >
+                disabled={!canEdit || saving} onClick={() => patchDraft({ emblem }, Boolean(draft.imageUrl))}
+                aria-label={`Simvol ${emblem}`} aria-pressed={draft.emblem === emblem}>
                 {emblem}
               </button>
             ))}
@@ -271,63 +256,35 @@ export default function AllianceFlagEditor() {
 
       {tab === 'photo' && (
         <div className={styles.allianceFlagToolGroup}>
-          <span className={styles.allianceFlagToolLabel}>İttifaq şəkli</span>
-          <p className={styles.allianceFlagPhotoHint}>
-            Şəkil seç, kəs və paylaş — bayraq eyni anda bütün üzvlərdə görünür.
-          </p>
-          <button
-            type="button"
-            className={styles.allianceFlagImageDrop}
-            disabled={!canEdit || uploadingFlagImage}
-            onClick={() => flagInputRef.current?.click()}
-          >
-            {draft.imageUrl ? (
-              <img src={draft.imageUrl} alt="" className={styles.allianceFlagImageDropImg} />
-            ) : (
-              <span>Şəkil əlavə et</span>
-            )}
-            <span className={styles.allianceFlagImageDropLabel}>
-              {uploadingFlagImage ? 'Paylaşılır...' : draft.imageUrl ? 'Başqa şəkil seç' : 'Qalereyadan seç'}
-            </span>
+          <div className={styles.flagStudioSectionTitle}><span>Şəxsi bayraq şəkli</span><small>ÖZ DİZAYNIN</small></div>
+          <p className={styles.allianceFlagPhotoHint}>Qalereyandan istənilən şəkli seç, kəs və ittifaq bayrağına yerləşdir. Şəkil bütün üzvlər üçün paylaşılacaq.</p>
+          <button type="button" className={styles.allianceFlagImageDrop}
+            disabled={!canEdit || uploadingFlagImage || saving} onClick={() => flagInputRef.current?.click()}>
+            {draft.imageUrl ? <img src={draft.imageUrl} alt="Bayrağın hazırkı şəkli" className={styles.allianceFlagImageDropImg} /> :
+              <span className={styles.flagUploadIcon}><UploadCloud size={27} /></span>}
+            <strong>{uploadingFlagImage ? 'Şəkil yüklənir…' : draft.imageUrl ? 'Başqa şəkil seç' : 'Qalereyadan şəkil seç'}</strong>
+            <span className={styles.allianceFlagImageDropLabel}>JPG · PNG · WEBP · maksimum 15 MB</span>
           </button>
-          <input
-            ref={flagInputRef}
-            type="file"
-            accept="image/*"
-            hidden
-            onChange={handleFlagFile}
-          />
+          <input ref={flagInputRef} type="file" accept="image/*" hidden onChange={handleFlagFile} />
           {draft.imageUrl && canEdit && (
-            <button
-              type="button"
-              className={styles.allianceFlagRemoveImageBtn}
-              disabled={uploadingFlagImage || saving}
-              onClick={() => void handleRemoveFlagImage()}
-            >
-              Şəkli sil, naxışa qayıt
+            <button type="button" className={styles.allianceFlagRemoveImageBtn}
+              disabled={uploadingFlagImage || saving} onClick={() => void handleRemoveFlagImage()}>
+              <Trash2 size={15} /> Şəkli sil və dizayna qayıt
             </button>
           )}
         </div>
       )}
 
+      {error && <p className={styles.flagStudioError} role="alert">{error}</p>}
       {canEdit && tab !== 'photo' && (
-        <button
-          type="button"
-          className={styles.allianceFlagSaveBtn}
-          disabled={saving}
-          onClick={() => void handleSave()}
-        >
-          {saving ? 'Saxlanır...' : saved ? '✓ Paylaşıldı' : 'Bayrağı paylaş'}
+        <button type="button" className={styles.allianceFlagSaveBtn}
+          disabled={saving || uploadingFlagImage} onClick={() => void handleSave()}>
+          {saving ? <><LoaderCircle size={17} className={styles.flagStudioSpinner} /> Saxlanılır…</> :
+            saved ? <><Check size={17} /> Bayraq paylaşıldı</> : <><Sparkles size={17} /> Bayrağı yadda saxla</>}
         </button>
       )}
-
-      <ProfilePhotoEditorModal
-        open={flagPhotoFile !== null}
-        kind="flag"
-        file={flagPhotoFile}
-        onClose={() => setFlagPhotoFile(null)}
-        onConfirm={uploadFlagPhoto}
-      />
-    </div>
+      <ProfilePhotoEditorModal open={flagPhotoFile !== null} kind="flag" file={flagPhotoFile}
+        onClose={() => setFlagPhotoFile(null)} onConfirm={uploadFlagPhoto} />
+    </section>
   );
 }
