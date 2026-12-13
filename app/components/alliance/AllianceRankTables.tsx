@@ -7,7 +7,7 @@ import {
   requireLeaderboardPeriod,
   type LeaderboardBoard,
 } from '@/app/lib/leaderboard';
-import { listenXpLeaderboardEntries } from '@/app/lib/leaderboard/xpLeaderboardService';
+import { listenAllianceXpLeaderboardEntries, listenXpLeaderboardEntries } from '@/app/lib/leaderboard/xpLeaderboardService';
 import { PlayerProfile, AllianceData } from './types';
 import { EMPTY_BATTLE_CARDS } from './battleCardsConfig';
 import AllianceMapRoundBtn from './AllianceMapRoundBtn';
@@ -367,6 +367,7 @@ function useServerLeaderboards() {
   const [daily, setDaily] = useState<LeaderboardBoard | null>(null);
   const [weekly, setWeekly] = useState<LeaderboardBoard | null>(null);
   const [xpPlayers, setXpPlayers] = useState<RankRow[]>([]);
+  const [xpAlliances, setXpAlliances] = useState<Array<{ id: string; rank: number; name: string; score: number; activeUsers?: number }>>([]);
 
   useEffect(() => {
     void requireLeaderboardPeriod().catch((error) => { console.warn('Background task failed', error); });
@@ -388,7 +389,12 @@ function useServerLeaderboards() {
     return listenXpLeaderboardEntries(period.dayKey, setXpPlayers);
   }, [period?.dayKey]);
 
-  return { period, daily, weekly, xpPlayers };
+  useEffect(() => {
+    if (!period?.weekKey) return;
+    return listenAllianceXpLeaderboardEntries(period.weekKey, setXpAlliances);
+  }, [period?.weekKey]);
+
+  return { period, daily, weekly, xpPlayers, xpAlliances };
 }
 
 function boardToRows(board: LeaderboardBoard | null, subtitle?: (row: { id: string; activeUsers?: number }) => string | undefined): RankRow[] {
@@ -402,10 +408,10 @@ function boardToRows(board: LeaderboardBoard | null, subtitle?: (row: { id: stri
 }
 
 export function AllianceRankingBoard({ sheetMode = false }: { sheetMode?: boolean }) {
-  const { period, weekly, xpPlayers } = useServerLeaderboards();
+  const { period, xpPlayers, xpAlliances } = useServerLeaderboards();
   return (
     <AllianceLeaderboardShowcase
-      weekly={weekly}
+      weekly={{ rows: xpAlliances }}
       xpPlayers={xpPlayers}
       weekKey={period?.weekKey}
       dayKey={period?.dayKey}
