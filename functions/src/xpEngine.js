@@ -119,20 +119,28 @@ async function getLifetimeEarnedXpTx({ tx, db, playerId, player }) {
     tx.get(db.collection('xp_ledger').where('playerId', '==', String(playerId))),
     tx.get(db.collection('xp_post_rewards').where('userId', '==', String(playerId))),
   ]);
-  let total = 0;
+  let postRewardsTotal = 0;
+  let postLedgerTotal = 0;
+  let otherLedgerTotal = 0;
   const rewardedPostIds = new Set();
   postRewardsSnap.forEach((doc) => {
     const postId = String(doc.data()?.postId || '');
     if (postId) rewardedPostIds.add(postId);
     const amount = Number(doc.data()?.amount);
-    if (Number.isFinite(amount) && amount > 0) total += amount;
+    if (Number.isFinite(amount) && amount > 0) postRewardsTotal += amount;
   });
   ledgerSnap.forEach((doc) => {
     const entry = doc.data() || {};
-    if (entry.type === 'post_create' || (entry.source && rewardedPostIds.has(String(entry.source)))) return;
     const amount = Number(entry.amount);
-    if (Number.isFinite(amount) && amount > 0) total += amount;
+    if (!Number.isFinite(amount) || amount <= 0) return;
+    if (entry.type === 'post_create') {
+      postLedgerTotal += amount;
+      return;
+    }
+    if (entry.source && rewardedPostIds.has(String(entry.source))) return;
+    otherLedgerTotal += amount;
   });
+  const total = otherLedgerTotal + Math.max(postLedgerTotal, postRewardsTotal);
   total = Math.max(total, Number(player?.xp) || 0);
   return Math.round(total * 10) / 10;
 }
