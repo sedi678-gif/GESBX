@@ -106,6 +106,7 @@ module.exports = async function applyReferralHandler(req, res) {
       }
       const createdAtMillis = Date.now();
       const response = { referralId: referralRef.id, status: 'pending', xpThreshold: REFERRAL_XP_THRESHOLD };
+      tx.set(db.doc('players/' + userId), { hasAppliedReferral: true, updatedAt: FieldValue.serverTimestamp() }, { merge: true });
       tx.create(referralRef, {
         inviterUid: inviter.authUid,
         inviterPlayerId: String(inviter.playerId),
