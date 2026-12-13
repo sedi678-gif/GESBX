@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from 'react';
-import { AllianceData, ChatChannel, MessageData } from './types';
+import { AllianceData, ChatChannel, MessageData, PlayerProfile } from './types';
 import { AllianceHubMessage } from '@/app/components/chat/ChatUiParts';
 import { IconSend } from '@/app/components/messages/MessageHubIcons';
 import styles from './alliance.module.css';
@@ -10,7 +10,7 @@ interface AllianceMapEmbeddedChatProps {
   globalMessages: MessageData[];
   allianceMessages: MessageData[];
   activeAlliance: AllianceData | null;
-  currentUserName: string;
+  currentUserName: string;\n  players: PlayerProfile[];
   onSendMessage: (text: string, channel: ChatChannel) => void;
   onCollapse?: () => void;
 }
