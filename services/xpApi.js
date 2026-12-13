@@ -370,9 +370,8 @@ async function settleArenaMatchXp(req, payload) {
     const eventAt = tickAt || Date.now();
 
     const settled = await db.runTransaction(async (tx) => {
-      const [stateSnapNow, processedSnap, attackerSnap, defenderSnap, attackerLedgerSnap, defenderLedgerSnap] = await Promise.all([
-        tx.get(stateRef), tx.get(processedRef), tx.get(attackerRef), tx.get(defenderRef),
-        tx.get(attackerLedgerRef), tx.get(defenderLedgerRef),
+      const [stateSnapNow, processedSnap] = await Promise.all([
+        tx.get(stateRef), tx.get(processedRef),
       ]);
       const currentState = stateSnapNow.exists ? stateSnapNow.data() || {} : {};
       const currentKey = String(currentState.lastProcessedTickKey || '');
@@ -389,6 +388,9 @@ async function settleArenaMatchXp(req, payload) {
         return false;
       }
 
+      const [attackerSnap, defenderSnap, attackerLedgerSnap, defenderLedgerSnap] = await Promise.all([
+        tx.get(attackerRef), tx.get(defenderRef), tx.get(attackerLedgerRef), tx.get(defenderLedgerRef),
+      ]);
       if (!attackerSnap.exists || !defenderSnap.exists) {
         tx.create(processedRef, {
           matchId, tickKey, index, amount: 0, reason: 'player_missing',
