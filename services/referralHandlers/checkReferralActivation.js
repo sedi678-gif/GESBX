@@ -117,6 +117,7 @@ module.exports = async function checkReferralActivationHandler(req, res) {
             playerId: referral.inviterPlayerId,
             name: String(inviterPlayer.displayName || inviterPlayer.username || inviterPlayer.name || referral.inviterPlayerId),
             allianceId: inviterPlayer.allianceId || '',
+            allianceName: inviterPlayer.allianceName || '',
             operationId: deterministicId,
             type: 'referral_reward',
             amount: rewardXp,
