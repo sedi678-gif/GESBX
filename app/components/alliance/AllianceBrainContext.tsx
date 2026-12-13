@@ -148,7 +148,6 @@ export function AllianceBrainProvider({ userId, userName, firebaseUid = null, en
     };
     const onVisibilityChange = () => {
       if (document.visibilityState === 'visible') pulse();
-      else void writePresence(false);
     };
     pulse();
     const timer = window.setInterval(pulse, 20_000);
@@ -156,7 +155,6 @@ export function AllianceBrainProvider({ userId, userName, firebaseUid = null, en
     return () => {
       window.clearInterval(timer);
       document.removeEventListener('visibilitychange', onVisibilityChange);
-      void writePresence(false);
     };
   }, [enabled, firebaseUid, userId]);
 
