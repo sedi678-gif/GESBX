@@ -55,7 +55,7 @@ async function getXpStatistics({ uid, payload }) {
   let lifetimeEarnedXp = 0;
   let monthEarnedXp = 0;
   const addEarnedXp = (rawAmount, createdAt) => {
-    const amount = Math.max(0, Math.trunc(Number(rawAmount) || 0));
+    const amount = Math.max(0, Math.round((Number(rawAmount) || 0) * 10) / 10);
     if (amount <= 0) return;
     lifetimeEarnedXp += amount;
     const createdAtMs = timestampMillis(createdAt);
