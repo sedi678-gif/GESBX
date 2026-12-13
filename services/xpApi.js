@@ -300,8 +300,10 @@ async function settleArenaMatchXp(req, payload) {
 
   const db = getAdminFirestore();
   const matchRef = db.doc('arena_matches/' + matchId);
-  const [matchSnap, proofSnap] = await Promise.all([
-    matchRef.get(), db.doc('solo_arena_matches/' + matchId).get(),
+  const proofRef = db.doc('solo_arena_matches/' + matchId);
+  const stateRef = db.doc('arena_xp_settlement_state/' + matchId);
+  const [matchSnap, proofSnap, stateSnap] = await Promise.all([
+    matchRef.get(), proofRef.get(), stateRef.get(),
   ]);
   if (!matchSnap.exists || !proofSnap.exists) throw new ApiError(404, 'MATCH_NOT_FOUND');
   const match = matchSnap.data() || {};
@@ -318,21 +320,47 @@ async function settleArenaMatchXp(req, payload) {
   }
 
   const history = Array.isArray(match.scoreHistory) ? match.scoreHistory : [];
-  let settledTicks = 0;
-  const referralCandidates = new Set();
-  for (let index = 0; index < history.length; index += 1) {
-    const tick = history[index] || {};
+  const historyEntries = history.map((tickValue, index) => {
+    const tick = tickValue || {};
     const score = Math.max(0, Math.trunc(Number(tick.score) || 0));
     const side = tick.side === 'home' || tick.side === 'away' ? tick.side : null;
-    if (!side || score <= 0) continue;
+    const tickAt = Number(tick.at) || Number(match.updatedAt) || Date.now();
+    const tickKey = side && score > 0
+      ? sha256(matchId + ':' + tickAt + ':' + side + ':' + score + ':' + (tick.id || '')).slice(0, 32)
+      : '';
+    return { tick, index, score, side, tickAt, tickKey };
+  });
+
+  const state = stateSnap.exists ? stateSnap.data() || {} : {};
+  const lastProcessedKey = String(state.lastProcessedTickKey || '');
+  const lastProcessedIndex = historyEntries.findIndex((entry) => entry.tickKey && entry.tickKey === lastProcessedKey);
+  let startIndex = 0;
+  if (lastProcessedIndex >= 0) {
+    startIndex = lastProcessedIndex + 1;
+  } else if (stateSnap.exists && Number(state.lastProcessedAt) > 0) {
+    const lastProcessedAt = Number(state.lastProcessedAt);
+    const firstNewIndex = historyEntries.findIndex((entry) => entry.tickAt > lastProcessedAt);
+    if (firstNewIndex >= 0) startIndex = firstNewIndex;
+    else if (historyEntries.length && historyEntries[historyEntries.length - 1].tickAt >= lastProcessedAt) {
+      startIndex = historyEntries.length - 1;
+    } else {
+      startIndex = historyEntries.length;
+    }
+  }
+
+  let settledTicks = 0;
+  const referralCandidates = new Set();
+  for (let cursor = startIndex; cursor < historyEntries.length; cursor += 1) {
+    const entry = historyEntries[cursor];
+    const { tick, index, score, side, tickAt, tickKey } = entry;
+    if (!tickKey || !side || score <= 0) continue;
+
     const attackerId = side === 'home' ? homeId : awayId;
     const defenderId = side === 'home' ? awayId : homeId;
     const attackerUid = String((side === 'home' ? proof.authUids[0] : proof.authUids[1]) || '');
     const defenderUid = String((side === 'home' ? proof.authUids[1] : proof.authUids[0]) || '');
     if (!attackerUid || !defenderUid || attackerUid === defenderUid) continue;
 
-    const tickAt = Number(tick.at) || Number(match.updatedAt) || 0;
-    const tickKey = sha256(matchId + ':' + tickAt + ':' + side + ':' + score + ':' + (tick.id || '')).slice(0, 32);
     const processedRef = db.doc('arena_xp_processed/' + matchId + '_' + tickKey);
     const operationId = 'arena_damage_' + matchId + '_' + tickKey;
     const attackerLedgerRef = db.doc('xp_ledger/' + operationDocId(attackerUid, operationId + '_in'));
@@ -342,17 +370,45 @@ async function settleArenaMatchXp(req, payload) {
     const eventAt = tickAt || Date.now();
 
     const settled = await db.runTransaction(async (tx) => {
-      const [processedSnap, attackerSnap, defenderSnap, attackerLedgerSnap, defenderLedgerSnap] = await Promise.all([
-        tx.get(processedRef), tx.get(attackerRef), tx.get(defenderRef),
+      const [stateSnapNow, processedSnap, attackerSnap, defenderSnap, attackerLedgerSnap, defenderLedgerSnap] = await Promise.all([
+        tx.get(stateRef), tx.get(processedRef), tx.get(attackerRef), tx.get(defenderRef),
         tx.get(attackerLedgerRef), tx.get(defenderLedgerRef),
       ]);
-      if (processedSnap.exists) return false;
+      const currentState = stateSnapNow.exists ? stateSnapNow.data() || {} : {};
+      const currentKey = String(currentState.lastProcessedTickKey || '');
+      const currentIndex = historyEntries.findIndex((item) => item.tickKey && item.tickKey === currentKey);
+      const stateAlreadyAhead = currentIndex >= index
+        || (currentIndex < 0 && Number(currentState.lastProcessedAt) > eventAt);
+      if (stateAlreadyAhead) return false;
+
+      if (processedSnap.exists) {
+        tx.set(stateRef, {
+          lastProcessedTickKey: tickKey, lastProcessedAt: eventAt,
+          lastProcessedIndex: index, updatedAt: FieldValue.serverTimestamp(),
+        }, { merge: true });
+        return false;
+      }
+
       if (!attackerSnap.exists || !defenderSnap.exists) {
-        tx.create(processedRef, { matchId, tickKey, index, amount: 0, reason: 'player_missing', createdAt: FieldValue.serverTimestamp() });
+        tx.create(processedRef, {
+          matchId, tickKey, index, amount: 0, reason: 'player_missing',
+          createdAt: FieldValue.serverTimestamp(),
+        });
+        tx.set(stateRef, {
+          lastProcessedTickKey: tickKey, lastProcessedAt: eventAt,
+          lastProcessedIndex: index, updatedAt: FieldValue.serverTimestamp(),
+        }, { merge: true });
         return true;
       }
       if (attackerLedgerSnap.exists || defenderLedgerSnap.exists) {
-        tx.create(processedRef, { matchId, tickKey, index, amount: 0, reason: 'ledger_already_exists', createdAt: FieldValue.serverTimestamp() });
+        tx.create(processedRef, {
+          matchId, tickKey, index, amount: 0, reason: 'ledger_already_exists',
+          createdAt: FieldValue.serverTimestamp(),
+        });
+        tx.set(stateRef, {
+          lastProcessedTickKey: tickKey, lastProcessedAt: eventAt,
+          lastProcessedIndex: index, updatedAt: FieldValue.serverTimestamp(),
+        }, { merge: true });
         return true;
       }
 
@@ -417,6 +473,10 @@ async function settleArenaMatchXp(req, payload) {
         amount: transfer, damage: score, reason: transfer > 0 ? 'settled' : 'not_eligible_or_empty_balance',
         createdAt: FieldValue.serverTimestamp(),
       });
+      tx.set(stateRef, {
+        lastProcessedTickKey: tickKey, lastProcessedAt: eventAt,
+        lastProcessedIndex: index, updatedAt: FieldValue.serverTimestamp(),
+      }, { merge: true });
       return true;
     });
     if (settled) settledTicks += 1;
@@ -429,7 +489,6 @@ async function settleArenaMatchXp(req, payload) {
   }
   return { matchId, settledTicks };
 }
-
 module.exports = async function xpApiHandler(req, res) {
   if (applyCors(req, res)) return;
   if (req.method !== 'POST') {
