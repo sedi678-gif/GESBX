@@ -10,6 +10,7 @@ on:
       - 'capacitor.config.ts'
       - 'app/components/PushNotificationsBootstrap.tsx'
       - 'app/lib/pushNotifications.ts'
+      - 'app/lib/zegoCallKit.ts'
       - 'services/pushNotifications.js'
       - 'package.json'
       - 'package-lock.json'
