@@ -140,7 +140,7 @@ export default function ReferralSection({ className }: ReferralSectionProps) {
             <div style={{ width: 44, height: 44, background: 'rgba(255,255,255,0.2)', borderRadius: 14, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 22 }}>🎁</div>
             <div>
               <h2 style={{ margin: 0, color: '#fff', fontSize: 18, fontWeight: 800, letterSpacing: 0.5 }}>Dəvət Sistemi</h2>
-              <p style={{ margin: '4px 0 0', color: 'rgba(255,255,255,0.85)', fontSize: 13 }}>Dostlarınızı dəvət edin və onlar 6500 XP qazandıqda pul qazanın</p>
+              <p style={{ margin: '4px 0 0', color: 'rgba(255,255,255,0.85)', fontSize: 13 }}>Dostlarınızı dəvət edin. Onlar 8 000 XP qazandıqda siz 1 000 XP qazanın.</p>
             </div>
           </div>
 
