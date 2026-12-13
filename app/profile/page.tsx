@@ -797,7 +797,7 @@ function ProfilePageContent() {
   const [boostNow, setBoostNow] = useState(() => Date.now());
 
   useEffect(() => {
-    if (!/^\\d{1,20}$/.test(userId)) {
+    if (!/^\d{1,20}$/.test(userId)) {
       setDiscoverBoostOptions(DISCOVER_BOOST_OPTIONS);
       setDiscoverBoostXpModeEnabled(false);
       return;
