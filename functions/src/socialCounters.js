@@ -46,7 +46,8 @@ async function awardImageViewXp(event, view) {
   const postId = String(view.postId || '');
   if (!viewerUid || !/^\\d{1,20}$/.test(viewerId) || !postId || viewerId === String(view.ownerId || '')) return;
 
-  const now = Number(view.viewedAt) > 0 ? Number(view.viewedAt) : Date.now();
+  const eventTime = Date.parse(event.time || '');
+  const now = Number.isFinite(eventTime) && eventTime > 0 ? eventTime : Date.now();
   const dayKey = bakuDayKey(now);
   const rewardRef = db.doc('xp_view_rewards/' + event.id);
   const playerRef = db.doc('players/' + viewerId);
