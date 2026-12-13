@@ -31,6 +31,7 @@ exports.onLikeCreated = socialCounters.onLikeCreated;
 exports.onLikeDeleted = socialCounters.onLikeDeleted;
 exports.onPostViewCreated = socialCounters.onPostViewCreated;
 exports.purchaseDiscoverBoost = discoverBoost.purchaseDiscoverBoost;
+exports.getDiscoverBoostOptions = discoverBoost.getDiscoverBoostOptions;
 exports.queueSoloArenaMatch = soloArena.queueSoloArenaMatch;
 exports.cancelSoloArenaQueue = soloArena.cancelSoloArenaQueue;
 exports.onCreatorReelViewCreated = creatorAdRevenue.onCreatorReelViewCreated;
