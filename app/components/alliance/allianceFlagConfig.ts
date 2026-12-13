@@ -1,29 +1,29 @@
 import { AllianceFlagConfig, AllianceFlagPattern, AllianceFlagShape } from './types';
 
 export const DEFAULT_ALLIANCE_FLAG: AllianceFlagConfig = {
-  backgroundColor: '#312e81',
-  accentColor: '#8b5cf6',
-  thirdColor: '#38bdf8',
+  backgroundColor: '#075985',
+  accentColor: '#22d3ee',
+  thirdColor: '#a78bfa',
   emblem: '🐺',
   pattern: 'gradient',
   shape: 'rect',
 };
 
 export const FLAG_BG_PRESETS = [
-  '#111827', '#172554', '#1e3a8a', '#1d4ed8',
-  '#312e81', '#4338ca', '#4c1d95', '#581c87',
-  '#701a75', '#0f172a', '#164e63', '#334155',
+  '#020617', '#082f49', '#075985', '#0369a1',
+  '#1d4ed8', '#2563eb', '#4338ca', '#6d28d9',
+  '#7e22ce', '#9d174d', '#0f766e', '#334155',
 ] as const;
 
 export const FLAG_ACCENT_PRESETS = [
-  '#38bdf8', '#60a5fa', '#818cf8', '#8b5cf6',
-  '#a78bfa', '#c084fc', '#d8b4fe', '#22d3ee',
-  '#67e8f9', '#e0e7ff', '#f8fafc', '#f472b6',
+  '#22d3ee', '#38bdf8', '#60a5fa', '#93c5fd',
+  '#818cf8', '#a78bfa', '#c084fc', '#e879f9',
+  '#f0abfc', '#67e8f9', '#f8fafc', '#fb7185',
 ] as const;
 
 export const FLAG_THIRD_PRESETS = [
-  '#0f172a', '#1e40af', '#4f46e5', '#7c3aed',
-  '#a855f7', '#0ea5e9', '#22d3ee', '#e0e7ff',
+  '#0f172a', '#0284c7', '#2563eb', '#4f46e5',
+  '#7c3aed', '#c026d3', '#22d3ee', '#f0abfc',
 ] as const;
 
 export const FLAG_EMBLEM_PRESETS = [
