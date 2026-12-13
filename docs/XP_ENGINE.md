@@ -20,7 +20,7 @@ This document is the source-of-truth specification for XP behavior. All reward e
 - `xp_ledger/{operationId}`: immutable idempotent XP transaction record with signed amount.
 - `xp_leaderboard_daily/{BakuDay}/entries/{playerId}`: daily net XP ranking; boost purchases do not reduce rank.
 - `xp_view_counters/{playerId}_{BakuDay}`: unified daily image/video view counter.
-- `xp_leaderboard_weekly/{BakuMonday}/{allianceId}`: weekly alliance XP score.
+- `xp_leaderboard_weekly/{BakuMonday}/entries/{allianceId}`: weekly alliance XP score.
 - `xp_view_rewards/{eventId}`, `xp_post_rewards/{postId}`, `arena_xp_processed/{matchId}_{tickIndex}`: idempotency records.
 
 ## Referral UI requirement (planned)
