@@ -98,4 +98,34 @@ async function getLifetimeEarnedXpTx({ tx, db, playerId, player }) {
   return Math.round(total * 10) / 10;
 }
 
-module.exports = { DAY_MS, BAKU_OFFSET_MS, bakuDayKey, bakuWeekKey, calculateViewXp, calculatePostXp, isXpEnabled, writeXpLedgerTx, getLifetimeEarnedXpTx };
+async function getLifetimeEarnedXp({ db, playerId, player }) {
+  const stored = Number(player?.lifetimeXpEarned);
+  if (Number.isFinite(stored) && stored >= 0) return Math.round(stored * 10) / 10;
+  const [ledgerSnap, postRewardsSnap] = await Promise.all([
+    db.collection('xp_ledger').where('playerId', '==', String(playerId)).get(),
+    db.collection('xp_post_rewards').where('userId', '==', String(playerId)).get(),
+  ]);
+  let total = 0;
+  ledgerSnap.forEach((doc) => {
+    const entry = doc.data() || {};
+    if (entry.type === 'post_create') return;
+    const amount = Number(entry.amount);
+    if (Number.isFinite(amount) && amount > 0) total += amount;
+  });
+  postRewardsSnap.forEach((doc) => {
+    const amount = Number(doc.data()?.amount);
+    if (Number.isFinite(amount) && amount > 0) total += amount;
+  });
+  const candidate = Math.round(Math.max(total, Number(player?.xp) || 0) * 10) / 10;
+  const playerRef = db.doc('players/' + String(playerId));
+  return db.runTransaction(async (tx) => {
+    const latest = await tx.get(playerRef);
+    if (!latest.exists) return candidate;
+    const current = Number(latest.data()?.lifetimeXpEarned);
+    if (Number.isFinite(current) && current >= 0) return Math.round(current * 10) / 10;
+    tx.set(playerRef, { lifetimeXpEarned: candidate, lifetimeXpBackfilledAt: Date.now() }, { merge: true });
+    return candidate;
+  });
+}
+
+module.exports = { DAY_MS, BAKU_OFFSET_MS, bakuDayKey, bakuWeekKey, calculateViewXp, calculatePostXp, isXpEnabled, writeXpLedgerTx, getLifetimeEarnedXpTx, getLifetimeEarnedXp };
