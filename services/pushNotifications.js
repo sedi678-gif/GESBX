@@ -209,7 +209,7 @@ async function send(req, res) {
           link: androidLink,
         },
       },
-      // Keep visible social alerts on iOS while Android uses data-only intents.
+      // Keep visible social alerts on iOS; Android uses channel-specific notification fallback.
       ...(!isIncomingCall ? {
         apns: {
           payload: {
