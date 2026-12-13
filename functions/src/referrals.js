@@ -146,6 +146,8 @@ async function reviewReferral({ uid, payload, operationId, rateLimit }) {
 
     let playerRef = null;
     let xpLedgerRef = null;
+    let notificationRef = null;
+    let notificationSnap = null;
     let result;
     if (payload.decision === 'approve') {
       playerRef = db.doc(`players/${referral.inviterPlayerId}`);
@@ -166,8 +168,9 @@ async function reviewReferral({ uid, payload, operationId, rateLimit }) {
       const deterministicId = `referral_${payload.referralId}`;
       xpLedgerRef = db.doc(`xp_ledger/${operationDocId(referral.inviterUid, deterministicId)}`);
       const notificationId = crypto.createHash('sha256').update(`referral_reward:${payload.referralId}`).digest('hex').slice(0, 40);
-      const notificationRef = db.doc(`user_notifications/${referral.inviterPlayerId}/items/${notificationId}`);
-      const [previousXp, notificationSnap] = await Promise.all([tx.get(xpLedgerRef), tx.get(notificationRef)]);
+      notificationRef = db.doc(`user_notifications/${referral.inviterPlayerId}/items/${notificationId}`);
+      const [previousXp, notificationSnapshot] = await Promise.all([tx.get(xpLedgerRef), tx.get(notificationRef)]);
+      notificationSnap = notificationSnapshot;
       if (referredXp < REFERRAL_XP_THRESHOLD) {
         result = {
           referralId: referralRef.id, status: 'pending', rewardXp: 0,
@@ -215,9 +218,7 @@ async function reviewReferral({ uid, payload, operationId, rateLimit }) {
     } else {
       result = { referralId: referralRef.id, status: 'rejected', rewardXp: 0 };
     }
-    if (result.status === 'active' && !notificationSnap?.exists) {
-      const notificationId = crypto.createHash('sha256').update(`referral_reward:${payload.referralId}`).digest('hex').slice(0, 40);
-      const notificationRef = db.doc(`user_notifications/${referral.inviterPlayerId}/items/${notificationId}`);
+    if (result.status === 'active' && notificationRef && !notificationSnap?.exists) {
       tx.create(notificationRef, {
         type: 'referral_reward',
         title: '1 000 XP qazandın!',
