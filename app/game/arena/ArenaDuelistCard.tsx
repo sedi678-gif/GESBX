@@ -97,7 +97,7 @@ export default function ArenaDuelistCard({ player, current, side, viewerSide = '
           <strong>{player.name}</strong>
           {alliance ? (
             <button type="button" className={styles.duelistAlliance} onClick={() => void openAlliance()}>
-              <AllianceFlagPreview flag={normalizeAllianceFlag(alliance.flag || DEFAULT_ALLIANCE_FLAG)} size="sm" />
+              <AllianceFlagPreview flag={normalizeAllianceFlag(alliance.flag || DEFAULT_ALLIANCE_FLAG)} size="sm" wave pole={false} />
               <span>{alliance.name}</span>
               <span className={styles.duelistAllianceArrow}>›</span>
             </button>
