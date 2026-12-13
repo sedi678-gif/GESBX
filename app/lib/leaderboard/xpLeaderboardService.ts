@@ -17,16 +17,18 @@ export function listenXpLeaderboardEntries(
   const entries = collection(db, 'xp_leaderboard_daily', dayKey, 'entries');
   const ranked = query(entries, orderBy('score', 'desc'), limit(100));
   return onSnapshot(ranked, (snapshot) => {
-    onChange(snapshot.docs.map((item, index) => {
+    const rows = snapshot.docs.map((item) => {
       const data = item.data();
       return {
         id: String(data.playerId || item.id),
-        rank: index + 1,
+        rank: 0,
         name: String(data.name || data.playerId || item.id),
         score: Math.round((Number(data.score) || 0) * 10) / 10,
         avatarUrl: String(data.avatar || data.photoURL || data.photoUrl || data.userAvatar || data.avatarUrl || data.profileImage || data.profilePhoto || '') || undefined,
       };
-    }));
+    }).filter((row) => row.score > 0)
+      .map((row, index) => ({ ...row, rank: index + 1 }));
+    onChange(rows);
   }, (error) => {
     console.warn('[XP leaderboard] Listener failed:', error);
     onChange([]);
