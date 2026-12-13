@@ -8720,3 +8720,62 @@
 .rankPodiumPlace1 .rankPodiumIdentity,.rankPodiumPlace1 .rankPodiumStep { animation:rankGoldShimmer 2.8s ease-in-out infinite; }
 @media (max-width:360px) { .rankShowTab,.rankShowTabActive { gap:4px; font-size:10px; } .rankPodiumGrid { gap:3px; } .rankPodiumIdentity { width:47px; height:47px; } .rankPodiumName { font-size:9px; } }
 @media (prefers-reduced-motion:reduce) { .rankPodiumPlace1 .rankPodiumIdentity,.rankPodiumPlace1 .rankPodiumStep { animation:none; } .rankShowRow,.rankShowTab,.rankShowTabActive { transition:none; } }
+
+
+/* CHAMPIONS PODIUM — premium animated metallic / flame treatment */
+.rankPodium { isolation:isolate; padding:16px 10px 0; border:1px solid rgba(251,191,36,.34); border-radius:23px; background:radial-gradient(ellipse at 50% 40%,rgba(245,158,11,.16),transparent 39%),radial-gradient(ellipse at 50% 0%,rgba(56,189,248,.12),transparent 54%),linear-gradient(155deg,#080f27 0%,#171332 48%,#091b31 100%); box-shadow:0 18px 38px rgba(0,0,0,.32),inset 0 1px rgba(255,255,255,.1),0 0 28px rgba(245,158,11,.08); }
+.rankPodium:before { content:""; position:absolute; inset:0; z-index:-1; opacity:.22; pointer-events:none; background:repeating-linear-gradient(115deg,transparent 0 26px,rgba(255,255,255,.035) 27px 28px,transparent 29px 54px); }
+.rankPodiumHeading { gap:9px; margin-bottom:15px; color:#ffdf8a; font-size:10px; letter-spacing:2px; text-shadow:0 0 14px rgba(251,191,36,.45); }
+.rankPodiumHeading svg { color:#fcd34d; filter:drop-shadow(0 0 7px #f59e0b); }
+.rankHeadingLine { height:1px; flex:1; max-width:44px; background:linear-gradient(90deg,transparent,#d6a84e); }
+.rankHeadingLine:last-child { transform:rotate(180deg); }
+.rankPodiumGrid { min-height:252px; gap:5px; perspective:900px; }
+.rankPodiumWinner { gap:6px; padding-top:7px; }
+.rankPodiumPlace1 { transform:translateY(-5px); }
+.rankPodiumGlow { top:8px; width:116px; height:110px; background:rgba(255,190,35,.43); filter:blur(32px); animation:rankAuraPulse 2.4s ease-in-out infinite; }
+.rankPodiumPlace2 .rankPodiumGlow { background:rgba(203,213,225,.34); }
+.rankPodiumPlace3 .rankPodiumGlow { background:rgba(217,119,6,.35); }
+.rankPodiumIdentity { width:76px; height:76px; padding:5px; border:2px solid #ffe08a; border-radius:50%; background:radial-gradient(circle at 35% 20%,#fff2bd 0,#c88716 34%,#713f12 76%); box-shadow:0 0 0 3px rgba(251,191,36,.15),0 0 22px rgba(250,204,21,.62),inset 0 2px 7px rgba(255,255,255,.58); }
+.rankPodiumIdentity:before { content:""; position:absolute; inset:-7px; border:1px dashed rgba(255,220,125,.72); border-radius:50%; animation:rankOrbit 16s linear infinite; }
+.rankPodiumIdentity:after { content:""; position:absolute; inset:-12px; border:1px solid rgba(255,221,128,.22); border-radius:50%; box-shadow:0 0 18px rgba(255,190,35,.18); }
+.rankPodiumPlace2 .rankPodiumIdentity { border-color:#f1f5f9; background:radial-gradient(circle at 35% 20%,#fff 0,#aab9ca 38%,#475569 82%); box-shadow:0 0 0 3px rgba(203,213,225,.12),0 0 20px rgba(203,213,225,.4),inset 0 2px 7px rgba(255,255,255,.65); }
+.rankPodiumPlace3 .rankPodiumIdentity { border-color:#fed7aa; background:radial-gradient(circle at 35% 20%,#ffdfbd 0,#c16b2c 40%,#713f12 82%); box-shadow:0 0 0 3px rgba(217,119,6,.13),0 0 20px rgba(217,119,6,.4),inset 0 2px 7px rgba(255,255,255,.48); }
+.rankPodiumPlace2 .rankPodiumIdentity:before { border-color:rgba(226,232,240,.62); }
+.rankPodiumPlace3 .rankPodiumIdentity:before { border-color:rgba(253,186,116,.65); }
+.rankInsignia { position:absolute; z-index:4; top:-23px; right:-14px; display:grid; place-items:center; width:42px; height:42px; filter:drop-shadow(0 3px 4px rgba(0,0,0,.55)) drop-shadow(0 0 8px rgba(255,211,91,.55)); animation:rankInsigniaFloat 3s ease-in-out infinite; }
+.rankInsigniaSvg { display:block; width:100%; height:100%; overflow:visible; }
+.rankPodiumPlace2 .rankInsignia { top:-18px; right:-12px; width:35px; height:35px; filter:drop-shadow(0 2px 4px rgba(0,0,0,.55)) drop-shadow(0 0 7px rgba(226,232,240,.55)); }
+.rankPodiumPlace3 .rankInsignia { top:-17px; right:-12px; width:34px; height:34px; filter:drop-shadow(0 2px 4px rgba(0,0,0,.55)) drop-shadow(0 0 7px rgba(217,119,6,.55)); }
+.rankPodiumAvatar { position:relative; z-index:2; }
+.rankPodiumName { max-width:100%; font-size:11px; font-weight:950; text-shadow:0 2px 8px rgba(0,0,0,.8); }
+.rankPodiumScore { color:#ffe8a6; font-size:9px; text-shadow:0 0 9px rgba(251,191,36,.3); }
+.rankPodiumPlace2 .rankPodiumScore { color:#e2e8f0; }
+.rankPodiumPlace3 .rankPodiumScore { color:#fed7aa; }
+.rankPodiumStep { position:relative; overflow:hidden; gap:3px; border:1px solid rgba(255,255,255,.5); border-bottom:0; border-radius:13px 13px 0 0; background:linear-gradient(110deg,#fff1a8 0%,#e6ad27 18%,#a45c08 43%,#ffd75c 66%,#8b4b09 100%); box-shadow:inset 0 2px 2px rgba(255,255,255,.75),inset 0 -10px 18px rgba(83,42,0,.3),0 -5px 24px rgba(245,158,11,.26); }
+.rankPodiumStep:before { content:""; position:absolute; top:0; bottom:0; left:-75%; width:55%; transform:skewX(-22deg); background:linear-gradient(90deg,transparent,rgba(255,255,255,.7),transparent); animation:rankMetalSweep 3.2s ease-in-out infinite; }
+.rankPodiumStep:after { content:""; position:absolute; inset:6px 5px auto; height:1px; background:rgba(255,255,255,.72); box-shadow:0 0 8px rgba(255,255,255,.7); }
+.rankPodiumPlace1 .rankPodiumStep { height:88px; padding-top:12px; border-color:#fff0a6; background:linear-gradient(110deg,#fff4b8 0%,#f7c948 18%,#b9770d 42%,#ffe27a 66%,#a45a08 100%); box-shadow:inset 0 2px 3px #fff5c4,inset 0 -13px 22px rgba(91,48,0,.36),0 -7px 30px rgba(255,190,35,.36); }
+.rankPodiumPlace2 .rankPodiumStep { height:64px; color:#fff; border-color:#f1f5f9; background:linear-gradient(110deg,#fff 0%,#cbd5e1 22%,#64748b 52%,#e2e8f0 74%,#64748b 100%); box-shadow:inset 0 2px 3px #fff,inset 0 -12px 18px rgba(15,23,42,.3),0 -4px 22px rgba(203,213,225,.24); }
+.rankPodiumPlace3 .rankPodiumStep { height:51px; color:#fff7ed; border-color:#fed7aa; background:linear-gradient(110deg,#ffdfb5 0%,#d97732 22%,#78350f 52%,#f5a15d 75%,#8b4513 100%); box-shadow:inset 0 2px 3px #ffedd5,inset 0 -12px 18px rgba(67,20,7,.3),0 -4px 22px rgba(217,119,6,.22); }
+.rankStepLabel { position:relative; z-index:2; color:#fff9d8; font-size:7px; font-weight:1000; letter-spacing:1.5px; text-shadow:0 1px 4px rgba(0,0,0,.55); }
+.rankPodiumPlace2 .rankStepLabel { color:#fff; }
+.rankPodiumPlace3 .rankStepLabel { color:#fff1e2; }
+.rankPodiumStep b { position:relative; z-index:2; font-size:23px; line-height:1; font-weight:1000; text-shadow:0 2px 5px rgba(75,35,0,.5); }
+.rankStepRoman { position:relative; z-index:2; font-size:7px; font-weight:950; letter-spacing:3px; opacity:.9; }
+.rankEmbers { position:absolute; inset:0; z-index:1; overflow:hidden; pointer-events:none; }
+.rankEmbers i { position:absolute; bottom:15%; left:50%; width:4px; height:4px; border-radius:50%; background:#fff0a3; box-shadow:0 0 9px 3px rgba(255,178,30,.85); opacity:0; animation:rankEmberRise 3.5s ease-in infinite; }
+.rankEmbers i:nth-child(2) { left:27%; animation-delay:.8s; transform:scale(.7); }
+.rankEmbers i:nth-child(3) { left:72%; animation-delay:1.5s; transform:scale(.6); }
+.rankEmbers i:nth-child(4) { left:42%; animation-delay:2.1s; transform:scale(.8); }
+.rankEmbers i:nth-child(5) { left:60%; animation-delay:2.7s; transform:scale(.55); }
+.rankEmbers i:nth-child(6) { left:18%; animation-delay:1.9s; transform:scale(.5); }
+.rankPodiumPlace2 .rankEmbers i { background:#e0f2fe; box-shadow:0 0 9px 3px rgba(203,213,225,.7); }
+.rankPodiumPlace3 .rankEmbers i { background:#fed7aa; box-shadow:0 0 9px 3px rgba(217,119,6,.75); }
+.rankShowAvatarLarge { width:62px; height:62px; border:2px solid rgba(255,255,255,.65); }
+@keyframes rankAuraPulse { 0%,100% { opacity:.58; transform:translateX(-50%) scale(.88); } 50% { opacity:1; transform:translateX(-50%) scale(1.12); } }
+@keyframes rankOrbit { to { transform:rotate(360deg); } }
+@keyframes rankInsigniaFloat { 0%,100% { transform:translateY(0) rotate(-4deg); } 50% { transform:translateY(-5px) rotate(4deg); } }
+@keyframes rankMetalSweep { 0%,25% { left:-75%; } 65%,100% { left:130%; } }
+@keyframes rankEmberRise { 0% { opacity:0; transform:translate3d(0,12px,0) scale(.35); } 20% { opacity:.95; } 100% { opacity:0; transform:translate3d(12px,-125px,0) scale(1.15); } }
+@media (max-width:360px) { .rankPodiumGrid { min-height:238px; } .rankPodiumIdentity { width:64px; height:64px; } .rankInsignia { width:35px; height:35px; } .rankPodiumName { font-size:9px; } }
+@media (prefers-reduced-motion:reduce) { .rankPodiumGlow,.rankPodiumIdentity:before,.rankInsignia,.rankPodiumStep:before,.rankEmbers i { animation:none; } }
