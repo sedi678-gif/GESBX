@@ -111,7 +111,7 @@ async function recordPostView(req, res, payload) {
     if (payload.rewardEligible) {
       const dailySnap = await tx.get(counterRef);
       const daily = dailySnap.exists ? dailySnap.data() || {} : {};
-      const currentDailyViews = Math.max(0, Math.trunc(Number(daily.viewsCount) || 0));
+      const currentDailyViews = Math.max(0, Math.trunc(Number(daily.viewsCount ?? daily.count) || 0));
       viewNumber = currentDailyViews + 1;
       dailyXp = Math.round((Number(daily.earnedXp) || 0) * 10) / 10;
       overDailyLimit = viewNumber > VIEW_DAILY_LIMIT;
