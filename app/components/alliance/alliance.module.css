@@ -8660,3 +8660,63 @@
 @media (max-width: 420px) {
   .allianceFlagWaverStage { width: min(100%, 260px); height: 168px; }
 }
+
+
+/* Modern dual leaderboard: vivid champion podium, profile identities and alliance flags. */
+.rankShowcase { display:flex; flex-direction:column; gap:15px; width:100%; min-width:0; color:#eff6ff; }
+.rankShowcaseSheet { padding:2px 0 18px; }
+.rankShowTabs { display:grid; grid-template-columns:1fr 1fr; gap:8px; padding:5px; border:1px solid rgba(103,232,249,.2); border-radius:17px; background:linear-gradient(110deg,rgba(8,25,52,.96),rgba(30,27,75,.92)); }
+.rankShowTab,.rankShowTabActive { display:flex; align-items:center; justify-content:center; gap:7px; min-width:0; min-height:48px; padding:8px 5px; border:1px solid transparent; border-radius:12px; color:#a9bddc; background:transparent; font-size:12px; font-weight:900; transition:all .2s ease; }
+.rankShowTab small,.rankShowTabActive small { display:block; font-size:8px; font-weight:800; opacity:.72; }
+.rankShowTabActive { border-color:rgba(103,232,249,.46); color:#f0fdff; background:linear-gradient(115deg,rgba(8,145,178,.35),rgba(99,102,241,.35)); box-shadow:0 5px 18px rgba(14,165,233,.15),inset 0 1px rgba(255,255,255,.1); }
+.rankShowHeader { display:flex; align-items:flex-end; justify-content:space-between; gap:8px; padding:3px 2px 0; }
+.rankShowEyebrow { color:#67e8f9; font-size:8px; font-weight:950; letter-spacing:1.7px; }
+.rankShowHeader h2 { margin:4px 0 0; color:#f8fafc; font-size:19px; line-height:1.15; font-weight:950; letter-spacing:-.45px; }
+.rankShowPeriod { flex:0 0 auto; padding:6px 9px; border:1px solid rgba(129,140,248,.25); border-radius:999px; color:#c7d2fe; background:rgba(79,70,229,.13); font-size:8px; font-weight:850; }
+.rankPodium { position:relative; overflow:hidden; padding:13px 9px 10px; border:1px solid rgba(129,140,248,.25); border-radius:20px; background:radial-gradient(ellipse at 50% 20%,rgba(56,189,248,.14),transparent 55%),linear-gradient(145deg,#111f43,#151638 58%,#10233e); box-shadow:0 14px 28px rgba(2,6,23,.22),inset 0 1px rgba(255,255,255,.06); }
+.rankPodiumHeading { display:flex; align-items:center; justify-content:center; gap:7px; margin-bottom:8px; color:#c7d2fe; font-size:9px; font-weight:950; letter-spacing:1.35px; }
+.rankPodiumHeading svg { color:#fbbf24; }
+.rankPodiumGrid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); align-items:end; gap:5px; min-height:208px; }
+.rankPodiumWinner { position:relative; display:flex; flex-direction:column; align-items:center; justify-content:flex-end; min-width:0; gap:5px; text-align:center; }
+.rankPodiumPlace1 { order:2; }
+.rankPodiumPlace2 { order:1; }
+.rankPodiumPlace3 { order:3; }
+.rankPodiumGlow { position:absolute; z-index:0; top:0; left:50%; width:70px; height:65px; transform:translateX(-50%); border-radius:50%; background:rgba(250,204,21,.2); filter:blur(22px); pointer-events:none; }
+.rankPodiumPlace2 .rankPodiumGlow { background:rgba(203,213,225,.17); }
+.rankPodiumPlace3 .rankPodiumGlow { background:rgba(251,146,60,.18); }
+.rankPodiumIdentity { position:relative; z-index:1; display:grid; place-items:center; width:54px; height:54px; padding:4px; border:2px solid #fbbf24; border-radius:17px; background:linear-gradient(145deg,#713f12,#422006); box-shadow:0 0 18px rgba(250,204,21,.32),inset 0 1px rgba(255,255,255,.22); }
+.rankPodiumPlace2 .rankPodiumIdentity { border-color:#cbd5e1; background:linear-gradient(145deg,#475569,#1e293b); box-shadow:0 0 15px rgba(203,213,225,.22); }
+.rankPodiumPlace3 .rankPodiumIdentity { border-color:#d97736; background:linear-gradient(145deg,#7c2d12,#431407); box-shadow:0 0 15px rgba(251,146,60,.22); }
+.rankPodiumName { position:relative; z-index:1; width:100%; overflow:hidden; color:#f8fafc; font-size:10px; font-weight:900; text-overflow:ellipsis; white-space:nowrap; }
+.rankPodiumScore { position:relative; z-index:1; color:#cbd5e1; font-size:8px; font-weight:850; }
+.rankPodiumStep { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; width:100%; border:1px solid rgba(255,255,255,.16); border-bottom:0; border-radius:12px 12px 0 0; color:#fff7d6; background:linear-gradient(180deg,#d6a638,#80530f); box-shadow:inset 0 1px rgba(255,255,255,.22); }
+.rankPodiumPlace1 .rankPodiumStep { height:76px; padding-top:8px; color:#fff4c2; background:linear-gradient(180deg,#facc15,#a16207); box-shadow:0 0 24px rgba(250,204,21,.16),inset 0 1px rgba(255,255,255,.3); }
+.rankPodiumPlace2 .rankPodiumStep { height:55px; color:#f8fafc; background:linear-gradient(180deg,#cbd5e1,#64748b); }
+.rankPodiumPlace3 .rankPodiumStep { height:43px; color:#ffedd5; background:linear-gradient(180deg,#fb923c,#9a3412); }
+.rankPodiumStep b { font-size:15px; line-height:1; }
+.rankShowAvatar { display:inline-grid; flex:0 0 auto; place-items:center; width:36px; height:36px; overflow:hidden; border:1px solid rgba(147,197,253,.45); border-radius:50%; color:#e0f2fe; background:linear-gradient(145deg,#2563eb,#6d28d9); font-size:13px; font-weight:950; box-shadow:0 3px 10px rgba(0,0,0,.25); }
+.rankShowAvatar img { width:100%; height:100%; object-fit:cover; }
+.rankShowAvatarLarge { width:50px; height:50px; border:0; }
+.rankShowEmpty { display:flex; flex-direction:column; align-items:center; gap:8px; padding:27px 16px; border:1px dashed rgba(129,140,248,.3); border-radius:18px; color:#c7d2fe; background:rgba(30,41,79,.34); text-align:center; }
+.rankShowEmpty svg { color:#fbbf24; }
+.rankShowEmpty strong { color:#f8fafc; font-size:12px; }
+.rankShowEmpty span { max-width:260px; color:#9fb2d1; font-size:10px; line-height:1.5; }
+.rankShowList { display:flex; flex-direction:column; gap:7px; }
+.rankShowListHead { display:flex; align-items:center; justify-content:space-between; padding:1px 3px; color:#e0e7ff; font-size:11px; }
+.rankShowListHead span { color:#8fa6ca; font-size:9px; font-weight:800; }
+.rankShowRow { display:flex; align-items:center; gap:9px; width:100%; min-width:0; padding:9px 10px; border:1px solid rgba(96,165,250,.15); border-radius:14px; color:#e2e8f0; background:linear-gradient(110deg,rgba(18,39,75,.88),rgba(22,29,65,.82)); text-align:left; transition:transform .16s ease,border-color .16s ease,background .16s ease; }
+.rankShowRow:active { transform:scale(.985); }
+.rankShowRowMe { border-color:rgba(103,232,249,.65); background:linear-gradient(110deg,rgba(8,145,178,.2),rgba(79,70,229,.2)); }
+.rankShowRank { display:grid; flex:0 0 24px; place-items:center; width:24px; height:24px; border-radius:8px; color:#bcd4f7; background:rgba(71,85,105,.42); font-size:10px; font-weight:950; }
+.rankShowRowInfo { display:flex; flex:1; flex-direction:column; min-width:0; gap:3px; }
+.rankShowRowInfo strong { overflow:hidden; color:#f1f5f9; font-size:11px; font-weight:900; text-overflow:ellipsis; white-space:nowrap; }
+.rankShowRowInfo small { overflow:hidden; color:#91a8cc; font-size:8px; text-overflow:ellipsis; white-space:nowrap; }
+.rankShowPoints { display:flex; flex-direction:column; align-items:flex-end; flex:0 0 auto; color:#a5f3fc; font-size:11px; font-weight:950; }
+.rankShowPoints small { color:#89a5c7; font-size:8px; }
+.rankShowMyRank { display:flex; flex-direction:column; gap:5px; padding:11px 12px; border:1px solid rgba(103,232,249,.27); border-radius:14px; background:linear-gradient(110deg,rgba(8,145,178,.12),rgba(79,70,229,.12)); }
+.rankShowMyRank span { color:#67e8f9; font-size:8px; font-weight:950; letter-spacing:1.2px; }
+.rankShowMyRank strong { color:#e0f2fe; font-size:10px; line-height:1.45; }
+@keyframes rankGoldShimmer { 0%,100% { filter:brightness(1); } 50% { filter:brightness(1.17); } }
+.rankPodiumPlace1 .rankPodiumIdentity,.rankPodiumPlace1 .rankPodiumStep { animation:rankGoldShimmer 2.8s ease-in-out infinite; }
+@media (max-width:360px) { .rankShowTab,.rankShowTabActive { gap:4px; font-size:10px; } .rankPodiumGrid { gap:3px; } .rankPodiumIdentity { width:47px; height:47px; } .rankPodiumName { font-size:9px; } }
+@media (prefers-reduced-motion:reduce) { .rankPodiumPlace1 .rankPodiumIdentity,.rankPodiumPlace1 .rankPodiumStep { animation:none; } .rankShowRow,.rankShowTab,.rankShowTabActive { transition:none; } }
