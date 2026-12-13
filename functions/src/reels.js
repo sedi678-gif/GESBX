@@ -1,5 +1,6 @@
 const crypto = require('node:crypto');
 const { z } = require('zod');
+const { calculateViewXp, isXpEnabled } = require('./xpEngine');
 const {
   db,
   FieldValue,
@@ -131,16 +132,11 @@ function completeReelRewardViewHandler({ uid, payload, operationId, rateLimit })
     // migration fallback for the old daily view counter.
     const dailyViews = Math.max(0, Math.trunc(Number(dailyData.viewsCount ?? dailyData.earnedXp) || 0));
     const dailyXp = Math.max(0, Number(dailyData.earnedXp) || 0);
-    const xpModeDisabled = owned.player.proPanelActive === true;
+    const xpModeDisabled = !isXpEnabled(owned.player);
     const viewNumber = dailyViews + 1;
-    const tierXp = viewNumber <= 100 ? 10
-      : viewNumber <= 200 ? 9
-        : viewNumber <= 300 ? 8
-          : viewNumber <= 400 ? 7
-            : viewNumber <= 500 ? 6 : 0;
-    const award = xpModeDisabled ? 0 : tierXp;
-    if (xpModeDisabled || viewNumber > 500) {
-      const result = { xp: 0, dailyXp, dailyViews, capped: viewNumber > 500, xpModeDisabled };
+    const award = xpModeDisabled ? 0 : calculateViewXp(viewNumber);
+    if (xpModeDisabled || viewNumber > 800) {
+      const result = { xp: 0, dailyXp, dailyViews, capped: viewNumber > 800, xpModeDisabled };
       tx.update(sessionRef, { status: 'completed', completedAt: now, updatedAt: FieldValue.serverTimestamp() });
       tx.create(completionRef, { authUid: uid, playerId: owned.playerId, videoId: session.videoId, dateKey: dayKey, xp: 0, viewNumber, createdAt: FieldValue.serverTimestamp() });
       if (!xpModeDisabled) tx.set(dailyRef, { authUid: uid, dateKey: dayKey, viewsCount: viewNumber, earnedXp: dailyXp, updatedAt: FieldValue.serverTimestamp() }, { merge: true });
@@ -157,6 +153,7 @@ function completeReelRewardViewHandler({ uid, payload, operationId, rateLimit })
     tx.set(owned.playerRef, { xp: nextXp, updatedAt: now }, { merge: true });
     writeXpLedger(tx, xpLedger.ref, {
       uid, playerId: owned.playerId, name: owned.player.displayName || owned.player.username || owned.player.name || owned.playerId,
+      allianceId: owned.player.allianceId || '',
       operationId, type: 'reel_view', amount: award,
       xpAfter: nextXp, source: session.videoId, result,
     });
