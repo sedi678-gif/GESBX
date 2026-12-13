@@ -103,7 +103,7 @@ function Podium({ items, allianceMode, onAllianceClick }: { items: RankItem[]; a
         )}
         <span className={styles.rankPodiumScore}>{item.score.toLocaleString('en-US')} {allianceMode ? 'xal' : 'XP'}</span>
         <div className={styles.rankPodiumStep}>
-          <span className={styles.rankStepLabel}>{place === 1 ? 'CHAMPION' : place === 2 ? 'ELITE' : 'VETERAN'}</span>
+          <span className={styles.rankStepLabel}>{place === 1 ? 'ÇEMPİON' : place === 2 ? 'ELİT' : 'USTA'}</span>
           <b>{place}</b>
           <span className={styles.rankStepRoman}>{place === 1 ? 'I' : place === 2 ? 'II' : 'III'}</span>
         </div>
