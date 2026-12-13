@@ -147,7 +147,7 @@ const translations = {
     postsSubtitle: "Paylaşılan məzmunlar 24 saat sonra Kəşfet-dən avtomatik silinir.",
     total: "Cəmi",
     noPosts: "Aktiv paylaşımlarınız yoxdur",
-    noPostsHint: "İlk paylaşımı etmək üçün plus düyməsinə toxun"
+    noPostsHint: "İlk paylaşımı etmək üçün + düyməsinə toxun"
   },
   ru: {
     registerTitle: "Создать профиль & Регистрация",
