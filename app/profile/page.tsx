@@ -995,6 +995,8 @@ function ProfilePageContent() {
   const [isUploadModalOpen, setIsUploadModalOpen] = useState(false);
   const [isGiftModalOpen, setIsGiftModalOpen] = useState(false);
   const [newPostTitle, setNewPostTitle] = useState('');
+  const [showPostEmojiPicker, setShowPostEmojiPicker] = useState(false);
+  const postTitleTextareaRef = useRef<HTMLTextAreaElement>(null);
   const [newPostType, setNewPostType] = useState<'video' | 'image'>('image');
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
@@ -2130,6 +2132,7 @@ function ProfilePageContent() {
             <form onSubmit={handleCreatePost}>
               <label style={{ fontSize: 11, fontWeight: 700, color: '#94a3b8', display: 'block', marginBottom: 6 }}>Başlıq</label>
               <textarea
+                ref={postTitleTextareaRef}
                 placeholder="Paylaşım haqqında ətraflı məlumat yazın..."
                 value={newPostTitle}
                 onChange={(e) => setNewPostTitle(e.target.value)}
@@ -2138,6 +2141,43 @@ function ProfilePageContent() {
                 style={{ minHeight: 120, resize: 'vertical', lineHeight: 1.5 }}
                 required
               />
+              <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 6, marginBottom: 10 }}>
+                <button
+                  type="button"
+                  onClick={() => setShowPostEmojiPicker((open) => !open)}
+                  aria-expanded={showPostEmojiPicker}
+                  style={{ border: '1px solid rgba(139,92,246,.45)', borderRadius: 10, padding: '7px 12px', color: '#e9e7ff', background: 'linear-gradient(110deg, rgba(79,70,229,.28), rgba(124,58,237,.28))', fontSize: 13, fontWeight: 700 }}
+                >
+                  😊 Smaylik əlavə et
+                </button>
+              </div>
+              {showPostEmojiPicker && (
+                <div role="group" aria-label="Smaylik seç" style={{ display: 'grid', gridTemplateColumns: 'repeat(8, minmax(0, 1fr))', gap: 5, padding: 10, marginBottom: 12, borderRadius: 12, border: '1px solid rgba(139,92,246,.35)', background: 'rgba(30,27,75,.45)' }}>
+                  {['😀','😃','😄','😁','😆','😂','🤣','😊','😍','🥰','😘','😎','🤩','🥳','😭','😢','😡','🤔','👍','👎','👏','🙌','🙏','💪','❤️','🧡','💛','💚','💙','💜','🖤','🤍','🔥','✨','⭐','🌟','🎉','🎊','💯','✅','❌','🌹','🌸','☀️','🌈','🐶','🐱','🦋','🍀','⚽','🏆','🚀','🎵','📸','💎','👑','☕','🍕','🎁','💰','❤️‍🔥','🫶','🤝','💫'].map((emoji) => (
+                    <button
+                      key={emoji}
+                      type="button"
+                      onClick={() => {
+                        const field = postTitleTextareaRef.current;
+                        const start = field?.selectionStart ?? newPostTitle.length;
+                        const end = field?.selectionEnd ?? newPostTitle.length;
+                        const next = newPostTitle.slice(0, start) + emoji + newPostTitle.slice(end);
+                        setNewPostTitle(next);
+                        requestAnimationFrame(() => {
+                          if (!field) return;
+                          field.focus();
+                          const caret = start + emoji.length;
+                          field.setSelectionRange(caret, caret);
+                        });
+                      }}
+                      aria-label={emoji}
+                      style={{ minWidth: 0, height: 34, padding: 0, border: 0, borderRadius: 8, background: 'rgba(139,92,246,.13)', fontSize: 21, cursor: 'pointer' }}
+                    >
+                      {emoji}
+                    </button>
+                  ))}
+                </div>
+              )}
               <label style={{ fontSize: 11, fontWeight: 700, color: '#94a3b8', display: 'block', marginBottom: 6 }}>Media</label>
               <div className={profileStyles.postPickRow}>
                 <button type="button" className={profileStyles.postPickBtn} onClick={() => postGalleryInputRef.current?.click()}>
