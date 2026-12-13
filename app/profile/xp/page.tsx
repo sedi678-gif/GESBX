@@ -75,7 +75,7 @@ export default function XpStatisticsPage() {
     if (!/^\d{1,20}$/.test(userId) || modeBusy) return;
     setModeBusy(true);
     try {
-      await setProPanelActive(userId, !xpModeOn);
+      await setProPanelActive(userId, xpModeOn);
     } catch (modeError) {
       alert(modeError instanceof Error ? modeError.message : 'XP rejimi dəyişmədi. Yenidən cəhd edin.');
     } finally {
