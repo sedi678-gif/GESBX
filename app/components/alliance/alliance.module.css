@@ -9001,3 +9001,8 @@
 @media (prefers-reduced-motion:reduce) {
   .rankPodium:before,.rankPodiumWinner,.rankInsignia,.rankEmbers i { animation:none !important; transition:none !important; }
 }
+
+/* Keep the extruded lower metal face visible beyond the podium cap. */
+.rankPodiumStep { overflow:visible; }
+.rankPodiumStep:after { z-index:0; }
+.rankPodiumStep > * { position:relative; z-index:2; }
