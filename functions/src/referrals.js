@@ -24,7 +24,7 @@ const applySchema = z.object({ userId: playerIdSchema, code: codeSchema, install
 const reviewSchema = z.object({ referralId: z.string().min(12).max(100), decision: z.enum(['approve', 'reject']), note: z.string().trim().max(500).optional() }).strict();
 const checkActivationSchema = z.object({ referralId: z.string().min(12).max(100) }).strict();
 const getMyReferralsSchema = z.object({ userId: playerIdSchema }).strict();
-const REFERRAL_XP_THRESHOLD = 6000;
+const REFERRAL_XP_THRESHOLD = 8000;
 const REFERRAL_REWARD_XP = 1000;
 
 function referralCode(uid) {
@@ -166,6 +166,7 @@ async function reviewReferral({ uid, payload, operationId, rateLimit }) {
           uid: referral.inviterUid,
           playerId: referral.inviterPlayerId,
           name: playerSnap.data().displayName || playerSnap.data().username || playerSnap.data().name || referral.inviterPlayerId,
+          allianceId: playerSnap.data().allianceId || '',
           operationId: deterministicId,
           type: 'referral_reward',
           amount: REFERRAL_REWARD_XP,
@@ -215,7 +216,10 @@ async function checkReferralActivation({ uid, payload, operationId, rateLimit, i
     const referredPlayerSnap = await tx.get(referredPlayerRef);
     if (!referredPlayerSnap.exists) throw new HttpsError('not-found', 'Dəvət edilən Oyuncu tapılmadı.');
 
-    const referredXp = storedXp(referredPlayerSnap.data());
+    const referredPlayer = referredPlayerSnap.data() || {};
+    const referredXp = Math.max(0, Number.isFinite(Number(referredPlayer.lifetimeXpEarned))
+      ? Number(referredPlayer.lifetimeXpEarned)
+      : storedXp(referredPlayer));
     if (referredXp < REFERRAL_XP_THRESHOLD) {
       return {
         referralId: referralRef.id,
@@ -252,6 +256,7 @@ async function checkReferralActivation({ uid, payload, operationId, rateLimit, i
       uid: referral.inviterUid,
       playerId: referral.inviterPlayerId,
       name: inviterPlayerSnap.data().displayName || inviterPlayerSnap.data().username || inviterPlayerSnap.data().name || referral.inviterPlayerId,
+      allianceId: inviterPlayerSnap.data().allianceId || '',
       operationId: deterministicId,
       type: 'referral_reward',
       amount: REFERRAL_REWARD_XP,
