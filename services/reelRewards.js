@@ -9,12 +9,9 @@ const {
 } = require('../apiSecurity');
 const { calculateViewXp, isXpEnabled, writeXpLedgerTx, bakuDayKey, VIEW_DAILY_LIMIT } = require('../functions/src/xpEngine');
 
-const USER_ID = /^\\d{1,20}$/;
+const USER_ID = /^\d{1,20}$/;
 const SESSION_ID = /^[A-Za-z0-9_-]{12,100}$/;
 
-function dayKey(now) {
-  return new Date(now + 4 * 60 * 60 * 1000).toISOString().slice(0, 10);
-}
 function opDoc(uid, operationId) {
   return sha256(uid + ':' + operationId).slice(0, 48);
 }
