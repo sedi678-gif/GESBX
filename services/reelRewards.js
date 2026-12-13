@@ -184,6 +184,7 @@ module.exports = async function reelRewardsHandler(req, res) {
           playerId: String(payload.userId),
           name: String(player.displayName || player.username || player.name || payload.userId),
           allianceId: player.allianceId || '',
+          allianceName: player.allianceName || '',
           operationId,
           type: 'reel_view',
           amount: award,
