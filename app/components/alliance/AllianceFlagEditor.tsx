@@ -10,6 +10,7 @@ import { uploadAllianceFlagImage } from '@/app/lib/allianceFlagMediaService';
 import { useAllianceBrain } from './AllianceBrainContext';
 import { AllianceFlagConfig } from './types';
 import AllianceFlagPreview from './AllianceFlagPreview';
+import AllianceFlag3DPreview from './AllianceFlag3DPreview';
 import AllianceFlagEmblem from './AllianceFlagEmblem';
 import {
   FLAG_ACCENT_PRESETS, FLAG_BG_PRESETS, FLAG_EMBLEM_PRESETS,
@@ -151,7 +152,7 @@ export default function AllianceFlagEditor() {
           <span>{activeAlliance?.name || 'İttifaq bayrağı'}</span>
         </div>
         <div className={styles.allianceFlagEditorPreviewRow}>
-          <AllianceFlagPreview flag={draft} size="lg" wave pole={false} />
+          <AllianceFlag3DPreview flag={draft} />
         </div>
         <div className={styles.flagStudioStageBottom}>
           <span><Sparkles size={12} /> Hər dəyişiklik dərhal görünür</span>
