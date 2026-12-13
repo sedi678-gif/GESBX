@@ -9,7 +9,26 @@ import { ensureFirebaseAuth } from '@/app/lib/firebaseAuth';
 import { callSecureFunction } from '@/app/lib/secureFunctions';
 import {
   DISCOVER_BOOST_COLLECTION,
+  DISCOVER_BOOST_OPTIONS,
+  type DiscoverBoostOption,
 } from './discoverBoostConfig';
+
+export type DiscoverBoostOptionsResult = {
+  isVip: boolean;
+  xpModeEnabled: boolean;
+  options: DiscoverBoostOption[];
+};
+
+export async function fetchDiscoverBoostOptions(userId: string): Promise<DiscoverBoostOptionsResult> {
+  if (!userId || userId === 'anonim_user_id') {
+    return { isVip: false, xpModeEnabled: false, options: DISCOVER_BOOST_OPTIONS };
+  }
+  await ensureFirebaseAuth();
+  return callSecureFunction<
+    { userId: string },
+    DiscoverBoostOptionsResult
+  >('getDiscoverBoostOptions', { userId });
+}
 
 export function remainingDiscoverBoostMs(until: number, now = Date.now()): number {
   if (!Number.isFinite(until) || until <= now) return 0;
