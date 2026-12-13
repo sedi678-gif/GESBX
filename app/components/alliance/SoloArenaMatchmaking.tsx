@@ -53,7 +53,7 @@ export default function SoloArenaMatchmaking() {
   useEffect(() => {
     if (!userId || queue.state === 'matched') return undefined;
     void refreshOfflineOpponents();
-    const timer = window.setInterval(() => void refreshOfflineOpponents(), 30_000);
+    const timer = window.setInterval(() => void refreshOfflineOpponents(), 45_000);
     return () => window.clearInterval(timer);
   }, [queue.state, refreshOfflineOpponents, userId]);
 
@@ -67,7 +67,7 @@ export default function SoloArenaMatchmaking() {
         .then((next) => setQueue((current) => next.state === 'waiting' ? { ...current, ...next } : next))
         .catch((reason: unknown) => setError(reason instanceof Error ? reason.message : 'Rəqib axtarışı davam edə bilmədi.'))
         .finally(() => { running = false; });
-    }, 8_000);
+    }, 10_000);
     return () => window.clearInterval(timer);
   }, [offlineBusyId, queue.state, userId]);
 
