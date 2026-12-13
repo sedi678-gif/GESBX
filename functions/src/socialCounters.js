@@ -1,5 +1,7 @@
 const { onDocumentCreated, onDocumentDeleted } = require('firebase-functions/v2/firestore');
 const { getFirestore } = require('firebase-admin/firestore');
+const { FieldValue, operationDocId, writeXpLedger, storedXp, bakuDayKey } = require('./security');
+const { calculateViewXp, isXpEnabled } = require('./xpEngine');
 
 const db = getFirestore();
 
@@ -38,10 +40,71 @@ const onLikeDeleted = onDocumentDeleted('post_likes/{likeId}', async (event) => 
   await applyCounterEvent(`like-deleted-${event.id}`, ownerId, 'likesReceived', -1);
 });
 
+async function awardImageViewXp(event, view) {
+  const viewerUid = String(event.params.viewerAuthUid || '');
+  const viewerId = String(view.viewerId || '');
+  const postId = String(view.postId || '');
+  if (!viewerUid || !/^\\d{1,20}$/.test(viewerId) || !postId || viewerId === String(view.ownerId || '')) return;
+
+  const now = Number(view.viewedAt) > 0 ? Number(view.viewedAt) : Date.now();
+  const dayKey = bakuDayKey(now);
+  const rewardRef = db.doc('xp_view_rewards/' + event.id);
+  const playerRef = db.doc('players/' + viewerId);
+  const userRef = db.doc('users/' + viewerId);
+  const postRef = db.doc('posts/' + postId);
+  const counterRef = db.doc('xp_view_counters/' + viewerId + '_' + dayKey);
+  const operationId = 'post_image_view_' + event.id;
+  const ledgerRef = db.doc('xp_ledger/' + operationDocId(viewerUid, operationId));
+
+  await db.runTransaction(async (tx) => {
+    const [rewardSnap, playerSnap, userSnap, postSnap, counterSnap, ledgerSnap] = await Promise.all([
+      tx.get(rewardRef), tx.get(playerRef), tx.get(userRef), tx.get(postRef), tx.get(counterRef), tx.get(ledgerRef),
+    ]);
+    if (rewardSnap.exists || ledgerSnap.exists) return;
+    if (!playerSnap.exists || !userSnap.exists || !postSnap.exists) return;
+    const player = playerSnap.data() || {};
+    const user = userSnap.data() || {};
+    const post = postSnap.data() || {};
+    if (player.firebaseUid !== viewerUid || user.firebaseUid !== viewerUid
+      || player.frozen === true || player.banned === true
+      || user.frozen === true || user.banned === true
+      || !player.identityVerifiedAt
+      || String(post.userId || '') !== String(view.ownerId || '')
+      || post.mediaType !== 'image') return;
+
+    const counter = counterSnap.exists ? counterSnap.data() || {} : {};
+    const viewNumber = Math.max(0, Math.trunc(Number(counter.viewsCount) || 0)) + 1;
+    const xpEnabled = isXpEnabled(player);
+    const award = xpEnabled ? calculateViewXp(viewNumber) : 0;
+    const xpAfter = storedXp(player) + award;
+    const nextDailyXp = Math.round(((Number(counter.earnedXp) || 0) + award) * 10) / 10;
+    const result = { xp: award, dailyViews: viewNumber, dailyXp: nextDailyXp, dayKey, mediaType: 'image' };
+
+    tx.create(rewardRef, {
+      viewerId, viewerUid, postId, ownerId: String(view.ownerId),
+      dayKey, viewNumber, amount: award, reason: xpEnabled ? (award > 0 ? 'image_view' : 'daily_view_cap') : 'xp_mode_disabled',
+      createdAt: FieldValue.serverTimestamp(),
+    });
+    tx.set(counterRef, {
+      playerId: viewerId, dayKey, viewsCount: viewNumber,
+      earnedXp: nextDailyXp, updatedAt: FieldValue.serverTimestamp(),
+    }, { merge: true });
+    if (award > 0) tx.update(playerRef, { xp: xpAfter, updatedAt: now });
+    writeXpLedger(tx, ledgerRef, {
+      uid: viewerUid, playerId: viewerId,
+      name: player.displayName || player.username || player.name || viewerId,
+      allianceId: player.allianceId || '',
+      operationId, type: 'image_view', amount: award,
+      xpAfter, source: postId, result,
+    });
+  });
+}
+
 const onPostViewCreated = onDocumentCreated('post_views/{viewerAuthUid}/views/{viewId}', async (event) => {
   const view = event.data?.data();
   if (!view || view.viewerAuthUid !== event.params.viewerAuthUid) return;
   await applyCounterEvent(`view-created-${event.id}`, view.ownerId, 'viewsReceived', 1);
+  await awardImageViewXp(event, view);
 });
 
 module.exports = { onLikeCreated, onLikeDeleted, onPostViewCreated, applyCounterEvent };
