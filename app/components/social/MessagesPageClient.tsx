@@ -2104,7 +2104,7 @@ export default function MessagesPageClient() {
                     {(selectedChatForDelete === chat.chatId || chatSwipeDrag?.id === chat.chatId) && (
                       <div
                         className={styles.msgCallDeleteConfirm}
-                        style={{ width: `${selectedChatForDelete === chat.chatId ? 100 : Math.min(100, (chatSwipeDrag?.progress || 0) / Math.max(1, chatSwipeStartRef.current?.width || 1) * 100)}%`, right: 'auto' }}
+                        style={{ width: `${selectedChatForDelete === chat.chatId ? 100 : Math.min(100, (chatSwipeDrag?.progress || 0) / Math.max(1, chatSwipeStartRef.current?.width || 1) * 100)}%`, right: 'auto', maskImage: selectedChatForDelete === chat.chatId ? 'none' : 'linear-gradient(90deg, #000 0%, #000 calc(100% - 36px), transparent 100%)', WebkitMaskImage: selectedChatForDelete === chat.chatId ? 'none' : 'linear-gradient(90deg, #000 0%, #000 calc(100% - 36px), transparent 100%)' }}
                         role="group"
                         aria-label="Söhbəti silmək istəyirsiniz?"
                       >
@@ -2227,7 +2227,7 @@ export default function MessagesPageClient() {
                         {(selectedCallForDelete === call.documentId || callSwipeDrag?.id === call.documentId) && (
                           <div
                             className={styles.msgCallDeleteConfirm}
-                            style={{ width: `${selectedCallForDelete === call.documentId ? 100 : Math.min(100, (callSwipeDrag?.progress || 0) / Math.max(1, callSwipeStartRef.current?.width || 1) * 100)}%`, right: 'auto' }}
+                            style={{ width: `${selectedCallForDelete === call.documentId ? 100 : Math.min(100, (callSwipeDrag?.progress || 0) / Math.max(1, callSwipeStartRef.current?.width || 1) * 100)}%`, right: 'auto', maskImage: selectedCallForDelete === call.documentId ? 'none' : 'linear-gradient(90deg, #000 0%, #000 calc(100% - 36px), transparent 100%)', WebkitMaskImage: selectedCallForDelete === call.documentId ? 'none' : 'linear-gradient(90deg, #000 0%, #000 calc(100% - 36px), transparent 100%)' }}
                             role="group"
                             aria-label="Zəng qeydini silmək istəyirsiniz?"
                           >
