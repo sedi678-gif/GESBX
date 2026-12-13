@@ -2108,9 +2108,9 @@ export default function MessagesPageClient() {
                         role="group"
                         aria-label="Söhbəti silmək istəyirsiniz?"
                       >
-                        <span>Söhbəti sil?</span>
-                        <button type="button" className={styles.msgCallDeleteBtn} onClick={() => void handleDeleteChat(chat)} aria-label="Hə, söhbəti sil">Hə</button>
-                        <button type="button" className={styles.msgCallKeepBtn} onClick={() => setSelectedChatForDelete(null)} aria-label="Yox, silmə">Yox</button>
+                        <span>Söhbəti silmək istəyirsən?</span>
+                        <button type="button" className={styles.msgCallDeleteBtn} onClick={() => void handleDeleteChat(chat)} aria-label="Bəli, söhbəti sil">Bəli</button>
+                        <button type="button" className={styles.msgCallKeepBtn} onClick={() => setSelectedChatForDelete(null)} aria-label="Xeyr, silmə">Xeyr</button>
                       </div>
                     )}
                   </div>
@@ -2231,8 +2231,8 @@ export default function MessagesPageClient() {
                             role="group"
                             aria-label="Zəng qeydini silmək istəyirsiniz?"
                           >
-                            <span>Zəngi sil?</span>
-                            <button type="button" className={styles.msgCallDeleteBtn} onClick={() => void handleDeleteCallHistory(call)} aria-label="Hə, zəng qeydini sil">Hə</button>
+                            <span>Zəngi silmək istəyirsən?</span>
+                            <button type="button" className={styles.msgCallDeleteBtn} onClick={() => void handleDeleteCallHistory(call)} aria-label="Bəli, zəng qeydini sil">Bəli</button>
                             <button type="button" className={styles.msgCallKeepBtn} onClick={() => setSelectedCallForDelete(null)} aria-label="Yox, silmə">Yox</button>
                           </div>
                         )}
