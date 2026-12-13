@@ -302,6 +302,12 @@ export default function AllianceFlagEditor() {
               onChange={(event) => patchDraft({ backgroundColor: event.target.value })} aria-label="Bayrağın fon rəngi" />
             <span>Şəklin şəffaf hissələrində görünən fon</span>
           </div>
+          <div className={styles.flagStudioSectionTitle}><span>Üçüncü rəng</span><small>{draft.thirdColor || '#f8fafc'}</small></div>
+          <div className={styles.flagStudioColorPicker}>
+            <input type="color" value={draft.thirdColor || '#f8fafc'} disabled={!canEdit || saving}
+              onChange={(event) => patchDraft({ thirdColor: event.target.value })} aria-label="Bayrağın üçüncü rəngi" />
+            <span>Üçrəngli naxışlarda istifadə olunur</span>
+          </div>
           <div className={styles.flagStudioSectionTitle}><span>Vurğu rəngi</span><small>{draft.accentColor}</small></div>
           <div className={styles.flagStudioColorPicker}>
             <input type="color" value={draft.accentColor} disabled={!canEdit || saving}
