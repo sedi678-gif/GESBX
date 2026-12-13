@@ -16,7 +16,7 @@ const {
   REFERRAL_CODE_SECRET,
   ADMIN_UIDS,
 } = require('./security');
-const { getLifetimeEarnedXpTx, REFERRAL_XP_THRESHOLD, REFERRAL_REWARD_XP } = require('./xpEngine');
+const { getLifetimeEarnedXpTx, REFERRAL_XP_THRESHOLD, REFERRAL_REWARD_XP, isXpEnabled } = require('./xpEngine');
 
 const playerIdSchema = z.string().regex(/^\d{1,20}$/);
 const codeSchema = z.string().trim().min(6).max(20).transform((value) => value.toUpperCase());
@@ -150,32 +150,64 @@ async function reviewReferral({ uid, payload, operationId, rateLimit }) {
     if (payload.decision === 'approve') {
       playerRef = db.doc(`players/${referral.inviterPlayerId}`);
       const userRef = db.doc(`users/${referral.inviterPlayerId}`);
-      const [playerSnap, userSnap] = await Promise.all([tx.get(playerRef), tx.get(userRef)]);
+      const referredPlayerRef = db.doc(`players/${referral.referredPlayerId}`);
+      const [playerSnap, userSnap, referredSnap] = await Promise.all([
+        tx.get(playerRef), tx.get(userRef), tx.get(referredPlayerRef),
+      ]);
       if (!playerSnap.exists || !userSnap.exists || playerSnap.data().firebaseUid !== referral.inviterUid || userSnap.data().firebaseUid !== referral.inviterUid) {
         throw new HttpsError('failed-precondition', 'Mükafat alacaq hesab təsdiqlənmir.');
       }
-      const deterministicId = `referral_${payload.referralId}`;
-      xpLedgerRef = db.doc(`xp_ledger/${operationDocId(referral.inviterUid, deterministicId)}`);
-      const previousXp = await tx.get(xpLedgerRef);
-      if (!previousXp.exists) {
-        const nextXp = storedXp(playerSnap.data()) + REFERRAL_REWARD_XP;
-        result = { referralId: referralRef.id, status: 'approved', rewardXp: REFERRAL_REWARD_XP };
-        tx.update(playerRef, { xp: nextXp, updatedAt: now });
-        writeXpLedger(tx, xpLedgerRef, {
-          uid: referral.inviterUid,
-          playerId: referral.inviterPlayerId,
-          name: playerSnap.data().displayName || playerSnap.data().username || playerSnap.data().name || referral.inviterPlayerId,
-          allianceId: playerSnap.data().allianceId || '',
-          operationId: deterministicId,
-          type: 'referral_reward',
-          amount: REFERRAL_REWARD_XP,
-          xpAfter: nextXp,
-          source: payload.referralId,
-          result,
-          now,
-        });
+      if (!referredSnap.exists) throw new HttpsError('failed-precondition', 'Dəvət edilən istifadəçi profili tapılmadı.');
+      const referredPlayer = referredSnap.data() || {};
+      const needsLifetimeBackfill = !Number.isFinite(Number(referredPlayer.lifetimeXpEarned));
+      const referredXp = await getLifetimeEarnedXpTx({
+        tx, db, playerId: referral.referredPlayerId, player: referredPlayer,
+      });
+      if (referredXp < REFERRAL_XP_THRESHOLD) {
+        result = {
+          referralId: referralRef.id, status: 'pending', rewardXp: 0,
+          currentXp: referredXp, xpThreshold: REFERRAL_XP_THRESHOLD,
+          rewardPending: true, approved: true,
+        };
+        if (needsLifetimeBackfill) tx.set(referredPlayerRef, {
+          lifetimeXpEarned: referredXp, lifetimeXpBackfilledAt: FieldValue.serverTimestamp(),
+        }, { merge: true });
+      } else if (!isXpEnabled(playerSnap.data())) {
+        result = {
+          referralId: referralRef.id, status: 'pending', rewardXp: 0,
+          currentXp: referredXp, xpThreshold: REFERRAL_XP_THRESHOLD,
+          rewardPending: true, approved: true,
+        };
+        if (needsLifetimeBackfill) tx.set(referredPlayerRef, {
+          lifetimeXpEarned: referredXp, lifetimeXpBackfilledAt: FieldValue.serverTimestamp(),
+        }, { merge: true });
       } else {
-        result = { referralId: referralRef.id, status: 'approved', rewardXp: 0, duplicate: true };
+        if (needsLifetimeBackfill) tx.set(referredPlayerRef, {
+          lifetimeXpEarned: referredXp, lifetimeXpBackfilledAt: FieldValue.serverTimestamp(),
+        }, { merge: true });
+        const deterministicId = `referral_${payload.referralId}`;
+        xpLedgerRef = db.doc(`xp_ledger/${operationDocId(referral.inviterUid, deterministicId)}`);
+        const previousXp = await tx.get(xpLedgerRef);
+        if (!previousXp.exists) {
+          const nextXp = storedXp(playerSnap.data()) + REFERRAL_REWARD_XP;
+          result = { referralId: referralRef.id, status: 'active', rewardXp: REFERRAL_REWARD_XP };
+          tx.update(playerRef, { xp: nextXp, updatedAt: now });
+          writeXpLedger(tx, xpLedgerRef, {
+            uid: referral.inviterUid,
+            playerId: referral.inviterPlayerId,
+            name: playerSnap.data().displayName || playerSnap.data().username || playerSnap.data().name || referral.inviterPlayerId,
+            allianceId: playerSnap.data().allianceId || '',
+            operationId: deterministicId,
+            type: 'referral_reward',
+            amount: REFERRAL_REWARD_XP,
+            xpAfter: nextXp,
+            source: payload.referralId,
+            result,
+            now,
+          });
+        } else {
+          result = { referralId: referralRef.id, status: 'active', rewardXp: 0, duplicate: true };
+        }
       }
     } else {
       result = { referralId: referralRef.id, status: 'rejected', rewardXp: 0 };
@@ -185,8 +217,9 @@ async function reviewReferral({ uid, payload, operationId, rateLimit }) {
       reviewedAt: now,
       reviewerUid: uid,
       reviewNote: payload.note || '',
-      rewardGrantedAt: result.status === 'approved' ? now : null,
-      rewardXp: result.status === 'approved' ? REFERRAL_REWARD_XP : Number(referral.rewardXp) || 0,
+      rewardGrantedAt: result.status === 'active' ? now : null,
+      rewardXp: result.status === 'active' ? REFERRAL_REWARD_XP : 0,
+      rewardPending: result.status === 'pending' && result.approved === true,
     });
     tx.create(operationRef, { authUid: uid, operationId, action: 'reviewReferral', result, createdAt: FieldValue.serverTimestamp() });
     tx.set(rate.ref, rate.next);
