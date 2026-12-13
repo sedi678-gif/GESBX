@@ -88,14 +88,28 @@ export default function ArenaScreen({ onClose, view, matchId, playerId }: ArenaS
     const requestKey = [matchId, tickAt, tickSide, tickScore].join(':');
     if (xpSettleRequestLocks.current.has(requestKey)) return;
     xpSettleRequestLocks.current.add(requestKey);
-    void callSecureApi<
-      { matchId: string },
-      { matchId: string; settledTicks: number }
-    >('/api/xp?action=settleArenaMatchXp', 'settleArenaMatchXp', { matchId })
-      .catch((error) => {
-        xpSettleRequestLocks.current.delete(requestKey);
-        console.warn('[Arena XP] Vercel settlement request failed:', error);
-      });
+    let retryTimer: number | undefined;
+    let cancelled = false;
+    const settle = (retriesLeft: number) => {
+      void callSecureApi<
+        { matchId: string },
+        { matchId: string; settledTicks: number }
+      >('/api/xp?action=settleArenaMatchXp', 'settleArenaMatchXp', { matchId })
+        .catch((error) => {
+          if (cancelled) return;
+          if (retriesLeft > 0) {
+            retryTimer = window.setTimeout(() => settle(retriesLeft - 1), 5_000);
+            return;
+          }
+          xpSettleRequestLocks.current.delete(requestKey);
+          console.warn('[Arena XP] Vercel settlement request failed:', error);
+        });
+    };
+    settle(1);
+    return () => {
+      cancelled = true;
+      if (retryTimer !== undefined) window.clearTimeout(retryTimer);
+    };
   }, [
     latestScoreTick?.at, latestScoreTick?.side, latestScoreTick?.score,
     match?.status, match?.matchType, match?.gameMode, matchId, playerId, view,
