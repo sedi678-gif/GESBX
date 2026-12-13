@@ -15,7 +15,8 @@ export function listenXpLeaderboardEntries(
   onChange: (rows: XpLeaderboardRow[]) => void
 ): Unsubscribe {
   const entries = collection(db, 'xp_leaderboard_daily', dayKey, 'entries');
-  return onSnapshot(entries, (snapshot) => {
+  const ranked = query(entries, orderBy('score', 'desc'), limit(100));
+  return onSnapshot(ranked, (snapshot) => {
     const rows = snapshot.docs.map((item) => {
       const data = item.data();
       return {
@@ -51,8 +52,7 @@ export function listenAllianceXpLeaderboardEntries(
   onChange: (rows: AllianceXpLeaderboardRow[]) => void
 ): Unsubscribe {
   const entries = collection(db, 'xp_leaderboard_weekly', weekKey, 'entries');
-  const ranked = query(entries, orderBy('score', 'desc'), limit(100));
-  return onSnapshot(ranked, (snapshot) => {
+  return onSnapshot(entries, (snapshot) => {
     const rows = snapshot.docs.map((item) => {
       const data = item.data();
       return {
