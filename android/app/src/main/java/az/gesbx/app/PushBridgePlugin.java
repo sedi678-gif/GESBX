@@ -28,10 +28,13 @@ import androidx.core.app.NotificationManagerCompat;
 public class PushBridgePlugin extends Plugin {
     @PluginMethod
     public void requestPermission(PluginCall call) {
-        if (Build.VERSION.SDK_INT < 33 ||
-            ContextCompat.checkSelfPermission(getContext(), Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED) {
+        boolean runtimeGranted = Build.VERSION.SDK_INT < 33 ||
+            ContextCompat.checkSelfPermission(getContext(), Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED;
+        boolean notificationsEnabled = NotificationManagerCompat.from(getContext()).areNotificationsEnabled();
+        if (runtimeGranted) {
             JSObject result = new JSObject();
-            result.put("granted", true);
+            result.put("granted", runtimeGranted && notificationsEnabled);
+            result.put("notificationsEnabled", notificationsEnabled);
             call.resolve(result);
             return;
         }
@@ -40,10 +43,12 @@ public class PushBridgePlugin extends Plugin {
 
     @PermissionCallback
     private void notificationPermissionCallback(PluginCall call) {
-        boolean granted = Build.VERSION.SDK_INT < 33 ||
+        boolean runtimeGranted = Build.VERSION.SDK_INT < 33 ||
             getPermissionState("notifications") == com.getcapacitor.PermissionState.GRANTED;
+        boolean notificationsEnabled = NotificationManagerCompat.from(getContext()).areNotificationsEnabled();
         JSObject result = new JSObject();
-        result.put("granted", granted);
+        result.put("granted", runtimeGranted && notificationsEnabled);
+        result.put("notificationsEnabled", notificationsEnabled);
         call.resolve(result);
     }
 
