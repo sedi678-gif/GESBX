@@ -144,8 +144,9 @@ async function getLifetimeEarnedXp({ db, playerId, player }) {
     if (!latest.exists) return candidate;
     const current = Number(latest.data()?.lifetimeXpEarned);
     if (Number.isFinite(current) && current >= 0) return Math.round(current * 10) / 10;
-    tx.set(playerRef, { lifetimeXpEarned: candidate, lifetimeXpBackfilledAt: Date.now() }, { merge: true });
-    return candidate;
+    const safeCandidate = Math.max(candidate, Number(latest.data()?.xp) || 0);
+    tx.set(playerRef, { lifetimeXpEarned: safeCandidate, lifetimeXpBackfilledAt: Date.now() }, { merge: true });
+    return safeCandidate;
   });
 }
 
