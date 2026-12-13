@@ -150,9 +150,33 @@ export default function RegisterPage() {
           </button>
         </form>
 
-        <p style={{ textAlign: 'center', fontSize: '14px', color: '#93c5fd', marginTop: '24px' }}>
-          {t.auth.haveAccount} <Link href="/login" style={{ color: '#22d3ee', fontWeight: '600', textDecoration: 'underline' }}>{t.auth.signIn}</Link>
-        </p>
+        <div style={{ marginTop: '24px', paddingTop: '20px', borderTop: '1px solid rgba(148, 163, 184, 0.2)' }}>
+          <p style={{ textAlign: 'center', fontSize: '14px', color: '#bfdbfe', margin: '0 0 12px 0' }}>
+            Artıq hesabın var?
+          </p>
+          <Link
+            href="/login"
+            style={{
+              display: 'flex',
+              width: '100%',
+              minHeight: '48px',
+              alignItems: 'center',
+              justifyContent: 'center',
+              boxSizing: 'border-box',
+              padding: '13px 16px',
+              background: 'rgba(8, 145, 178, 0.14)',
+              color: '#67e8f9',
+              border: '1px solid rgba(34, 211, 238, 0.65)',
+              borderRadius: '12px',
+              fontWeight: '700',
+              fontSize: '15px',
+              textDecoration: 'none',
+              textAlign: 'center'
+            }}
+          >
+            Öz hesabımla daxil ol
+          </Link>
+        </div>
       </div>
     </div>
   );
