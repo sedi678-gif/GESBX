@@ -86,6 +86,7 @@ module.exports = async function reelRewardsHandler(req, res) {
         if (!postSnap.exists) throw new ApiError(404, 'VIDEO_NOT_FOUND');
         const post = postSnap.data() || {};
         if (String(post.userId) === String(payload.userId)) throw new ApiError(409, 'SELF_VIEW_NOT_REWARDED');
+        if (post.moderationStatus !== 'approved') throw new ApiError(409, 'VIDEO_NOT_ELIGIBLE');
         const duration = Number(post.durationSeconds ?? post.videoDurationSeconds);
         if (post.mediaType !== 'video' || !Number.isFinite(duration) || duration < 5 || duration > 3600) {
           throw new ApiError(409, 'VIDEO_NOT_ELIGIBLE');
@@ -155,6 +156,11 @@ module.exports = async function reelRewardsHandler(req, res) {
       const currentUser = userSnap.data() || {};
       if (currentPlayer.frozen === true || currentPlayer.banned === true || currentUser.frozen === true || currentUser.banned === true) {
         throw new ApiError(403, 'PROFILE_UNAVAILABLE');
+      }
+      const videoSnap = await tx.get(db.doc('posts/' + String(session.videoId)));
+      if (!videoSnap.exists || videoSnap.data()?.moderationStatus !== 'approved' || videoSnap.data()?.mediaType !== 'video'
+        || String(videoSnap.data()?.userId || '') === String(payload.userId)) {
+        throw new ApiError(409, 'VIDEO_NOT_ELIGIBLE');
       }
       const sharedDedupeRef = db.doc('post_view_dedup/' + sha256(identity.uid + ':' + String(payload.userId) + ':' + String(session.videoId) + ':' + date).slice(0, 48));
       const sharedDedupeSnap = await tx.get(sharedDedupeRef);
