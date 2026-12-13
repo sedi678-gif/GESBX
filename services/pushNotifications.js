@@ -2,6 +2,9 @@ const crypto = require('node:crypto');
 const { getMessaging } = require('firebase-admin/messaging');
 const { getAdminApp, getAdminAuth, getAdminFirestore } = require('./firebaseAdmin');
 
+const inboxCache = new Map();
+const INBOX_CACHE_TTL_MS = 5_000;
+
 const EVENT_TYPES = new Set(['follow', 'like', 'comment', 'comment_like', 'message', 'call']);
 const ROUTES = {
   follow: '/notifications',
@@ -266,15 +269,24 @@ async function inbox(req, res) {
     if (!profile.exists || String(profile.data()?.firebaseUid || '') !== identity.uid) {
       return res.status(403).json({ error: 'PROFILE_ACCOUNT_MISMATCH' });
     }
+    const cached = inboxCache.get(profileId);
+    if (cached && cached.expiresAt > Date.now()) {
+      return res.status(200).json({ notifications: cached.notifications });
+    }
     const snapshot = await db.collection(`user_notifications/${profileId}/items`)
       .orderBy('createdAt', 'desc').limit(100).get();
     const socialTypes = new Set(['follow', 'like', 'comment', 'comment_like', 'referral_reward']);
-    return res.status(200).json({
-      notifications: snapshot.docs
-        .filter((item) => socialTypes.has(String(item.data()?.type || '')))
-        .slice(0, 75)
-        .map((item) => ({ id: item.id, ...item.data() })),
-    });
+    const notifications = snapshot.docs
+      .filter((item) => socialTypes.has(String(item.data()?.type || '')))
+      .slice(0, 75)
+      .map((item) => ({ id: item.id, ...item.data() }));
+    if (inboxCache.size >= 300) {
+      for (const [key, entry] of inboxCache) {
+        if (entry.expiresAt <= Date.now() || inboxCache.size >= 250) inboxCache.delete(key);
+      }
+    }
+    inboxCache.set(profileId, { notifications, expiresAt: Date.now() + INBOX_CACHE_TTL_MS });
+    return res.status(200).json({ notifications });
   } catch (error) {
     console.error('[Push] inbox load failed:', error?.message || error);
     return res.status(500).json({ error: 'PUSH_INBOX_FAILED' });
