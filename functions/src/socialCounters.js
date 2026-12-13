@@ -96,7 +96,7 @@ async function awardImageViewXp(event, view) {
       name: player.displayName || player.username || player.name || viewerId,
       allianceId: player.allianceId || '',
       operationId, type: 'image_view', amount: award,
-      xpAfter, source: postId, result,
+      xpAfter, source: postId, result, now,
     });
   });
 }
