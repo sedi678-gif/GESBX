@@ -8,6 +8,9 @@ const {
   sendJson,
 } = require('./apiSecurity');
 
+const commentLikesCache = new Map();
+const COMMENT_LIKES_CACHE_TTL_MS = 5_000;
+
 module.exports = async function socialLikes(req, res) {
   if (applyCors(req, res, 'GET, POST, OPTIONS')) return;
 
@@ -44,15 +47,18 @@ module.exports = async function socialLikes(req, res) {
         ]);
         let uidUserRaw = {};
         let uidPlayerRaw = {};
+        let usersByUidSnap = null;
+        let playersByUidSnap = null;
         if (!publicProfileSnap.exists && !playerProfileSnap.exists) {
-          const [usersByUidSnap, playersByUidSnap] = await Promise.all([
+          [usersByUidSnap, playersByUidSnap] = await Promise.all([
             db.collection('users').where('firebaseUid', '==', publicProfileId).limit(1).get(),
             db.collection('players').where('firebaseUid', '==', publicProfileId).limit(1).get(),
           ]);
           uidUserRaw = usersByUidSnap.empty ? {} : (usersByUidSnap.docs[0].data() || {});
           uidPlayerRaw = playersByUidSnap.empty ? {} : (playersByUidSnap.docs[0].data() || {});
         }
-        if (!publicProfileSnap.exists && !playerProfileSnap.exists && usersByUidSnap.empty && playersByUidSnap.empty) {
+        if (!publicProfileSnap.exists && !playerProfileSnap.exists
+          && (!usersByUidSnap || usersByUidSnap.empty) && (!playersByUidSnap || playersByUidSnap.empty)) {
           throw new ApiError(404, 'PROFILE_NOT_FOUND');
         }
         const raw = publicProfileSnap.exists ? (publicProfileSnap.data() || {}) : uidUserRaw;
@@ -85,12 +91,17 @@ module.exports = async function socialLikes(req, res) {
       if (!profile.exists || profile.data().firebaseUid !== identity.uid) {
         throw new ApiError(403, 'PROFILE_ACCOUNT_MISMATCH');
       }
+      const cacheKey = profileId + ':' + postId;
+      const cachedLikes = commentLikesCache.get(cacheKey);
+      if (cachedLikes && cachedLikes.expiresAt > Date.now()) {
+        return sendJson(res, 200, { likes: cachedLikes.value });
+      }
       // Return an explicit zero-state for every comment. This prevents the
       // client from treating a missing map entry as an authoritative unlike
       // when a comment currently has no likes.
       const [commentsSnap, likesSnap] = await Promise.all([
-        db.collection('post_comments').where('postId', '==', postId).get(),
-        db.collection('post_comment_likes').where('postId', '==', postId).get(),
+        db.collection('post_comments').where('postId', '==', postId).limit(300).get(),
+        db.collection('post_comment_likes').where('postId', '==', postId).limit(1500).get(),
       ]);
       const likes = {};
       commentsSnap.forEach((item) => {
@@ -105,6 +116,12 @@ module.exports = async function socialLikes(req, res) {
         if (data.userId === profileId) entry.liked = true;
         likes[commentId] = entry;
       });
+      if (commentLikesCache.size >= 200) {
+        for (const [key, entry] of commentLikesCache) {
+          if (entry.expiresAt <= Date.now() || commentLikesCache.size >= 150) commentLikesCache.delete(key);
+        }
+      }
+      commentLikesCache.set(cacheKey, { value: likes, expiresAt: Date.now() + COMMENT_LIKES_CACHE_TTL_MS });
       return sendJson(res, 200, { likes });
     } catch (error) {
       const status = error instanceof ApiError ? error.status : 500;
@@ -376,7 +393,7 @@ module.exports = async function socialLikes(req, res) {
       const comment = commentSnap.data();
       if (likeSnap.exists) {
         tx.delete(likeRef);
-        return { liked: false };
+        return { liked: false, postId: String(comment.postId || '') };
       }
       tx.create(likeRef, {
         commentId: targetId,
@@ -384,8 +401,9 @@ module.exports = async function socialLikes(req, res) {
         userId: profileId,
         createdAt: Date.now(),
       });
-      return { liked: true };
+      return { liked: true, postId: String(comment.postId || '') };
     });
+    if (result.postId) commentLikesCache.delete(profileId + ':' + result.postId);
     // Firestore is the only source of truth for the shared comment-like count.
     const countSnap = await db.collection('post_comment_likes')
       .where('commentId', '==', targetId)
