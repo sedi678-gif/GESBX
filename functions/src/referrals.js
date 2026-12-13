@@ -159,7 +159,7 @@ async function reviewReferral({ uid, payload, operationId, rateLimit }) {
       }
       if (!referredSnap.exists) throw new HttpsError('failed-precondition', 'Dəvət edilən istifadəçi profili tapılmadı.');
       const referredPlayer = referredSnap.data() || {};
-      const needsLifetimeBackfill = !Number.isFinite(Number(referredPlayer.lifetimeXpEarned));
+      const needsLifetimeBackfill = !referredPlayer.lifetimeXpBackfilledAt || !Number.isFinite(Number(referredPlayer.lifetimeXpEarned));
       const referredXp = await getLifetimeEarnedXpTx({
         tx, db, playerId: referral.referredPlayerId, player: referredPlayer,
       });
@@ -351,7 +351,7 @@ async function getMyReferrals({ uid, payload, operationId, rateLimit, ip }) {
     const enrichedWithBackfill = await Promise.all(referrals.map(async (ref) => {
       const referredSnap = await tx.get(db.doc(`players/${ref.referredPlayerId}`));
       const referredData = referredSnap.exists ? referredSnap.data() || {} : {};
-      const needsBackfill = referredSnap.exists && !Number.isFinite(Number(referredData.lifetimeXpEarned));
+      const needsBackfill = referredSnap.exists && (!referredData.lifetimeXpBackfilledAt || !Number.isFinite(Number(referredData.lifetimeXpEarned)));
       const referredXp = referredSnap.exists
         ? await getLifetimeEarnedXpTx({ tx, db, playerId: ref.referredPlayerId, player: referredData })
         : 0;
