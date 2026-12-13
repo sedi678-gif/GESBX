@@ -5828,3 +5828,28 @@
 @media (prefers-reduced-motion: reduce) {
   .msgHubPage .msgChatRow { transition: none !important; }
 }
+
+/* GESBX inbox identity: a clean continuous list with its own blue-violet accent. */
+.msgHubPage .msgChatRow {
+  padding-left: 16px !important;
+  background: linear-gradient(100deg, rgba(66, 83, 150, .075), rgba(113, 79, 174, .025)) !important;
+  border-bottom-color: rgba(157, 174, 218, .16) !important;
+}
+.msgHubPage .msgChatRow.msgChatUnread {
+  background: linear-gradient(100deg, rgba(103, 91, 205, .17), rgba(88, 105, 173, .045)) !important;
+  box-shadow: inset 3px 0 0 rgba(167, 139, 250, .9) !important;
+}
+.msgHubPage .msgChatRow:active {
+  background: linear-gradient(100deg, rgba(103, 91, 205, .22), rgba(88, 105, 173, .09)) !important;
+}
+.msgHubPage .msgChatRow .msgHubAvatar,
+.msgHubPage .msgChatRow.msgChatUnread .msgHubAvatar {
+  border: 1.5px solid rgba(167, 139, 250, .62) !important;
+  box-shadow: 0 0 0 2px rgba(111, 126, 220, .10) !important;
+}
+.msgHubPage .msgChatRow.msgChatUnread .msgChatName {
+  color: #ffffff !important;
+}
+.msgHubPage .msgChatRow .msgChatUnreadText {
+  color: #d8ceff !important;
+}
