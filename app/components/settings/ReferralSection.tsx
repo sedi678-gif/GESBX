@@ -245,7 +245,7 @@ export default function ReferralSection({ className }: ReferralSectionProps) {
                       </div>
                       <div style={{ fontSize: 11, color: '#64748b', display: 'flex', justifyContent: 'space-between' }}>
                         <span>{Number(ref.referredXp || 0).toLocaleString('az-AZ')} / {xpThreshold.toLocaleString('az-AZ')} XP</span>
-                        <span>{ref.isActive ? ref.rewardEarned + ' XP qazandınız' : `${xpThreshold.toLocaleString('az-AZ')} XP tamamlananda 1 000 XP qazanacaqsan`}</span>
+                        <span>{ref.isActive ? ref.rewardEarned + ' XP qazandınız' : (ref.rewardPending && Number(ref.referredXp || 0) >= xpThreshold ? 'Hədd tamamlandı — XP rejimini aktiv et və 1 000 XP-ni al' : `${xpThreshold.toLocaleString('az-AZ')} XP tamamlananda 1 000 XP qazanacaqsan`)}</span>
                       </div>
                     </div>
                     {!ref.isActive && (
