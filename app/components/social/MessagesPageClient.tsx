@@ -2012,8 +2012,6 @@ export default function MessagesPageClient() {
               <p className={styles.msgHubSubtitle}>13+ · Təhlükəsiz söhbət</p>
             </div>
             <div className={styles.headerActions}>
-              {!isAndroidApp && <button type="button" className={styles.msgHubIconBtn} onClick={() => { setShowArchived((v) => !v); cancelChatSelection(); }} title="Arxiv" aria-label="Arxiv">{`Arxiv (${archivedChats.length})`}</button>}
-              {!isAndroidApp && <button type="button" className={styles.msgHubIconBtn} onClick={() => { if (chatSelectionMode) { cancelChatSelection(); } else { setSelectedChat(null); setInboxTab('chats'); setChatSelectionMode(true); setSelectedChatIds([]); } }} title="Söhbətləri seç" aria-label="Söhbətləri seç">{chatSelectionMode ? 'Ləğv et' : 'Söhbət seç'}</button>}
               <button type="button" className={styles.msgHubIconBtn} onClick={() => setShowCallSettings(true)} title="Zəng parametrləri" aria-label="Zəng parametrləri">
                 <IconSettings />
               </button>
@@ -2085,7 +2083,7 @@ export default function MessagesPageClient() {
                 <>
                   <div className={styles.msgChatTop}><strong>Arxivləşdirilmiş</strong><button type="button" className={styles.secondaryBtn} onClick={() => { setShowArchived(false); cancelChatSelection(); }}>Geri</button></div>
                   {archivedChats.length === 0 ? <div className={styles.msgEmpty}><p>Arxiv boşdur</p></div> : archivedChats.map((chat) => (
-                    <div key={chat.chatId} role={chatSelectionMode ? 'button' : undefined} tabIndex={chatSelectionMode ? 0 : undefined} className={`${styles.msgChatRow} ${selectedChatIds.includes(chat.chatId) ? styles.messageRowSelected : ''}`} style={{ background: "linear-gradient(115deg, #3b1d5e 0%, #65359a 52%, #482477 100%)", border: "1px solid rgba(196, 150, 255, 0.58)", boxShadow: "0 6px 20px rgba(0, 0, 0, 0.24), inset 0 1px 0 rgba(245, 230, 255, 0.16)" }} onClick={() => { setSelectedChatForDelete(null); setSelectedChat(chat); setShowArchived(false); }}> 
+                    <div key={chat.chatId} className={styles.msgChatRow} style={{ background: "linear-gradient(115deg, #3b1d5e 0%, #65359a 52%, #482477 100%)", border: "1px solid rgba(196, 150, 255, 0.58)", boxShadow: "0 6px 20px rgba(0, 0, 0, 0.24), inset 0 1px 0 rgba(245, 230, 255, 0.16)" }} onClick={() => { setSelectedChatForDelete(null); setSelectedChat(chat); setShowArchived(false); }}> 
 
                       <div className={styles.msgChatBody}>
                         <div className={styles.msgChatTop}><span className={styles.msgChatName}>{chat.name}</span><span className={styles.msgChatTime}>{chat.time}</span></div>
