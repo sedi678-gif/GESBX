@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import styles from './alliance.module.css';
 import { useAllianceScreenHold } from './AllianceScreenBusy';
 
@@ -23,7 +24,10 @@ export default function AllianceMapSheet({
   wide = false,
   children,
 }: AllianceMapSheetProps) {
+  const [portalReady, setPortalReady] = useState(false);
   useAllianceScreenHold(open);
+
+  useEffect(() => setPortalReady(true), []);
 
   useEffect(() => {
     if (!open) return;
@@ -34,9 +38,9 @@ export default function AllianceMapSheet({
     return () => window.removeEventListener('keydown', onKey);
   }, [open, onClose]);
 
-  if (!open) return null;
+  if (!open || !portalReady) return null;
 
-  return (
+  return createPortal((
     <div className={styles.mapSheetOverlay} onClick={onClose} role="presentation">
       <div
         className={`${styles.mapSheetPage} ${wide ? styles.mapSheetWide : ''} ${variant === 'neon' ? styles.mapSheetNeon : styles.glass}`}
@@ -57,5 +61,5 @@ export default function AllianceMapSheet({
         <div className={styles.mapSheetBody}>{children}</div>
       </div>
     </div>
-  );
+  ), document.body);
 }
