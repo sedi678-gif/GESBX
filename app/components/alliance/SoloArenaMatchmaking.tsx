@@ -97,7 +97,7 @@ export default function SoloArenaMatchmaking() {
         {queue.state === 'waiting' ? (
           <div className={styles.soloArenaPanel}>
             <strong>Rəqib axtarılır…</strong>
-            <span>1v1 · Aktiv axtarışda olan rəqiblər yoxlanılır; uyğun rəqib yoxdursa gözləyir</span>
+            <span>1v1 · Rəqib axtarılır</span>
             <button type="button" className={styles.soloArenaCancel} disabled={busy} onClick={() => void cancelSearch()}>
               Axtarışı dayandır
             </button>
