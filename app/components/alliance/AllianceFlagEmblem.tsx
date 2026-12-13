@@ -2,12 +2,20 @@
 
 import React, { useId } from 'react';
 import {
-  Axe, Castle, CircleDot, Crown, Flame, Gem, Mountain, Moon, Rose,
+  Axe, Castle, CircleDot, Crown, Flame, Gem, Mountain, Moon, Rose, Orbit, Hand, Compass, Sword, PawPrint, Bird, Anchor, Flower2, ShieldCheck,
   Shield, Skull, Snowflake, Sparkles, Star, Sun, Swords, Target, Trees,
   Waves, Zap, Compass, Flower2, TreePine, Anchor, Trophy,
 } from 'lucide-react';
 
 type Props = { emblem: string; size?: number; animated?: boolean; className?: string };
+
+const CREST_ICONS: Record<string, React.ComponentType<{ size?: number; strokeWidth?: number; color?: string }>> = {
+  'crest-lion': Crown, 'crest-celestial': Orbit, 'crest-fist': Hand,
+  'crest-compass': Compass, 'crest-winged-sword': Sword, 'crest-wolf': PawPrint,
+  'crest-eagle': Bird, 'crest-dragon': Flame, 'crest-crown': Crown,
+  'crest-tower': Castle, 'crest-crossed-swords': Swords, 'crest-trident': Anchor,
+  'crest-phoenix': Flame, 'crest-scorpion': Axe, 'crest-fleur': Flower2,
+};
 
 const ICONS: Record<string, React.ComponentType<{ size?: number; strokeWidth?: number; color?: string }>> = {
   '⚔️': Swords, '🛡️': Shield, '🏰': Castle, '👑': Crown, '🪓': Axe,
@@ -108,6 +116,8 @@ function FactionCrest({ kind, size }: { kind: string; size: number }) {
 }
 
 export default function AllianceFlagEmblem({ emblem, size = 24, animated = false, className }: Props) {
+  const CrestIcon = CREST_ICONS[emblem];
+  if (CrestIcon) return <span data-emblem={emblem} className={`flagCrestIcon ${className ?? ''}`}><span className="premiumHeraldicCrest"><CrestIcon size={size*0.68} strokeWidth={1.8}/></span></span>;
   if (emblem.startsWith('faction-')) return <span data-emblem={emblem} className={`flagCrestIcon ${className ?? ''}`}><FactionCrest kind={emblem} size={size}/></span>;
   const animal = ANIMAL_KIND[emblem];
   if (animal) return <span data-emblem={emblem} className={`flagCrestIcon ${className ?? ''}`}><AnimalCrest kind={animal} size={size} animated={animated} /></span>;
