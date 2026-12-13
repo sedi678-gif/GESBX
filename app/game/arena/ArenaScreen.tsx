@@ -29,7 +29,8 @@ import {
 import { ARENA_PRESENCE_HEARTBEAT_MS, canArenaPlayerControl, isArenaPlayerOffline } from './match/presencePolicy';
 import { matchToArenaView } from './match/matchView';
 import { officialArenaFinishReason } from './match/completion';
-import { arenaCardMeta, isArenaCardId, officialArenaCardCost } from './match/catalog';
+import { chooseOfflineArenaMove } from './match/offlineAi';
+import { arenaCardMeta, isArenaCardId } from './match/catalog';
 import { EMPTY_ARENA_VIEW, type ArenaViewModel } from './types';
 import styles from '../table/gameTable.module.css';
 
@@ -169,40 +170,21 @@ export default function ArenaScreen({ onClose, view, matchId, playerId }: ArenaS
     if (offlineAiTurnLocks.current.has(turnKey)) return;
     offlineAiTurnLocks.current.add(turnKey);
 
-    const forced = match.effects.forcedReplay;
-    const cards = loadout.cards
-      .filter((card) => card.remaining > 0 && target.energy >= officialArenaCardCost(card.cardId))
-      .filter((card) => !forced || forced.playerId !== targetId || forced.cardId === card.cardId)
-      .filter((card) => card.cardId !== 'usyan' || Boolean(
-        match.effects.slave
-        && match.effects.slave.attackerId !== targetId
-        && ['failed', 'success'].includes(match.effects.slave.status)
-      ));
+    const move = chooseOfflineArenaMove(match, targetId);
+    if (!move) return;
 
-    void (async () => {
-      for (const card of cards) {
-        const mode = card.cardId === 'felaket'
-          ? 'earthquake'
-          : card.cardId === 'qutb'
-            ? 'fire'
-            : undefined;
-        try {
-          await playArenaCard({
-            matchId,
-            playerId: targetId,
-            actorPlayerId: playerId,
-            cardId: card.cardId,
-            actionId: makeArenaActionId(),
-            mode,
-          });
-          return;
-        } catch {
-          // Try the next available defense card if this card's effect is not valid in the current state.
-        }
-      }
-      // If no legal card can be played, the normal 15-second turn timeout passes the turn.
-    })().catch((error) => {
-      console.warn('Offline 1v1 defense AI failed', error);
+    void playArenaCard({
+      matchId,
+      playerId: targetId,
+      actorPlayerId: playerId,
+      cardId: move.cardId,
+      actionId: makeArenaActionId(),
+      mode: move.mode,
+    }).catch((error) => {
+      // The authoritative turn timer will pass the turn if this move became
+      // illegal due to a concurrent update or a reaction state change.
+      console.warn('Offline 1v1 defense AI move was rejected:', error);
+      offlineAiTurnLocks.current.delete(turnKey);
     });
   }, [match, matchId, playerId, presence, serverNow, view]);
 
@@ -412,7 +394,8 @@ export default function ArenaScreen({ onClose, view, matchId, playerId }: ArenaS
                 homeAllianceId={match.homeAllianceId}
                 awayAllianceId={match.awayAllianceId}
                 viewerSide={match.players[playerId]?.side ?? null}
-                opponentLabel={ui.awayAllianceName || 'Rəqib'}
+                opponentLabel={match.offlineOpponentId ? (match.displayNames[match.offlineOpponentId] || 'Offline rəqib') : (ui.awayAllianceName || 'Rəqib')}
+                offlineOpponent={Boolean(match.offlineOpponentId)}
               />
             ) : null}
             <div className={styles.energyWrap}>

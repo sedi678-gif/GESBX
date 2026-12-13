@@ -3,11 +3,15 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useAllianceBrain } from './AllianceBrainContext';
 import GameTable from '@/app/game/table/GameTable';
+import ArenaDefensePicker from './ArenaDefensePicker';
 import { listenArenaMatch, type ArenaMatchState } from '@/app/game/arena/match';
 import {
   cancelSoloArenaQueue,
   listenSoloArenaQueue,
   queueSoloArenaMatch,
+  listOfflineSoloArenaOpponents,
+  startOfflineSoloArenaMatch,
+  type OfflineSoloArenaOpponent,
   type SoloArenaQueueState,
 } from '@/app/lib/soloArenaQueueService';
 import AllianceMapRoundBtn from './AllianceMapRoundBtn';
@@ -22,6 +26,9 @@ export default function SoloArenaMatchmaking() {
   const [tableOpen, setTableOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [offlineOpponents, setOfflineOpponents] = useState<OfflineSoloArenaOpponent[]>([]);
+  const [offlineLoading, setOfflineLoading] = useState(false);
+  const [offlineBusyId, setOfflineBusyId] = useState<string | null>(null);
 
   useEffect(() => {
     if (!userId) return undefined;
@@ -30,8 +37,28 @@ export default function SoloArenaMatchmaking() {
     });
   }, [userId]);
 
+  const refreshOfflineOpponents = useCallback(async () => {
+    if (!userId) return;
+    setOfflineLoading(true);
+    try {
+      const rows = await listOfflineSoloArenaOpponents(userId);
+      setOfflineOpponents(rows);
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : 'Offline rəqiblər yüklənmədi.');
+    } finally {
+      setOfflineLoading(false);
+    }
+  }, [userId]);
+
   useEffect(() => {
-    if (queue.state !== 'waiting' || !userId) return undefined;
+    if (!userId || queue.state !== 'waiting') return undefined;
+    void refreshOfflineOpponents();
+    const timer = window.setInterval(() => void refreshOfflineOpponents(), 45_000);
+    return () => window.clearInterval(timer);
+  }, [queue.state, refreshOfflineOpponents, userId]);
+
+  useEffect(() => {
+    if (queue.state !== 'waiting' || !userId || offlineBusyId) return undefined;
     let running = false;
     const timer = window.setInterval(() => {
       if (running) return;
@@ -40,9 +67,9 @@ export default function SoloArenaMatchmaking() {
         .then((next) => setQueue((current) => next.state === 'waiting' ? { ...current, ...next } : next))
         .catch((reason: unknown) => setError(reason instanceof Error ? reason.message : 'Rəqib axtarışı davam edə bilmədi.'))
         .finally(() => { running = false; });
-    }, 8_000);
+    }, 10_000);
     return () => window.clearInterval(timer);
-  }, [queue.state, userId]);
+  }, [offlineBusyId, queue.state, userId]);
 
   useEffect(() => {
     if (!queue.matchId) {
@@ -56,7 +83,7 @@ export default function SoloArenaMatchmaking() {
   }, [queue.matchId]);
 
   const startSearch = useCallback(async () => {
-    if (!userId || busy) return;
+    if (!userId || busy || offlineBusyId) return;
     setBusy(true);
     setError(null);
     try {
@@ -67,10 +94,10 @@ export default function SoloArenaMatchmaking() {
     } finally {
       setBusy(false);
     }
-  }, [busy, userId]);
+  }, [busy, offlineBusyId, userId]);
 
   const cancelSearch = useCallback(async () => {
-    if (!userId || busy) return;
+    if (!userId || busy || offlineBusyId) return;
     setBusy(true);
     setError(null);
     try {
@@ -81,7 +108,7 @@ export default function SoloArenaMatchmaking() {
     } finally {
       setBusy(false);
     }
-  }, [busy, userId]);
+  }, [busy, offlineBusyId, userId]);
 
   const closeTable = useCallback(() => {
     setTableOpen(false);
@@ -91,6 +118,21 @@ export default function SoloArenaMatchmaking() {
     setMatch(null);
   }, [match?.status, userId]);
 
+  const challengeOffline = useCallback(async (opponentPlayerId: string) => {
+    if (!userId || busy || offlineBusyId) return;
+    setOfflineBusyId(opponentPlayerId);
+    setError(null);
+    try {
+      const next = await startOfflineSoloArenaMatch(userId, opponentPlayerId);
+      setQueue((current) => ({ ...current, ...next }));
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : 'Offline döyüş başlatılmadı.');
+      void refreshOfflineOpponents();
+    } finally {
+      setOfflineBusyId(null);
+    }
+  }, [busy, offlineBusyId, refreshOfflineOpponents, userId]);
+
   return (
     <>
       <section className={styles.soloArenaDock} aria-label="Döyüş rejimləri">
@@ -98,7 +140,7 @@ export default function SoloArenaMatchmaking() {
           <div className={styles.soloArenaPanel}>
             <strong>Rəqib axtarılır…</strong>
             <span>1v1 · Rəqib axtarılır</span>
-            <button type="button" className={styles.soloArenaCancel} disabled={busy} onClick={() => void cancelSearch()}>
+            <button type="button" className={styles.soloArenaCancel} disabled={busy || Boolean(offlineBusyId)} onClick={() => void cancelSearch()}>
               Axtarışı dayandır
             </button>
           </div>
@@ -123,13 +165,45 @@ export default function SoloArenaMatchmaking() {
             <AllianceMapRoundBtn
               icon={<span aria-hidden="true">⚔️</span>}
               label="HÜCUM"
-              disabled={!userId || busy}
+              disabled={!userId || busy || Boolean(offlineBusyId)}
               onClick={() => void startSearch()}
               title="1-ə 1 döyüş axtar"
             />
           </div>
         )}
         {error ? <p className={styles.soloArenaError}>{error}</p> : null}
+        {userId ? (
+          <>
+            <ArenaDefensePicker playerId={userId} />
+            {queue.state === 'waiting' ? <div style={{ marginTop: 14, padding: 12, borderRadius: 12, background: 'rgba(15,23,42,.48)', border: '1px solid rgba(148,163,184,.2)' }}>
+              <strong>Offline rəqiblər</strong>
+              <p style={{ fontSize: 12, opacity: .75, margin: '5px 0 10px' }}>
+                Aktiv online rəqib tapılmadıqda burada offline oyunçunu seçib onun saxladığı 5 müdafiə kartına qarşı oynaya bilərsən. Nəticə qeydə alınır; offline AI döyüşü XP qazandırmır və XP çıxmır.
+              </p>
+              {offlineLoading && offlineOpponents.length === 0 ? <p style={{ fontSize: 12 }}>Rəqiblər yüklənir…</p> : null}
+              {!offlineLoading && offlineOpponents.length === 0 ? <p style={{ fontSize: 12, opacity: .7 }}>Hazırda uyğun offline rəqib yoxdur.</p> : null}
+              <div style={{ display: 'grid', gap: 8 }}>
+                {offlineOpponents.map((opponent) => (
+                  <div key={opponent.playerId} style={{ display: 'flex', alignItems: 'center', gap: 9, padding: 8, borderRadius: 9, background: 'rgba(30,41,59,.7)' }}>
+                    {opponent.avatar ? <img src={opponent.avatar} alt="" width={34} height={34} style={{ borderRadius: '50%', objectFit: 'cover' }} /> : <span aria-hidden="true">👤</span>}
+                    <span style={{ flex: 1, minWidth: 0 }}>
+                      <strong style={{ display: 'block', fontSize: 13 }}>{opponent.displayName}</strong>
+                      <small style={{ opacity: .7 }}>Reytinq: {opponent.score} · {opponent.hasDefenseLoadout ? '5 müdafiə kartı var' : 'Standart müdafiə dəsti'}</small>
+                    </span>
+                    <button
+                      type="button"
+                      disabled={Boolean(offlineBusyId) || busy}
+                      onClick={() => void challengeOffline(opponent.playerId)}
+                      style={{ padding: '8px 10px', borderRadius: 8, border: 0, fontWeight: 800, cursor: 'pointer' }}
+                    >
+                      {offlineBusyId === opponent.playerId ? 'Açılır…' : 'Döyüş'}
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </div> : null}
+          </>
+        ) : null}
       </section>
 
 

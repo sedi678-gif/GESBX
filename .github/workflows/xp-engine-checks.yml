@@ -28,6 +28,11 @@ on:
       - "app/lib/postsService.ts"
       - "app/lib/discoverBoost/**"
       - "app/game/arena/ArenaScreen.tsx"
+      - "app/game/arena/match/**"
+      - "app/components/alliance/**"
+      - "app/lib/arenaDefense/**"
+      - "app/lib/soloArenaQueueService.ts"
+      - ".github/workflows/xp-engine-checks.yml"
       - "firestore.rules"
       - "firestore.indexes.json"
       - "package.json"
@@ -63,6 +68,10 @@ jobs:
         run: node --test services/r2Storage.test.js
       - name: TypeScript check
         run: npx tsc --noEmit
+      - name: Test Arena match rules and offline AI
+        run: npm run test:arena-match
+      - name: Test Firestore security rules
+        run: npm run test:firestore-rules
       - name: Test Arena XP score history
         run: npx tsx --test app/game/arena/match/effects/arenaXpScoreHistory.test.ts
       - name: Build Vercel app

@@ -26,6 +26,53 @@ after(async () => {
   await env?.cleanup();
 });
 
+test('profile owners can publish only their own app presence heartbeat', async () => {
+  await env.withSecurityRulesDisabled(async (context) => {
+    const db = context.firestore();
+    await setDoc(doc(db, 'users/owner-1'), { id: 'owner-1', firebaseUid: 'owner-uid' });
+    await setDoc(doc(db, 'players/owner-1'), { odId: 'owner-1', firebaseUid: 'owner-uid' });
+    await setDoc(doc(db, 'users/other-1'), { id: 'other-1', firebaseUid: 'other-uid' });
+    await setDoc(doc(db, 'players/other-1'), { odId: 'other-1', firebaseUid: 'other-uid' });
+  });
+
+  const db = env.authenticatedContext('owner-uid').firestore();
+  await assertSucceeds(setDoc(doc(db, 'app_presence/owner-1'), {
+    playerId: 'owner-1', firebaseUid: 'owner-uid', isOnline: true, updatedAt: serverTimestamp(),
+  }));
+  await assertFails(setDoc(doc(db, 'app_presence/other-1'), {
+    playerId: 'other-1', firebaseUid: 'other-uid', isOnline: true, updatedAt: serverTimestamp(),
+  }));
+  await assertFails(setDoc(doc(db, 'app_presence/owner-1'), {
+    playerId: 'owner-1', firebaseUid: 'owner-uid', isOnline: true, updatedAt: serverTimestamp(), forged: true,
+  }));
+  await assertFails(getDoc(doc(db, 'app_presence/owner-1')));
+});
+
+test('profile owners can save exactly five unique Arena 1v1 defense cards', async () => {
+  await env.withSecurityRulesDisabled(async (context) => {
+    const db = context.firestore();
+    await setDoc(doc(db, 'users/arena-owner'), { id: 'arena-owner', firebaseUid: 'arena-owner-uid' });
+    await setDoc(doc(db, 'players/arena-owner'), { odId: 'arena-owner', firebaseUid: 'arena-owner-uid' });
+  });
+
+  const db = env.authenticatedContext('arena-owner-uid').firestore();
+  await assertSucceeds(updateDoc(doc(db, 'players/arena-owner'), {
+    arenaDefenseLoadout: ['ogru', 'felaket', 'qutb', 'guzgu', 'duman'],
+    arenaDefenseLoadoutUpdatedAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  }));
+  await assertFails(updateDoc(doc(db, 'players/arena-owner'), {
+    arenaDefenseLoadout: ['ogru', 'felaket', 'qutb', 'guzgu', 'usyan'],
+    arenaDefenseLoadoutUpdatedAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  }));
+  await assertFails(updateDoc(doc(db, 'players/arena-owner'), {
+    arenaDefenseLoadout: ['ogru', 'ogru', 'qutb', 'guzgu', 'duman'],
+    arenaDefenseLoadoutUpdatedAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  }));
+});
+
 test('signed-in clients cannot create arena reward records or reward events', async () => {
   const db = env.authenticatedContext('player-1').firestore();
   await assertFails(setDoc(doc(db, 'arena_rewards/reward-1'), { rewardId: 'reward-1' }));

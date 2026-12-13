@@ -17,6 +17,31 @@ export async function cancelSoloArenaQueue(userId: string): Promise<{ cancelled:
   return callSecureFunction<{ userId: string }, { cancelled: boolean }>('cancelSoloArenaQueue', { userId });
 }
 
+export type OfflineSoloArenaOpponent = {
+  playerId: string;
+  displayName: string;
+  avatar: string;
+  score: number;
+  hasDefenseLoadout: boolean;
+};
+
+export async function listOfflineSoloArenaOpponents(userId: string): Promise<OfflineSoloArenaOpponent[]> {
+  return callSecureFunction<{ userId: string }, OfflineSoloArenaOpponent[]>(
+    'listOfflineSoloArenaOpponents',
+    { userId },
+  );
+}
+
+export async function startOfflineSoloArenaMatch(
+  userId: string,
+  opponentPlayerId: string,
+): Promise<SoloArenaQueueState> {
+  return callSecureFunction<{ userId: string; opponentPlayerId: string }, SoloArenaQueueState>(
+    'startOfflineSoloArenaMatch',
+    { userId, opponentPlayerId },
+  );
+}
+
 export function listenSoloArenaQueue(
   onChange: (state: SoloArenaQueueState) => void,
   onError?: (error: Error) => void,

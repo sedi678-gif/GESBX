@@ -9,8 +9,9 @@ export default function ArenaResultPanel(props: {
   awayAllianceId: string;
   viewerSide: 'home' | 'away' | null;
   opponentLabel: string;
+  offlineOpponent?: boolean;
 }) {
-  const { result, viewerPlayerId, homeAllianceId, awayAllianceId, viewerSide, opponentLabel } = props;
+  const { result, viewerPlayerId, homeAllianceId, awayAllianceId, viewerSide, opponentLabel, offlineOpponent = false } = props;
   const draw =
     result.winnerScore === result.loserScore && result.winnerAllianceId == null && result.winnerPlayerId == null;
   let outcome: 'WIN' | 'LOSS' | 'DRAW' = 'LOSS';
@@ -29,6 +30,7 @@ export default function ArenaResultPanel(props: {
       <p className={styles.resultScore}>{`${result.winnerScore} — ${result.loserScore}`}</p>
       <p className={styles.resultMeta}>{`Zərər: ${result.finalDamage}`}</p>
       <p className={styles.resultMeta}>{`Rəqib: ${opponentLabel}`}</p>
+      {offlineOpponent ? <p className={styles.resultMeta}>Offline müdafiə AI-si ilə döyüş. Nəticə tarixçəyə yazıldı; XP balansı dəyişmədi.</p> : null}
       {result.completedAt > 0 ? (
         <p className={styles.resultMeta}>{`Bitmə: ${new Date(result.completedAt).toLocaleString()}`}</p>
       ) : null}

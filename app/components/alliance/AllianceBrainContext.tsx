@@ -16,6 +16,8 @@ import {
   onSnapshot,
   orderBy,
   query,
+  serverTimestamp,
+  setDoc,
   where,
   type QuerySnapshot,
 } from 'firebase/firestore';
@@ -127,6 +129,34 @@ export function AllianceBrainProvider({ userId, userName, firebaseUid = null, en
     const timer = window.setTimeout(() => setBackgroundReady(true), 5000);
     return () => window.clearTimeout(timer);
   }, []);
+
+  // Global app presence powers the second matchmaking tier. Stale heartbeats
+  // naturally expire when the app is closed or the device loses connectivity.
+  useEffect(() => {
+    if (!enabled || !userId || !firebaseUid) return undefined;
+    const ref = doc(db, 'app_presence', userId);
+    const writePresence = (isOnline: boolean) => setDoc(ref, {
+      playerId: userId,
+      firebaseUid,
+      isOnline,
+      updatedAt: serverTimestamp(),
+    }, { merge: true }).catch((error) => {
+      console.warn('[App presence] heartbeat failed:', error);
+    });
+    const pulse = () => {
+      if (document.visibilityState === 'visible') void writePresence(true);
+    };
+    const onVisibilityChange = () => {
+      if (document.visibilityState === 'visible') pulse();
+    };
+    pulse();
+    const timer = window.setInterval(pulse, 20_000);
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+    };
+  }, [enabled, firebaseUid, userId]);
 
   const privateMessageListenersRef = useRef(new Set<(message: StoredMessage) => void>());
 
