@@ -155,7 +155,7 @@ function completeReelRewardViewHandler({ uid, payload, operationId, rateLimit })
       uid, playerId: owned.playerId, name: owned.player.displayName || owned.player.username || owned.player.name || owned.playerId,
       allianceId: owned.player.allianceId || '',
       operationId, type: 'reel_view', amount: award,
-      xpAfter: nextXp, source: session.videoId, result,
+      xpAfter: nextXp, source: session.videoId, result, now,
     });
     tx.set(rate.ref, rate.next);
     return result;
