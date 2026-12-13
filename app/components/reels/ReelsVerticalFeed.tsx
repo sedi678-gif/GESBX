@@ -90,7 +90,7 @@ export default function ReelsVerticalFeed({ userId }: ReelsVerticalFeedProps) {
 
   useEffect(() => {
     if (!activeVideoId || !activeAuthorId || !canTrack) return;
-    void recordPostView(activeVideoId, userId, activeAuthorId).catch((err) => console.warn('[Reels] view event failed:', err));
+    void recordPostView(activeVideoId, userId, activeAuthorId, false).catch((err) => console.warn('[Reels] view event failed:', err));
   }, [activeAuthorId, activeVideoId, canTrack, userId]);
 
   useEffect(() => {
