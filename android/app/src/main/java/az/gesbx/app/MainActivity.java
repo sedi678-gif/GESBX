@@ -110,11 +110,28 @@ public class MainActivity extends BridgeActivity {
         if (intent.getData() != null && "gesbx.vercel.app".equals(intent.getData().getHost())) {
             url = intent.getData().toString();
         } else {
-            // FCM system-rendered notifications deliver their custom data fields
-            // as launcher Activity extras when the user taps the notification.
+            // FCM system-rendered notifications deliver custom data fields as
+            // Activity extras when tapped. Preserve the call session identifier
+            // so the web ZIM listener can match the invitation after app startup.
             String route = intent.getStringExtra("route");
             if (route != null && route.startsWith("/") && !route.startsWith("//")) {
-                url = "https://gesbx.vercel.app" + route;
+                Uri.Builder destination = Uri.parse("https://gesbx.vercel.app" + route).buildUpon();
+                String type = intent.getStringExtra("type");
+                if ("call".equals(type)) {
+                    String callRef = intent.getStringExtra("targetId");
+                    String eventId = intent.getStringExtra("eventId");
+                    String callerName = intent.getStringExtra("senderName");
+                    String callType = intent.getStringExtra("callType");
+                    if (callRef != null && !callRef.trim().isEmpty()) {
+                        destination.appendQueryParameter("gesbx_call_id", callRef);
+                    }
+                    if (eventId != null) destination.appendQueryParameter("gesbx_call_event", eventId);
+                    intent.putExtra("gesbx_incoming_call", true);
+                    intent.putExtra("gesbx_caller_name", callerName == null ? "İstifadəçi" : callerName);
+                    intent.putExtra("gesbx_call_type", callType == null ? "voice" : callType);
+                    applyIncomingCallWindow(intent);
+                }
+                url = destination.build().toString();
             }
         }
         if (url == null) return;
