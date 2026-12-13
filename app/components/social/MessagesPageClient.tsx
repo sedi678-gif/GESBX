@@ -62,7 +62,6 @@ import {
   toggleMessageReaction,
   toggleMessagePin,
   forwardPrivateMessage,
-  setPrivateChatArchived,
   deletePrivateChat,
   sendAudioMessageFast,
   sendMediaMessageFast,
@@ -408,8 +407,6 @@ export default function MessagesPageClient() {
   const [listSearch, setListSearch] = useState('');
   const [showArchived, setShowArchived] = useState(false);
   const [isAndroidApp, setIsAndroidApp] = useState(false);
-  const [chatSelectionMode, setChatSelectionMode] = useState(false);
-  const [selectedChatIds, setSelectedChatIds] = useState<string[]>([]);
 
   const [showSearch, setShowSearch] = useState(false);
   const [showActions, setShowActions] = useState(false);
@@ -1536,56 +1533,6 @@ export default function MessagesPageClient() {
 
   const archivedChats = chats.filter((c) => c.isArchived && !isBlocked(blockedIds, c.id));
 
-  const toggleChatSelection = (chatId: string) => {
-    setSelectedChatIds((prev) => prev.includes(chatId) ? prev.filter((id) => id !== chatId) : [...prev, chatId]);
-  };
-
-  const cancelChatSelection = () => { setChatSelectionMode(false); setSelectedChatIds([]); };
-
-  const deleteSelectedChats = async () => {
-    const targets = chats.filter((chat) => selectedChatIds.includes(chat.chatId));
-    if (!targets.length) return;
-    if (!window.confirm(`${targets.length} söhbət siyahıdan silinsin? Mesajlar qarşı tərəfdə qalacaq.`)) return;
-    const removed = new Set<string>();
-    for (const chat of targets) {
-      try {
-        await deletePrivateChat(chat.chatId, String(myId));
-        removed.add(chat.chatId);
-      } catch (error) {
-        console.error('[Message] chat delete failed:', chat.chatId, error);
-        alert(`${chat.name}: söhbət silinmədi: ${error instanceof Error ? error.message : 'SERVER_ERROR'}`);
-      }
-    }
-    setChats((prev) => prev.filter((chat) => !removed.has(chat.chatId)));
-    cancelChatSelection();
-  };
-
-  const archiveSelectedChats = async (archived: boolean) => {
-    const targets = chats.filter((chat) => selectedChatIds.includes(chat.chatId));
-    const succeeded = new Set<string>();
-    for (const chat of targets) {
-      try {
-        await setPrivateChatArchived(chat.chatId, String(myId), archived);
-        succeeded.add(chat.chatId);
-      } catch (error) {
-        console.error('[Message] bulk archive failed:', chat.chatId, error);
-        alert(`${chat.name}: arxiv əməliyyatı alınmadı: ${error instanceof Error ? error.message : 'SERVER_ERROR'}`);
-      }
-    }
-    setChats((prev) => prev.map((chat) => succeeded.has(chat.chatId) ? { ...chat, isArchived: archived } : chat));
-    cancelChatSelection();
-  };
-
-  const handleArchiveChat = async (chat: ChatItem, archived: boolean) => {
-    try {
-      await setPrivateChatArchived(chat.chatId, String(myId), archived);
-      setChats((prev) => prev.map((item) => item.chatId === chat.chatId ? { ...item, isArchived: archived } : item));
-    } catch (error) {
-      console.error('[Message] arxiv əməliyyatı alınmadı:', error);
-      alert('Söhbət arxivlənmədi: ' + (error instanceof Error ? error.message : 'SERVER_ERROR'));
-    }
-  };
-
   const openRequestChat = (contact: MessageContact) => {
     const chat: ChatItem = {
       chatId: buildChatId(myId, contact.contactId),
@@ -2081,7 +2028,7 @@ export default function MessagesPageClient() {
               )}
               {showArchived ? (
                 <>
-                  <div className={styles.msgChatTop}><strong>Arxivləşdirilmiş</strong><button type="button" className={styles.secondaryBtn} onClick={() => { setShowArchived(false); cancelChatSelection(); }}>Geri</button></div>
+                  <div className={styles.msgChatTop}><strong>Arxivləşdirilmiş</strong><button type="button" className={styles.secondaryBtn} onClick={() => { setShowArchived(false); }}>Geri</button></div>
                   {archivedChats.length === 0 ? <div className={styles.msgEmpty}><p>Arxiv boşdur</p></div> : archivedChats.map((chat) => (
                     <div key={chat.chatId} className={styles.msgChatRow} style={{ background: "linear-gradient(115deg, #3b1d5e 0%, #65359a 52%, #482477 100%)", border: "1px solid rgba(196, 150, 255, 0.58)", boxShadow: "0 6px 20px rgba(0, 0, 0, 0.24), inset 0 1px 0 rgba(245, 230, 255, 0.16)" }} onClick={() => { setSelectedChatForDelete(null); setSelectedChat(chat); setShowArchived(false); }}> 
 
