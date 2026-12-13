@@ -99,14 +99,17 @@ async function getLifetimeEarnedXpTx({ tx, db, playerId, player }) {
     tx.get(db.collection('xp_post_rewards').where('userId', '==', String(playerId))),
   ]);
   let total = 0;
-  ledgerSnap.forEach((doc) => {
-    const entry = doc.data() || {};
-    if (entry.type === 'post_create') return;
-    const amount = Number(entry.amount);
+  const rewardedPostIds = new Set();
+  postRewardsSnap.forEach((doc) => {
+    const postId = String(doc.data()?.postId || '');
+    if (postId) rewardedPostIds.add(postId);
+    const amount = Number(doc.data()?.amount);
     if (Number.isFinite(amount) && amount > 0) total += amount;
   });
-  postRewardsSnap.forEach((doc) => {
-    const amount = Number(doc.data()?.amount);
+  ledgerSnap.forEach((doc) => {
+    const entry = doc.data() || {};
+    if (entry.type === 'post_create' || (entry.source && rewardedPostIds.has(String(entry.source)))) return;
+    const amount = Number(entry.amount);
     if (Number.isFinite(amount) && amount > 0) total += amount;
   });
   total = Math.max(total, Number(player?.xp) || 0);
@@ -121,14 +124,17 @@ async function getLifetimeEarnedXp({ db, playerId, player }) {
     db.collection('xp_post_rewards').where('userId', '==', String(playerId)).get(),
   ]);
   let total = 0;
-  ledgerSnap.forEach((doc) => {
-    const entry = doc.data() || {};
-    if (entry.type === 'post_create') return;
-    const amount = Number(entry.amount);
+  const rewardedPostIds = new Set();
+  postRewardsSnap.forEach((doc) => {
+    const postId = String(doc.data()?.postId || '');
+    if (postId) rewardedPostIds.add(postId);
+    const amount = Number(doc.data()?.amount);
     if (Number.isFinite(amount) && amount > 0) total += amount;
   });
-  postRewardsSnap.forEach((doc) => {
-    const amount = Number(doc.data()?.amount);
+  ledgerSnap.forEach((doc) => {
+    const entry = doc.data() || {};
+    if (entry.type === 'post_create' || (entry.source && rewardedPostIds.has(String(entry.source)))) return;
+    const amount = Number(entry.amount);
     if (Number.isFinite(amount) && amount > 0) total += amount;
   });
   const candidate = Math.round(Math.max(total, Number(player?.xp) || 0) * 10) / 10;
