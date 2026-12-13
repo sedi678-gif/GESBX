@@ -13,6 +13,8 @@ async function awardSoloArenaXp(uid, matchId) {
   const matchRewardRef = db.doc(`solo_arena_xp_rewards/${matchId}`);
   const matchProofRef = db.doc(`solo_arena_matches/${matchId}`);
 
+  const [preflightMatchSnap, preflightProofSnap] = await Promise.all([matchRef.get(), matchProofRef.get()]);
+  if (preflightProofSnap.data()?.offlineOpponentId || preflightMatchSnap.data()?.offlineOpponentId) return [];
   // Ensure all damage ticks are applied before the match is considered settled.
   const processed = await processArenaMatchXp(matchId);
   return db.runTransaction(async (tx) => {
