@@ -302,7 +302,7 @@ function storedManat(player) {
 
 function storedXp(player) {
   const xp = Number(player.xp);
-  return Number.isSafeInteger(xp) && xp >= 0 ? xp : 0;
+  return Number.isFinite(xp) && xp >= 0 ? Math.round(xp * 10) / 10 : 0;
 }
 
 async function ownsSuperAdminProfile(uid) {
