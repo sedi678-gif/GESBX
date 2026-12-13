@@ -9,13 +9,40 @@ import {
 
 type Props = { emblem: string; size?: number; animated?: boolean; className?: string };
 
-const CREST_ICONS: Record<string, React.ComponentType<{ size?: number; strokeWidth?: number; color?: string }>> = {
-  'crest-lion': Crown, 'crest-celestial': Orbit, 'crest-fist': Hand,
-  'crest-compass': Compass, 'crest-winged-sword': Sword, 'crest-wolf': PawPrint,
-  'crest-eagle': Bird, 'crest-dragon': Flame, 'crest-crown': Crown,
-  'crest-tower': Castle, 'crest-crossed-swords': Swords, 'crest-trident': Anchor,
-  'crest-phoenix': Flame, 'crest-scorpion': Axe, 'crest-fleur': Flower2,
+const CREST_ANIMALS: Record<string,string> = {
+  'crest-lion':'lion','crest-wolf':'wolf','crest-eagle':'eagle','crest-dragon':'dragon','crest-scorpion':'scorpion'
 };
+
+function PremiumCrest({ emblem, size, animated }: { emblem:string; size:number; animated:boolean }) {
+  const uid=useId().replace(/:/g,'');
+  const animal=CREST_ANIMALS[emblem];
+  if (animal && animal !== 'scorpion') return <AnimalCrest kind={animal} size={size} animated={animated}/>;
+  const gold = emblem==='crest-lion'||emblem==='crest-crown'||emblem==='crest-phoenix'||emblem==='crest-fleur'||emblem==='crest-scorpion';
+  const main = gold ? '#f5c86c' : emblem==='crest-celestial' ? '#d7d4ff' : emblem==='crest-compass' ? '#8cf3ee' : '#d8e5f3';
+  const dark = gold ? '#70451c' : emblem==='crest-iron' ? '#252b34' : '#17304a';
+  return <svg width={size} height={size} viewBox="0 0 120 120" fill="none" role="img" aria-label={emblem}>
+    <defs>
+      <linearGradient id={`metal-${uid}`} x1="18" y1="8" x2="100" y2="112"><stop stopColor="#fff8d9"/><stop offset=".28" stopColor={main}/><stop offset=".68" stopColor={dark}/><stop offset="1" stopColor={main}/></linearGradient>
+      <linearGradient id={`silver-${uid}`} x1="10" y1="10" x2="105" y2="110"><stop stopColor="#fff"/><stop offset=".45" stopColor="#9fb4c9"/><stop offset="1" stopColor="#354b64"/></linearGradient>
+      <filter id={`shadow-${uid}`} x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dx="0" dy="4" stdDeviation="3" floodColor="#020617" floodOpacity=".8"/></filter>
+    </defs>
+    <g filter={`url(#shadow-${uid})`} strokeLinejoin="round">
+      <path d="M60 5 103 21 98 75 60 111 22 75 17 21Z" fill="#0b1729" stroke={`url(#metal-${uid})`} strokeWidth="5"/>
+      <path d="M60 13 95 26 91 70 60 100 29 70 25 26Z" fill="#14243a" stroke="#ffffff65" strokeWidth="1.5"/>
+      {emblem==='crest-celestial' ? <g><ellipse cx="60" cy="58" rx="37" ry="17" transform="rotate(-28 60 58)" stroke={`url(#silver-${uid})`} strokeWidth="8"/><circle cx="60" cy="55" r="14" fill={`url(#metal-${uid})`} stroke="#fff" strokeWidth="2"/><path d="m60 32 6 17 17 6-17 6-6 17-6-17-17-6 17-6Z" fill="#fff"/><path d="m28 24 3 9 9 3-9 3-3 9-3-9-9-3 9-3Z M91 75l3 8 8 3-8 3-3 8-3-8-8-3 8-3Z" fill={main}/></g>
+      : emblem==='crest-fist' ? <g><path d="M37 76 32 56q-2-8 5-10 5-2 8 5l-1-18q0-8 7-8 7 0 7 8v15-20q0-8 7-8 7 0 7 8v21l3-12q2-7 9-5 6 2 4 9l-6 29q-3 16-19 18H52Q40 94 37 76Z" fill={`url(#metal-${uid})`} stroke="#fff0c2" strokeWidth="3"/><path d="M43 58h10m3-4h10m4 4h9" stroke={dark} strokeWidth="4" strokeLinecap="round"/><path d="m34 82 12 4m40-4-12 5" stroke="#fff" strokeWidth="2"/></g>
+      : emblem==='crest-compass' ? <g><circle cx="60" cy="58" r="34" stroke={`url(#metal-${uid})`} strokeWidth="5"/><circle cx="60" cy="58" r="24" stroke="#e8ffff" strokeWidth="1.5"/><path d="m60 22 9 27 27 9-27 9-9 27-9-27-27-9 27-9Z" fill={`url(#metal-${uid})`} stroke="#fff" strokeWidth="2"/><path d="m60 40 7 18-7 18-7-18Z" fill="#fff"/><circle cx="60" cy="58" r="5" fill="#0d2639" stroke="#fff" strokeWidth="2"/></g>
+      : emblem==='crest-winged-sword' || emblem==='crest-crossed-swords' ? <g><path d="m60 20 7 13-3 42-4 13-4-13-3-42Z" fill={`url(#silver-${uid})`} stroke="#fff" strokeWidth="2"/><path d="m44 44 32 0m-27-5-8 11m40-11 8 11" stroke={main} strokeWidth="6" strokeLinecap="round"/><path d="m60 20 0-9m-8 77 8 12 8-12" stroke={main} strokeWidth="3"/>{emblem==='crest-crossed-swords'&&<path d="m33 32 54 56m0-56L33 88" stroke={`url(#silver-${uid})`} strokeWidth="7" strokeLinecap="round"/>}<path d="M20 56q18-17 33-10L40 60 20 56Zm80 0Q82 39 67 46l13 14 20-4Z" fill={`url(#metal-${uid})`} stroke="#fff" strokeWidth="2"/></g>
+      : emblem==='crest-crown' ? <g><path d="m27 43 22 16 11-31 11 31 22-16-7 43H34Z" fill={`url(#metal-${uid})`} stroke="#fff0bd" strokeWidth="3"/><path d="M33 87h54v8H33Z" fill={main}/>{[27,49,60,71,93].map((x,i)=><circle key={i} cx={x} cy={i===2?27:43} r="5" fill="#fff2c5" stroke={dark} strokeWidth="1.5"/>)}<path d="M39 71h42" stroke="#fff4d0" strokeWidth="3"/></g>
+      : emblem==='crest-tower' ? <g><path d="M36 91V39h48v52Z" fill={`url(#silver-${uid})`} stroke="#fff" strokeWidth="2"/><path d="M29 42V25h18v17m26 0V25h18v17M24 25l14-13 14 13m20 0 14-13 14 13" fill={`url(#metal-${uid})`} stroke="#fff0c2" strokeWidth="2"/><path d="M52 91V65q8-14 16 0v26" fill="#0b1729" stroke={main} strokeWidth="3"/><path d="M30 51h60M30 61h60" stroke="#fff" strokeOpacity=".55" strokeWidth="2"/></g>
+      : emblem==='crest-trident' ? <g><path d="M60 26v70" stroke={`url(#silver-${uid})`} strokeWidth="8" strokeLinecap="round"/><path d="M60 26q-19 0-20-17-12 18 10 34m10-17q19 0 20-17 12 18-10 34" stroke={`url(#metal-${uid})`} strokeWidth="7" strokeLinecap="round"/><path d="M60 8v26" stroke="#fff" strokeWidth="3"/><path d="m43 92 17 13 17-13" stroke={main} strokeWidth="5" fill="none"/></g>
+      : emblem==='crest-phoenix' ? <g><path d="M60 96Q20 76 29 40l18 14Q37 23 60 11q23 12 13 43l18-14q9 36-31 56Z" fill={`url(#metal-${uid})`} stroke="#fff0c2" strokeWidth="2.5"/><path d="M60 87Q47 62 60 37q13 25 0 50Z" fill="#fff1c2"/><path d="M43 54 20 37l25 7m32 10 23-17-25 7" stroke={main} strokeWidth="5" strokeLinecap="round"/><path d="m50 94-10 13m30-13 10 13" stroke="#fff0c2" strokeWidth="3"/></g>
+      : emblem==='crest-scorpion' ? <g><path d="M42 71q-9-16 4-26 14-10 28 2 10 10 1 24l-15 8-18-8Z" fill={`url(#metal-${uid})`} stroke="#fff0c2" strokeWidth="3"/><path d="M44 65 26 58 18 43 26 31 38 35 31 44 38 53m39 15 16 4 8-13-7-13-12 5 7 8-7 6" stroke={main} strokeWidth="6" strokeLinecap="round"/><path d="M60 48q-7-18 6-27 12-8 5-16 22 13 4 30" stroke={`url(#metal-${uid})`} strokeWidth="7" strokeLinecap="round"/><path d="M48 75 35 91m30-12 12 14" stroke={main} strokeWidth="5" strokeLinecap="round"/></g>
+      : <g><path d="M60 16 70 40 94 50 70 60 60 88 50 60 26 50 50 40Z" fill={`url(#metal-${uid})`} stroke="#fff0c2" strokeWidth="2"/><path d="M60 26 64 46 84 50 64 54 60 76 56 54 36 50 56 46Z" fill="#fff4d0"/><path d="M35 79q25 18 50 0" stroke={main} strokeWidth="5" strokeLinecap="round"/></g>}
+      <path d="M60 8 60 2M60 118v-7" stroke="#fff0c2" strokeWidth="2"/>
+    </g>
+  </svg>;
+}
 
 const ICONS: Record<string, React.ComponentType<{ size?: number; strokeWidth?: number; color?: string }>> = {
   '⚔️': Swords, '🛡️': Shield, '🏰': Castle, '👑': Crown, '🪓': Axe,
@@ -116,8 +143,7 @@ function FactionCrest({ kind, size }: { kind: string; size: number }) {
 }
 
 export default function AllianceFlagEmblem({ emblem, size = 24, animated = false, className }: Props) {
-  const CrestIcon = CREST_ICONS[emblem];
-  if (CrestIcon) return <span data-emblem={emblem} className={`flagCrestIcon ${className ?? ''}`}><span className="premiumHeraldicCrest"><CrestIcon size={size*0.68} strokeWidth={1.8}/></span></span>;
+  if (emblem.startsWith('crest-')) return <span data-emblem={emblem} className={`flagCrestIcon ${className ?? ''}`}><PremiumCrest emblem={emblem} size={size} animated={animated}/></span>;
   if (emblem.startsWith('faction-')) return <span data-emblem={emblem} className={`flagCrestIcon ${className ?? ''}`}><FactionCrest kind={emblem} size={size}/></span>;
   const animal = ANIMAL_KIND[emblem];
   if (animal) return <span data-emblem={emblem} className={`flagCrestIcon ${className ?? ''}`}><AnimalCrest kind={animal} size={size} animated={animated} /></span>;
