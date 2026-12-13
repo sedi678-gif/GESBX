@@ -326,7 +326,7 @@ async function settleArenaMatchXp(req, payload) {
     const side = tick.side === 'home' || tick.side === 'away' ? tick.side : null;
     const tickAt = Number(tick.at) || Number(match.updatedAt) || Date.now();
     const tickKey = side && score > 0
-      ? sha256(matchId + ':' + tickAt + ':' + side + ':' + score + ':' + (tick.id || '')).slice(0, 32)
+      ? sha256(matchId + ':' + tickAt + ':' + side + ':' + score + ':' + (tick.id || 'legacy-' + index)).slice(0, 32)
       : '';
     return { tick, index, score, side, tickAt, tickKey };
   });
