@@ -391,7 +391,7 @@ async function settleArenaMatchXp(req, payload) {
       ]);
       const currentState = stateSnapNow.exists ? stateSnapNow.data() || {} : {};
       const currentKey = String(currentState.lastProcessedTickKey || '');
-      const currentIndex = historyEntries.findIndex((item) => item.tickKey && item.tickKey === currentKey);
+      const currentIndex = historyEntries.findIndex((item) => item.tickKey === currentKey || item.legacyTickKey === currentKey);
       const stateAlreadyAhead = currentIndex >= index
         || (currentIndex < 0 && Number(currentState.lastProcessedAt) > eventAt);
       if (stateAlreadyAhead) return false;
