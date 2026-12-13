@@ -475,7 +475,7 @@ function ProfilePageContent() {
       setDailyXp(0);
       unsubscribe = onSnapshot(entryRef, (snapshot) => {
         const score = snapshot.exists() ? Number(snapshot.data().score) || 0 : 0;
-        setDailyXp(Math.max(0, Math.trunc(score)));
+        setDailyXp(Math.max(0, Math.round(score * 10) / 10));
       }, (error) => {
         // Keep the server-calculated fallback value if the live listener drops.
         console.warn('[Profile daily XP] Listener failed:', error);
