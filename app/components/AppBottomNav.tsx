@@ -37,7 +37,7 @@ const Icons = {
   Messages: ({ active }: IconProps) => (
     <svg className={styles.navIcon} viewBox="0 0 28 28" fill="none" aria-hidden="true">
       <path d="M5 7.8A3.8 3.8 0 0 1 8.8 4h10.4A3.8 3.8 0 0 1 23 7.8v8.1a3.8 3.8 0 0 1-3.8 3.8h-6.1l-5.3 4v-4.2A3.8 3.8 0 0 1 5 15.9V7.8Z" className={active ? styles.iconActive : styles.iconLine} />
-      <path d="M9 10.5h10M9 14h7.5M9 17.5h5" className={styles.iconAccent} />
+      <path d="M9 11.5h10M9 16h6.5" className={styles.iconAccent} />
     </svg>
   ),
   Alliance: ({ active }: IconProps) => (
