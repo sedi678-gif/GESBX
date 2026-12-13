@@ -70,17 +70,23 @@ async function getXpStatistics({ uid, payload }) {
   const rewardedPostIds = new Set();
   for (const rewardDoc of postRewardsSnapshot.docs) {
     const reward = rewardDoc.data() || {};
-    const postId = String(reward.postId || '');
+    const postId = String(reward.postId || rewardDoc.id || '');
     if (postId) rewardedPostIds.add(postId);
     addEarnedXp(reward.amount, reward.createdAt);
   }
 
+  const legacyPostLedgerEntries = [];
   for (const ledgerDoc of ledgerSnapshot.docs) {
     const entry = ledgerDoc.data() || {};
-    // Post creation rewards were already counted from xp_post_rewards.
-    if (entry.type === 'post_create' || (entry.source && rewardedPostIds.has(String(entry.source)))) {
+    if (entry.type === 'post_create') {
+      legacyPostLedgerEntries.push(entry);
       continue;
     }
+    if (entry.source && rewardedPostIds.has(String(entry.source))) continue;
+    addEarnedXp(entry.amount, entry.createdAt);
+  }
+  for (const entry of legacyPostLedgerEntries) {
+    if (entry.source && rewardedPostIds.has(String(entry.source))) continue;
     addEarnedXp(entry.amount, entry.createdAt);
   }
 
