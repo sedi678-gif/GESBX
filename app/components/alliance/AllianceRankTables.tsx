@@ -2,10 +2,8 @@
 
 import React, { useEffect, useMemo, useState } from 'react';
 import {
-  listenLeaderboardBoard,
   listenLeaderboardState,
   requireLeaderboardPeriod,
-  type LeaderboardBoard,
 } from '@/app/lib/leaderboard';
 import { listenAllianceXpLeaderboardEntries, listenXpLeaderboardEntries } from '@/app/lib/leaderboard/xpLeaderboardService';
 import { PlayerProfile, AllianceData } from './types';
@@ -364,8 +362,6 @@ interface AlliancePlayerRankTableProps {
 
 function useServerLeaderboards() {
   const [period, setPeriod] = useState<{ dayKey: string; weekKey: string } | null>(null);
-  const [daily, setDaily] = useState<LeaderboardBoard | null>(null);
-  const [weekly, setWeekly] = useState<LeaderboardBoard | null>(null);
   const [xpPlayers, setXpPlayers] = useState<RankRow[]>([]);
   const [xpAlliances, setXpAlliances] = useState<Array<{ id: string; rank: number; name: string; score: number; activeUsers?: number }>>([]);
 
@@ -373,16 +369,6 @@ function useServerLeaderboards() {
     void requireLeaderboardPeriod().catch((error) => { console.warn('Background task failed', error); });
     return listenLeaderboardState(setPeriod);
   }, []);
-
-  useEffect(() => {
-    if (!period?.dayKey) return;
-    return listenLeaderboardBoard('daily', period.dayKey, setDaily);
-  }, [period?.dayKey]);
-
-  useEffect(() => {
-    if (!period?.weekKey) return;
-    return listenLeaderboardBoard('weekly', period.weekKey, setWeekly);
-  }, [period?.weekKey]);
 
   useEffect(() => {
     if (!period?.dayKey) return;
@@ -394,7 +380,7 @@ function useServerLeaderboards() {
     return listenAllianceXpLeaderboardEntries(period.weekKey, setXpAlliances);
   }, [period?.weekKey]);
 
-  return { period, daily, weekly, xpPlayers, xpAlliances };
+  return { period, xpPlayers, xpAlliances };
 }
 
 function boardToRows(board: LeaderboardBoard | null, subtitle?: (row: { id: string; activeUsers?: number }) => string | undefined): RankRow[] {
