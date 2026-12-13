@@ -539,14 +539,20 @@ const onReferralPlayerUpdated = onDocumentUpdated(
     const playerId = String(event.params.playerId || '');
     if (!/^\d{1,20}$/.test(playerId)) return;
 
-    const xpChanged = Number(before.lifetimeXpEarned) !== Number(after.lifetimeXpEarned)
-      || Number(before.xp) !== Number(after.xp);
+    const lifetimeBefore = Number(before.lifetimeXpEarned) || 0;
+    const lifetimeAfter = Number(after.lifetimeXpEarned) || 0;
+    const crossedReferralThreshold = lifetimeAfter >= REFERRAL_XP_THRESHOLD
+      && lifetimeBefore < REFERRAL_XP_THRESHOLD;
+    const referralAppliedNow = before.hasAppliedReferral !== true && after.hasAppliedReferral === true;
     const modeEnabledNow = !isXpEnabled(before) && isXpEnabled(after);
-    if (!xpChanged && !modeEnabledNow) return;
+    if (!crossedReferralThreshold && !referralAppliedNow && !modeEnabledNow) return;
 
     const queries = [];
-    if (xpChanged) {
-      queries.push(db.collection('referrals').where('referredPlayerId', '==', playerId).get());
+    if ((crossedReferralThreshold || referralAppliedNow) && after.hasAppliedReferral === true) {
+      queries.push(db.collection('referrals')
+        .where('referredPlayerId', '==', playerId)
+        .where('status', '==', 'pending')
+        .get());
     }
     if (modeEnabledNow) {
       queries.push(db.collection('referrals')
