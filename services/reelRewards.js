@@ -164,37 +164,46 @@ module.exports = async function reelRewardsHandler(req, res) {
       const dailyViews = Math.max(0, Math.trunc(Number(daily.viewsCount ?? daily.earnedXp) || 0));
       const dailyXp = Math.max(0, Number(daily.earnedXp) || 0);
       const viewNumber = dailyViews + 1;
-      const award = isXpEnabled(player) ? calculateViewXp(viewNumber) : 0;
+      const capped = viewNumber > VIEW_DAILY_LIMIT;
+      const award = !capped && isXpEnabled(player) ? calculateViewXp(viewNumber) : 0;
       const nextXp = xpValue(player) + award;
       const nextDailyXp = dailyXp + award;
-      const response = { xp: award, dailyXp: nextDailyXp, dailyViews: viewNumber, capped: viewNumber >= VIEW_DAILY_LIMIT };
+      const response = {
+        xp: award, dailyXp: nextDailyXp,
+        dailyViews: capped ? VIEW_DAILY_LIMIT : viewNumber,
+        capped: capped || viewNumber >= VIEW_DAILY_LIMIT,
+      };
       tx.update(sessionRef, { status: 'completed', completedAt: now, updatedAt: FieldValue.serverTimestamp() });
       tx.create(completionRef, {
         authUid: identity.uid, playerId: String(payload.userId), videoId: session.videoId,
         dateKey: date, xp: award, viewNumber, createdAt: FieldValue.serverTimestamp(),
       });
-      tx.set(dailyRef, {
-        authUid: identity.uid, dateKey: date, viewsCount: viewNumber, earnedXp: nextDailyXp,
-        updatedAt: FieldValue.serverTimestamp(),
-      }, { merge: true });
-      if (award > 0) tx.update(playerRef, { xp: nextXp, updatedAt: now });
-      writeXpLedgerTx({
-        tx, db, FieldValue, ref: operationRef,
-        input: {
-          uid: identity.uid,
-          playerId: String(payload.userId),
-          name: String(player.displayName || player.username || player.name || payload.userId),
-          allianceId: player.allianceId || '',
-          allianceName: player.allianceName || '',
-          operationId,
-          type: 'reel_view',
-          amount: award,
-          xpAfter: nextXp,
-          source: session.videoId,
-          result: response,
-        },
-        now,
-      });
+      if (!capped) {
+        tx.set(dailyRef, {
+          authUid: identity.uid, dateKey: date, viewsCount: viewNumber, earnedXp: nextDailyXp,
+          updatedAt: FieldValue.serverTimestamp(),
+        }, { merge: true });
+      }
+      if (award > 0) {
+        tx.update(playerRef, { xp: nextXp, updatedAt: now });
+        writeXpLedgerTx({
+          tx, db, FieldValue, ref: operationRef,
+          input: {
+            uid: identity.uid,
+            playerId: String(payload.userId),
+            name: String(player.displayName || player.username || player.name || payload.userId),
+            allianceId: player.allianceId || '',
+            allianceName: player.allianceName || '',
+            operationId,
+            type: 'reel_view',
+            amount: award,
+            xpAfter: nextXp,
+            source: session.videoId,
+            result: response,
+          },
+          now,
+        });
+      }
       return response;
     });
     if (action === 'completeReelRewardView' && Number(result?.xp) > 0) {
