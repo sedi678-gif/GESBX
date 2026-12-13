@@ -2157,7 +2157,7 @@ function ProfilePageContent() {
                   aria-label="Smaylik seç"
                   aria-expanded={showPostEmojiPicker}
                   title="Smaylik seç"
-                  style={{ position: 'absolute', right: 10, bottom: 10, zIndex: 2, width: 36, height: 36, display: 'grid', placeItems: 'center', padding: 0, border: '1px solid rgba(139,92,246,.45)', borderRadius: 10, color: '#e9e7ff', background: 'linear-gradient(110deg, rgba(79,70,229,.32), rgba(124,58,237,.32))', fontSize: 22, cursor: 'pointer' }}
+                  style={{ position: 'absolute', right: 10, bottom: 18, zIndex: 2, width: 36, height: 36, display: 'grid', placeItems: 'center', padding: 0, border: '1px solid rgba(139,92,246,.45)', borderRadius: 10, color: '#e9e7ff', background: 'linear-gradient(110deg, rgba(79,70,229,.32), rgba(124,58,237,.32))', fontSize: 22, cursor: 'pointer' }}
                 >
                   😊
                 </button>
