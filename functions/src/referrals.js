@@ -163,6 +163,9 @@ async function reviewReferral({ uid, payload, operationId, rateLimit }) {
       const referredXp = await getLifetimeEarnedXpTx({
         tx, db, playerId: referral.referredPlayerId, player: referredPlayer,
       });
+      const deterministicId = `referral_${payload.referralId}`;
+      xpLedgerRef = db.doc(`xp_ledger/${operationDocId(referral.inviterUid, deterministicId)}`);
+      const previousXp = await tx.get(xpLedgerRef);
       if (referredXp < REFERRAL_XP_THRESHOLD) {
         result = {
           referralId: referralRef.id, status: 'pending', rewardXp: 0,
@@ -185,9 +188,6 @@ async function reviewReferral({ uid, payload, operationId, rateLimit }) {
         if (needsLifetimeBackfill) tx.set(referredPlayerRef, {
           lifetimeXpEarned: referredXp, lifetimeXpBackfilledAt: FieldValue.serverTimestamp(),
         }, { merge: true });
-        const deterministicId = `referral_${payload.referralId}`;
-        xpLedgerRef = db.doc(`xp_ledger/${operationDocId(referral.inviterUid, deterministicId)}`);
-        const previousXp = await tx.get(xpLedgerRef);
         if (!previousXp.exists) {
           const nextXp = storedXp(playerSnap.data()) + REFERRAL_REWARD_XP;
           result = { referralId: referralRef.id, status: 'active', rewardXp: REFERRAL_REWARD_XP };
