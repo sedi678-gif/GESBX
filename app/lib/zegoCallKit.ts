@@ -1139,7 +1139,7 @@ export async function sendZegoCallInvitation(
   const registrationMs = Date.now() - registrationStartedAt;
 
   const inviteConfig = {
-    timeout: params.timeout ?? 60,
+    timeout: params.timeout ?? 120,
     mode: 1,
     enableNotReceivedCheck: true,
     extendedData: JSON.stringify(payload),
