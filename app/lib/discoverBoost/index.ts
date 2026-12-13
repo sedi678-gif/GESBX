@@ -1,4 +1,5 @@
 export type { DiscoverBoostOption } from './discoverBoostConfig';
+export type { DiscoverBoostOptionsResult } from './discoverBoostService';
 
 export {
   DISCOVER_BOOST_COLLECTION,
@@ -10,6 +11,7 @@ export {
 
 export {
   activateDiscoverBoost,
+  fetchDiscoverBoostOptions,
   isDiscoverBoostActive,
   listenDiscoverBoostMap,
   listenUserDiscoverBoost,
