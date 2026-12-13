@@ -1,11 +1,10 @@
 "use client";
 
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import * as THREE from 'three';
 import { AllianceFlagConfig } from './types';
 import AllianceFlagEmblem from './AllianceFlagEmblem';
-import AllianceFlagPreview from './AllianceFlagPreview';
 import styles from './alliance.module.css';
 
 type Particle = {
@@ -33,12 +32,6 @@ const X_SEGMENTS = 32;
 const Y_SEGMENTS = 21;
 const FIXED_STEP = 1 / 60;
 const DRAG = 0.985;
-
-function safeSvg(value: string) {
-  return value.replace(/[&<>"']/g, (char) => ({
-    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;',
-  }[char] as string));
-}
 
 function drawFlagTexture(flag: AllianceFlagConfig, target: HTMLCanvasElement, done: () => void) {
   const width = 640;
@@ -182,6 +175,7 @@ function drawFlagTexture(flag: AllianceFlagConfig, target: HTMLCanvasElement, do
  * are adapted from krikienoid/flagwaver (MIT); see FLAGWAVER-LICENSE.txt.
  */
 export default function AllianceFlagWaverPreview({ flag }: { flag: AllianceFlagConfig }) {
+  const [webglReady, setWebglReady] = useState(false);
   const hostRef = useRef<HTMLDivElement>(null);
   const runtimeRef = useRef<Runtime | null>(null);
 
@@ -192,8 +186,10 @@ export default function AllianceFlagWaverPreview({ flag }: { flag: AllianceFlagC
     try {
       renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true, powerPreference: 'low-power' });
     } catch {
+      setWebglReady(false);
       return;
     }
+    setWebglReady(true);
 
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.25));
     renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -212,8 +208,8 @@ export default function AllianceFlagWaverPreview({ flag }: { flag: AllianceFlagC
     scene.add(rimLight);
 
     const geometry = new THREE.PlaneGeometry(2.8, 1.84, X_SEGMENTS, Y_SEGMENTS);
-    geometry.getAttribute('position').setUsage(THREE.DynamicDrawUsage);
-    const source = geometry.getAttribute('position');
+    const source = geometry.getAttribute('position') as THREE.BufferAttribute;
+    source.setUsage(THREE.DynamicDrawUsage);
     const particles: Particle[] = [];
     for (let i = 0; i < source.count; i++) {
       const p = new THREE.Vector3().fromBufferAttribute(source, i);
@@ -313,7 +309,6 @@ export default function AllianceFlagWaverPreview({ flag }: { flag: AllianceFlagC
 
       for (const p of particles) {
         if (p.pinned) continue;
-        const velocity = p.position.clone().sub(p.previous);
         p.position.addScaledVector(p.acceleration, dt * dt * 850);
         p.position.z += Math.sin(elapsed * 2.25 + p.original.x * 2.7 + p.original.y * 1.3) * 0.0018 * (p.original.x + 1.4);
         p.position.y += Math.sin(elapsed * 1.4 + p.original.x * 2.1) * 0.0006 * (p.original.x + 1.4);
@@ -367,6 +362,7 @@ export default function AllianceFlagWaverPreview({ flag }: { flag: AllianceFlagC
       renderer.dispose();
       renderer.domElement.remove();
       runtimeRef.current = null;
+      setWebglReady(false);
     };
   }, []);
 
@@ -390,7 +386,7 @@ export default function AllianceFlagWaverPreview({ flag }: { flag: AllianceFlagC
 
   return (
     <div className={styles.allianceFlagWaverStage} aria-label="FlagWaver 3D bayraq önizləməsi">
-      <div className={styles.allianceFlagWaverFallback}><AllianceFlagPreview flag={flag} size="lg" /></div>
+      {!webglReady && <div className={styles.allianceFlagWaverFallback} style={{ backgroundColor: flag.backgroundColor }} />}
       <div ref={hostRef} className={styles.allianceFlagWaverCanvas} />
     </div>
   );
