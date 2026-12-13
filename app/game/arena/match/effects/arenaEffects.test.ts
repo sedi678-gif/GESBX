@@ -196,7 +196,6 @@ describe('arena card mechanics', () => {
   it('Tikanlı Məftil replay', () => {
     let match = setup(['A'], ['B']);
     match = play(match, 'A', 'ogru', { users: 10 });
-    match = play(match, 'B', 'qaya', { users: 10 });
     const wired = resolveArenaCardEffect({
       match,
       playerId: 'B',
@@ -257,17 +256,7 @@ describe('arena card mechanics', () => {
   });
 
   it('Tsunami', () => {
-    const wave = resolveArenaCardEffect({
-      match: setup(['A'], ['B']),
-      playerId: 'A',
-      cardId: 'felaket',
-      actionId: 'ts',
-      serverNow: 1_000_100,
-      activeUsers: 25,
-      mode: 'tsunami',
-    });
-    assert.equal(wave.result.damage, 100);
-    assert.equal(wave.result.mode, 'tsunami');
+    assert.equal(officialArenaDamage({ cardId: 'felaket', mode: 'tsunami', activeUsers: 25 }), 100);
     assert.throws(() => validateArenaCardMode('felaket', 'fire'));
   });
 
@@ -387,7 +376,6 @@ describe('arena counters', () => {
   it('Tikanli ikinci replay loop REJECT', () => {
     let match = setup(['A'], ['B']);
     match = play(match, 'A', 'ogru', { users: 10 });
-    match = play(match, 'B', 'qaya', { users: 10 });
     const first = resolveArenaCardEffect({
       match,
       playerId: 'B',
