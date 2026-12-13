@@ -43,7 +43,7 @@ export default function AllianceInfoHost({
       {alliance ? (
         <section className={styles.battleTargetInfo} aria-label="İttifaq məlumatları">
           <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 12 }}>
-            <AllianceFlagPreview flag={normalizeAllianceFlag(alliance.flag || DEFAULT_ALLIANCE_FLAG)} size="lg" />
+            <AllianceFlagPreview flag={normalizeAllianceFlag(alliance.flag || DEFAULT_ALLIANCE_FLAG)} size="lg" wave pole={false} />
           </div>
           <h3>{alliance.name}</h3>
           <p>📍 {alliance.region}</p>
