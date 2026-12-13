@@ -103,6 +103,7 @@ async function applyReferral({ uid, authToken, payload, operationId, rateLimit, 
     if (ipHash && inviter.ipHash && ipHash === inviter.ipHash) riskFlags.push('shared_ip');
     if (installationHash && inviter.installationHash && installationHash === inviter.installationHash) riskFlags.push('shared_installation');
     const result = { referralId: referralRef.id, status: 'pending', xpThreshold: REFERRAL_XP_THRESHOLD };
+    tx.set(db.doc(`players/${referred.playerId}`), { hasAppliedReferral: true, updatedAt: now }, { merge: true });
     tx.create(referralRef, {
       inviterUid: inviter.authUid,
       inviterPlayerId: inviter.playerId,
