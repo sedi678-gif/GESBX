@@ -56,11 +56,12 @@ import profileStyles from '@/app/components/profile/profile.module.css';
 import { collection, doc, getDoc, getDocs, onSnapshot, query, setDoc, where } from 'firebase/firestore';
 import { auth, db } from '@/firebase';
 import { setProPanelActive } from '@/app/lib/userPlan';
-import { callSecureApi, getFirebaseInstallationId } from '@/app/lib/secureFunctions';
+import { callSecureApi, callSecureFunction, getFirebaseInstallationId } from '@/app/lib/secureFunctions';
 import GoogleAdButton from '@/app/components/alliance/GoogleAdButton';
 import {
   activateDiscoverBoost,
   DISCOVER_BOOST_OPTIONS,
+  type DiscoverBoostOption,
   formatDiscoverBoostDuration,
   isDiscoverBoostActive,
   listenUserDiscoverBoost,
@@ -786,12 +787,15 @@ function ProfilePageContent() {
   const [showBoostOptions, setShowBoostOptions] = useState(false);
   const boostOptionsScrollRef = useRef<HTMLDivElement>(null);
   const [buyingDiscoverBoost, setBuyingDiscoverBoost] = useState(false);
+  const [discoverBoostOptions, setDiscoverBoostOptions] = useState<DiscoverBoostOption[]>(DISCOVER_BOOST_OPTIONS);
+  const [boostOptionsReady, setBoostOptionsReady] = useState(false);
+  const [discoverBoostXpEnabled, setDiscoverBoostXpEnabled] = useState(true);
   const [selectedDiscoverBoostDuration, setSelectedDiscoverBoostDuration] = useState<number>(
     DISCOVER_BOOST_OPTIONS[0].durationMs,
   );
-  const selectedDiscoverBoostOption = DISCOVER_BOOST_OPTIONS.find(
+  const selectedDiscoverBoostOption = discoverBoostOptions.find(
     (option) => option.durationMs === selectedDiscoverBoostDuration,
-  ) ?? DISCOVER_BOOST_OPTIONS[0];
+  ) ?? discoverBoostOptions[0] ?? DISCOVER_BOOST_OPTIONS[0];
   const [boostNow, setBoostNow] = useState(() => Date.now());
   const [showWalletModal, setShowWalletModal] = useState(false);
   const [accountEmail, setAccountEmail] = useState('');
@@ -837,6 +841,32 @@ function ProfilePageContent() {
       setWalletReferralProgressLoading(false);
     }
   }, [currentUser.id]);
+
+  useEffect(() => {
+    if (!/^\\d{1,20}$/.test(userId)) {
+      setBoostOptionsReady(false);
+      return;
+    }
+    let active = true;
+    void callSecureFunction<{ userId: string }, { options: DiscoverBoostOption[]; xpModeEnabled: boolean }>(
+      'getDiscoverBoostOptions',
+      { userId },
+    ).then((result) => {
+      if (!active) return;
+      const options = Array.isArray(result.options) && result.options.length > 0
+        ? result.options
+        : DISCOVER_BOOST_OPTIONS;
+      setDiscoverBoostOptions(options);
+      setSelectedDiscoverBoostDuration(options[0].durationMs);
+      setDiscoverBoostXpEnabled(result.xpModeEnabled === true);
+      setBoostOptionsReady(true);
+    }).catch((error) => {
+      if (!active) return;
+      console.error('[Discover boost] Server options failed:', error);
+      setBoostOptionsReady(false);
+    });
+    return () => { active = false; };
+  }, [userId]);
 
   useEffect(() => {
     if (!currentUser.id) return;
@@ -2035,7 +2065,7 @@ function ProfilePageContent() {
                 paddingBottom: 6,
               }}
             >
-              {DISCOVER_BOOST_OPTIONS.map((option) => {
+              {discoverBoostOptions.map((option) => {
                 const selected = option.durationMs === selectedDiscoverBoostOption.durationMs;
                 const hasEnoughXp = Number(playerProfile?.xp || 0) >= option.cost;
                 return (
@@ -2088,7 +2118,7 @@ function ProfilePageContent() {
             </div>
             <button
               type="button"
-              disabled={buyingDiscoverBoost || !userId || Number(playerProfile?.xp || 0) < selectedDiscoverBoostOption.cost}
+              disabled={buyingDiscoverBoost || !userId || !boostOptionsReady || !discoverBoostXpEnabled || Number(playerProfile?.xp || 0) < selectedDiscoverBoostOption.cost}
               onClick={async () => {
                 if (!userId || buyingDiscoverBoost) return;
                 setBuyingDiscoverBoost(true);
@@ -2105,7 +2135,9 @@ function ProfilePageContent() {
               style={{ textAlign: 'left', padding: 14, borderRadius: 12, border: 0, background: 'linear-gradient(100deg,#7c3aed,#4f46e5)', color: 'white', cursor: buyingDiscoverBoost ? 'wait' : 'pointer', opacity: buyingDiscoverBoost ? .7 : 1 }}
             >
               <strong style={{ display: 'block' }}>
-                {buyingDiscoverBoost
+                {!discoverBoostXpEnabled
+                  ? 'XP rejimi söndürülüb'
+                  : buyingDiscoverBoost
                   ? 'Aktivləşdirilir…'
                   : `⚡ ${selectedDiscoverBoostOption.cost.toLocaleString('az-AZ')} XP xərclə · ${selectedDiscoverBoostOption.label}`}
               </strong>
