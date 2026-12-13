@@ -72,7 +72,7 @@ async function purchaseDiscoverBoost({ uid, payload, operationId, rateLimit }) {
     tx.set(boostRef, { userId: owned.playerId, until, updatedAt: now, source: 'xp' }, { merge: true });
     writeXpLedger(tx, ledger.ref, {
       uid, playerId: owned.playerId, name: owned.player.displayName || owned.player.username || owned.player.name || owned.playerId,
-      allianceId: owned.player.allianceId || '', operationId,
+      allianceId: owned.player.allianceId || '', allianceName: owned.player.allianceName || '', operationId,
       type: 'discover_boost_purchase', amount: -cost, xpAfter,
       source: `discover_${durationMs}ms`, result, now,
     });
