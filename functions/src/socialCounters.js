@@ -44,7 +44,7 @@ async function awardImageViewXp(event, view) {
   const viewerUid = String(event.params.viewerAuthUid || '');
   const viewerId = String(view.viewerId || '');
   const postId = String(view.postId || '');
-  if (!viewerUid || !/^\\d{1,20}$/.test(viewerId) || !postId || viewerId === String(view.ownerId || '')) return;
+  if (!viewerUid || !/^\d{1,20}$/.test(viewerId) || !postId || viewerId === String(view.ownerId || '')) return;
 
   const eventTime = Date.parse(event.time || '');
   const now = Number.isFinite(eventTime) && eventTime > 0 ? eventTime : Date.now();
