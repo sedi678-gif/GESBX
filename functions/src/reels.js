@@ -92,7 +92,7 @@ function completeReelRewardViewHandler({ uid, payload, operationId, rateLimit })
   const sessionRef = db.doc(`reel_view_sessions/${payload.sessionId}`);
   const now = Date.now();
   const dayKey = bakuDayKey(now);
-  const dailyRef = db.doc(`reel_reward_daily/${uidKey(uid)}_${dayKey}`);
+  const dailyRef = db.doc(`xp_view_counters/${payload.userId}_${dayKey}`);
   const completionRef = db.doc(`reel_reward_views/${operationDocId(uid, `${payload.sessionId}:${dayKey}`)}`);
 
   return db.runTransaction(async (tx) => {
