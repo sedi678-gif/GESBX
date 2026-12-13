@@ -75,10 +75,10 @@ async function recordPostView(req, res, payload) {
   const counterRef = db.doc('xp_view_counters/' + userId + '_' + dayKey);
 
   const result = await db.runTransaction(async (tx) => {
-    const [dedupeSnap, socialEventSnap, playerSnap, userSnap, postSnap] = await Promise.all([
-      tx.get(dedupeRef), tx.get(socialEventRef), tx.get(playerRef), tx.get(userRef), tx.get(postRef),
+    const [dedupeSnap, rewardSnap, socialEventSnap, playerSnap, userSnap, postSnap] = await Promise.all([
+      tx.get(dedupeRef), tx.get(rewardRef), tx.get(socialEventRef), tx.get(playerRef), tx.get(userRef), tx.get(postRef),
     ]);
-    if (dedupeSnap.exists || socialEventSnap.exists) {
+    if (rewardSnap.exists) {
       return { recorded: false, duplicate: true, xp: 0 };
     }
     if (!playerSnap.exists || !userSnap.exists || !postSnap.exists) throw new ApiError(404, 'POST_NOT_FOUND');
@@ -111,7 +111,7 @@ async function recordPostView(req, res, payload) {
     if (payload.rewardEligible) {
       const dailySnap = await tx.get(counterRef);
       const daily = dailySnap.exists ? dailySnap.data() || {} : {};
-      const currentDailyViews = Math.max(0, Math.trunc(Number(daily.viewsCount) || 0));
+      const currentDailyViews = Math.max(0, Math.trunc(Number(daily.viewsCount ?? daily.count) || 0));
       viewNumber = currentDailyViews + 1;
       dailyXp = Math.round((Number(daily.earnedXp) || 0) * 10) / 10;
       overDailyLimit = viewNumber > VIEW_DAILY_LIMIT;
@@ -124,21 +124,30 @@ async function recordPostView(req, res, payload) {
       }
     }
 
-    tx.create(dedupeRef, {
-      viewerId: userId, viewerUid: identity.uid, postId, ownerId: postOwnerId,
-      dayKey, createdAt: FieldValue.serverTimestamp(),
-    });
-    tx.create(socialEventRef, {
-      userId: postOwnerId, field: 'viewsReceived', delta: 1,
-      createdAt: FieldValue.serverTimestamp(),
-    });
-    tx.update(postRef, { views: FieldValue.increment(1), lastViewMarker: dedupeId });
-    if (ownerSnap.exists) {
-      tx.set(ownerRef, { viewsReceived: FieldValue.increment(1), updatedAt: now }, { merge: true });
+    if (!socialEventSnap.exists) {
+      tx.create(socialEventRef, {
+        userId: postOwnerId, field: 'viewsReceived', delta: 1,
+        createdAt: FieldValue.serverTimestamp(),
+      });
+      tx.update(postRef, { views: FieldValue.increment(1), lastViewMarker: dedupeId });
+      if (ownerSnap.exists) {
+        tx.set(ownerRef, { viewsReceived: FieldValue.increment(1), updatedAt: now }, { merge: true });
+      }
+    }
+    if (payload.rewardEligible && !dedupeSnap.exists) {
+      tx.create(dedupeRef, {
+        viewerId: userId, viewerUid: identity.uid, postId, ownerId: postOwnerId,
+        dayKey, createdAt: FieldValue.serverTimestamp(), source: 'post',
+      });
     }
 
     if (payload.rewardEligible) {
       if (overDailyLimit) {
+        tx.create(rewardRef, {
+          viewerId: userId, viewerUid: identity.uid, postId, ownerId: postOwnerId,
+          dayKey, viewNumber: VIEW_DAILY_LIMIT + 1, amount: 0, reason: 'daily_limit_reached',
+          createdAt: FieldValue.serverTimestamp(),
+        });
         return {
           recorded: true, xp: 0, dailyViews: VIEW_DAILY_LIMIT, dailyXp,
           dayKey, mediaType: post.mediaType, capped: true, shouldCheckReferral: false,
@@ -308,6 +317,9 @@ async function settleArenaMatchXp(req, payload) {
   if (!matchSnap.exists || !proofSnap.exists) throw new ApiError(404, 'MATCH_NOT_FOUND');
   const match = matchSnap.data() || {};
   const proof = proofSnap.data() || {};
+  if (match.offlineOpponentId || proof.offlineOpponentId) {
+    throw new ApiError(409, 'OFFLINE_OPPONENT_NOT_XP_ELIGIBLE');
+  }
   if (match.matchType !== 'solo_random' || match.gameMode !== '1v1') return { matchId, settledTicks: 0 };
   if (!Array.isArray(proof.authUids) || !proof.authUids.includes(identity.uid)) {
     throw new ApiError(403, 'MATCH_ACCESS_DENIED');
@@ -325,15 +337,18 @@ async function settleArenaMatchXp(req, payload) {
     const score = Math.max(0, Math.trunc(Number(tick.score) || 0));
     const side = tick.side === 'home' || tick.side === 'away' ? tick.side : null;
     const tickAt = Number(tick.at) || Number(match.updatedAt) || Date.now();
-    const tickKey = side && score > 0
+    const legacyTickKey = side && score > 0
       ? sha256(matchId + ':' + tickAt + ':' + side + ':' + score + ':' + (tick.id || '')).slice(0, 32)
       : '';
-    return { tick, index, score, side, tickAt, tickKey };
+    const tickKey = side && score > 0
+      ? sha256(matchId + ':' + tickAt + ':' + side + ':' + score + ':' + (tick.id || 'legacy-' + index)).slice(0, 32)
+      : '';
+    return { tick, index, score, side, tickAt, tickKey, legacyTickKey };
   });
 
   const state = stateSnap.exists ? stateSnap.data() || {} : {};
   const lastProcessedKey = String(state.lastProcessedTickKey || '');
-  const lastProcessedIndex = historyEntries.findIndex((entry) => entry.tickKey && entry.tickKey === lastProcessedKey);
+  const lastProcessedIndex = historyEntries.findIndex((entry) => entry.tickKey === lastProcessedKey || entry.legacyTickKey === lastProcessedKey);
   let startIndex = 0;
   if (lastProcessedIndex >= 0) {
     startIndex = lastProcessedIndex + 1;
@@ -352,7 +367,7 @@ async function settleArenaMatchXp(req, payload) {
   const referralCandidates = new Set();
   for (let cursor = startIndex; cursor < historyEntries.length; cursor += 1) {
     const entry = historyEntries[cursor];
-    const { tick, index, score, side, tickAt, tickKey } = entry;
+    const { tick, index, score, side, tickAt, tickKey, legacyTickKey } = entry;
     if (!tickKey || !side || score <= 0) continue;
 
     const attackerId = side === 'home' ? homeId : awayId;
@@ -362,20 +377,26 @@ async function settleArenaMatchXp(req, payload) {
     if (!attackerUid || !defenderUid || attackerUid === defenderUid) continue;
 
     const processedRef = db.doc('arena_xp_processed/' + matchId + '_' + tickKey);
+    const legacyProcessedRef = db.doc('arena_xp_processed/' + matchId + '_' + legacyTickKey);
     const operationId = 'arena_damage_' + matchId + '_' + tickKey;
+    const legacyOperationId = 'arena_damage_' + matchId + '_' + legacyTickKey;
     const attackerLedgerRef = db.doc('xp_ledger/' + operationDocId(attackerUid, operationId + '_in'));
     const defenderLedgerRef = db.doc('xp_ledger/' + operationDocId(defenderUid, operationId + '_out'));
+    const legacyAttackerLedgerRef = db.doc('xp_ledger/' + operationDocId(attackerUid, legacyOperationId + '_in'));
+    const legacyDefenderLedgerRef = db.doc('xp_ledger/' + operationDocId(defenderUid, legacyOperationId + '_out'));
     const attackerRef = db.doc('players/' + attackerId);
     const defenderRef = db.doc('players/' + defenderId);
+    const attackerUserRef = db.doc('users/' + attackerId);
+    const defenderUserRef = db.doc('users/' + defenderId);
     const eventAt = tickAt || Date.now();
 
     const settled = await db.runTransaction(async (tx) => {
-      const [stateSnapNow, processedSnap] = await Promise.all([
-        tx.get(stateRef), tx.get(processedRef),
+      const [stateSnapNow, processedSnap, legacyProcessedSnap] = await Promise.all([
+        tx.get(stateRef), tx.get(processedRef), tx.get(legacyProcessedRef),
       ]);
       const currentState = stateSnapNow.exists ? stateSnapNow.data() || {} : {};
       const currentKey = String(currentState.lastProcessedTickKey || '');
-      const currentIndex = historyEntries.findIndex((item) => item.tickKey && item.tickKey === currentKey);
+      const currentIndex = historyEntries.findIndex((item) => item.tickKey === currentKey || item.legacyTickKey === currentKey);
       const stateAlreadyAhead = currentIndex >= index
         || (currentIndex < 0 && Number(currentState.lastProcessedAt) > eventAt);
       if (stateAlreadyAhead) return false;
@@ -388,10 +409,24 @@ async function settleArenaMatchXp(req, payload) {
         return false;
       }
 
-      const [attackerSnap, defenderSnap, attackerLedgerSnap, defenderLedgerSnap] = await Promise.all([
-        tx.get(attackerRef), tx.get(defenderRef), tx.get(attackerLedgerRef), tx.get(defenderLedgerRef),
+      if (legacyProcessedSnap.exists) {
+        tx.create(processedRef, {
+          matchId, tickKey, index, amount: 0, reason: 'legacy_tick_already_processed',
+          createdAt: FieldValue.serverTimestamp(),
+        });
+        tx.set(stateRef, {
+          lastProcessedTickKey: tickKey, lastProcessedAt: eventAt,
+          lastProcessedIndex: index, updatedAt: FieldValue.serverTimestamp(),
+        }, { merge: true });
+        return true;
+      }
+
+      const [attackerSnap, defenderSnap, attackerUserSnap, defenderUserSnap, attackerLedgerSnap, defenderLedgerSnap,
+        legacyAttackerLedgerSnap, legacyDefenderLedgerSnap] = await Promise.all([
+        tx.get(attackerRef), tx.get(defenderRef), tx.get(attackerUserRef), tx.get(defenderUserRef),
+        tx.get(attackerLedgerRef), tx.get(defenderLedgerRef), tx.get(legacyAttackerLedgerRef), tx.get(legacyDefenderLedgerRef),
       ]);
-      if (!attackerSnap.exists || !defenderSnap.exists) {
+      if (!attackerSnap.exists || !defenderSnap.exists || !attackerUserSnap.exists || !defenderUserSnap.exists) {
         tx.create(processedRef, {
           matchId, tickKey, index, amount: 0, reason: 'player_missing',
           createdAt: FieldValue.serverTimestamp(),
@@ -402,7 +437,7 @@ async function settleArenaMatchXp(req, payload) {
         }, { merge: true });
         return true;
       }
-      if (attackerLedgerSnap.exists || defenderLedgerSnap.exists) {
+      if (attackerLedgerSnap.exists || defenderLedgerSnap.exists || legacyAttackerLedgerSnap.exists || legacyDefenderLedgerSnap.exists) {
         tx.create(processedRef, {
           matchId, tickKey, index, amount: 0, reason: 'ledger_already_exists',
           createdAt: FieldValue.serverTimestamp(),
@@ -416,11 +451,16 @@ async function settleArenaMatchXp(req, payload) {
 
       const attacker = attackerSnap.data() || {};
       const defender = defenderSnap.data() || {};
-      const linked = attacker.firebaseUid === attackerUid && defender.firebaseUid === defenderUid;
+      const attackerUser = attackerUserSnap.data() || {};
+      const defenderUser = defenderUserSnap.data() || {};
+      const linked = attacker.firebaseUid === attackerUid && defender.firebaseUid === defenderUid
+        && attackerUser.firebaseUid === attackerUid && defenderUser.firebaseUid === defenderUid;
       const eligible = linked
         && isXpEnabled(attacker) && isXpEnabled(defender)
         && attacker.banned !== true && defender.banned !== true
-        && attacker.frozen !== true && defender.frozen !== true;
+        && attacker.frozen !== true && defender.frozen !== true
+        && attackerUser.banned !== true && defenderUser.banned !== true
+        && attackerUser.frozen !== true && defenderUser.frozen !== true;
       const transfer = calculateDamageTransfer(score, storedXp(defender), eligible);
       const sharedAllianceId = String(attacker.allianceId || '').trim();
       const sameAlliance = Boolean(sharedAllianceId && sharedAllianceId === String(defender.allianceId || '').trim());

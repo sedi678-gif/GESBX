@@ -4,6 +4,7 @@ const { getFirestore } = require('firebase-admin/firestore');
 const { ADMIN_UIDS, adminUid, bakuDayKey, FieldValue } = require('./security');
 const { planWeeklyRewards } = require('./arenaWeeklyPlanner');
 const { processArenaMatchXp } = require('./arenaXp');
+const { settlePendingReferralsForPlayer } = require('./referrals');
 
 const db = getFirestore();
 const REGION = 'us-central1';
@@ -13,8 +14,15 @@ async function awardSoloArenaXp(uid, matchId) {
   const matchRewardRef = db.doc(`solo_arena_xp_rewards/${matchId}`);
   const matchProofRef = db.doc(`solo_arena_matches/${matchId}`);
 
+  const [preflightMatchSnap, preflightProofSnap] = await Promise.all([matchRef.get(), matchProofRef.get()]);
+  if (preflightProofSnap.data()?.offlineOpponentId || preflightMatchSnap.data()?.offlineOpponentId) return [];
   // Ensure all damage ticks are applied before the match is considered settled.
   const processed = await processArenaMatchXp(matchId);
+  await Promise.all((processed.xpEarnedPlayerIds || []).map((playerId) =>
+    settlePendingReferralsForPlayer(playerId, { referred: true }).catch((error) => {
+      console.error('[Arena XP referral settlement] failed:', error?.message || error);
+    })
+  ));
   return db.runTransaction(async (tx) => {
     const [matchSnap, proofSnap, oldReward] = await Promise.all([
       tx.get(matchRef), tx.get(matchProofRef), tx.get(matchRewardRef),
@@ -28,7 +36,8 @@ async function awardSoloArenaXp(uid, matchId) {
     if (!(match.participantIds || []).includes(uid) || !(proof.authUids || []).includes(uid)) {
       throw new HttpsError('permission-denied', 'Bu matçda iştirakınız təsdiqlənmir.');
     }
-    if (match.matchType !== 'solo_random' || match.gameMode !== '1v1'
+    if (proof.offlineOpponentId || match.offlineOpponentId
+      || match.matchType !== 'solo_random' || match.gameMode !== '1v1'
       || match.result?.gameMode !== '1v1' || match.status !== 'closed'
       || match.result?.status !== 'COMPLETED') {
       throw new HttpsError('failed-precondition', 'Təsadüfi 1v1 matç yekunlaşmayıb.');
@@ -84,6 +93,7 @@ exports.awardArenaMatchRewards = onCall({ region: REGION, enforceAppCheck: true 
     throw new HttpsError('failed-precondition', 'Match yekunlaşmayıb.');
   }
   if (match.matchType === 'solo_random') {
+    if (match.offlineOpponentId) return { rewards: [], xpRewards: [] };
     return { rewards: [], xpRewards: await awardSoloArenaXp(request.auth.uid, matchId) };
   }
   const recipientType = result.gameMode === '1v1' ? 'USER' : 'ALLIANCE';

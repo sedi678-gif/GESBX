@@ -12,6 +12,9 @@ on:
       - "app/lib/postsService.ts"
       - "app/lib/discoverBoost/**"
       - "app/game/arena/ArenaScreen.tsx"
+      - "app/game/arena/match/**"
+      - "app/lib/leaderboard/xpLeaderboardService.ts"
+      - "app/components/alliance/AllianceLeaderboardShowcase.tsx"
       - "firestore.rules"
       - "firestore.indexes.json"
       - "package.json"
@@ -53,11 +56,15 @@ jobs:
           node --check services/xpApi.js
           node --check services/xpReferralAutomation.js
           node --check services/reelRewards.js
+          node --check services/xpStatisticsHandler.js
           node --check services/referralHandlers/applyReferral.js
+          node --check services/referralHandlers/adminReview.js
       - name: Test R2 media URL signing
         run: node --test services/r2Storage.test.js
       - name: TypeScript check
         run: npx tsc --noEmit
+      - name: Test Arena XP score history
+        run: npx tsx --test app/game/arena/match/effects/arenaXpScoreHistory.test.ts
       - name: Build Vercel app
         run: npm run build
       - name: Install Cloud Functions dependencies

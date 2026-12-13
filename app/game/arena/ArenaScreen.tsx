@@ -80,12 +80,12 @@ export default function ArenaScreen({ onClose, view, matchId, playerId }: ArenaS
   useEffect(() => {
     if (
       view || !match || !matchId || !playerId || !latestScoreTick
-      || match.matchType !== 'solo_random' || match.gameMode !== '1v1'
+      || match.matchType !== 'solo_random' || match.gameMode !== '1v1' || match.offlineOpponentId
     ) return;
     const tickAt = Number(latestScoreTick.at) || 0;
     const tickSide = latestScoreTick.side;
     const tickScore = Number(latestScoreTick.score) || 0;
-    const requestKey = [matchId, tickAt, tickSide, tickScore].join(':');
+    const requestKey = [matchId, latestScoreTick.id || '', tickAt, tickSide, tickScore].join(':');
     if (xpSettleRequestLocks.current.has(requestKey)) return;
     xpSettleRequestLocks.current.add(requestKey);
     let retryTimer: number | undefined;
@@ -111,7 +111,7 @@ export default function ArenaScreen({ onClose, view, matchId, playerId }: ArenaS
       if (retryTimer !== undefined) window.clearTimeout(retryTimer);
     };
   }, [
-    latestScoreTick?.at, latestScoreTick?.side, latestScoreTick?.score,
+    latestScoreTick?.id, latestScoreTick?.at, latestScoreTick?.side, latestScoreTick?.score,
     match?.status, match?.matchType, match?.gameMode, matchId, playerId, view,
   ]);
 

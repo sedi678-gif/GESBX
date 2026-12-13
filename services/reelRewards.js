@@ -80,12 +80,13 @@ module.exports = async function reelRewardsHandler(req, res) {
         }
         const player = playerSnap.data() || {};
         if (!player.identityVerifiedAt) throw new ApiError(409, 'PROFILE_NOT_VERIFIED');
-        if (player.frozen === true || userSnap.data()?.frozen === true || userSnap.data()?.banned === true) {
+        if (player.frozen === true || player.banned === true || userSnap.data()?.frozen === true || userSnap.data()?.banned === true) {
           throw new ApiError(403, 'PROFILE_UNAVAILABLE');
         }
         if (!postSnap.exists) throw new ApiError(404, 'VIDEO_NOT_FOUND');
         const post = postSnap.data() || {};
         if (String(post.userId) === String(payload.userId)) throw new ApiError(409, 'SELF_VIEW_NOT_REWARDED');
+        if (post.moderationStatus !== 'approved') throw new ApiError(409, 'VIDEO_NOT_ELIGIBLE');
         const duration = Number(post.durationSeconds ?? post.videoDurationSeconds);
         if (post.mediaType !== 'video' || !Number.isFinite(duration) || duration < 5 || duration > 3600) {
           throw new ApiError(409, 'VIDEO_NOT_ELIGIBLE');
@@ -115,6 +116,11 @@ module.exports = async function reelRewardsHandler(req, res) {
         }
         const session = sessionSnap.data();
         if (session.playerId !== String(payload.userId)) throw new ApiError(403, 'SESSION_OWNER_MISMATCH');
+        const currentPlayer = playerSnap.data() || {};
+        const currentUser = userSnap.data() || {};
+        if (currentPlayer.frozen === true || currentPlayer.banned === true || currentUser.frozen === true || currentUser.banned === true) {
+          throw new ApiError(403, 'PROFILE_UNAVAILABLE');
+        }
         if (session.status !== 'watching') throw new ApiError(409, 'SESSION_NOT_ACTIVE');
         if (now - Number(session.startedAt) > Math.max(180_000, Number(session.durationSeconds) * 4_000)) {
           throw new ApiError(408, 'SESSION_EXPIRED');
@@ -146,8 +152,32 @@ module.exports = async function reelRewardsHandler(req, res) {
       const player = playerSnap.data() || {};
       const session = sessionSnap.data();
       if (session.playerId !== String(payload.userId)) throw new ApiError(403, 'SESSION_OWNER_MISMATCH');
+      const currentPlayer = playerSnap.data() || {};
+      const currentUser = userSnap.data() || {};
+      if (currentPlayer.frozen === true || currentPlayer.banned === true || currentUser.frozen === true || currentUser.banned === true) {
+        throw new ApiError(403, 'PROFILE_UNAVAILABLE');
+      }
+      const videoSnap = await tx.get(db.doc('posts/' + String(session.videoId)));
+      if (!videoSnap.exists || videoSnap.data()?.moderationStatus !== 'approved' || videoSnap.data()?.mediaType !== 'video'
+        || String(videoSnap.data()?.userId || '') === String(payload.userId)) {
+        throw new ApiError(409, 'VIDEO_NOT_ELIGIBLE');
+      }
+      const sharedDedupeId = sha256(identity.uid + ':' + String(payload.userId) + ':' + String(session.videoId) + ':' + date).slice(0, 48);
+      const sharedDedupeRef = db.doc('post_view_dedup/' + sharedDedupeId);
+      const sharedRewardRef = db.doc('xp_view_rewards/' + sharedDedupeId);
+      const [sharedDedupeSnap, sharedRewardSnap] = await Promise.all([
+        tx.get(sharedDedupeRef), tx.get(sharedRewardRef),
+      ]);
       const daily = dailySnap.exists ? dailySnap.data() || {} : {};
       if (completionSnap.exists || session.status === 'completed') {
+        return { xp: 0, dailyXp: Number(daily.earnedXp) || 0, duplicate: true };
+      }
+      if (sharedRewardSnap.exists) {
+        tx.update(sessionRef, { status: 'completed', completedAt: now, updatedAt: FieldValue.serverTimestamp() });
+        tx.create(completionRef, {
+          authUid: identity.uid, playerId: String(payload.userId), videoId: session.videoId,
+          dateKey: date, xp: 0, duplicate: true, createdAt: FieldValue.serverTimestamp(),
+        });
         return { xp: 0, dailyXp: Number(daily.earnedXp) || 0, duplicate: true };
       }
       if (session.status !== 'watching') throw new ApiError(409, 'SESSION_NOT_ACTIVE');
@@ -162,7 +192,7 @@ module.exports = async function reelRewardsHandler(req, res) {
       if ((Number(session.heartbeatCount) || 0) < heartbeats) throw new ApiError(409, 'WATCH_ACTIVITY_NOT_CONFIRMED');
       if (elapsed > Math.max(180, videoSeconds * 4)) throw new ApiError(408, 'SESSION_EXPIRED');
 
-      const dailyViews = Math.max(0, Math.trunc(Number(daily.viewsCount ?? daily.earnedXp) || 0));
+      const dailyViews = Math.max(0, Math.trunc(Number(daily.viewsCount ?? daily.count) || 0));
       const dailyXp = Math.max(0, Number(daily.earnedXp) || 0);
       const viewNumber = dailyViews + 1;
       const capped = viewNumber > VIEW_DAILY_LIMIT;
@@ -179,6 +209,18 @@ module.exports = async function reelRewardsHandler(req, res) {
       tx.create(completionRef, {
         authUid: identity.uid, playerId: String(payload.userId), videoId: session.videoId,
         dateKey: date, xp: award, viewNumber, createdAt: FieldValue.serverTimestamp(),
+      });
+      if (!sharedDedupeSnap.exists) {
+        tx.create(sharedDedupeRef, {
+          viewerId: String(payload.userId), viewerUid: identity.uid, postId: String(session.videoId),
+          dayKey: date, source: 'reel', createdAt: FieldValue.serverTimestamp(),
+        });
+      }
+      tx.create(sharedRewardRef, {
+        viewerId: String(payload.userId), viewerUid: identity.uid, postId: String(session.videoId),
+        ownerId: String(videoSnap.data()?.userId || ''), dayKey: date, viewNumber,
+        amount: award, reason: capped ? 'daily_limit_reached' : (isXpEnabled(player) ? (award > 0 ? 'reel_view' : 'no_reward') : 'xp_mode_disabled'),
+        createdAt: FieldValue.serverTimestamp(), source: 'reel',
       });
       if (!capped) {
         tx.set(dailyRef, {

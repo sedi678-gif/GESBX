@@ -12,7 +12,7 @@ const {
   header,
 } = require('../services/apiSecurity');
 const { r2Request } = require('../services/r2Storage');
-const { writeXpLedgerTx, isXpEnabled, calculatePostXp, bakuDayKey } = require('../functions/src/xpEngine');
+const { writeXpLedgerTx, isXpEnabled, calculatePostXp, bakuDayKey, POST_DAILY_LIMIT } = require('../functions/src/xpEngine');
 const { settlePendingReferralsForPlayer } = require('../services/xpReferralAutomation');
 
 const ADMIN_PROFILE_ID = '98';
@@ -344,27 +344,33 @@ async function publishOwnedPost(db, identity, postId, userId, thumbnailUrl) {
 
 async function awardFirstTenPostXp(db, identity, postId, userId) {
   const playerRef = db.doc(`players/${userId}`);
+  const userRef = db.doc(`users/${userId}`);
   const now = Date.now();
   const dayKey = bakuDayKey(now);
   const counterRef = db.doc(`xp_post_counters/${userId}_${dayKey}`);
   const rewardRef = db.doc(`xp_post_rewards/${postId}`);
   const ledgerRef = db.doc(`xp_ledger/${sha256(`post:${postId}`).slice(0, 48)}`);
   return db.runTransaction(async (tx) => {
-    const [rewardSnap, playerSnap, counterSnap] = await Promise.all([
-      tx.get(rewardRef), tx.get(playerRef), tx.get(counterRef),
+    const [rewardSnap, playerSnap, userSnap, counterSnap] = await Promise.all([
+      tx.get(rewardRef), tx.get(playerRef), tx.get(userRef), tx.get(counterRef),
     ]);
     if (rewardSnap.exists) return {
       xp: Number(rewardSnap.data()?.amount) || 0, duplicate: true,
       shouldCheckReferral: Number(rewardSnap.data()?.amount) > 0 && playerSnap.data()?.hasAppliedReferral === true,
     };
-    if (!playerSnap.exists || playerSnap.data()?.firebaseUid !== identity.uid) {
+    if (!playerSnap.exists || !userSnap.exists
+      || playerSnap.data()?.firebaseUid !== identity.uid || userSnap.data()?.firebaseUid !== identity.uid) {
       return { xp: 0, reason: 'profile_not_linked' };
     }
     const player = playerSnap.data() || {};
+    const user = userSnap.data() || {};
+    if (player.frozen === true || player.banned === true || user.frozen === true || user.banned === true) {
+      return { xp: 0, reason: 'profile_unavailable' };
+    }
     const postCount = Math.max(0, Math.trunc(Number(counterSnap.data()?.count) || 0));
     const xpEnabled = isXpEnabled(player);
     const amount = xpEnabled ? calculatePostXp(postCount + 1) : 0;
-    const nextCount = postCount + (amount > 0 ? 1 : 0);
+    const nextCount = Math.min(POST_DAILY_LIMIT, postCount + 1);
     const xpBefore = Math.max(0, Math.round((Number(player.xp) || 0) * 10) / 10);
     const xpAfter = xpBefore + amount;
     tx.create(rewardRef, {

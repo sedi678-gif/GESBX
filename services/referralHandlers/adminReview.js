@@ -74,6 +74,7 @@ async function reviewReferralCore(req, res) {
   const referralRef = db.doc('referrals/' + payload.referralId);
   const operationRef = db.doc('operation_ledger/' + operationDocId(identity.uid, identity.operationId));
   const now = Date.now();
+  let inviterPlayerId = '';
   const result = await db.runTransaction(async (tx) => {
     const operationSnap = await tx.get(operationRef);
     if (operationSnap.exists) return operationSnap.data()?.result || {};
@@ -124,7 +125,9 @@ async function reviewReferralCore(req, res) {
           lifetimeXpBackfilledAt: FieldValue.serverTimestamp(),
         }, { merge: true });
       }
-      if (referredXp < REFERRAL_XP_THRESHOLD || !isXpEnabled(inviter)) {
+      if (referredXp < REFERRAL_XP_THRESHOLD || !isXpEnabled(inviter)
+        || inviter.banned === true || inviter.frozen === true
+        || inviterUserSnap.data()?.banned === true || inviterUserSnap.data()?.frozen === true) {
         resultValue = {
           referralId: referralRef.id, status: 'pending', rewardXp: 0,
           currentXp: referredXp, xpThreshold: REFERRAL_XP_THRESHOLD,

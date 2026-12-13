@@ -295,6 +295,7 @@ export function matchFromData(matchId: string, raw: Record<string, unknown> | un
             if (!tick || typeof tick !== 'object') return null;
             const row = tick as Record<string, unknown>;
             return {
+              id: asString(row.id) || undefined,
               at: asInt(row.at),
               side: row.side === 'away' ? 'away' as const : 'home' as const,
               score: asInt(row.score),
@@ -332,6 +333,8 @@ function matchWrite(match: ArenaMatchState): Record<string, unknown> {
     loadouts: match.loadouts,
     usedActionIds: match.usedActionIds,
     gameMode: match.gameMode,
+    matchType: match.matchType ?? null,
+    offlineOpponentId: match.offlineOpponentId ?? null,
     homeAllianceId: match.homeAllianceId,
     awayAllianceId: match.awayAllianceId,
     reaction: match.reaction,
@@ -464,7 +467,7 @@ export async function completeArenaMatch(input: { matchId: string }): Promise<Ar
       'Arena nəticə yazılmadı'
     )
   );
-  if (closed.result?.status === 'COMPLETED') {
+  if (closed.result?.status === 'COMPLETED' && !closed.offlineOpponentId) {
     const award = httpsCallable(functions, 'awardArenaMatchRewards');
     await award({ matchId });
   }
@@ -475,7 +478,7 @@ export async function completeArenaMatch(input: { matchId: string }): Promise<Ar
 }
 
 export async function persistArenaMatchRewards(match: ArenaMatchState): Promise<ArenaRewardRecord[]> {
-  if (match.status !== 'closed' || !match.result || match.result.status !== 'COMPLETED') return [];
+  if (match.status !== 'closed' || !match.result || match.result.status !== 'COMPLETED' || match.offlineOpponentId) return [];
   await requireFirebaseAuth();
   const award = httpsCallable<{ matchId: string }, { rewards: ArenaRewardRecord[] }>(functions, 'awardArenaMatchRewards');
   const result = await award({ matchId: sanitizeBattleId(match.matchId) });
@@ -495,6 +498,7 @@ export async function createArenaMatch(input: {
   displayNames?: Record<string, string>;
   matchId?: string;
   gameMode?: '1v1' | '5v5';
+  matchType: 'solo_random' | 'alliance';
   homeAllianceId?: string;
   awayAllianceId?: string;
 }): Promise<ArenaMatchState> {
@@ -518,6 +522,7 @@ export async function createArenaMatch(input: {
         displayNames: input.displayNames,
         serverNow: now,
         gameMode: input.gameMode,
+        matchType: input.matchType,
         homeAllianceId: input.homeAllianceId,
         awayAllianceId: input.awayAllianceId,
       });

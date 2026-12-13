@@ -2,6 +2,7 @@ export const ARENA_SCORE_WINDOW_MS = 60 * 60 * 1000;
 export const ARENA_SCORE_BUCKET_MS = 10 * 60 * 1000;
 
 export type ArenaScoreTick = {
+  id?: string;
   at: number;
   side: 'home' | 'away';
   score: number;
