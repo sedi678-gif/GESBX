@@ -1,5 +1,5 @@
 const { z } = require('zod');
-const { isXpEnabled, BOOST_STANDARD_SECONDS_PER_100_XP, BOOST_VIP_SECONDS_PER_100_XP } = require('./xpEngine');
+const { isXpEnabled, isVipBoostRate, BOOST_STANDARD_SECONDS_PER_100_XP, BOOST_VIP_SECONDS_PER_100_XP } = require('./xpEngine');
 const {
   db, HttpsError, secureCallable, getOwnedPlayer, requireOwnedPlayer, readOperation,
   ensureRateLimitTx, writeXpLedger, storedXp,
@@ -10,17 +10,6 @@ const schema = z.object({
   durationMs: z.number().int().min(10_000).max(15 * 60_000),
 }).strict();
 
-function vipBoostRate(player, now) {
-  const cosmeticsVipUntil = Number(player?.cosmetics?.vip?.expiresAt) || 0;
-  const vipUntil = Math.max(
-    Number(player?.vipExpiresAt) || 0,
-    Number(player?.creatorPanelExpiresAt) || 0,
-    cosmeticsVipUntil,
-  );
-  return player?.userPlan === 'VIP_PRO'
-    && player?.hasVipPass === true
-    && (player?.isVipLifetime === true || vipUntil > now);
-}
 
 const optionsSchema = z.object({
   userId: z.string().regex(/^\d{1,20}$/),
@@ -28,7 +17,7 @@ const optionsSchema = z.object({
 
 async function getDiscoverBoostOptions({ uid, payload }) {
   const owned = await requireOwnedPlayer(uid, payload.userId);
-  const isVip = vipBoostRate(owned.player, Date.now());
+  const isVip = isVipBoostRate(owned.player, Date.now());
   const unitSeconds = isVip ? BOOST_VIP_SECONDS_PER_100_XP : BOOST_STANDARD_SECONDS_PER_100_XP;
   const seconds = isVip
     ? [15, 30, 45, 60, 120, 180, 240, 300]
@@ -54,7 +43,7 @@ async function purchaseDiscoverBoost({ uid, payload, operationId, rateLimit }) {
     if (!isXpEnabled(owned.player)) throw new HttpsError('failed-precondition', 'XP rejimi bağlıdır.');
     const balance = storedXp(owned.player);
     const durationMs = payload.durationMs;
-    const vip = vipBoostRate(owned.player, now);
+    const vip = isVipBoostRate(owned.player, now);
     const secondsPerHundredXp = vip ? BOOST_VIP_SECONDS_PER_100_XP : BOOST_STANDARD_SECONDS_PER_100_XP;
     const unitMs = secondsPerHundredXp * 1000;
     if (durationMs % unitMs !== 0) throw new HttpsError('invalid-argument', `Bu hesab üçün boost müddəti ${secondsPerHundredXp} saniyənin qatları olmalıdır.`);
