@@ -47,7 +47,7 @@ function buildFlagSvg(flag: AllianceFlagConfig) {
       : flag.shape === 'shield'
         ? '52,0 588,0 640,76 640,260 320,420 0,260 0,76'
         : '0,0 640,0 640,420 0,420';
-  const emblem = emblemSvg.replace('<svg ', '<svg x="245" y="95" width="150" height="230" ');
+  const emblem = emblemSvg.replace('<svg width="150" height="150"', '<svg x="245" y="135" width="150" height="150"');
   return `<svg xmlns="http://www.w3.org/2000/svg" width="640" height="420" viewBox="0 0 640 420">
     <defs><linearGradient id="flagGradient" x1="0" y1="0" x2="1" y2="1"><stop stop-color="${escapeXml(flag.backgroundColor)}"/><stop offset="1" stop-color="${escapeXml(flag.accentColor)}"/></linearGradient><clipPath id="flagShape"><polygon points="${shapeClip}"/></clipPath></defs>
     <g clip-path="url(#flagShape)"><rect width="640" height="420" fill="${escapeXml(flag.backgroundColor)}"/>${patternSvg(flag)}${flag.imageUrl ? `<image href="${escapeXml(flag.imageUrl)}" x="0" y="0" width="640" height="420" preserveAspectRatio="xMidYMid slice"/>` : emblem}</g>
@@ -149,7 +149,8 @@ export default function AllianceFlag3DPreview({ flag, className }: { flag: Allia
       texture.colorSpace = THREE.SRGBColorSpace;
       texture.anisotropy = 4;
       texture.needsUpdate = true;
-      state.material.map?.dispose();
+      state.texture.dispose();
+      state.texture = texture;
       state.material.map = texture;
       state.material.needsUpdate = true;
       URL.revokeObjectURL(url);
