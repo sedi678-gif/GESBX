@@ -8414,3 +8414,17 @@
   .flagStudioLiveDot, .flagStudioSpinner { animation: none !important; }
   .allianceFlagPatternCard, .allianceFlagSwatch, .allianceFlagEmblemBtn { transition: none; }
 }
+
+/* Sapphire hardware and a softer, wind-driven cloth motion. */
+.allianceFlagPole {
+  background: linear-gradient(90deg, #334155 0%, #94a3b8 25%, #e2e8f0 48%, #64748b 74%, #1e293b 100%);
+  box-shadow: 1px 0 4px rgba(2,6,23,.6), inset 1px 0 1px rgba(255,255,255,.7);
+}
+.allianceFlagPole::before {
+  background: radial-gradient(circle at 32% 28%, #fff 0 12%, #a5b4fc 38%, #4f46e5 82%);
+  box-shadow: 0 0 9px rgba(129,140,248,.65), inset -1px -1px 2px rgba(30,27,75,.6);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .allianceFlagCloth { animation-duration: 3.2s; }
+  .allianceFlagClothShade { animation-duration: 3.2s; }
+}
