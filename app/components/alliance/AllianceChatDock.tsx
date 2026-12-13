@@ -14,10 +14,12 @@ export default function AllianceChatDock() {
   const busy = useAllianceScreenBusy();
   const [open, setOpen] = useState(false);
   const { activeAlliance, myProfile, players, globalMessages, allianceMessages, handleSendMessage } = useAllianceBrain();
-  const userName = myProfile?.displayName || user?.displayName || getLocalProfileDisplayName() || 'Oyunçu';
+  const localProfileName = getLocalProfileDisplayName();
+  const userName = (localProfileName !== 'İstifadəçi' ? localProfileName : '') || myProfile?.displayName || user?.displayName || 'Oyunçu';
   const latestAllianceMessages = allianceMessages.slice(-2);
 
   const getMessageAuthor = (message: (typeof latestAllianceMessages)[number]) => {
+    if (message.userId && message.userId === myProfile?.odId) return userName;
     const profileName = message.userId
       ? players.find((player) => player.odId === message.userId)?.displayName
       : undefined;
@@ -41,6 +43,7 @@ export default function AllianceChatDock() {
           allianceMessages={allianceMessages}
           activeAlliance={activeAlliance}
           currentUserName={userName}
+          currentUserId={myProfile?.odId}
           players={players}
           onSendMessage={(text, channel) => void handleSendMessage(text, channel)}
           onCollapse={() => setOpen(false)}
