@@ -30,7 +30,7 @@ function grantScore(
     scoreHistory: [
       ...match.scoreHistory,
       { id: `${eventId}:${eventSequence}`, at: serverNow, side: toSide, score: amount },
-    ].slice(-120),
+    ],
   };
 }
 
@@ -57,7 +57,7 @@ function transferScore(
     scoreHistory: [
       ...match.scoreHistory,
       { id: `${eventId}:${eventSequence}`, at: serverNow, side: toSide, score: taken.taken },
-    ].slice(-120),
+    ],
   };
 }
 
