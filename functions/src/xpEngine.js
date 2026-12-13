@@ -124,7 +124,7 @@ async function getLifetimeEarnedXpTx({ tx, db, playerId, player }) {
   let otherLedgerTotal = 0;
   const rewardedPostIds = new Set();
   postRewardsSnap.forEach((doc) => {
-    const postId = String(doc.data()?.postId || '');
+    const postId = String(doc.data()?.postId || doc.id || '');
     if (postId) rewardedPostIds.add(postId);
     const amount = Number(doc.data()?.amount);
     if (Number.isFinite(amount) && amount > 0) postRewardsTotal += amount;
