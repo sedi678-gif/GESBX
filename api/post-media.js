@@ -33,37 +33,6 @@ function setApprovedPostCache(postId, value) {
   approvedPostCache.set(postId, { value, expiresAt: Date.now() + APPROVED_POST_CACHE_TTL_MS });
 }
 
-function getMediaCache(key) {
-  const entry = mediaCache.get(key);
-  if (!entry || entry.expiresAt <= Date.now()) {
-    if (entry) {
-      mediaCache.delete(key);
-      mediaCacheBytes -= entry.sizeBytes;
-    }
-    return null;
-  }
-  mediaCache.delete(key);
-  mediaCache.set(key, entry);
-  return entry.value;
-}
-
-function setMediaCache(key, value, sizeBytes) {
-  const size = Math.max(1, Number(sizeBytes) || 1);
-  if (size > MEDIA_CACHE_MAX_BYTES) return;
-  const previous = mediaCache.get(key);
-  if (previous) {
-    mediaCache.delete(key);
-    mediaCacheBytes -= previous.sizeBytes;
-  }
-  while (mediaCacheBytes + size > MEDIA_CACHE_MAX_BYTES && mediaCache.size) {
-    const oldestKey = mediaCache.keys().next().value;
-    const oldest = mediaCache.get(oldestKey);
-    mediaCache.delete(oldestKey);
-    mediaCacheBytes -= oldest?.sizeBytes || 0;
-  }
-  mediaCache.set(key, { value, sizeBytes: size, expiresAt: Date.now() + MEDIA_CACHE_TTL_MS });
-  mediaCacheBytes += size;
-}
 const CONTENT_TYPES = new Set([
   'image/jpeg', 'image/png', 'image/webp',
   'video/mp4', 'video/webm', 'video/quicktime',
@@ -78,8 +47,8 @@ function isValidChunk(chunk, index, chunkCount, ownerId, contentType) {
 }
 
 
-function redirectToR2(res, key) {
-  const signedUrl = presignGet(key, 3600, String(res.req?.method || 'GET').toUpperCase());
+function redirectToR2(res, key, method) {
+  const signedUrl = presignGet(key, 3600, method);
   res.status(302);
   res.setHeader('Location', signedUrl);
   res.setHeader('Cache-Control', 'public, max-age=60, stale-while-revalidate=300');
@@ -195,12 +164,12 @@ module.exports = async function postMediaHandler(req, res) {
     if (post.mediaStorage === 'r2') {
       const key = String(post.mediaPath || '');
       if (!key.startsWith(`posts/${post.userId}/${postId}/`)) return sendJson(res, 404, { error: 'MEDIA_NOT_FOUND' });
-      return redirectToR2(res, key);
+      return redirectToR2(res, key, req.method);
     }
     const migratedKey = await migrateLegacyMediaToR2(db, postId, post);
     post = { ...post, mediaStorage: 'r2', mediaPath: migratedKey };
     setApprovedPostCache(postId, post);
-    return redirectToR2(res, migratedKey);
+    return redirectToR2(res, migratedKey, req.method);
   } catch (error) {
     const status = error instanceof ApiError ? error.status : 500;
     const known = new Set(['AUTH_HEADERS_REQUIRED', 'AUTH_TOKEN_INVALID', 'RATE_LIMITED', 'R2_CONFIGURATION_MISSING', 'INVALID_POST_ID', 'POST_NOT_FOUND', 'POST_OWNER_FORBIDDEN', 'MEDIA_PATH_INVALID', 'MEDIA_INVALID']);
