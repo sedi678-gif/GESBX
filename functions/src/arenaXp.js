@@ -4,7 +4,7 @@ const { onDocumentUpdated } = require('firebase-functions/v2/firestore');
 const {
   db, FieldValue, operationDocId, writeXpLedger, storedXp,
 } = require('./security');
-const { calculateDamageTransfer, isXpEnabled } = require('./xpEngine');
+const { calculateDamageTransfer, isXpEnabled, bakuWeekKey } = require('./xpEngine');
 
 function playerForSide(match, side) {
   const ids = side === 'home' ? match.homePlayerIds : match.awayPlayerIds;
@@ -75,6 +75,8 @@ async function processArenaMatchXp(matchId) {
         && attacker.banned !== true && defender.banned !== true
         && attacker.frozen !== true && defender.frozen !== true;
       const transfer = calculateDamageTransfer(score, storedXp(defender), eligible);
+      const sharedAllianceId = String(attacker.allianceId || '').trim();
+      const sameAlliance = Boolean(sharedAllianceId && sharedAllianceId === String(defender.allianceId || '').trim());
       const attackerAfter = storedXp(attacker) + transfer;
       const defenderAfter = storedXp(defender) - transfer;
 
@@ -86,6 +88,7 @@ async function processArenaMatchXp(matchId) {
           name: attacker.displayName || attacker.username || attacker.name || attackerId,
           allianceId: attacker.allianceId || '',
           allianceName: attacker.allianceName || '',
+          skipAllianceAggregation: sameAlliance,
           operationId: operationId + '_in', type: 'solo_arena_damage_in',
           amount: transfer, xpAfter: attackerAfter, source: matchId,
           result: { matchId, tickIndex: index, damage: score, transfer },
@@ -96,11 +99,24 @@ async function processArenaMatchXp(matchId) {
           name: defender.displayName || defender.username || defender.name || defenderId,
           allianceId: defender.allianceId || '',
           allianceName: defender.allianceName || '',
+          skipAllianceAggregation: sameAlliance,
           operationId: operationId + '_out', type: 'solo_arena_damage_out',
           amount: -transfer, xpAfter: defenderAfter, source: matchId,
           result: { matchId, tickIndex: index, damage: score, transfer },
           now: eventAt,
         });
+        if (sameAlliance && /^[A-Za-z0-9_-]{1,128}$/.test(sharedAllianceId)) {
+          const weekKey = bakuWeekKey(eventAt);
+          tx.set(db.doc(`xp_leaderboard_weekly/${weekKey}/entries/${sharedAllianceId}`), {
+            allianceId: sharedAllianceId,
+            name: String(attacker.allianceName || defender.allianceName || sharedAllianceId).slice(0, 64),
+            score: FieldValue.increment(0),
+            earnedXp: FieldValue.increment(transfer),
+            lostXp: FieldValue.increment(transfer),
+            weekKey,
+            updatedAt: FieldValue.serverTimestamp(),
+          }, { merge: true });
+        }
       }
       tx.create(processedRef, {
         matchId, index, attackerPlayerId: attackerId, defenderPlayerId: defenderId,
