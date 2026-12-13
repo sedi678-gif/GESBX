@@ -31,6 +31,7 @@ async function register(req, res) {
     const profileId = clean(req.body?.profileId, 20);
     const token = clean(req.body?.token, 4096);
     const platform = clean(req.body?.platform, 20) || 'android';
+    const notificationsEnabled = req.body?.notificationsEnabled !== false;
     if (!/^\d{1,20}$/.test(profileId) || token.length < 40 || !['android', 'ios'].includes(platform)) {
       return res.status(400).json({ error: 'PUSH_REGISTRATION_INVALID' });
     }
@@ -40,11 +41,11 @@ async function register(req, res) {
       return res.status(403).json({ error: 'PROFILE_ACCOUNT_MISMATCH' });
     }
     await db.doc(`push_devices/${tokenId(token)}`).set({
-      profileId, firebaseUid: identity.uid, token, platform, enabled: true,
-      updatedAt: Date.now(), lastSeenAt: Date.now(),
+      profileId, firebaseUid: identity.uid, token, platform, enabled: notificationsEnabled,
+      notificationsEnabled, updatedAt: Date.now(), lastSeenAt: Date.now(),
     }, { merge: true });
     console.info('[Push] device token registered:', { profileId, platform });
-    return res.status(200).json({ registered: true });
+    return res.status(200).json({ registered: true, notificationsEnabled });
   } catch (error) {
     console.error('[Push] token registration failed:', error?.message || error);
     if (Number(error?.code) === 8 || error?.code === 'RESOURCE_EXHAUSTED') {
@@ -174,8 +175,16 @@ async function send(req, res) {
     const tokens = devices.docs.map((doc) => ({ ref: doc.ref, token: doc.data().token, enabled: doc.data().enabled }))
       .filter((item) => item.enabled === true && typeof item.token === 'string' && item.token.length > 40);
     if (!tokens.length) {
-      console.warn('[Push] no registered Android/iOS device for recipient:', { recipientId: targetId, type });
-      return res.status(200).json({ sent: false, saved: !isIncomingCall, reason: 'NO_REGISTERED_DEVICE' });
+      const hasAnyDevice = devices.docs.length > 0;
+      console.warn(hasAnyDevice
+        ? '[Push] recipient device exists but Android notifications are disabled:'
+        : '[Push] no registered Android/iOS device for recipient:',
+        { recipientId: targetId, type, registeredDevices: devices.docs.length });
+      return res.status(200).json({
+        sent: false,
+        saved: !isIncomingCall,
+        reason: hasAnyDevice ? 'NOTIFICATIONS_DISABLED' : 'NO_REGISTERED_DEVICE',
+      });
     }
 
     const messaging = getMessaging(getAdminApp());
