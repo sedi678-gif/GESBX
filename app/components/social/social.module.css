@@ -5747,3 +5747,84 @@
   .msgHubPage .msgChatRow,
   .msgHubPage .msgChatRow .msgHubAvatar { transition: none !important; }
 }
+
+
+/* WhatsApp-style inbox: one continuous list with gentle separators, not separate cards. */
+.msgHubPage .msgChatRow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 !important;
+  min-height: 74px;
+  padding: 11px 14px !important;
+  border: 0 !important;
+  border-bottom: 1px solid rgba(190, 205, 232, .14) !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  transform: none !important;
+  transition: background-color 150ms ease;
+}
+.msgHubPage .msgChatRow:last-child {
+  border-bottom-color: transparent !important;
+}
+.msgHubPage .msgChatRow:active {
+  background: rgba(167, 139, 250, .075) !important;
+}
+.msgHubPage .msgChatRow.msgChatUnread {
+  background: transparent !important;
+  border-color: rgba(190, 205, 232, .14) !important;
+  box-shadow: none !important;
+}
+.msgHubPage .msgChatName {
+  color: #f3f4fb !important;
+  font-size: 15px !important;
+  font-weight: 700 !important;
+}
+.msgHubPage .msgChatTime {
+  color: #aebbd0 !important;
+  font-size: 11px !important;
+  font-weight: 500 !important;
+}
+.msgHubPage .msgChatRow .msgChatPreview {
+  display: block !important;
+  width: auto !important;
+  margin: 4px 0 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: #aebbd0 !important;
+  font-size: 13px !important;
+  line-height: 1.35 !important;
+  font-weight: 400 !important;
+}
+.msgHubPage .msgChatRow .msgChatUnreadText {
+  display: inline !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: #c4b5fd !important;
+  font-size: 14px !important;
+  line-height: 1.35 !important;
+  font-weight: 650 !important;
+}
+.msgHubPage .msgChatRow .msgHubAvatar,
+.msgHubPage .msgChatRow.msgChatUnread .msgHubAvatar {
+  border: 1px solid rgba(167, 139, 250, .42) !important;
+  box-shadow: none !important;
+}
+@media (max-width: 420px) {
+  .msgHubPage .msgChatRow { min-height: 70px; padding: 10px 12px !important; }
+  .msgHubPage .msgChatName { font-size: 14px !important; }
+  .msgHubPage .msgChatTime { font-size: 10px !important; }
+  .msgHubPage .msgChatRow .msgChatPreview { font-size: 13px !important; }
+  .msgHubPage .msgChatRow .msgChatUnreadText { font-size: 14px !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .msgHubPage .msgChatRow { transition: none !important; }
+}
