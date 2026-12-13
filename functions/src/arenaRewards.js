@@ -1,7 +1,7 @@
 /* eslint @typescript-eslint/no-require-imports: off */
 const { onCall, HttpsError } = require('firebase-functions/v2/https');
 const { getFirestore } = require('firebase-admin/firestore');
-const { ADMIN_UIDS, adminUid, operationDocId, writeXpLedger, bakuDayKey, FieldValue, storedXp } = require('./security');
+const { ADMIN_UIDS, adminUid, bakuDayKey, FieldValue } = require('./security');
 const { planWeeklyRewards } = require('./arenaWeeklyPlanner');
 const { processArenaMatchXp } = require('./arenaXp');
 
