@@ -29,6 +29,10 @@ export default function PushNotificationsBootstrap() {
       } catch (error) {
         if (!active) return;
         console.warn('[GESBX Push] Cihaz qeydiyyatı alınmadı:', error);
+        const reason = error instanceof Error ? error.message : String(error);
+        // A quota failure is a project-level block, not a transient device issue.
+        // Retrying it here would multiply Firestore writes while the project is throttled.
+        if (reason.includes('FIRESTORE_QUOTA_EXCEEDED')) return;
         if (attempt < 3) {
           attempt += 1;
           retryTimer = window.setTimeout(() => void register(), attempt * 2500);
