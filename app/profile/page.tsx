@@ -842,7 +842,7 @@ function ProfilePageContent() {
   }, [currentUser.id]);
 
   useEffect(() => {
-    if (!/^\\d{1,20}$/.test(userId)) {
+    if (!/^\d{1,20}$/.test(userId)) {
       setBoostOptionsReady(false);
       return;
     }
