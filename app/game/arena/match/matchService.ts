@@ -295,6 +295,7 @@ export function matchFromData(matchId: string, raw: Record<string, unknown> | un
             if (!tick || typeof tick !== 'object') return null;
             const row = tick as Record<string, unknown>;
             return {
+              id: asString(row.id) || undefined,
               at: asInt(row.at),
               side: row.side === 'away' ? 'away' as const : 'home' as const,
               score: asInt(row.score),
