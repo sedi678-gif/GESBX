@@ -58,7 +58,8 @@ function grantScore(
   match: ArenaMatchState,
   toSide: ArenaSide,
   amount: number,
-  serverNow: number
+  serverNow: number,
+  eventId: string
 ): ArenaMatchState {
   if (amount <= 0) return match;
   if ((effectsOf(match).frozenUntil[toSide] ?? 0) > serverNow) return match;
@@ -72,7 +73,7 @@ function grantScore(
     },
     scoreHistory: [
       ...match.scoreHistory,
-      { at: serverNow, side: toSide, score: amount },
+      { id: `${eventId}:${match.scoreHistory.length}`, at: serverNow, side: toSide, score: amount },
     ].slice(-120),
   };
 }
@@ -97,7 +98,8 @@ function transferScore(
   fromSide: ArenaSide,
   toSide: ArenaSide,
   amount: number,
-  serverNow: number
+  serverNow: number,
+  eventId: string
 ): ArenaMatchState {
   if (amount <= 0) return match;
   const taken = takeOfficialScore(match.sideScores[fromSide], amount, ARENA_TRANSFER_MAX);
@@ -112,7 +114,7 @@ function transferScore(
     },
     scoreHistory: [
       ...match.scoreHistory,
-      { at: serverNow, side: toSide, score: taken.taken },
+      { id: `${eventId}:${match.scoreHistory.length}`, at: serverNow, side: toSide, score: taken.taken },
     ].slice(-120),
   };
 }
@@ -321,9 +323,9 @@ export function resolveArenaCardEffect(input: {
     const previous = prior.lastPlayByPlayer[playerId];
     if (!previous || previous.damage <= 0 || previous.cancelled) reject('2X üçün əvvəlki kartın XP zərəri yoxdur');
     if (previous.effectCardId === 'ogru' || previous.cardId === 'ogru') {
-      next = transferScore(next, opposite(side), side, previous.damage, serverNow);
+      next = transferScore(next, opposite(side), side, previous.damage, serverNow, actionId);
     } else {
-      next = grantScore(next, side, previous.damage, serverNow);
+      next = grantScore(next, side, previous.damage, serverNow, actionId);
     }
     next = {
       ...next,
@@ -337,7 +339,7 @@ export function resolveArenaCardEffect(input: {
     const cancels = outcome.cancels;
     chain = outcome.chain;
     if (cancels && last && last.damage > 0 && !last.reflected) {
-      next = transferScore(next, last.side, side, last.damage, serverNow);
+      next = transferScore(next, last.side, side, last.damage, serverNow, actionId);
     }
     next = {
       ...next,
@@ -353,13 +355,13 @@ export function resolveArenaCardEffect(input: {
       },
     };
     summary = next.effects.lastSummary;
-    next = grantScore(next, side, totalDamage, serverNow);
+    next = grantScore(next, side, totalDamage, serverNow, actionId);
   } else if (effectCard === 'guzgu') {
     const last = prior.lastPlay;
     const canReflect = canReflectAttack(last, playerId);
     chain = canReflect ? 'REFLECT' : 'ATTACK';
     if (canReflect && last) {
-      next = transferScore(next, last.side, side, last.damage, serverNow);
+      next = transferScore(next, last.side, side, last.damage, serverNow, actionId);
       next = {
         ...next,
         effects: {
@@ -371,7 +373,7 @@ export function resolveArenaCardEffect(input: {
       };
       summary = 'Güzgü hücumu əks etdirdi';
     }
-    next = grantScore(next, side, totalDamage, serverNow);
+    next = grantScore(next, side, totalDamage, serverNow, actionId);
   } else if (effectCard === 'tikanli') {
     const lastOpponentPlay = prior.lastPlay;
     if (
@@ -409,7 +411,7 @@ export function resolveArenaCardEffect(input: {
     };
     summary = 'Tikanlı Məftil rəqibin son kartını yenidən oynadır';
   } else if (cardId === 'ogru' || resolvedCard === 'ogru') {
-    next = transferScore(next, opposite(side), side, totalDamage, serverNow);
+    next = transferScore(next, opposite(side), side, totalDamage, serverNow, actionId);
     summary = 'Oğru oğurladı';
   } else if (resolvedCard === 'sehrbaz' || cardId === 'sehrbaz') {
     if (opponentId) {
@@ -417,7 +419,7 @@ export function resolveArenaCardEffect(input: {
       next = swapped.match;
       replaced = swapped.replaced;
     }
-    next = grantScore(next, side, totalDamage, serverNow);
+    next = grantScore(next, side, totalDamage, serverNow, actionId);
     summary = replaced ? `Sehrbaz ${replaced.from} → ${replaced.to}` : 'Sehrbaz';
   } else if (resolvedCard === 'casus' || cardId === 'casus') {
     if (opponentId) {
@@ -425,7 +427,7 @@ export function resolveArenaCardEffect(input: {
       next = spy.match;
       revealedCardIds = spy.ids;
     }
-    next = grantScore(next, side, totalDamage, serverNow);
+    next = grantScore(next, side, totalDamage, serverNow, actionId);
     summary = `Casus ${revealedCardIds.length} kart göstərdi`;
   } else if (match.gameMode === '1v1' && effectCard === 'felaket' && effectMode === 'tsunami') {
     next = drainOpponentEnergy(next, side, 4);
@@ -438,7 +440,7 @@ export function resolveArenaCardEffect(input: {
     peak = peakTenMinuteWindow(next.scoreHistory, defSide, serverNow);
     slaveStatus = peak.score > 0 ? 'success' : 'failed';
     if (slaveStatus === 'success') {
-      next = transferScore(next, defSide, side, Math.min(ARENA_TRANSFER_MAX, peak.score), serverNow);
+      next = transferScore(next, defSide, side, Math.min(ARENA_TRANSFER_MAX, peak.score), serverNow, actionId);
     }
     next = {
       ...next,
@@ -460,11 +462,11 @@ export function resolveArenaCardEffect(input: {
     if (!slave || slave.attackerId === playerId) reject('REJECT');
     if (slave.status !== 'failed' && slave.status !== 'success') reject('REJECT');
     const boosted = Math.min(ARENA_TRANSFER_MAX, slave.peak.score * 2);
-    next = transferScore(next, opposite(side), side, boosted, serverNow);
+    next = transferScore(next, opposite(side), side, boosted, serverNow, actionId);
     peak = { ...slave.peak, score: boosted };
     summary = 'Üsyan 2X interval tətbiq etdi';
   } else {
-    next = grantScore(next, side, totalDamage, serverNow);
+    next = grantScore(next, side, totalDamage, serverNow, actionId);
     summary =
       cardId === 'duman'
         ? 'Duman növbəti kartı gizlədir'
@@ -480,7 +482,7 @@ export function resolveArenaCardEffect(input: {
   }
 
   if (replayed && prior.forcedReplay && prior.forcedReplay.ownerSide !== side && totalDamage > 0) {
-    next = transferScore(next, side, prior.forcedReplay.ownerSide, Math.floor(totalDamage * 0.5), serverNow);
+    next = transferScore(next, side, prior.forcedReplay.ownerSide, Math.floor(totalDamage * 0.5), serverNow, actionId);
   }
 
   if (effectCard === 'qutb' && effectMode === 'ice' && !deferClick && match.gameMode !== '1v1') {
