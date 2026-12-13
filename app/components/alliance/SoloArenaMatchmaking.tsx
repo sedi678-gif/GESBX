@@ -58,7 +58,7 @@ export default function SoloArenaMatchmaking() {
   }, [queue.state, refreshOfflineOpponents, userId]);
 
   useEffect(() => {
-    if (queue.state !== 'waiting' || !userId) return undefined;
+    if (queue.state !== 'waiting' || !userId || offlineBusyId) return undefined;
     let running = false;
     const timer = window.setInterval(() => {
       if (running) return;
@@ -69,7 +69,7 @@ export default function SoloArenaMatchmaking() {
         .finally(() => { running = false; });
     }, 8_000);
     return () => window.clearInterval(timer);
-  }, [queue.state, userId]);
+  }, [offlineBusyId, queue.state, userId]);
 
   useEffect(() => {
     if (!queue.matchId) {
@@ -83,7 +83,7 @@ export default function SoloArenaMatchmaking() {
   }, [queue.matchId]);
 
   const startSearch = useCallback(async () => {
-    if (!userId || busy) return;
+    if (!userId || busy || offlineBusyId) return;
     setBusy(true);
     setError(null);
     try {
@@ -94,10 +94,10 @@ export default function SoloArenaMatchmaking() {
     } finally {
       setBusy(false);
     }
-  }, [busy, userId]);
+  }, [busy, offlineBusyId, userId]);
 
   const cancelSearch = useCallback(async () => {
-    if (!userId || busy) return;
+    if (!userId || busy || offlineBusyId) return;
     setBusy(true);
     setError(null);
     try {
@@ -108,7 +108,7 @@ export default function SoloArenaMatchmaking() {
     } finally {
       setBusy(false);
     }
-  }, [busy, userId]);
+  }, [busy, offlineBusyId, userId]);
 
   const closeTable = useCallback(() => {
     setTableOpen(false);
@@ -140,7 +140,7 @@ export default function SoloArenaMatchmaking() {
           <div className={styles.soloArenaPanel}>
             <strong>Rəqib axtarılır…</strong>
             <span>1v1 · Rəqib axtarılır</span>
-            <button type="button" className={styles.soloArenaCancel} disabled={busy} onClick={() => void cancelSearch()}>
+            <button type="button" className={styles.soloArenaCancel} disabled={busy || Boolean(offlineBusyId)} onClick={() => void cancelSearch()}>
               Axtarışı dayandır
             </button>
           </div>
@@ -165,7 +165,7 @@ export default function SoloArenaMatchmaking() {
             <AllianceMapRoundBtn
               icon={<span aria-hidden="true">⚔️</span>}
               label="HÜCUM"
-              disabled={!userId || busy}
+              disabled={!userId || busy || Boolean(offlineBusyId)}
               onClick={() => void startSearch()}
               title="1-ə 1 döyüş axtar"
             />
