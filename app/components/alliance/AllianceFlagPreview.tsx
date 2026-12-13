@@ -9,6 +9,7 @@ interface AllianceFlagPreviewProps {
   flag: AllianceFlagConfig;
   size?: 'sm' | 'md' | 'lg' | 'hub';
   wave?: boolean;
+  pole?: boolean;
 }
 
 function FlagFace({
@@ -32,6 +33,7 @@ function FlagFace({
           '--flag-bg': flag.backgroundColor,
           '--flag-accent': flag.accentColor,
           '--flag-third': flag.thirdColor || '#f8fafc',
+          ...(extraClass === styles.allianceFlagClothFace ? { border: 0, borderRadius: 0, boxShadow: 'none', outline: 0 } : {}),
           ...(filterId ? { filter: `url(#${filterId}) saturate(1.18) contrast(1.08)` } : {}),
         } as React.CSSProperties
       }
@@ -48,7 +50,7 @@ function FlagFace({
   );
 }
 
-export default function AllianceFlagPreview({ flag, size = 'md', wave = false }: AllianceFlagPreviewProps) {
+export default function AllianceFlagPreview({ flag, size = 'md', wave = false, pole = true }: AllianceFlagPreviewProps) {
   const filterId = `allianceFlagWave-${useId().replace(/:/g, '')}`;
   const sizeClass =
     size === 'lg'
@@ -88,7 +90,7 @@ export default function AllianceFlagPreview({ flag, size = 'md', wave = false }:
           </filter>
         </defs>
       </svg>
-      <span className={styles.allianceFlagPole} aria-hidden />
+      {pole && <span className={styles.allianceFlagPole} aria-hidden />}
       <div className={styles.allianceFlagCloth} data-shape={shape}>
         <FlagFace flag={flag} sizeClass={sizeClass} extraClass={styles.allianceFlagClothFace} filterId={filterId} />
         <span className={styles.allianceFlagClothShade} aria-hidden />
