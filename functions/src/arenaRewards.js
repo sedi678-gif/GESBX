@@ -4,6 +4,7 @@ const { getFirestore } = require('firebase-admin/firestore');
 const { ADMIN_UIDS, adminUid, bakuDayKey, FieldValue } = require('./security');
 const { planWeeklyRewards } = require('./arenaWeeklyPlanner');
 const { processArenaMatchXp } = require('./arenaXp');
+const { settlePendingReferralsForPlayer } = require('./referrals');
 
 const db = getFirestore();
 const REGION = 'us-central1';
@@ -17,6 +18,11 @@ async function awardSoloArenaXp(uid, matchId) {
   if (preflightProofSnap.data()?.offlineOpponentId || preflightMatchSnap.data()?.offlineOpponentId) return [];
   // Ensure all damage ticks are applied before the match is considered settled.
   const processed = await processArenaMatchXp(matchId);
+  await Promise.all((processed.xpEarnedPlayerIds || []).map((playerId) =>
+    settlePendingReferralsForPlayer(playerId, { referred: true }).catch((error) => {
+      console.error('[Arena XP referral settlement] failed:', error?.message || error);
+    })
+  ));
   return db.runTransaction(async (tx) => {
     const [matchSnap, proofSnap, oldReward] = await Promise.all([
       tx.get(matchRef), tx.get(matchProofRef), tx.get(matchRewardRef),
