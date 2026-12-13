@@ -93,12 +93,11 @@ module.exports = async function xpStatisticsHandler(req, res) {
       ))),
     ]);
 
-    const lifetimeLedgerXp = Math.max(
-      0,
-      positiveXp(ledgerAggregate.data()?.total) - positiveXp(postLedgerAggregate.data()?.total),
-    );
-    const lifetimePostRewardXp = positiveXp(postRewardsAggregate.data()?.total);
-    const lifetimeEarnedXp = lifetimeLedgerXp + lifetimePostRewardXp;
+    const totalLedgerXp = positiveXp(ledgerAggregate.data()?.total);
+    const postLedgerXp = positiveXp(postLedgerAggregate.data()?.total);
+    const postRewardXp = positiveXp(postRewardsAggregate.data()?.total);
+    const nonPostLedgerXp = Math.max(0, totalLedgerXp - postLedgerXp);
+    const lifetimeEarnedXp = nonPostLedgerXp + Math.max(postLedgerXp, postRewardXp);
 
     // Daily leaderboard entries are maintained transactionally alongside XP
     // ledger writes. Read only the 30 visible days instead of scanning history.
