@@ -256,7 +256,7 @@ async function checkReferralActivation({ uid, payload, operationId, rateLimit, i
     });
     if (referredXp < REFERRAL_XP_THRESHOLD) {
       if (needsLifetimeBackfill) tx.set(referredPlayerRef, { lifetimeXpEarned: referredXp, lifetimeXpBackfilledAt: FieldValue.serverTimestamp() }, { merge: true });
-      return {
+      const result = {
         referralId: referralRef.id,
         status: 'pending',
         xpThreshold: REFERRAL_XP_THRESHOLD,
@@ -264,6 +264,9 @@ async function checkReferralActivation({ uid, payload, operationId, rateLimit, i
         progressPercent: Math.round((referredXp / REFERRAL_XP_THRESHOLD) * 100),
         notActive: true,
       };
+      tx.create(operationRef, { authUid: uid, operationId, action: 'checkReferralActivation', result, createdAt: FieldValue.serverTimestamp() });
+      tx.set(rate.ref, rate.next);
+      return result;
     }
 
     const inviterPlayerRef = db.doc(`players/${referral.inviterPlayerId}`);
