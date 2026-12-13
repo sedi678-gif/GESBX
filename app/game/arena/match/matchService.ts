@@ -467,7 +467,7 @@ export async function completeArenaMatch(input: { matchId: string }): Promise<Ar
       'Arena nəticə yazılmadı'
     )
   );
-  if (closed.result?.status === 'COMPLETED') {
+  if (closed.result?.status === 'COMPLETED' && !closed.offlineOpponentId) {
     const award = httpsCallable(functions, 'awardArenaMatchRewards');
     await award({ matchId });
   }
@@ -478,7 +478,7 @@ export async function completeArenaMatch(input: { matchId: string }): Promise<Ar
 }
 
 export async function persistArenaMatchRewards(match: ArenaMatchState): Promise<ArenaRewardRecord[]> {
-  if (match.status !== 'closed' || !match.result || match.result.status !== 'COMPLETED') return [];
+  if (match.status !== 'closed' || !match.result || match.result.status !== 'COMPLETED' || match.offlineOpponentId) return [];
   await requireFirebaseAuth();
   const award = httpsCallable<{ matchId: string }, { rewards: ArenaRewardRecord[] }>(functions, 'awardArenaMatchRewards');
   const result = await award({ matchId: sanitizeBattleId(match.matchId) });
