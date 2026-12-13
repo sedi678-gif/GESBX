@@ -968,22 +968,28 @@ export async function initZegoCallKit(
         (ZIM as unknown as { getInstance?: () => ZimLike }).getInstance?.() ||
         pickZimFromKit(zp);
       if (!zim) throw new Error('ZEGO ZIM bağlantısı yaradılmadı.');
+      // Register invitation listeners BEFORE login. ZEGO can deliver an
+      // offline call invitation immediately as login completes; binding after
+      // login creates a race in which the first incoming-call event is lost.
+      activeUserId = zegoUserId;
+      activeUserName = zegoName;
+      bindZimListeners(zim);
       await zim.login(zegoUserId, {
         userName: zegoName,
         token: zimToken,
         isOfflineLogin: false,
       });
       zimRef = zim;
-      bindZimListeners(zim);
-
       zpInstance = zp;
-      activeUserId = zegoUserId;
-      activeUserName = zegoName;
       return zp;
     } catch (err) {
       lastInitError = err instanceof Error ? err.message : 'Zego init xətası';
       console.error('[Zego] init failed:', err);
       zpInstance = null;
+      zimRef = null;
+      zimBound = false;
+      activeUserId = '';
+      activeUserName = '';
       return null;
     }
   })().finally(() => {
