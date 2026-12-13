@@ -8082,3 +8082,335 @@
   position: relative;
   z-index: 1201;
 }
+
+
+/* ── Alliance Flag Studio: modern glass + indigo/violet identity ── */
+.allianceFlagEditorSheet {
+  gap: 16px;
+  color: #eef2ff;
+}
+.flagStudioHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 3px 2px 0;
+}
+.flagStudioHeader h3 {
+  margin: 7px 0 4px;
+  color: #f8fafc;
+  font-size: 21px;
+  line-height: 1.15;
+  font-weight: 900;
+  letter-spacing: -0.6px;
+}
+.flagStudioHeader p {
+  margin: 0;
+  color: #a5b4fc;
+  font-size: 11px;
+  line-height: 1.5;
+}
+.flagStudioEyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #a5b4fc;
+  font-size: 9px;
+  font-weight: 900;
+  letter-spacing: 1.6px;
+}
+.flagStudioCrest {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  flex: 0 0 auto;
+  border: 1px solid rgba(167, 139, 250, .35);
+  border-radius: 15px;
+  color: #c4b5fd;
+  background: linear-gradient(145deg, rgba(99,102,241,.25), rgba(14,165,233,.13));
+  box-shadow: 0 8px 24px rgba(79,70,229,.18), inset 0 1px rgba(255,255,255,.1);
+}
+.flagStudioStage {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  padding: 13px 12px 11px;
+  border: 1px solid rgba(129,140,248,.28);
+  border-radius: 20px;
+  background:
+    radial-gradient(ellipse at 50% 45%, rgba(99,102,241,.23), transparent 58%),
+    linear-gradient(145deg, #111b3b 0%, #17153d 48%, #101d36 100%);
+  box-shadow: 0 16px 34px rgba(2,6,23,.28), inset 0 1px rgba(255,255,255,.06);
+}
+.flagStudioStageGlow {
+  position: absolute;
+  z-index: -1;
+  width: 180px;
+  height: 110px;
+  left: 50%;
+  top: 44%;
+  transform: translate(-50%,-50%);
+  border-radius: 50%;
+  background: rgba(99,102,241,.25);
+  filter: blur(35px);
+  pointer-events: none;
+}
+.flagStudioStageTop, .flagStudioStageBottom {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  color: #a5b4fc;
+  font-size: 8px;
+  font-weight: 800;
+  letter-spacing: .65px;
+}
+.flagStudioStageTop > span:first-child, .flagStudioStageBottom > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.flagStudioStageTop > span:last-child {
+  max-width: 52%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: #c7d2fe;
+  text-transform: none;
+  letter-spacing: 0;
+}
+.flagStudioLiveDot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #34d399;
+  box-shadow: 0 0 9px #34d399;
+  animation: flagLivePulse 1.8s ease-in-out infinite;
+}
+.flagStudioStage .allianceFlagEditorPreviewRow {
+  position: relative;
+  min-height: 155px;
+  align-items: center;
+  padding: 12px 0 15px;
+}
+.flagStudioStageBottom {
+  color: #818eb9;
+  font-size: 8px;
+  letter-spacing: 0;
+}
+.flagStudioSaved { color: #6ee7b7 !important; }
+.flagStudioPermission {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 11px 12px;
+  border: 1px solid rgba(167,139,250,.2);
+  border-radius: 12px;
+  background: rgba(99,102,241,.1);
+  color: #c7d2fe;
+  font-size: 10px;
+  font-weight: 700;
+}
+.allianceFlagTabs {
+  gap: 5px;
+  padding: 5px;
+  border-color: rgba(129,140,248,.18);
+  border-radius: 14px;
+  background: rgba(15,23,42,.72);
+}
+.allianceFlagTab {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 8px 3px;
+  border-radius: 10px;
+  color: #94a3b8;
+  font-size: 10px;
+  transition: color .2s ease, background .2s ease, box-shadow .2s ease;
+}
+.allianceFlagTabActive {
+  color: #f5f3ff;
+  background: linear-gradient(135deg, rgba(99,102,241,.32), rgba(139,92,246,.2));
+  box-shadow: inset 0 0 0 1px rgba(167,139,250,.25), 0 4px 12px rgba(79,70,229,.12);
+}
+.flagStudioSectionTitle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 3px;
+  color: #e0e7ff;
+  font-size: 11px;
+  font-weight: 850;
+}
+.flagStudioSectionTitle small {
+  color: #818eb9;
+  font-size: 8px;
+  font-weight: 800;
+  letter-spacing: .55px;
+}
+.allianceFlagShapes { gap: 7px; }
+.allianceFlagPatternBtn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  min-height: 65px;
+  padding: 9px 4px;
+  border-color: rgba(129,140,248,.2);
+  border-radius: 12px;
+  background: linear-gradient(145deg, rgba(30,41,79,.75), rgba(15,23,42,.75));
+  color: #c7d2fe;
+  font-size: 9px;
+}
+.flagShapeGlyph { color: #a5b4fc; font-size: 22px; line-height: 1; }
+.allianceFlagPatternBtnActive {
+  border-color: rgba(129,140,248,.75);
+  background: linear-gradient(145deg, rgba(79,70,229,.32), rgba(49,46,129,.28));
+  color: #e0e7ff;
+  box-shadow: 0 0 0 1px rgba(129,140,248,.13), 0 6px 16px rgba(79,70,229,.14);
+}
+.allianceFlagPatternGrid { gap: 8px; }
+.allianceFlagPatternCard {
+  min-width: 0;
+  gap: 7px;
+  padding: 9px 5px 8px;
+  border-color: rgba(129,140,248,.17);
+  border-radius: 12px;
+  background: rgba(15,23,42,.62);
+  color: #c7d2fe;
+  font-size: 9px;
+  transition: border-color .18s ease, transform .18s ease, background .18s ease;
+}
+.allianceFlagPatternCard:active { transform: scale(.97); }
+.allianceFlagPatternCardActive {
+  border-color: rgba(129,140,248,.8);
+  background: rgba(79,70,229,.18);
+  color: #e0e7ff;
+  box-shadow: 0 0 0 1px rgba(129,140,248,.12);
+}
+.allianceFlagSwatches { gap: 10px; }
+.allianceFlagSwatch {
+  width: 30px;
+  height: 30px;
+  border: 2px solid rgba(255,255,255,.2);
+  border-radius: 50%;
+  box-shadow: inset 0 1px 2px rgba(255,255,255,.12), 0 3px 8px rgba(0,0,0,.2);
+  transition: transform .18s ease, box-shadow .18s ease;
+}
+.allianceFlagSwatchActive {
+  border-color: #fff;
+  box-shadow: 0 0 0 3px rgba(129,140,248,.36), 0 0 14px rgba(129,140,248,.24);
+  transform: scale(1.08);
+}
+.flagCustomColor {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  overflow: hidden;
+  border: 1px dashed rgba(196,181,253,.6);
+  border-radius: 50%;
+  color: #ddd6fe;
+  background: rgba(99,102,241,.14);
+  font-size: 20px;
+  cursor: pointer;
+}
+.flagCustomColor input {
+  position: absolute;
+  inset: -8px;
+  width: 46px;
+  height: 46px;
+  opacity: 0;
+  cursor: pointer;
+}
+.allianceFlagEmblems { gap: 8px; }
+.allianceFlagEmblemBtn {
+  width: 42px;
+  height: 42px;
+  border-color: rgba(129,140,248,.2);
+  border-radius: 13px;
+  background: linear-gradient(145deg, rgba(30,41,79,.85), rgba(15,23,42,.85));
+  color: #fff;
+  font-size: 21px;
+  transition: transform .18s ease, border-color .18s ease, background .18s ease;
+}
+.allianceFlagEmblemBtn:active { transform: scale(.92); }
+.allianceFlagEmblemBtnActive {
+  border-color: #a78bfa;
+  background: linear-gradient(145deg, rgba(99,102,241,.35), rgba(139,92,246,.28));
+  box-shadow: 0 0 0 2px rgba(139,92,246,.14), 0 5px 16px rgba(79,70,229,.2);
+}
+.allianceFlagSaveBtn {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 9px;
+  min-height: 48px;
+  margin-top: 2px;
+  border: 1px solid rgba(165,180,252,.45);
+  border-radius: 14px;
+  background: linear-gradient(110deg, #4338ca 0%, #6d28d9 55%, #7c3aed 100%);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 900;
+  letter-spacing: .1px;
+  box-shadow: 0 9px 22px rgba(79,70,229,.25), inset 0 1px rgba(255,255,255,.18);
+}
+.allianceFlagSaveBtn:disabled { opacity: .6; }
+.allianceFlagPhotoHint { color: #a5b4fc; font-size: 11px; line-height: 1.55; }
+.allianceFlagImageDrop {
+  min-height: 168px;
+  gap: 10px;
+  border: 1.5px dashed rgba(129,140,248,.55);
+  border-radius: 16px;
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(99,102,241,.17), transparent 65%),
+    rgba(15,23,42,.65);
+  color: #e0e7ff;
+}
+.allianceFlagImageDrop strong { font-size: 12px; }
+.allianceFlagImageDropImg { height: 130px; object-fit: contain; }
+.allianceFlagImageDropLabel { color: #9ca3c9; font-size: 9px; }
+.flagUploadIcon {
+  display: grid;
+  place-items: center;
+  width: 54px;
+  height: 54px;
+  border: 1px solid rgba(165,180,252,.35);
+  border-radius: 17px;
+  background: rgba(99,102,241,.17);
+  color: #c4b5fd;
+}
+.allianceFlagRemoveImageBtn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 42px;
+  border: 1px solid rgba(248,113,113,.3);
+  border-radius: 12px;
+  background: rgba(127,29,29,.16);
+  color: #fca5a5;
+}
+.flagStudioError {
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid rgba(248,113,113,.3);
+  border-radius: 11px;
+  background: rgba(127,29,29,.18);
+  color: #fecaca;
+  font-size: 10px;
+  line-height: 1.45;
+}
+.flagStudioSpinner { animation: flagStudioSpin 1s linear infinite; }
+@keyframes flagStudioSpin { to { transform: rotate(360deg); } }
+@keyframes flagLivePulse { 50% { opacity: .45; transform: scale(.82); } }
+@media (prefers-reduced-motion: reduce) {
+  .flagStudioLiveDot, .flagStudioSpinner { animation: none !important; }
+  .allianceFlagPatternCard, .allianceFlagSwatch, .allianceFlagEmblemBtn { transition: none; }
+}
