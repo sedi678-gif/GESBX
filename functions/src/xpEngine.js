@@ -28,7 +28,7 @@ function calculatePostXp(dailyPostNumber) {
 }
 
 function isXpEnabled(player) {
-  return player?.xpModeEnabled !== false;
+  return player?.proPanelActive !== true && player?.xpModeEnabled !== false;
 }
 
 function writeXpLedgerTx({ tx, db, FieldValue, ref, input, now = Date.now() }) {
