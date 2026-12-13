@@ -394,6 +394,151 @@ async function getMyReferrals({ uid, payload, operationId, rateLimit, ip }) {
   });
 }
 
+
+async function settleThresholdReferral(referralId) {
+  const referralRef = db.doc(`referrals/${referralId}`);
+  const now = Date.now();
+  return db.runTransaction(async (tx) => {
+    const referralSnap = await tx.get(referralRef);
+    if (!referralSnap.exists) return { settled: false, reason: 'referral_missing' };
+    const referral = referralSnap.data() || {};
+    if (referral.status !== 'pending') return { settled: false, reason: 'not_pending' };
+
+    const inviteeRef = db.doc(`players/${referral.referredPlayerId}`);
+    const inviterRef = db.doc(`players/${referral.inviterPlayerId}`);
+    const inviterUserRef = db.doc(`users/${referral.inviterPlayerId}`);
+    const deterministicId = `referral_activate_${referralId}`;
+    const ledgerRef = db.doc(`xp_ledger/${operationDocId(referral.inviterUid, deterministicId)}`);
+    const notificationId = crypto.createHash('sha256').update(`referral_reward:${referralId}`).digest('hex').slice(0, 40);
+    const notificationRef = db.doc(`user_notifications/${referral.inviterPlayerId}/items/${notificationId}`);
+
+    const [inviteeSnap, inviterSnap, inviterUserSnap, ledgerSnap, notificationSnap] = await Promise.all([
+      tx.get(inviteeRef), tx.get(inviterRef), tx.get(inviterUserRef), tx.get(ledgerRef), tx.get(notificationRef),
+    ]);
+    if (!inviteeSnap.exists || !inviterSnap.exists || !inviterUserSnap.exists) {
+      return { settled: false, reason: 'profile_missing' };
+    }
+
+    const invitee = inviteeSnap.data() || {};
+    const inviter = inviterSnap.data() || {};
+    const inviterUser = inviterUserSnap.data() || {};
+    if (invitee.firebaseUid !== referral.referredUid
+      || inviter.firebaseUid !== referral.inviterUid
+      || inviterUser.firebaseUid !== referral.inviterUid) {
+      return { settled: false, reason: 'profile_link_mismatch' };
+    }
+
+    const needsBackfill = !invitee.lifetimeXpBackfilledAt
+      || !Number.isFinite(Number(invitee.lifetimeXpEarned));
+    const lifetimeXp = await getLifetimeEarnedXpTx({
+      tx, db, playerId: referral.referredPlayerId, player: invitee,
+    });
+    if (needsBackfill) {
+      tx.set(inviteeRef, {
+        lifetimeXpEarned: lifetimeXp,
+        lifetimeXpBackfilledAt: FieldValue.serverTimestamp(),
+      }, { merge: true });
+    }
+    if (lifetimeXp < REFERRAL_XP_THRESHOLD) {
+      return { settled: false, reason: 'threshold_not_reached', lifetimeXp };
+    }
+
+    if (!isXpEnabled(inviter)) {
+      tx.update(referralRef, {
+        thresholdReachedAt: Number(referral.thresholdReachedAt) || now,
+        referredXpAtThreshold: lifetimeXp,
+        rewardPending: true,
+        updatedAt: now,
+      });
+      return { settled: false, reason: 'inviter_xp_disabled', lifetimeXp };
+    }
+
+    if (!ledgerSnap.exists) {
+      const nextXp = storedXp(inviter) + REFERRAL_REWARD_XP;
+      const result = {
+        referralId,
+        status: 'active',
+        rewardXp: REFERRAL_REWARD_XP,
+        xpAfter: nextXp,
+        automatic: true,
+      };
+      tx.update(inviterRef, { xp: nextXp, updatedAt: now });
+      writeXpLedger(tx, ledgerRef, {
+        uid: referral.inviterUid,
+        playerId: referral.inviterPlayerId,
+        name: inviter.displayName || inviter.username || inviter.name || referral.inviterPlayerId,
+        allianceId: inviter.allianceId || '',
+        operationId: deterministicId,
+        type: 'referral_reward',
+        amount: REFERRAL_REWARD_XP,
+        xpAfter: nextXp,
+        source: referralId,
+        result,
+        now,
+      });
+    }
+
+    tx.update(referralRef, {
+      status: 'active',
+      thresholdReachedAt: Number(referral.thresholdReachedAt) || now,
+      activatedAt: Number(referral.activatedAt) || now,
+      rewardGrantedAt: Number(referral.rewardGrantedAt) || now,
+      rewardXp: REFERRAL_REWARD_XP,
+      rewardPending: false,
+      referredXpAtThreshold: lifetimeXp,
+      updatedAt: now,
+    });
+    if (!notificationSnap.exists) {
+      tx.create(notificationRef, {
+        type: 'referral_reward',
+        title: '1 000 XP qazandın!',
+        body: 'Dəvət etdiyin istifadəçi 8 000 XP həddinə çatdı. 1 000 XP balansına əlavə edildi.',
+        senderId: 'system',
+        senderName: 'GESBX',
+        referralId,
+        referredPlayerId: referral.referredPlayerId,
+        rewardXp: REFERRAL_REWARD_XP,
+        route: '/notifications',
+        eventId: `referral_reward_${referralId}`,
+        createdAt: FieldValue.serverTimestamp(),
+        read: false,
+      });
+    }
+    return { settled: true, referralId, rewardXp: REFERRAL_REWARD_XP };
+  });
+}
+
+const onReferralPlayerUpdated = onDocumentUpdated(
+  { document: 'players/{playerId}', retry: true },
+  async (event) => {
+    const before = event.data?.before?.data() || {};
+    const after = event.data?.after?.data() || {};
+    const playerId = String(event.params.playerId || '');
+    if (!/^\\d{1,20}$/.test(playerId)) return;
+
+    const xpChanged = Number(before.lifetimeXpEarned) !== Number(after.lifetimeXpEarned)
+      || Number(before.xp) !== Number(after.xp);
+    const modeEnabledNow = !isXpEnabled(before) && isXpEnabled(after);
+    if (!xpChanged && !modeEnabledNow) return;
+
+    const queries = [];
+    if (xpChanged) {
+      queries.push(db.collection('referrals').where('referredPlayerId', '==', playerId).get());
+    }
+    if (modeEnabledNow) {
+      queries.push(db.collection('referrals')
+        .where('inviterPlayerId', '==', playerId)
+        .where('status', '==', 'pending')
+        .get());
+    }
+    const snapshots = await Promise.all(queries);
+    const referralIds = new Set();
+    snapshots.forEach((snapshot) => snapshot.forEach((doc) => referralIds.add(doc.id)));
+    if (!referralIds.size) return;
+    await Promise.all([...referralIds].map((id) => settleThresholdReferral(id)));
+  },
+);
+
 const referralSecrets = [REFERRAL_CODE_SECRET];
 const getMyReferralCodeCallable = secureCallable('getMyReferralCode', getCodeSchema, getMyReferralCode, { max: 10, windowMs: 60_000 }, referralSecrets);
 const applyReferralCallable = secureCallable('applyReferral', applySchema, applyReferral, { max: 3, windowMs: 24 * 60 * 60 * 1000 }, referralSecrets);
@@ -407,4 +552,5 @@ module.exports = {
   reviewReferral: reviewReferralCallable,
   checkReferralActivation: checkReferralActivationCallable,
   getMyReferrals: getMyReferralsCallable,
+  onReferralPlayerUpdated,
 };
