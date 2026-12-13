@@ -31,7 +31,7 @@ function FlagFace({
           '--flag-bg': flag.backgroundColor,
           '--flag-accent': flag.accentColor,
           '--flag-third': flag.thirdColor || '#f8fafc',
-          ...(filterId ? { filter: `url(#${filterId}) saturate(1.12) contrast(1.04)` } : {}),
+          ...(filterId ? { filter: `url(#${filterId}) saturate(1.18) contrast(1.08)` } : {}),
         } as React.CSSProperties
       }
       data-pattern={hasImage ? undefined : flag.pattern}
