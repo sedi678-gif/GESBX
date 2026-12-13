@@ -1,6 +1,6 @@
 const { z } = require('zod');
 const {
-  db, HttpsError, secureCallable, getOwnedPlayer, readOperation,
+  db, HttpsError, secureCallable, getOwnedPlayer, requireOwnedPlayer, readOperation,
   ensureRateLimitTx, writeXpLedger, storedXp,
 } = require('./security');
 
@@ -26,7 +26,7 @@ const optionsSchema = z.object({
 }).strict();
 
 async function getDiscoverBoostOptions({ uid, payload }) {
-  const owned = await getOwnedPlayer(uid, payload.userId);
+  const owned = await requireOwnedPlayer(uid, payload.userId);
   const isVip = vipBoostRate(owned.player, Date.now());
   const unitSeconds = isVip ? 15 : 10;
   const seconds = isVip
