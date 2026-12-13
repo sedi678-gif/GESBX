@@ -2,7 +2,7 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { calculateViewXp, calculatePostXp, bakuDayKey, bakuWeekKey, isXpEnabled } = require('../src/xpEngine');
+const { calculateViewXp, calculatePostXp, calculateDamageTransfer, bakuDayKey, bakuWeekKey, isXpEnabled } = require('../src/xpEngine');
 
 test('view XP tiers reset by Baku calendar day', () => {
   assert.equal(calculateViewXp(1), 5);
@@ -28,4 +28,17 @@ test('XP mode defaults on for legacy profiles and respects explicit off', () => 
   assert.equal(isXpEnabled({ xpModeEnabled: true }), true);
   assert.equal(isXpEnabled({ xpModeEnabled: false }), false);
   assert.equal(isXpEnabled({ proPanelActive: true }), false);
+});
+
+test('1v1 damage transfers are capped by the defender wallet and disabled mode', () => {
+  assert.equal(calculateDamageTransfer(40, 25, true), 25);
+  assert.equal(calculateDamageTransfer(10, 25, true), 10);
+  assert.equal(calculateDamageTransfer(10, 25, false), 0);
+  assert.equal(calculateDamageTransfer(10, 0, true), 0);
+});
+
+test('XP-disabled players are ineligible for rewards and attack targets', () => {
+  assert.equal(isXpEnabled({ proPanelActive: true }), false);
+  assert.equal(isXpEnabled({ xpModeEnabled: false }), false);
+  assert.equal(isXpEnabled({ proPanelActive: false, xpModeEnabled: true }), true);
 });
