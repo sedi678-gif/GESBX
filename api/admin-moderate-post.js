@@ -353,7 +353,10 @@ async function awardFirstTenPostXp(db, identity, postId, userId) {
     const [rewardSnap, playerSnap, counterSnap] = await Promise.all([
       tx.get(rewardRef), tx.get(playerRef), tx.get(counterRef),
     ]);
-    if (rewardSnap.exists) return { xp: Number(rewardSnap.data()?.amount) || 0, duplicate: true };
+    if (rewardSnap.exists) return {
+      xp: Number(rewardSnap.data()?.amount) || 0, duplicate: true,
+      shouldCheckReferral: Number(rewardSnap.data()?.amount) > 0 && playerSnap.data()?.hasAppliedReferral === true,
+    };
     if (!playerSnap.exists || playerSnap.data()?.firebaseUid !== identity.uid) {
       return { xp: 0, reason: 'profile_not_linked' };
     }
@@ -385,7 +388,10 @@ async function awardFirstTenPostXp(db, identity, postId, userId) {
         },
       });
     }
-    return { xp: amount, postNumber: nextCount, xpAfter };
+    return {
+      xp: amount, postNumber: nextCount, xpAfter,
+      shouldCheckReferral: amount > 0 && player.hasAppliedReferral === true,
+    };
   });
 }
 
@@ -605,7 +611,7 @@ module.exports = async function adminModeratePostHandler(req, res) {
       }
       const published = await publishOwnedPost(db, identity, postId, userId, thumbnailUrl);
       const reward = await awardFirstTenPostXp(db, identity, postId, userId);
-      if (reward.xp > 0) {
+      if (reward.shouldCheckReferral) {
         await settlePendingReferralsForPlayer(db, userId, { referred: true }).catch((error) => {
           console.error('[XP referral automation] post reward settlement failed:', error?.message || error);
         });
