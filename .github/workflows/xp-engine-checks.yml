@@ -65,6 +65,8 @@ jobs:
         run: npx tsc --noEmit
       - name: Test Arena match rules and offline AI
         run: npm run test:arena-match
+      - name: Test Firestore security rules
+        run: npm run test:firestore-rules
       - name: Test Arena XP score history
         run: npx tsx --test app/game/arena/match/effects/arenaXpScoreHistory.test.ts
       - name: Build Vercel app
