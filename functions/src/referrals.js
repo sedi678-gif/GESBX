@@ -311,25 +311,29 @@ async function getMyReferrals({ uid, payload, operationId, rateLimit, ip }) {
       referrals.push({ id: doc.id, ...doc.data() });
     });
 
-    const enriched = await Promise.all(referrals.map(async (ref) => {
+    const enrichedWithBackfill = await Promise.all(referrals.map(async (ref) => {
       const referredSnap = await tx.get(db.doc(`players/${ref.referredPlayerId}`));
       const referredData = referredSnap.exists ? referredSnap.data() || {} : {};
       const needsBackfill = referredSnap.exists && !Number.isFinite(Number(referredData.lifetimeXpEarned));
       const referredXp = referredSnap.exists
         ? await getLifetimeEarnedXpTx({ tx, db, playerId: ref.referredPlayerId, player: referredData })
         : 0;
-      if (needsBackfill) tx.set(db.doc(`players/${ref.referredPlayerId}`), {
-        lifetimeXpEarned: referredXp, lifetimeXpBackfilledAt: FieldValue.serverTimestamp(),
-      }, { merge: true });
       return {
         ...ref,
         referredXp,
+        needsBackfill,
         progressPercent: Math.round((referredXp / REFERRAL_XP_THRESHOLD) * 100),
         isActive: ref.status === 'active',
         isPending: ref.status === 'pending',
         rewardEarned: ref.status === 'active' ? Number(ref.rewardXp || 0) : 0,
       };
     }));
+    enrichedWithBackfill.forEach((item) => {
+      if (item.needsBackfill) tx.set(db.doc(`players/${item.referredPlayerId}`), {
+        lifetimeXpEarned: item.referredXp, lifetimeXpBackfilledAt: FieldValue.serverTimestamp(),
+      }, { merge: true });
+    });
+    const enriched = enrichedWithBackfill.map(({ needsBackfill, ...item }) => item);
 
     enriched.sort((a, b) => (b.createdAtMillis || 0) - (a.createdAtMillis || 0));
 
