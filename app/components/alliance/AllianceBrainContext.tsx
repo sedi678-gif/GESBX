@@ -147,7 +147,7 @@ export function AllianceBrainProvider({ userId, userName, firebaseUid = null, en
       void writePresence(document.visibilityState === 'visible');
     };
     pulse();
-    const timer = window.setInterval(pulse, 10_000);
+    const timer = window.setInterval(pulse, 20_000);
     document.addEventListener('visibilitychange', pulse);
     return () => {
       window.clearInterval(timer);
