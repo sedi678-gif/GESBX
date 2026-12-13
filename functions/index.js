@@ -51,6 +51,7 @@ exports.purchaseFortressLevel = economy.purchaseFortressLevel;
 exports.claimQuestReward = economy.claimQuestReward;
 exports.refreshQuestProgress = economy.refreshQuestProgress;
 exports.reviewReferral = referrals.reviewReferral;
+exports.onReferralPlayerUpdated = referrals.onReferralPlayerUpdated;
 exports.createWithdrawalRequest = withdrawals.createWithdrawalRequest;
 exports.reviewWithdrawal = withdrawals.reviewWithdrawal;
 exports.listSecurityReviews = withdrawals.listSecurityReviews;
