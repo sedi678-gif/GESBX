@@ -313,7 +313,6 @@ export default function AllianceFlagWaverPreview({ flag }: { flag: AllianceFlagC
         p.position.z += Math.sin(elapsed * 2.25 + p.original.x * 2.7 + p.original.y * 1.3) * 0.0018 * (p.original.x + 1.4);
         p.position.y += Math.sin(elapsed * 1.4 + p.original.x * 2.1) * 0.0006 * (p.original.x + 1.4);
         p.acceleration.set(0, 0, 0);
-        void velocity;
       }
 
       // Relax structural and shear constraints; pinned hoist edge remains fixed.
