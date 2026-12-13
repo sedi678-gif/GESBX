@@ -535,7 +535,7 @@ async function settleThresholdReferral(referralId) {
 
 async function settlePendingReferralsForPlayer(playerId, options = {}) {
   const safePlayerId = String(playerId || '');
-  if (!/^\\d{1,20}$/.test(safePlayerId)) return [];
+  if (!/^\d{1,20}$/.test(safePlayerId)) return [];
   const queries = [];
   if (options.referred === true) {
     queries.push(db.collection('referrals')
