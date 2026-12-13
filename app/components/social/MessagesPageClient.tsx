@@ -2103,14 +2103,14 @@ export default function MessagesPageClient() {
                     </div>
                     {(selectedChatForDelete === chat.chatId || chatSwipeDrag?.id === chat.chatId) && (
                       <div
-                        className={styles.msgChatDeleteConfirm}
-                        style={{ width: `${selectedChatForDelete === chat.chatId ? 100 : Math.min(100, (chatSwipeDrag?.progress || 0) / Math.max(1, chatSwipeStartRef.current?.width || 1) * 100)}%` }}
+                        className={styles.msgCallDeleteConfirm}
+                        style={{ width: `${selectedChatForDelete === chat.chatId ? 100 : Math.min(100, (chatSwipeDrag?.progress || 0) / Math.max(1, chatSwipeStartRef.current?.width || 1) * 100)}%`, right: 'auto' }}
                         role="group"
                         aria-label="Söhbəti silmək istəyirsiniz?"
                       >
                         <span>Söhbəti sil?</span>
-                        <button type="button" className={styles.msgCallDeleteBtn} onClick={(event) => { event.stopPropagation(); void handleDeleteChat(chat); }}>Hə</button>
-                        <button type="button" className={styles.msgCallKeepBtn} onClick={(event) => { event.stopPropagation(); setSelectedChatForDelete(null); }}>Yox</button>
+                        <button type="button" className={styles.msgCallDeleteBtn} onClick={() => void handleDeleteChat(chat)} aria-label="Hə, söhbəti sil">Hə</button>
+                        <button type="button" className={styles.msgCallKeepBtn} onClick={() => setSelectedChatForDelete(null)} aria-label="Yox, silmə">Yox</button>
                       </div>
                     )}
                   </div>
