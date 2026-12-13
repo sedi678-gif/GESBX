@@ -5629,3 +5629,40 @@
 .msgHubPage .msgChatRow .msgCallDeleteConfirm .msgCallKeepBtn:active {
   background: rgba(255,255,255,.28);
 }
+
+
+/* Unread count is plain text beneath the chat name, not a badge/pill. */
+.msgHubPage .msgChatRow .msgChatPreview {
+  display: block !important;
+  width: auto !important;
+  max-width: 100% !important;
+  margin: 5px 0 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  overflow: hidden;
+  color: #e3d9f4 !important;
+  font-size: 14px !important;
+  line-height: 1.35 !important;
+  font-weight: 500 !important;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.msgHubPage .msgChatRow .msgChatUnreadText {
+  display: inline !important;
+  width: auto !important;
+  max-width: 100% !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  color: #f0eaff !important;
+  font-size: 14px !important;
+  line-height: 1.35 !important;
+  font-weight: 650 !important;
+  letter-spacing: 0 !important;
+  box-shadow: none !important;
+}
