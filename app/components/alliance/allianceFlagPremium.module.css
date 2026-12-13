@@ -96,3 +96,13 @@
 .preset:nth-child(4) .presetFlag{background:linear-gradient(145deg,#08757a,#052f37 72%);box-shadow:inset 0 0 0 2px #62d7ca,inset 0 1px 8px #fff5,0 5px 12px #0009}
 .preset:nth-child(5) .presetFlag{background:linear-gradient(145deg,#f0e5c9,#9c744e 72%);box-shadow:inset 0 0 0 2px #d7b56c,inset 0 1px 8px #fff8,0 5px 12px #0009}
 .flagMount .pole{display:none}
+
+/* Selectable premium heraldic emblem gallery */
+.emblems{grid-template-columns:repeat(5,minmax(0,1fr));gap:9px}
+.emblem,.emblemActive{display:grid;place-items:center;aspect-ratio:1;min-height:66px;padding:7px;background:radial-gradient(circle at 35% 22%,#344d70,#101b31 72%);border:1px solid #c5d9f333;border-radius:13px;color:#f8e4ac;box-shadow:inset 0 1px #ffffff22,0 4px 8px #0007}
+.emblemActive{border-color:#f6cf75;background:radial-gradient(circle at 35% 22%,#745526,#17243a 74%);box-shadow:0 0 0 1px #f6cf7555,0 0 18px #eab54b2b}
+.emblem :global(.premiumHeraldicCrest),.emblemActive :global(.premiumHeraldicCrest){width:48px;height:48px}
+.presetFlag :global(.flagCrestIcon){display:grid;place-items:center}
+.presetFlag :global(.premiumHeraldicCrest){width:38px;height:38px}
+.presetFlag :global(.premiumHeraldicCrest) svg{width:28px;height:28px}
+.uploadedArt{object-fit:cover;object-position:center}
