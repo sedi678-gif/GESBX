@@ -111,7 +111,7 @@ function writeXpLedgerTx({ tx, db, FieldValue, ref, input, now = Date.now() }) {
 
 async function getLifetimeEarnedXpTx({ tx, db, playerId, player }) {
   const stored = Number(player?.lifetimeXpEarned);
-  if (Number.isFinite(stored) && stored >= 0) return Math.round(stored * 10) / 10;
+  if (player?.lifetimeXpBackfilledAt && Number.isFinite(stored) && stored >= 0) return Math.round(stored * 10) / 10;
 
   const [ledgerSnap, postRewardsSnap] = await Promise.all([
     tx.get(db.collection('xp_ledger').where('playerId', '==', String(playerId))),
