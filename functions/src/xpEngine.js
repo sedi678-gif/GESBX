@@ -2,6 +2,16 @@
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const BAKU_OFFSET_MS = 4 * 60 * 60 * 1000;
+const POST_XP_PER_POST = 450;
+const POST_DAILY_LIMIT = 10;
+const VIEW_DAILY_LIMIT = 800;
+const VIEW_FIRST_TIER_LIMIT = 500;
+const VIEW_FIRST_TIER_XP = 5;
+const VIEW_NEXT_TIER_XP = 0.1;
+const REFERRAL_XP_THRESHOLD = 8000;
+const REFERRAL_REWARD_XP = 1000;
+const BOOST_STANDARD_SECONDS_PER_100_XP = 10;
+const BOOST_VIP_SECONDS_PER_100_XP = 15;
 
 function bakuDayKey(timestampMs = Date.now()) {
   return new Date(Number(timestampMs) + BAKU_OFFSET_MS).toISOString().slice(0, 10);
@@ -17,14 +27,14 @@ function bakuWeekKey(timestampMs = Date.now()) {
 
 function calculateViewXp(viewNumber) {
   const n = Math.max(0, Math.trunc(Number(viewNumber) || 0));
-  if (n <= 0 || n > 800) return 0;
-  if (n <= 500) return 5;
-  return 0.1;
+  if (n <= 0 || n > VIEW_DAILY_LIMIT) return 0;
+  if (n <= VIEW_FIRST_TIER_LIMIT) return VIEW_FIRST_TIER_XP;
+  return VIEW_NEXT_TIER_XP;
 }
 
 function calculatePostXp(dailyPostNumber) {
   const n = Math.max(0, Math.trunc(Number(dailyPostNumber) || 0));
-  return n >= 1 && n <= 10 ? 450 : 0;
+  return n >= 1 && n <= POST_DAILY_LIMIT ? POST_XP_PER_POST : 0;
 }
 
 function isXpEnabled(player) {
@@ -133,4 +143,12 @@ async function getLifetimeEarnedXp({ db, playerId, player }) {
   });
 }
 
-module.exports = { DAY_MS, BAKU_OFFSET_MS, bakuDayKey, bakuWeekKey, calculateViewXp, calculatePostXp, isXpEnabled, writeXpLedgerTx, getLifetimeEarnedXpTx, getLifetimeEarnedXp };
+module.exports = {
+  DAY_MS, BAKU_OFFSET_MS,
+  POST_XP_PER_POST, POST_DAILY_LIMIT,
+  VIEW_DAILY_LIMIT, VIEW_FIRST_TIER_LIMIT, VIEW_FIRST_TIER_XP, VIEW_NEXT_TIER_XP,
+  REFERRAL_XP_THRESHOLD, REFERRAL_REWARD_XP,
+  BOOST_STANDARD_SECONDS_PER_100_XP, BOOST_VIP_SECONDS_PER_100_XP,
+  bakuDayKey, bakuWeekKey, calculateViewXp, calculatePostXp, isXpEnabled,
+  writeXpLedgerTx, getLifetimeEarnedXpTx, getLifetimeEarnedXp,
+};
