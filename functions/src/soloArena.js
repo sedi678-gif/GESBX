@@ -220,7 +220,7 @@ async function queueSoloArenaMatch({ uid, payload }) {
         || player.frozen === true
         || user.banned === true
         || user.frozen === true
-        || player.proPanelActive === true
+        || player.xpModeEnabled === false
         || activeShields(player, now).length > 0
         || cooldownActive(activeCooldownSnaps[index], now)
       ) {
