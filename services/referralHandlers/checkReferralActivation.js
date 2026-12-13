@@ -138,7 +138,7 @@ module.exports = async function checkReferralActivationHandler(req, res) {
           referralId,
           referredPlayerId: referral.referredPlayerId,
           rewardXp: REFERRAL_REWARD_XP,
-          route: '/notifications',
+          route: '/profile/xp',
           eventId: `referral_reward_${referralId}`,
           createdAt: FieldValue.serverTimestamp(),
           read: false,
