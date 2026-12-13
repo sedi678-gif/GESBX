@@ -1,5 +1,6 @@
 const crypto = require('node:crypto');
 const { z } = require('zod');
+const { isXpEnabled } = require('./xpEngine');
 const {
   db,
   HttpsError,
@@ -220,7 +221,7 @@ async function queueSoloArenaMatch({ uid, payload }) {
         || player.frozen === true
         || user.banned === true
         || user.frozen === true
-        || player.proPanelActive === true
+        || !isXpEnabled(player)
         || activeShields(player, now).length > 0
         || cooldownActive(activeCooldownSnaps[index], now)
       ) {
@@ -256,7 +257,7 @@ async function queueSoloArenaMatch({ uid, payload }) {
           && player.firebaseUid
           && player.banned !== true
           && player.frozen !== true
-          && player.proPanelActive !== true
+          && isXpEnabled(player)
           && verifiedIdentity(player.identityVerifiedAt)
           && activeShields(player, now).length === 0;
       });
