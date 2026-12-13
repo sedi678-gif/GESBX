@@ -8602,3 +8602,25 @@
   from { transform: scale(.96, 1) rotate(-2deg); filter: drop-shadow(0 0 2px rgba(251,146,60,.45)); }
   to { transform: scale(1.06, 1.08) rotate(2deg); filter: drop-shadow(0 0 8px rgba(251,146,60,.9)); }
 }
+
+
+/* Three.js cloth studio: frameless flag surface with no rigid silver border. */
+.allianceFlag3DStage {
+  width: min(100%, 260px);
+  height: 172px;
+  margin: 0 auto;
+  display: grid;
+  place-items: center;
+  overflow: visible;
+  contain: layout paint;
+  filter: drop-shadow(0 14px 18px rgba(0,0,0,.34));
+}
+.allianceFlag3DStage canvas {
+  display: block;
+  width: 100% !important;
+  height: 100% !important;
+  outline: none;
+}
+@media (max-width: 420px) {
+  .allianceFlag3DStage { width: min(100%, 230px); height: 154px; }
+}
