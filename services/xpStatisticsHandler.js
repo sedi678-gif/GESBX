@@ -81,7 +81,6 @@ module.exports = async function xpStatisticsHandler(req, res) {
       db.collection('xp_ledger')
         .where('playerId', '==', userId)
         .where('type', '==', 'post_create')
-        .where('amount', '>', 0)
         .aggregate({ total: AggregateField.sum('amount') })
         .get(),
       db.collection('xp_post_rewards')
