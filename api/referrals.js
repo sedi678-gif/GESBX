@@ -7,6 +7,8 @@ const handlers = {
   startReelRewardView: require('../services/reelRewards'),
   heartbeatReelRewardView: require('../services/reelRewards'),
   completeReelRewardView: require('../services/reelRewards'),
+  listPendingReviews: require('../services/referralHandlers/adminReview').listPendingReviews,
+  reviewReferral: require('../services/referralHandlers/adminReview').reviewReferral,
 };
 
 module.exports = async function referralsDispatcher(req, res) {
