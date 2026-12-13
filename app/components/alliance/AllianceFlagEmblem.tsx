@@ -79,7 +79,36 @@ function AnimalCrest({ kind, size, animated }: { kind: string; size: number; ani
   );
 }
 
+function FactionCrest({ kind, size }: { kind: string; size: number }) {
+  const common = { width:size, height:size, viewBox:"0 0 100 100", fill:"none" as const };
+  if (kind === 'faction-celestial') return <svg {...common} aria-label="Celestial crest">
+    <defs><linearGradient id="celestial-metal" x1="10" y1="5" x2="90" y2="95"><stop stopColor="#fff"/><stop offset=".5" stopColor="#b9b8e8"/><stop offset="1" stopColor="#66658f"/></linearGradient></defs>
+    <ellipse cx="50" cy="52" rx="38" ry="19" transform="rotate(-28 50 52)" stroke="url(#celestial-metal)" strokeWidth="7"/>
+    <circle cx="50" cy="49" r="13" fill="#d8d6f5" stroke="#fff" strokeWidth="2"/><path d="M50 29 54 43 68 47 54 52 50 67 46 52 32 47 46 43Z" fill="#fff"/>
+    <path d="m19 20 3 9 9 3-9 3-3 9-3-9-9-3 9-3Z M81 67l3 8 8 3-8 3-3 8-3-8-8-3 8-3Z" fill="#d9d7ff"/>
+  </svg>;
+  if (kind === 'faction-iron') return <svg {...common} aria-label="Iron coalition crest">
+    <defs><linearGradient id="iron-metal" x1="15" y1="8" x2="85" y2="92"><stop stopColor="#f1f2f3"/><stop offset=".45" stopColor="#737b84"/><stop offset="1" stopColor="#242a30"/></linearGradient></defs>
+    <path d="M50 5 88 19 83 62 50 94 17 62 12 19Z" fill="#171b20" stroke="#a94349" strokeWidth="5"/>
+    <path d="M50 14 78 25 74 59 50 82 26 59 22 25Z" fill="url(#iron-metal)" stroke="#e2e5e8" strokeWidth="2"/>
+    <path d="M34 38h32v12H34z M44 27h12v35H44z" fill="#262b31" stroke="#f1f5f9" strokeWidth="2"/><path d="m31 65 38-38" stroke="#a94349" strokeWidth="5"/>
+  </svg>;
+  if (kind === 'faction-star') return <svg {...common} aria-label="Syndicate star crest">
+    <defs><linearGradient id="star-metal" x1="15" y1="5" x2="85" y2="95"><stop stopColor="#eaffff"/><stop offset=".5" stopColor="#67e6d8"/><stop offset="1" stopColor="#168c91"/></linearGradient></defs>
+    <circle cx="50" cy="50" r="39" stroke="url(#star-metal)" strokeWidth="3"/><circle cx="50" cy="50" r="29" stroke="#b8fff5" strokeOpacity=".7" strokeWidth="1.5"/>
+    <path d="m50 8 9 29 29 13-29 9-9 29-9-29-29-9 29-13Z" fill="url(#star-metal)" stroke="#eaffff" strokeWidth="2"/>
+    <circle cx="50" cy="50" r="7" fill="#073c43" stroke="#eaffff" strokeWidth="2"/>
+  </svg>;
+  return <svg {...common} aria-label="Eternal vanguard crest">
+    <defs><linearGradient id="vanguard-gold" x1="10" y1="5" x2="90" y2="95"><stop stopColor="#fff1bf"/><stop offset=".5" stopColor="#c69b51"/><stop offset="1" stopColor="#805321"/></linearGradient></defs>
+    <path d="M48 17 22 10 31 37 12 51 38 55 47 80 50 91 53 80 62 55 88 51 69 37 78 10 52 17Z" fill="url(#vanguard-gold)" stroke="#fff0bd" strokeWidth="2"/>
+    <path d="m50 18-7 24 7 37 7-37Z" fill="#6d263d" stroke="#fff1c9" strokeWidth="2"/><path d="m50 24-4 13 4 8 4-8Z" fill="#fff0bd"/>
+    <path d="M17 32 34 43 42 52 28 49 14 43 M83 32 66 43 58 52 72 49 86 43" stroke="#fff0bd" strokeWidth="5" strokeLinecap="round"/>
+  </svg>;
+}
+
 export default function AllianceFlagEmblem({ emblem, size = 24, animated = false, className }: Props) {
+  if (emblem.startsWith('faction-')) return <span data-emblem={emblem} className={`flagCrestIcon ${className ?? ''}`}><FactionCrest kind={emblem} size={size}/></span>;
   const animal = ANIMAL_KIND[emblem];
   if (animal) return <span data-emblem={emblem} className={`flagCrestIcon ${className ?? ''}`}><AnimalCrest kind={animal} size={size} animated={animated} /></span>;
   const Icon = ICONS[emblem] ?? Sparkles;
