@@ -1,5 +1,4 @@
 const {
-const { settlePendingReferralsForPlayer } = require('../services/xpReferralAutomation');
   ApiError,
   FieldValue,
   applyCors,
@@ -8,6 +7,7 @@ const { settlePendingReferralsForPlayer } = require('../services/xpReferralAutom
   sha256,
   verifySecureRequest,
 } = require('../services/apiSecurity');
+const { settlePendingReferralsForPlayer } = require('../services/xpReferralAutomation');
 const { isVerifiedAdminRecovery } = require('../services/verifiedAdminRecovery');
 
 const USER_ID_PATTERN = /^\d{1,20}$/;
