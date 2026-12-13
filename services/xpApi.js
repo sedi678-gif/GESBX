@@ -107,22 +107,21 @@ async function recordPostView(req, res, payload) {
     let viewNumber = null;
     let dailyXp = null;
     let xpAfter = storedXp(player);
-    let dailySnap = null;
+    let overDailyLimit = false;
     if (payload.rewardEligible) {
-      dailySnap = await tx.get(counterRef);
+      const dailySnap = await tx.get(counterRef);
       const daily = dailySnap.exists ? dailySnap.data() || {} : {};
       const currentDailyViews = Math.max(0, Math.trunc(Number(daily.viewsCount) || 0));
       viewNumber = currentDailyViews + 1;
       dailyXp = Math.round((Number(daily.earnedXp) || 0) * 10) / 10;
-      if (viewNumber > VIEW_DAILY_LIMIT) {
-        return {
-          recorded: true, xp: 0, dailyViews: VIEW_DAILY_LIMIT, dailyXp,
-          dayKey, mediaType: post.mediaType, capped: true, shouldCheckReferral: false,
-        };
+      overDailyLimit = viewNumber > VIEW_DAILY_LIMIT;
+      if (!overDailyLimit) {
+        award = isXpEnabled(player) ? calculateViewXp(viewNumber) : 0;
+        dailyXp = Math.round((dailyXp + award) * 10) / 10;
+        xpAfter = storedXp(player) + award;
+      } else {
+        viewNumber = VIEW_DAILY_LIMIT;
       }
-      award = isXpEnabled(player) ? calculateViewXp(viewNumber) : 0;
-      dailyXp = Math.round((dailyXp + award) * 10) / 10;
-      xpAfter = storedXp(player) + award;
     }
 
     tx.create(dedupeRef, {
@@ -139,9 +138,15 @@ async function recordPostView(req, res, payload) {
     }
 
     if (payload.rewardEligible) {
+      if (overDailyLimit) {
+        return {
+          recorded: true, xp: 0, dailyViews: VIEW_DAILY_LIMIT, dailyXp,
+          dayKey, mediaType: post.mediaType, capped: true, shouldCheckReferral: false,
+        };
+      }
       const reason = !isXpEnabled(player) ? 'xp_mode_disabled'
         : award > 0 ? (post.mediaType === 'image' ? 'image_view' : 'video_view')
-          : 'daily_view_cap';
+          : 'no_reward';
       const response = {
         xp: award, dailyViews: viewNumber, dailyXp, dayKey,
         mediaType: post.mediaType, capped: viewNumber >= VIEW_DAILY_LIMIT,
