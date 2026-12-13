@@ -261,7 +261,7 @@ async function checkReferralActivation({ uid, payload, operationId, rateLimit, i
         status: 'pending',
         xpThreshold: REFERRAL_XP_THRESHOLD,
         currentXp: referredXp,
-        progressPercent: Math.round((referredXp / REFERRAL_XP_THRESHOLD) * 100),
+        progressPercent: Math.min(100, Math.round((referredXp / REFERRAL_XP_THRESHOLD) * 100)),
         notActive: true,
       };
       tx.create(operationRef, { authUid: uid, operationId, action: 'checkReferralActivation', result, createdAt: FieldValue.serverTimestamp() });
