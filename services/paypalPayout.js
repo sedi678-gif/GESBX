@@ -7,7 +7,7 @@ const {
 } = require('./firebaseAdmin');
 const { applyCors, header } = require('./apiSecurity');
 const { z } = require('zod');
-const { getLifetimeEarnedXpTx } = require('../functions/src/xpEngine');
+const { getLifetimeEarnedXpTx, REFERRAL_XP_THRESHOLD } = require('../functions/src/xpEngine');
 
 const db = getAdminFirestore();
 const PAYPAL_API = 'https://api-m.paypal.com';
@@ -240,7 +240,7 @@ async function reservePayout({ userId, playerId, amountCentsValue, recipientEmai
         .filter(Boolean))].slice(0, 2);
       const referralPlayers = await Promise.all(uniqueReferralIds.map((id) => tx.get(db.doc(`players/${id}`))));
       const qualifiedFlags = await Promise.all(referralPlayers.map(async (snap) => snap.exists
-        && (await getLifetimeEarnedXpTx({ tx, db, playerId: snap.id, player: snap.data() || {} })) >= 8000));
+        && (await getLifetimeEarnedXpTx({ tx, db, playerId: snap.id, player: snap.data() || {} })) >= REFERRAL_XP_THRESHOLD));
       const qualifiedReferralCount = qualifiedFlags.filter(Boolean).length;
       if (qualifiedReferralCount < 2) {
         const error = new Error('TWO_QUALIFIED_REFERRALS_REQUIRED');
