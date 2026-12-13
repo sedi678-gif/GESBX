@@ -74,7 +74,7 @@ export default function AllianceMapEmbeddedChat({
         <>
           <div className={styles.epChatPrivacyLine}>
             <span className={styles.epChatPrivacyDot} />
-            Bu kanal yalnız {activeAlliance.name} ittifaqının üzvlərinə açıqdır
+            Bu kanal yalnız {activeAlliance?.name ?? 'ittifaqınız'} ittifaqının üzvlərinə açıqdır
           </div>
 
           <div ref={scrollRef} className={styles.epChatMessages}>
