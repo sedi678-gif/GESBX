@@ -74,7 +74,7 @@ async function purchaseDiscoverBoost({ uid, payload, operationId, rateLimit }) {
       uid, playerId: owned.playerId, name: owned.player.displayName || owned.player.username || owned.player.name || owned.playerId,
       allianceId: owned.player.allianceId || '', operationId,
       type: 'discover_boost_purchase', amount: -cost, xpAfter,
-      source: `discover_${durationMs}ms`, result,
+      source: `discover_${durationMs}ms`, result, now,
     });
     tx.set(rate.ref, rate.next);
     return result;
