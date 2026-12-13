@@ -6,6 +6,11 @@ import { apiBaseUrl } from '@/firebase';
 
 const PUSH_API = apiBaseUrl + '/api/paypal';
 
+// Avoid writing the same FCM token to Firestore on every app focus/resume.
+// A rotated token naturally misses this cache and is registered immediately.
+let lastRegisteredProfileId = '';
+let lastRegisteredFcmToken = '';
+
 interface PushBridgeApi {
   requestPermission(): Promise<{ granted: boolean; notificationsEnabled?: boolean }>;
   getToken(): Promise<{ token: string }>;
@@ -30,6 +35,7 @@ export async function registerNativePushDevice(profileId: string): Promise<boole
   // never block normal FCM token registration or message/social notifications.
   const { token } = await PushBridge.getToken();
   if (!token) throw new Error('Firebase FCM token boş qaytardı.');
+  if (lastRegisteredProfileId === String(profileId) && lastRegisteredFcmToken === token) return true;
 
   const user = await ensureFirebaseAuth();
   if (!user) return false;
@@ -46,6 +52,8 @@ export async function registerNativePushDevice(profileId: string): Promise<boole
     throw new Error(`Push token qeydiyyatı alınmadı: ${response.status} ${String(payload.error || '')}`);
   }
 
+  lastRegisteredProfileId = String(profileId);
+  lastRegisteredFcmToken = token;
   // Full-screen call access is optional; never open Android Settings during normal startup.
   return true;
 }
