@@ -3015,7 +3015,7 @@
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
-.commentLikeButton span:first-child { font-size: 17px; line-height: 1; }
+.commentLikeIcon { width: 18px; height: 18px; flex: 0 0 18px; display: block; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }\n.commentLikeButton.commentLiked .commentLikeIcon { fill: currentColor; stroke: currentColor; }
 .commentLikeButton.commentLiked {
   color: #fb7185;
   border-color: rgba(251, 113, 133, .38);
