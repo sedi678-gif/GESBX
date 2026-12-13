@@ -1,6 +1,6 @@
 "use client";
 
-import React from 'react';
+import React, { useId } from 'react';
 import {
   Axe, Castle, CircleDot, Crown, Flame, Gem, Mountain, Moon, Rose,
   Shield, Skull, Snowflake, Sparkles, Star, Sun, Swords, Target, Trees,
@@ -24,28 +24,29 @@ const ANIMAL_KIND: Record<string, string> = {
 };
 
 function AnimalCrest({ kind, size, animated }: { kind: string; size: number; animated: boolean }) {
+  const uid = useId().replace(/:/g, '');
   const gold = kind === 'lion' || kind === 'eagle' ? '#fbbf24' : '#a5f3fc';
   const light = kind === 'lion' || kind === 'eagle' ? '#fde68a' : '#e0f2fe';
   return (
     <svg width={size} height={size} viewBox="0 0 100 100" fill="none" role="img" aria-label={kind}>
       <defs>
-        <linearGradient id={`crest-${kind}`} x1="15" y1="5" x2="85" y2="95" gradientUnits="userSpaceOnUse">
+        <linearGradient id={`crest-${uid}`} x1="15" y1="5" x2="85" y2="95" gradientUnits="userSpaceOnUse">
           <stop stopColor={light} /><stop offset="1" stopColor={gold} />
         </linearGradient>
-        <filter id={`crest-shadow-${kind}`} x="-30%" y="-30%" width="160%" height="160%">
+        <filter id={`crest-shadow-${uid}`} x="-30%" y="-30%" width="160%" height="160%">
           <feDropShadow dx="0" dy="3" stdDeviation="2" floodColor="#020617" floodOpacity=".65" />
         </filter>
       </defs>
-      <g filter={`url(#crest-shadow-${kind})`}>
+      <g filter={`url(#crest-shadow-${uid})`}>
         {kind === 'lion' ? (
           <>
-            <path d="M50 5 61 14 75 12 78 27 91 37 84 52 90 67 75 75 69 91 50 86 31 91 25 75 10 67 16 52 9 37 22 27 25 12 39 14Z" fill={`url(#crest-${kind})`} stroke="#fff1b8" strokeWidth="2.5"/>
+            <path d="M50 5 61 14 75 12 78 27 91 37 84 52 90 67 75 75 69 91 50 86 31 91 25 75 10 67 16 52 9 37 22 27 25 12 39 14Z" fill={`url(#crest-${uid})`} stroke="#fff1b8" strokeWidth="2.5"/>
             <path d="M50 18 67 27 73 46 67 69 50 82 33 69 27 46 33 27Z" fill="#8b4a16" stroke="#fff0bd" strokeWidth="2"/>
             <path d="M34 43 45 39 50 45 55 39 66 43 63 61 50 73 37 61Z" fill="#f8d68b"/>
             <path d="M39 48h5m12 0h5" stroke="#422006" strokeWidth="4" strokeLinecap="round"/>
             <path d="M45 61q5-5 10 0l-5 5Z" fill="#422006"/>
             <path d="M50 66v5m-7-1q7 7 14 0" stroke="#713f12" strokeWidth="2.4" strokeLinecap="round"/>
-            <path className={animated ? "flagCrestRoar" : ""} d="M43 69q7 11 14 0" stroke="#451a03" strokeWidth="3" strokeLinecap="round"/>
+            <path className={animated ? "flagCrestRoar" : ""} d="M43 65Q50 61 57 65Q55 76 50 77Q45 76 43 65Z" fill="#451a03" stroke="#fff1b8" strokeWidth="1.2"/>
           </>
         ) : kind === 'wolf' || kind === 'fox' || kind === 'bear' || kind === 'boar' ? (
           <>
@@ -80,7 +81,7 @@ function AnimalCrest({ kind, size, animated }: { kind: string; size: number; ani
 
 export default function AllianceFlagEmblem({ emblem, size = 24, animated = false, className }: Props) {
   const animal = ANIMAL_KIND[emblem];
-  if (animal) return <span className={`flagCrestIcon ${className ?? ''}`}><AnimalCrest kind={animal} size={size} animated={animated} /></span>;
+  if (animal) return <span data-emblem={emblem} className={`flagCrestIcon ${className ?? ''}`}><AnimalCrest kind={animal} size={size} animated={animated} /></span>;
   const Icon = ICONS[emblem] ?? Sparkles;
   return <span className={`flagCrestIcon ${className ?? ''}`}><Icon size={size} strokeWidth={2.15} color="#f8fbff" /></span>;
 }
