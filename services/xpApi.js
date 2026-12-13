@@ -9,7 +9,7 @@ const {
   calculateViewXp, isXpEnabled, isVipBoostRate,
   calculateDamageTransfer, bakuDayKey, bakuWeekKey,
   BOOST_STANDARD_SECONDS_PER_100_XP, BOOST_VIP_SECONDS_PER_100_XP,
-  writeXpLedgerTx,
+  VIEW_DAILY_LIMIT, writeXpLedgerTx,
 } = require('../functions/src/xpEngine');
 const { settlePendingReferralsForPlayer } = require('./xpReferralAutomation');
 
@@ -111,9 +111,17 @@ async function recordPostView(req, res, payload) {
     if (payload.rewardEligible) {
       dailySnap = await tx.get(counterRef);
       const daily = dailySnap.exists ? dailySnap.data() || {} : {};
-      viewNumber = Math.max(0, Math.trunc(Number(daily.viewsCount) || 0)) + 1;
+      const currentDailyViews = Math.max(0, Math.trunc(Number(daily.viewsCount) || 0));
+      viewNumber = currentDailyViews + 1;
+      dailyXp = Math.round((Number(daily.earnedXp) || 0) * 10) / 10;
+      if (viewNumber > VIEW_DAILY_LIMIT) {
+        return {
+          recorded: true, xp: 0, dailyViews: VIEW_DAILY_LIMIT, dailyXp,
+          dayKey, mediaType: post.mediaType, capped: true, shouldCheckReferral: false,
+        };
+      }
       award = isXpEnabled(player) ? calculateViewXp(viewNumber) : 0;
-      dailyXp = Math.round(((Number(daily.earnedXp) || 0) + award) * 10) / 10;
+      dailyXp = Math.round((dailyXp + award) * 10) / 10;
       xpAfter = storedXp(player) + award;
     }
 
@@ -134,7 +142,10 @@ async function recordPostView(req, res, payload) {
       const reason = !isXpEnabled(player) ? 'xp_mode_disabled'
         : award > 0 ? (post.mediaType === 'image' ? 'image_view' : 'video_view')
           : 'daily_view_cap';
-      const response = { xp: award, dailyViews: viewNumber, dailyXp, dayKey, mediaType: post.mediaType };
+      const response = {
+        xp: award, dailyViews: viewNumber, dailyXp, dayKey,
+        mediaType: post.mediaType, capped: viewNumber >= VIEW_DAILY_LIMIT,
+      };
       tx.create(rewardRef, {
         viewerId: userId, viewerUid: identity.uid, postId, ownerId: postOwnerId,
         dayKey, viewNumber, amount: award, reason, createdAt: FieldValue.serverTimestamp(),
@@ -146,17 +157,19 @@ async function recordPostView(req, res, payload) {
       if (award > 0) tx.update(playerRef, { xp: xpAfter, updatedAt: now });
       const operationId = 'post_image_view_' + dedupeId;
       const ledgerRef = db.doc('xp_ledger/' + operationDocId(identity.uid, operationId));
-      writeXpLedgerTx({
-        tx, db, FieldValue, ref: ledgerRef,
-        input: {
-          uid: identity.uid, playerId: userId,
-          name: player.displayName || player.username || player.name || userId,
-          allianceId: player.allianceId || '', allianceName: player.allianceName || '',
-          operationId, type: 'image_view', amount: award, xpAfter,
-          source: postId, result: response,
-        },
-        now,
-      });
+      if (award > 0) {
+        writeXpLedgerTx({
+          tx, db, FieldValue, ref: ledgerRef,
+          input: {
+            uid: identity.uid, playerId: userId,
+            name: player.displayName || player.username || player.name || userId,
+            allianceId: player.allianceId || '', allianceName: player.allianceName || '',
+            operationId, type: 'image_view', amount: award, xpAfter,
+            source: postId, result: response,
+          },
+          now,
+        });
+      }
       return { recorded: true, ...response, xpAfter, shouldCheckReferral: award > 0 && player.hasAppliedReferral === true };
     }
     return { recorded: true, xp: 0, countedForXp: false, shouldCheckReferral: false };
