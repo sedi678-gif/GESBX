@@ -8,6 +8,7 @@ const {
   sha256,
 } = require('../apiSecurity');
 const { calculateViewXp, isXpEnabled, writeXpLedgerTx, bakuDayKey, VIEW_DAILY_LIMIT } = require('../functions/src/xpEngine');
+const { settlePendingReferralsForPlayer } = require('./xpReferralAutomation');
 
 const USER_ID = /^\d{1,20}$/;
 const SESSION_ID = /^[A-Za-z0-9_-]{12,100}$/;
@@ -196,6 +197,11 @@ module.exports = async function reelRewardsHandler(req, res) {
       });
       return response;
     });
+    if (action === 'completeReelRewardView' && Number(result?.xp) > 0) {
+      await settlePendingReferralsForPlayer(db, String(payload.userId), { referred: true }).catch((error) => {
+        console.error('[XP referral automation] reel reward settlement failed:', error?.message || error);
+      });
+    }
     return sendJson(res, 200, result);
   } catch (error) {
     const status = errorStatus(error);
