@@ -906,7 +906,7 @@ export async function recordPostView(
       viewedAt,
       rewardEligible,
     });
-    tx.update(postRef, { views: increment(1), lastViewMarker: viewRef.id });
+    // Post counters are updated by the trusted Firestore trigger, not the client.
     return true;
   });
 }
