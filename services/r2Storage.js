@@ -96,7 +96,7 @@ function presignPut(key, contentType, expiresSeconds = 900) {
   return `https://${host}${path}?${canonicalQuery}&X-Amz-Signature=${signature}`;
 }
 
-function presignGet(key, expiresSeconds = 3600) {
+function presignGet(key, expiresSeconds = 3600, method = 'GET') {
   const cfg = config();
   const host = `${cfg.accountId}.r2.cloudflarestorage.com`;
   const path = `/${encodeURIComponent(cfg.bucket)}/${encodePath(key)}`;
