@@ -5583,6 +5583,9 @@
   touch-action: pan-y;
   overflow: hidden;
 }
+.msgHubPage .msgChatRow:active {
+  transform: none !important;
+}
 .msgHubPage .msgChatRow .msgCallDeleteConfirm {
   position: absolute;
   inset: 0;
