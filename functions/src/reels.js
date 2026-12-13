@@ -154,6 +154,7 @@ function completeReelRewardViewHandler({ uid, payload, operationId, rateLimit })
     writeXpLedger(tx, xpLedger.ref, {
       uid, playerId: owned.playerId, name: owned.player.displayName || owned.player.username || owned.player.name || owned.playerId,
       allianceId: owned.player.allianceId || '',
+      allianceName: owned.player.allianceName || '',
       operationId, type: 'reel_view', amount: award,
       xpAfter: nextXp, source: session.videoId, result, now,
     });
