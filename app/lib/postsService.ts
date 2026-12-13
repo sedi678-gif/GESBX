@@ -881,34 +881,17 @@ export async function recordPostView(
   const authUser = await ensureFirebaseAuth();
   if (!authUser) return false;
 
-  // Each client write is only a view event. Firebase derives the daily key and deduplicates it server-side.
-  const viewRef = doc(collection(db, 'post_views', authUser.uid, 'views'));
-  const postRef = doc(db, 'posts', postId);
-
-  return runTransaction(db, async (tx) => {
-    const viewSnap = await tx.get(viewRef);
-    if (viewSnap.exists()) return false;
-
-    const postSnap = await tx.get(postRef);
-    if (!postSnap.exists()) return false;
-
-    const postOwnerId = String(postSnap.data()?.userId || '');
-    if (!postOwnerId || postOwnerId === viewerId || (ownerId && ownerId !== postOwnerId)) {
-      return false;
-    }
-
-    const viewedAt = Date.now();
-    tx.set(viewRef, {
-      postId,
-      ownerId: postOwnerId,
-      viewerId,
-      viewerAuthUid: authUser.uid,
-      viewedAt,
-      rewardEligible,
-    });
-    // Post counters are updated by the trusted Firestore trigger, not the client.
-    return true;
+  // XP, daily caps, post counters and deduplication are enforced by the Vercel server.
+  const result = await callSecureApi<
+    { userId: string; postId: string; ownerId?: string; rewardEligible: boolean },
+    { recorded: boolean }
+  >('/api/xp?action=recordPostView', 'recordPostView', {
+    userId: viewerId,
+    postId,
+    ...(ownerId ? { ownerId } : {}),
+    rewardEligible,
   });
+  return result.recorded === true;
 }
 
 async function sendSocialLikeRequest(
