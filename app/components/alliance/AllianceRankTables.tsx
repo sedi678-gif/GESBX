@@ -2,12 +2,10 @@
 
 import React, { useEffect, useMemo, useState } from 'react';
 import {
-  listenLeaderboardBoard,
   listenLeaderboardState,
   requireLeaderboardPeriod,
-  type LeaderboardBoard,
 } from '@/app/lib/leaderboard';
-import { listenXpLeaderboardEntries } from '@/app/lib/leaderboard/xpLeaderboardService';
+import { listenAllianceXpLeaderboardEntries, listenXpLeaderboardEntries } from '@/app/lib/leaderboard/xpLeaderboardService';
 import { PlayerProfile, AllianceData } from './types';
 import { EMPTY_BATTLE_CARDS } from './battleCardsConfig';
 import AllianceMapRoundBtn from './AllianceMapRoundBtn';
@@ -364,9 +362,8 @@ interface AlliancePlayerRankTableProps {
 
 function useServerLeaderboards() {
   const [period, setPeriod] = useState<{ dayKey: string; weekKey: string } | null>(null);
-  const [daily, setDaily] = useState<LeaderboardBoard | null>(null);
-  const [weekly, setWeekly] = useState<LeaderboardBoard | null>(null);
   const [xpPlayers, setXpPlayers] = useState<RankRow[]>([]);
+  const [xpAlliances, setXpAlliances] = useState<Array<{ id: string; rank: number; name: string; score: number; activeUsers?: number }>>([]);
 
   useEffect(() => {
     void requireLeaderboardPeriod().catch((error) => { console.warn('Background task failed', error); });
@@ -375,37 +372,23 @@ function useServerLeaderboards() {
 
   useEffect(() => {
     if (!period?.dayKey) return;
-    return listenLeaderboardBoard('daily', period.dayKey, setDaily);
+    return listenXpLeaderboardEntries(period.dayKey, setXpPlayers);
   }, [period?.dayKey]);
 
   useEffect(() => {
     if (!period?.weekKey) return;
-    return listenLeaderboardBoard('weekly', period.weekKey, setWeekly);
+    return listenAllianceXpLeaderboardEntries(period.weekKey, setXpAlliances);
   }, [period?.weekKey]);
 
-  useEffect(() => {
-    if (!period?.dayKey) return;
-    return listenXpLeaderboardEntries(period.dayKey, setXpPlayers);
-  }, [period?.dayKey]);
-
-  return { period, daily, weekly, xpPlayers };
+  return { period, xpPlayers, xpAlliances };
 }
 
-function boardToRows(board: LeaderboardBoard | null, subtitle?: (row: { id: string; activeUsers?: number }) => string | undefined): RankRow[] {
-  return (board?.rows ?? []).map((row) => ({
-    id: row.id,
-    rank: row.rank,
-    name: row.name,
-    score: row.score,
-    subtitle: subtitle?.(row),
-  }));
-}
 
 export function AllianceRankingBoard({ sheetMode = false }: { sheetMode?: boolean }) {
-  const { period, weekly, xpPlayers } = useServerLeaderboards();
+  const { period, xpPlayers, xpAlliances } = useServerLeaderboards();
   return (
     <AllianceLeaderboardShowcase
-      weekly={weekly}
+      weekly={{ rows: xpAlliances }}
       xpPlayers={xpPlayers}
       weekKey={period?.weekKey}
       dayKey={period?.dayKey}

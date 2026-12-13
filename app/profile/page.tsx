@@ -60,8 +60,8 @@ import { callSecureApi, getFirebaseInstallationId } from '@/app/lib/secureFuncti
 import GoogleAdButton from '@/app/components/alliance/GoogleAdButton';
 import {
   activateDiscoverBoost,
+  fetchDiscoverBoostOptions,
   DISCOVER_BOOST_OPTIONS,
-  formatDiscoverBoostDuration,
   isDiscoverBoostActive,
   listenUserDiscoverBoost,
 } from '@/app/lib/discoverBoost';
@@ -475,7 +475,7 @@ function ProfilePageContent() {
       setDailyXp(0);
       unsubscribe = onSnapshot(entryRef, (snapshot) => {
         const score = snapshot.exists() ? Number(snapshot.data().score) || 0 : 0;
-        setDailyXp(Math.max(0, Math.trunc(score)));
+        setDailyXp(Math.max(0, Math.round(score * 10) / 10));
       }, (error) => {
         // Keep the server-calculated fallback value if the live listener drops.
         console.warn('[Profile daily XP] Listener failed:', error);
@@ -786,13 +786,47 @@ function ProfilePageContent() {
   const [showBoostOptions, setShowBoostOptions] = useState(false);
   const boostOptionsScrollRef = useRef<HTMLDivElement>(null);
   const [buyingDiscoverBoost, setBuyingDiscoverBoost] = useState(false);
+  const [discoverBoostOptions, setDiscoverBoostOptions] = useState(DISCOVER_BOOST_OPTIONS);
+  const [discoverBoostOptionsLoaded, setDiscoverBoostOptionsLoaded] = useState(false);
+  const [discoverBoostXpModeEnabled, setDiscoverBoostXpModeEnabled] = useState(false);
   const [selectedDiscoverBoostDuration, setSelectedDiscoverBoostDuration] = useState<number>(
     DISCOVER_BOOST_OPTIONS[0].durationMs,
   );
-  const selectedDiscoverBoostOption = DISCOVER_BOOST_OPTIONS.find(
+  const selectedDiscoverBoostOption = discoverBoostOptions.find(
     (option) => option.durationMs === selectedDiscoverBoostDuration,
-  ) ?? DISCOVER_BOOST_OPTIONS[0];
+  ) ?? discoverBoostOptions[0] ?? DISCOVER_BOOST_OPTIONS[0];
   const [boostNow, setBoostNow] = useState(() => Date.now());
+
+  useEffect(() => {
+    if (!/^\d{1,20}$/.test(userId)) {
+      setDiscoverBoostOptions(DISCOVER_BOOST_OPTIONS);
+      setDiscoverBoostOptionsLoaded(false);
+      setDiscoverBoostXpModeEnabled(false);
+      return;
+    }
+    let cancelled = false;
+    setDiscoverBoostOptionsLoaded(false);
+    setDiscoverBoostXpModeEnabled(false);
+    void fetchDiscoverBoostOptions(userId).then((result) => {
+      if (cancelled) return;
+      const options = Array.isArray(result.options) && result.options.length > 0
+        ? result.options
+        : DISCOVER_BOOST_OPTIONS;
+      setDiscoverBoostOptions(options);
+      setDiscoverBoostOptionsLoaded(true);
+      setDiscoverBoostXpModeEnabled(result.xpModeEnabled === true);
+      setSelectedDiscoverBoostDuration((current) => (
+        options.some((option) => option.durationMs === current) ? current : options[0].durationMs
+      ));
+    }).catch((error) => {
+      if (!cancelled) {
+        setDiscoverBoostOptionsLoaded(false);
+        setDiscoverBoostXpModeEnabled(false);
+        console.warn('[Discover boost] Firebase options unavailable; purchase is disabled until server pricing loads.', error);
+      }
+    });
+    return () => { cancelled = true; };
+  }, [userId]);
   const [showWalletModal, setShowWalletModal] = useState(false);
   const [accountEmail, setAccountEmail] = useState('');
   const [accountPassword, setAccountPassword] = useState('');
@@ -2040,7 +2074,7 @@ function ProfilePageContent() {
                 paddingBottom: 6,
               }}
             >
-              {DISCOVER_BOOST_OPTIONS.map((option) => {
+              {discoverBoostOptions.map((option) => {
                 const selected = option.durationMs === selectedDiscoverBoostOption.durationMs;
                 const hasEnoughXp = Number(playerProfile?.xp || 0) >= option.cost;
                 return (
@@ -2048,7 +2082,7 @@ function ProfilePageContent() {
                     key={option.durationMs}
                     type="button"
                     aria-pressed={selected}
-                    disabled={buyingDiscoverBoost}
+                    disabled={buyingDiscoverBoost || !discoverBoostOptionsLoaded}
                     onClick={() => setSelectedDiscoverBoostDuration(option.durationMs)}
                     style={{
                       display: 'flex',
@@ -2093,7 +2127,7 @@ function ProfilePageContent() {
             </div>
             <button
               type="button"
-              disabled={buyingDiscoverBoost || !userId || Number(playerProfile?.xp || 0) < selectedDiscoverBoostOption.cost}
+              disabled={buyingDiscoverBoost || !userId || !discoverBoostOptionsLoaded || !discoverBoostXpModeEnabled || Number(playerProfile?.xp || 0) < selectedDiscoverBoostOption.cost}
               onClick={async () => {
                 if (!userId || buyingDiscoverBoost) return;
                 setBuyingDiscoverBoost(true);
@@ -2157,7 +2191,7 @@ function ProfilePageContent() {
                   aria-label="Smaylik seç"
                   aria-expanded={showPostEmojiPicker}
                   title="Smaylik seç"
-                  style={{ position: 'absolute', right: 10, bottom: 18, zIndex: 2, width: 36, height: 36, display: 'grid', placeItems: 'center', padding: 0, border: '1px solid rgba(139,92,246,.45)', borderRadius: 10, color: '#e9e7ff', background: 'linear-gradient(110deg, rgba(79,70,229,.32), rgba(124,58,237,.32))', fontSize: 22, cursor: 'pointer' }}
+                  style={{ position: 'absolute', right: 10, bottom: 10, zIndex: 2, width: 36, height: 36, display: 'grid', placeItems: 'center', padding: 0, border: '1px solid rgba(139,92,246,.45)', borderRadius: 10, color: '#e9e7ff', background: 'linear-gradient(110deg, rgba(79,70,229,.32), rgba(124,58,237,.32))', fontSize: 22, cursor: 'pointer' }}
                 >
                   😊
                 </button>

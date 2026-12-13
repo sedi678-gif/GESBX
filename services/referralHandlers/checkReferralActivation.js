@@ -9,9 +9,10 @@ const {
 } = require('../apiSecurity');
 
 const sha256 = (value) => crypto.createHash('sha256').update(value).digest('hex');
+const { writeXpLedgerTx, isXpEnabled, getLifetimeEarnedXpTx, REFERRAL_XP_THRESHOLD, REFERRAL_REWARD_XP } = require('../../functions/src/xpEngine');
 const storedXp = (player) => {
   const xp = Number(player?.xp);
-  return Number.isSafeInteger(xp) && xp >= 0 ? xp : 0;
+  return Number.isFinite(xp) && xp >= 0 ? Math.round(xp * 10) / 10 : 0;
 };
 
 module.exports = async function checkReferralActivationHandler(req, res) {
@@ -58,64 +59,98 @@ module.exports = async function checkReferralActivationHandler(req, res) {
         tx.get(inviterPlayerRef),
       ]);
       if (!referredPlayerSnap.exists) throw new ApiError(404, 'REFERRAL_RECRUITED_PROFILE_MISSING');
-      const referredXp = storedXp(referredPlayerSnap.data());
-      const threshold = Math.min(6000, Number(referral.xpThreshold) || 6000);
+      const referredPlayer = referredPlayerSnap.data() || {};
+      const needsLifetimeBackfill = !referredPlayer.lifetimeXpBackfilledAt || !Number.isFinite(Number(referredPlayer.lifetimeXpEarned));
+      const referredXp = await getLifetimeEarnedXpTx({
+        tx, db, playerId: referral.referredPlayerId, player: referredPlayer,
+      });
+      const threshold = REFERRAL_XP_THRESHOLD;
       if (referredXp < threshold) {
-        return {
-          referralId,
-          status: 'pending',
-          xpThreshold: threshold,
-          currentXp: referredXp,
-          progressPercent: Math.round((referredXp / threshold) * 100),
-          notActive: true,
+        if (needsLifetimeBackfill) tx.set(referredPlayerRef, {
+          lifetimeXpEarned: referredXp, lifetimeXpBackfilledAt: FieldValue.serverTimestamp(),
+        }, { merge: true });
+        const response = {
+          referralId, status: 'pending', xpThreshold: threshold, currentXp: referredXp,
+          progressPercent: Math.round((referredXp / threshold) * 100), notActive: true,
         };
+        tx.create(operationRef, {
+          authUid: identity.uid, operationId, action: 'checkReferralActivation',
+          result: response, createdAt: FieldValue.serverTimestamp(),
+        });
+        return response;
       }
       if (!inviterPlayerSnap.exists) throw new ApiError(404, 'REFERRAL_INVITER_PROFILE_MISSING');
 
       const deterministicId = 'referral_activate_' + referralId;
       const xpLedgerRef = db.doc('xp_ledger/' + sha256(referral.inviterUid + ':' + deterministicId).slice(0, 48));
-      const previousXpSnap = await tx.get(xpLedgerRef);
+      const notificationId = sha256('referral_reward:' + referralId).slice(0, 40);
+      const notificationRef = db.doc(`user_notifications/${referral.inviterPlayerId}/items/${notificationId}`);
+      const [previousXpSnap, notificationSnap] = await Promise.all([
+        tx.get(xpLedgerRef), tx.get(notificationRef),
+      ]);
       if (previousXpSnap.exists) {
+        if (needsLifetimeBackfill) tx.set(referredPlayerRef, { lifetimeXpEarned: referredXp, lifetimeXpBackfilledAt: FieldValue.serverTimestamp() }, { merge: true });
         return { referralId, status: 'active', alreadyActive: true, duplicate: true };
       }
+      if (needsLifetimeBackfill) tx.set(referredPlayerRef, { lifetimeXpEarned: referredXp, lifetimeXpBackfilledAt: FieldValue.serverTimestamp() }, { merge: true });
 
-      // XP mode OFF also suppresses one-time referral rewards.
-      const rewardXp = inviterPlayerSnap.data()?.proPanelActive === true ? 0 : 1000;
-      const nextXp = storedXp(inviterPlayerSnap.data()) + rewardXp;
+      const inviterPlayer = inviterPlayerSnap.data() || {};
+      const inviterXpEnabled = isXpEnabled(inviterPlayer);
+      const rewardXp = inviterXpEnabled ? REFERRAL_REWARD_XP : 0;
+      const nextXp = storedXp(inviterPlayer) + rewardXp;
+      const now = Date.now();
       const response = {
         referralId,
-        status: 'active',
+        status: inviterXpEnabled ? 'active' : 'pending',
         rewardXp,
         xpAfter: nextXp,
-        activatedAt: Date.now(),
+        thresholdReached: true,
+        rewardPending: !inviterXpEnabled,
+        activatedAt: inviterXpEnabled ? now : null,
       };
       if (rewardXp > 0) {
-        tx.update(inviterPlayerRef, { xp: nextXp, updatedAt: Date.now() });
-        tx.create(xpLedgerRef, {
-        authUid: referral.inviterUid,
-        playerId: referral.inviterPlayerId,
-        operationId: deterministicId,
-        type: 'referral_reward',
-        amount: rewardXp,
-        xpAfter: nextXp,
-        source: referralId,
-        result: response,
-          createdAt: FieldValue.serverTimestamp(),
+        tx.update(inviterPlayerRef, { xp: nextXp, updatedAt: now });
+        writeXpLedgerTx({
+          tx, db, FieldValue, ref: xpLedgerRef,
+          input: {
+            uid: referral.inviterUid,
+            playerId: referral.inviterPlayerId,
+            name: String(inviterPlayer.displayName || inviterPlayer.username || inviterPlayer.name || referral.inviterPlayerId),
+            allianceId: inviterPlayer.allianceId || '',
+            allianceName: inviterPlayer.allianceName || '',
+            operationId: deterministicId,
+            type: 'referral_reward',
+            amount: rewardXp,
+            xpAfter: nextXp,
+            source: referralId,
+            result: response,
+          },
+          now,
         });
-        const xpDayKey = new Date(Date.now() + 4 * 60 * 60 * 1000).toISOString().slice(0, 10);
-        tx.set(db.doc(`xp_leaderboard_daily/${xpDayKey}/entries/${referral.inviterPlayerId}`), {
-        playerId: referral.inviterPlayerId,
-        name: String(inviterPlayerSnap.data().displayName || inviterPlayerSnap.data().username || inviterPlayerSnap.data().name || referral.inviterPlayerId).slice(0, 64),
-        score: FieldValue.increment(rewardXp),
-        dayKey: xpDayKey,
-          updatedAt: FieldValue.serverTimestamp(),
-        }, { merge: true });
+      }
+      if (rewardXp > 0 && !notificationSnap.exists) {
+        tx.create(notificationRef, {
+          type: 'referral_reward',
+          title: '1 000 XP qazandın!',
+          body: 'Dəvət etdiyin istifadəçi 8 000 XP həddinə çatdı. 1 000 XP balansına əlavə edildi.',
+          senderId: 'system',
+          senderName: 'GESBX',
+          referralId,
+          referredPlayerId: referral.referredPlayerId,
+          rewardXp: REFERRAL_REWARD_XP,
+          route: '/profile/xp',
+          eventId: `referral_reward_${referralId}`,
+          createdAt: FieldValue.serverTimestamp(),
+          read: false,
+        });
       }
       tx.update(referralRef, {
-        status: 'active',
+        status: response.status,
+        thresholdReachedAt: now,
         activatedAt: response.activatedAt,
         activatedByUid: identity.uid,
         rewardXp,
+        rewardPending: !inviterXpEnabled,
       });
       tx.create(operationRef, {
         authUid: identity.uid,

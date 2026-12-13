@@ -873,16 +873,16 @@ export function writeCachedViewsReceived(userId: string, views: number): void {
 export async function recordPostView(
   postId: string,
   viewerId: string,
-  ownerId?: string
+  ownerId?: string,
+  rewardEligible = true,
 ): Promise<boolean> {
   if (!postId || !viewerId || viewerId === ownerId) return false;
 
   const authUser = await ensureFirebaseAuth();
   if (!authUser) return false;
 
-  const day = new Date().toISOString().slice(0, 10);
-  const viewId = [postId, viewerId, day].map(encodeURIComponent).join('_');
-  const viewRef = doc(db, 'post_views', authUser.uid, 'views', viewId);
+  // Each client write is only a view event. Firebase derives the daily key and deduplicates it server-side.
+  const viewRef = doc(collection(db, 'post_views', authUser.uid, 'views'));
   const postRef = doc(db, 'posts', postId);
 
   return runTransaction(db, async (tx) => {
@@ -904,8 +904,9 @@ export async function recordPostView(
       viewerId,
       viewerAuthUid: authUser.uid,
       viewedAt,
+      rewardEligible,
     });
-    tx.update(postRef, { views: increment(1), lastViewMarker: viewId });
+    // Post counters are updated by the trusted Firestore trigger, not the client.
     return true;
   });
 }

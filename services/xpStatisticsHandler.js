@@ -18,7 +18,7 @@ function bakuDayKey(timestampMs) {
 }
 
 function positiveXp(value) {
-  return Math.max(0, Math.trunc(Number(value) || 0));
+  return Math.max(0, Math.round((Number(value) || 0) * 10) / 10);
 }
 
 module.exports = async function xpStatisticsHandler(req, res) {
@@ -75,6 +75,7 @@ module.exports = async function xpStatisticsHandler(req, res) {
     const [ledgerAggregate, postLedgerAggregate, postRewardsAggregate, dailySnapshots] = await Promise.all([
       db.collection('xp_ledger')
         .where('playerId', '==', userId)
+        .where('amount', '>', 0)
         .aggregate({ total: AggregateField.sum('amount') })
         .get(),
       db.collection('xp_ledger')
@@ -84,6 +85,7 @@ module.exports = async function xpStatisticsHandler(req, res) {
         .get(),
       db.collection('xp_post_rewards')
         .where('userId', '==', userId)
+        .where('amount', '>', 0)
         .aggregate({ total: AggregateField.sum('amount') })
         .get(),
       Promise.all(trackedDayKeys.map((dayKey) => (
@@ -91,19 +93,19 @@ module.exports = async function xpStatisticsHandler(req, res) {
       ))),
     ]);
 
-    const lifetimeLedgerXp = Math.max(
-      0,
-      positiveXp(ledgerAggregate.data()?.total) - positiveXp(postLedgerAggregate.data()?.total),
-    );
-    const lifetimePostRewardXp = positiveXp(postRewardsAggregate.data()?.total);
-    const lifetimeEarnedXp = lifetimeLedgerXp + lifetimePostRewardXp;
+    const totalLedgerXp = positiveXp(ledgerAggregate.data()?.total);
+    const postLedgerXp = positiveXp(postLedgerAggregate.data()?.total);
+    const postRewardXp = positiveXp(postRewardsAggregate.data()?.total);
+    const nonPostLedgerXp = Math.max(0, totalLedgerXp - postLedgerXp);
+    const lifetimeEarnedXp = nonPostLedgerXp + Math.max(postLedgerXp, postRewardXp);
 
     // Daily leaderboard entries are maintained transactionally alongside XP
     // ledger writes. Read only the 30 visible days instead of scanning history.
     const dailyByKey = new Map();
     dailySnapshots.forEach((snapshot, index) => {
       const dayKey = trackedDayKeys[index];
-      const storedScore = snapshot.exists ? positiveXp(snapshot.data()?.score) : 0;
+      const dailyData = snapshot.exists ? snapshot.data() || {} : {};
+      const storedScore = snapshot.exists ? positiveXp(dailyData.earnedXp ?? dailyData.score) : 0;
       const total = storedScore;
       dailyByKey.set(dayKey, total);
     });

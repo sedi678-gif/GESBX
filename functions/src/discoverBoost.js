@@ -1,23 +1,37 @@
 const { z } = require('zod');
+const { isXpEnabled, isVipBoostRate, BOOST_STANDARD_SECONDS_PER_100_XP, BOOST_VIP_SECONDS_PER_100_XP } = require('./xpEngine');
 const {
-  db, HttpsError, secureCallable, getOwnedPlayer, readOperation,
+  db, HttpsError, secureCallable, getOwnedPlayer, requireOwnedPlayer, readOperation,
   ensureRateLimitTx, writeXpLedger, storedXp,
 } = require('./security');
 
-const XP_COST_BY_DURATION = new Map([
-  [5_000, 100],
-  [10_000, 200],
-  [25_000, 500],
-  [60_000, 1_000],
-  [2 * 60_000, 2_000],
-  [3 * 60_000, 3_000],
-  [4 * 60_000, 4_000],
-  [5 * 60_000, 5_000],
-]);
 const schema = z.object({
   userId: z.string().regex(/^\d{1,20}$/),
-  durationMs: z.number().int().refine((durationMs) => XP_COST_BY_DURATION.has(durationMs)),
+  durationMs: z.number().int().min(10_000).max(15 * 60_000),
 }).strict();
+
+
+const optionsSchema = z.object({
+  userId: z.string().regex(/^\d{1,20}$/),
+}).strict();
+
+async function getDiscoverBoostOptions({ uid, payload }) {
+  const owned = await requireOwnedPlayer(uid, payload.userId);
+  const isVip = isVipBoostRate(owned.player, Date.now());
+  const unitSeconds = isVip ? BOOST_VIP_SECONDS_PER_100_XP : BOOST_STANDARD_SECONDS_PER_100_XP;
+  const seconds = isVip
+    ? [15, 30, 45, 60, 120, 180, 240, 300]
+    : [10, 20, 30, 60, 120, 180, 240, 300];
+  return {
+    isVip,
+    xpModeEnabled: isXpEnabled(owned.player),
+    options: seconds.map((durationSeconds) => ({
+      durationMs: durationSeconds * 1000,
+      cost: (durationSeconds / unitSeconds) * 100,
+      label: durationSeconds < 60 ? durationSeconds + ' saniyə' : (durationSeconds / 60) + ' dəqiqə',
+    })),
+  };
+}
 
 async function purchaseDiscoverBoost({ uid, payload, operationId, rateLimit }) {
   const now = Date.now();
@@ -26,10 +40,14 @@ async function purchaseDiscoverBoost({ uid, payload, operationId, rateLimit }) {
     if (ledger.data) return ledger.data.result;
     const rate = await ensureRateLimitTx(tx, uid, 'purchaseDiscoverBoost', rateLimit, now);
     const owned = await getOwnedPlayer(uid, payload.userId, tx);
+    if (!isXpEnabled(owned.player)) throw new HttpsError('failed-precondition', 'XP rejimi bağlıdır.');
     const balance = storedXp(owned.player);
     const durationMs = payload.durationMs;
-    const cost = XP_COST_BY_DURATION.get(durationMs);
-    if (cost == null) throw new HttpsError('invalid-argument', 'Kəşf boost müddəti düzgün deyil.');
+    const vip = isVipBoostRate(owned.player, now);
+    const secondsPerHundredXp = vip ? BOOST_VIP_SECONDS_PER_100_XP : BOOST_STANDARD_SECONDS_PER_100_XP;
+    const unitMs = secondsPerHundredXp * 1000;
+    if (durationMs % unitMs !== 0) throw new HttpsError('invalid-argument', `Bu hesab üçün boost müddəti ${secondsPerHundredXp} saniyənin qatları olmalıdır.`);
+    const cost = (durationMs / unitMs) * 100;
     if (balance < cost) throw new HttpsError('failed-precondition', `Bu boost üçün ${cost} XP lazımdır.`);
 
     const boostRef = db.doc(`discover_boosts/${owned.playerId}`);
@@ -42,9 +60,10 @@ async function purchaseDiscoverBoost({ uid, payload, operationId, rateLimit }) {
     tx.set(owned.playerRef, { xp: xpAfter, updatedAt: now }, { merge: true });
     tx.set(boostRef, { userId: owned.playerId, until, updatedAt: now, source: 'xp' }, { merge: true });
     writeXpLedger(tx, ledger.ref, {
-      uid, playerId: owned.playerId, operationId,
+      uid, playerId: owned.playerId, name: owned.player.displayName || owned.player.username || owned.player.name || owned.playerId,
+      allianceId: owned.player.allianceId || '', allianceName: owned.player.allianceName || '', operationId,
       type: 'discover_boost_purchase', amount: -cost, xpAfter,
-      source: `discover_${durationMs}ms`, result,
+      source: `discover_${durationMs}ms`, result, now,
     });
     tx.set(rate.ref, rate.next);
     return result;
@@ -52,3 +71,4 @@ async function purchaseDiscoverBoost({ uid, payload, operationId, rateLimit }) {
 }
 
 exports.purchaseDiscoverBoost = secureCallable('purchaseDiscoverBoost', schema, purchaseDiscoverBoost, { max: 5, windowMs: 60_000 });
+exports.getDiscoverBoostOptions = secureCallable('getDiscoverBoostOptions', optionsSchema, getDiscoverBoostOptions, { max: 10, windowMs: 60_000 });

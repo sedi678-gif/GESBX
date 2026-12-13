@@ -1798,6 +1798,15 @@ service cloud.firestore {
       }
     }
 
+    match /xp_leaderboard_weekly/{weekKey} {
+      allow read: if true;
+      allow write: if false;
+      match /entries/{allianceId} {
+        allow read: if true;
+        allow write: if false;
+      }
+    }
+
     match /leaderboard_daily/{dayKey} {
       allow read: if true;
       allow create: if isLeaderboardPeriodKey(dayKey)
