@@ -10,6 +10,7 @@ import { uploadAllianceFlagImage } from '@/app/lib/allianceFlagMediaService';
 import { useAllianceBrain } from './AllianceBrainContext';
 import { AllianceFlagConfig } from './types';
 import AllianceFlagPreview from './AllianceFlagPreview';
+import AllianceFlagEmblem from './AllianceFlagEmblem';
 import {
   FLAG_ACCENT_PRESETS, FLAG_BG_PRESETS, FLAG_EMBLEM_PRESETS,
   FLAG_PATTERN_OPTIONS, FLAG_SHAPE_OPTIONS, FLAG_THIRD_PRESETS,
