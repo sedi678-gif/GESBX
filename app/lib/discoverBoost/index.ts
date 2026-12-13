@@ -1,3 +1,5 @@
+export type { DiscoverBoostOption } from './discoverBoostConfig';
+
 export {
   DISCOVER_BOOST_COLLECTION,
   DISCOVER_BOOST_OPTIONS,
