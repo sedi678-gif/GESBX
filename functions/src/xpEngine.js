@@ -100,7 +100,8 @@ function writeXpLedgerTx({ tx, db, FieldValue, ref, input, now = Date.now() }) {
   }
 
   const allianceId = String(input.allianceId || '').trim();
-  if (allianceId && /^[A-Za-z0-9_-]{1,128}$/.test(allianceId)
+  if (input.skipAllianceAggregation !== true
+    && allianceId && /^[A-Za-z0-9_-]{1,128}$/.test(allianceId)
     && (allianceDelta !== 0 || earned > 0 || allianceLoss > 0)) {
     tx.set(db.doc('xp_leaderboard_weekly/' + weekKey + '/entries/' + allianceId), {
       allianceId, name: String(input.allianceName || allianceId).slice(0, 64),
