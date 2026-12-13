@@ -93,7 +93,7 @@ async function bootstrapSuperAdmin({ uid, payload, operationId, rateLimit, authT
       isLeader: trustedPlayer ? oldPlayer.isLeader === true : false,
       manat: trustedPlayer ? storedManat(oldPlayer) : 0,
       coins: trustedPlayer ? storedManat(oldPlayer) : 0,
-      xp: trustedPlayer ? Math.max(0, Math.floor(Number(oldPlayer.xp) || 0)) : 0,
+      xp: trustedPlayer ? Math.max(0, Math.round((Number(oldPlayer.xp) || 0) * 10) / 10) : 0,
       battleCards: trustedPlayer ? oldPlayer.battleCards : { zombi: 0, yarasa: 0, duman: 0, mutant: 0, standing: 0, it: 0 },
       activeShields: trustedPlayer && Array.isArray(oldPlayer.activeShields) ? oldPlayer.activeShields : [],
       cosmetics: trustedPlayer && oldPlayer.cosmetics ? oldPlayer.cosmetics : { owned: [], equipped: {}, vip: { tier: 'none', expiresAt: 0 } },
