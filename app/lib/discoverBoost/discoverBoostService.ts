@@ -6,7 +6,7 @@ import {
 } from 'firebase/firestore';
 import { db } from '@/firebase';
 import { ensureFirebaseAuth } from '@/app/lib/firebaseAuth';
-import { callSecureFunction } from '@/app/lib/secureFunctions';
+import { callSecureApi } from '@/app/lib/secureFunctions';
 import {
   DISCOVER_BOOST_COLLECTION,
   DISCOVER_BOOST_OPTIONS,
@@ -24,10 +24,10 @@ export async function fetchDiscoverBoostOptions(userId: string): Promise<Discove
     return { isVip: false, xpModeEnabled: false, options: DISCOVER_BOOST_OPTIONS };
   }
   await ensureFirebaseAuth();
-  return callSecureFunction<
+  return callSecureApi<
     { userId: string },
     DiscoverBoostOptionsResult
-  >('getDiscoverBoostOptions', { userId });
+  >('/api/xp?action=getDiscoverBoostOptions', 'getDiscoverBoostOptions', { userId });
 }
 
 export function remainingDiscoverBoostMs(until: number, now = Date.now()): number {
@@ -48,11 +48,11 @@ export async function activateDiscoverBoost(
   }
 
   await ensureFirebaseAuth();
-  return callSecureFunction<
+  return callSecureApi<
     { userId: string; durationMs: number },
     { until: number; xpRemaining: number; durationMs: number; cost: number }
   >(
-    'purchaseDiscoverBoost', { userId, durationMs },
+    '/api/xp?action=purchaseDiscoverBoost', 'purchaseDiscoverBoost', { userId, durationMs },
   );
 }
 
