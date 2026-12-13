@@ -12,13 +12,6 @@ const { r2Request, presignPut, presignGet } = require('../services/r2Storage');
 
 const POST_ID_PATTERN = /^[A-Za-z0-9_-]{1,150}$/;
 const MAX_MEDIA_CHUNKS = 64;
-const MEDIA_CHUNK_BYTES = 700 * 1024;
-
-const MEDIA_CACHE_TTL_MS = 20_000;
-const MEDIA_CACHE_MAX_BYTES = 8 * 1024 * 1024;
-const mediaCache = new Map();
-let mediaCacheBytes = 0;
-
 // A browser can issue several Range requests while opening one video.
 // Reuse the approved post metadata briefly instead of reading posts/{id}
 // from Firestore for every media segment request.
@@ -86,7 +79,7 @@ function isValidChunk(chunk, index, chunkCount, ownerId, contentType) {
 
 
 function redirectToR2(res, key) {
-  const signedUrl = presignGet(key, 3600);
+  const signedUrl = presignGet(key, 3600, String(res.req?.method || 'GET').toUpperCase());
   res.status(302);
   res.setHeader('Location', signedUrl);
   res.setHeader('Cache-Control', 'public, max-age=60, stale-while-revalidate=300');
@@ -205,6 +198,8 @@ module.exports = async function postMediaHandler(req, res) {
       return redirectToR2(res, key);
     }
     const migratedKey = await migrateLegacyMediaToR2(db, postId, post);
+    post = { ...post, mediaStorage: 'r2', mediaPath: migratedKey };
+    setApprovedPostCache(postId, post);
     return redirectToR2(res, migratedKey);
   } catch (error) {
     const status = error instanceof ApiError ? error.status : 500;
