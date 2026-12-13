@@ -67,7 +67,7 @@ function WinnerInsignia({ place }: { place: 1 | 2 | 3 }) {
   );
 }
 
-function Podium({ items, allianceMode }: { items: RankItem[]; allianceMode: boolean }) {
+function Podium({ items, allianceMode, onAllianceClick }: { items: RankItem[]; allianceMode: boolean; onAllianceClick?: (alliance: AllianceData) => void }) {
   const first = items[0];
   const second = items[1];
   const third = items[2];
@@ -91,7 +91,7 @@ function Podium({ items, allianceMode }: { items: RankItem[]; allianceMode: bool
       <div className={`${styles.rankPodiumWinner} ${styles['rankPodiumPlace' + place]}`} key={item.id}>
         <div className={styles.rankPodiumGlow} /><div className={styles.rankEmbers} aria-hidden="true"><i/><i/><i/><i/><i/><i/></div>
         {allianceMode ? (
-          <button type="button" className={styles.rankPodiumProfileLink} onClick={() => { if (item.alliance) notifyAllianceInfoViewed(item.alliance); }} aria-label={`${item.name} ittifaqına bax`}>
+          <button type="button" className={styles.rankPodiumProfileLink} onClick={() => { if (item.alliance) onAllianceClick?.(item.alliance); }} aria-label={`${item.name} ittifaqına bax`}>
             <div className={styles.rankPodiumIdentity}><span className={styles.rankInsignia}><WinnerInsignia place={place} /></span>{item.alliance ? <AllianceFlagPreview flag={normalizeAllianceFlag(item.alliance.flag)} size="md" pole={false} /> : <Shield size={30} />}</div>
             <strong className={styles.rankPodiumName}>{item.name}</strong>
           </button>
@@ -182,7 +182,7 @@ export default function AllianceLeaderboardShowcase({
         <span className={styles.rankShowPeriod}>{tab === 'alliances' ? (weekKey ? `Həftə ${weekKey}` : 'Həftəlik') : (dayKey || 'Bu gün')}</span>
       </header>
 
-      <Podium items={items.slice(0, 3)} allianceMode={tab === 'alliances'} />
+      <Podium items={items.slice(0, 3)} allianceMode={tab === 'alliances'} onAllianceClick={notifyAllianceInfoViewed} />
       {items.length === 0 && (
         <div className={styles.rankShowEmpty}><Trophy size={22} /><strong>Reytinq hələ formalaşmayıb</strong><span>{tab === 'alliances' ? 'İttifaqlar xal topladıqca ilk üçlük burada görünəcək.' : 'Oyunçular XP qazandıqca ilk üçlük burada görünəcək.'}</span></div>
       )}
