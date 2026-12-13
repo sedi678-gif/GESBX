@@ -90,9 +90,9 @@ function Podium({ items, allianceMode }: { items: RankItem[]; allianceMode: bool
     return (
       <div className={`${styles.rankPodiumWinner} ${styles['rankPodiumPlace' + place]}`} key={item.id}>
         <div className={styles.rankPodiumGlow} /><div className={styles.rankEmbers} aria-hidden="true"><i/><i/><i/><i/><i/><i/></div>
-        {allianceMode && item.alliance ? (
-          <button type="button" className={styles.rankPodiumProfileLink} onClick={() => notifyAllianceInfoViewed(item.alliance!)} aria-label={`${item.name} ittifaqına bax`}>
-            <div className={styles.rankPodiumIdentity}><span className={styles.rankInsignia}><WinnerInsignia place={place} /></span><AllianceFlagPreview flag={normalizeAllianceFlag(item.alliance.flag)} size="md" pole={false} /></div>
+        {allianceMode ? (
+          <button type="button" className={styles.rankPodiumProfileLink} onClick={() => { if (item.alliance) notifyAllianceInfoViewed(item.alliance); }} aria-label={`${item.name} ittifaqına bax`}>
+            <div className={styles.rankPodiumIdentity}><span className={styles.rankInsignia}><WinnerInsignia place={place} /></span>{item.alliance ? <AllianceFlagPreview flag={normalizeAllianceFlag(item.alliance.flag)} size="md" pole={false} /> : <Shield size={30} />}</div>
             <strong className={styles.rankPodiumName}>{item.name}</strong>
           </button>
         ) : (
@@ -193,8 +193,8 @@ export default function AllianceLeaderboardShowcase({
           {items.slice(3, 100).map((item) => {
             const rowContent = <>
               <span className={styles.rankShowRank}>{item.rank}</span>
-              {tab === 'alliances' && item.alliance
-                ? <AllianceFlagPreview flag={normalizeAllianceFlag(item.alliance.flag)} size="sm" pole={false} />
+              {tab === 'alliances'
+                ? (item.alliance ? <AllianceFlagPreview flag={normalizeAllianceFlag(item.alliance.flag)} size="sm" pole={false} /> : <Shield size={20} />)
                 : <PlayerAvatar item={item} />}
               <span className={styles.rankShowRowInfo}><strong>{item.name}</strong><small>{item.subtitle}</small></span>
               <b className={styles.rankShowPoints}>{item.score.toLocaleString('en-US')}<small>{tab === 'alliances' ? 'xal' : 'XP'}</small></b>
