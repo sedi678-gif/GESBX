@@ -2,7 +2,7 @@
 
 import React, { useId } from 'react';
 import {
-  Axe, Castle, CircleDot, Crown, Flame, Gem, Mountain, Moon, Rose, Orbit, Hand, Compass, Sword, PawPrint, Bird, Anchor, Flower2, ShieldCheck,
+  Axe, Castle, CircleDot, Crown, Flame, Gem, Mountain, Moon, Rose, Orbit, Hand, Sword, PawPrint, Bird, ShieldCheck,
   Shield, Skull, Snowflake, Sparkles, Star, Sun, Swords, Target, Trees,
   Waves, Zap, Compass, Flower2, TreePine, Anchor, Trophy,
 } from 'lucide-react';
