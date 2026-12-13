@@ -140,14 +140,20 @@ export default function AllianceLeaderboardShowcase({
   const { alliances, activeAlliance, players, notifyAllianceInfoViewed } = useAllianceBrain();
   const t = useAppStrings();
 
-  const allianceItems = useMemo<RankItem[]>(() => (weekly?.rows ?? []).map((row, index) => {
-    const alliance = alliances.find((item) => item.id === row.id);
-    return {
-      id: row.id, rank: row.rank || index + 1, name: alliance?.name || row.name,
-      score: row.score, subtitle: `${alliance?.members?.length ?? row.activeUsers ?? 0} üzv`,
-      alliance,
-    };
-  }), [weekly, alliances]);
+  const allianceItems = useMemo<RankItem[]>(() => (weekly?.rows ?? [])
+    .map((row) => {
+      const alliance = alliances.find((item) => item.id === row.id);
+      const memberCount = Math.max(1, alliance?.members?.length ?? row.activeUsers ?? 1);
+      return {
+        id: row.id, rank: 0, name: alliance?.name || row.name,
+        score: Math.round((row.score / memberCount) * 10) / 10,
+        subtitle: `${memberCount} üzv · üzv başına XP`,
+        alliance,
+      };
+    })
+    .sort((a, b) => b.score - a.score)
+    .map((item, index) => ({ ...item, rank: index + 1 })),
+  [weekly, alliances]);
 
   const playerItems = useMemo<RankItem[]>(() => xpPlayers.map((row, index) => {
     const profile = players.find((item) => item.odId === row.id);
