@@ -2195,16 +2195,16 @@ export default function MessagesPageClient() {
                             x: touch.clientX,
                             width: event.currentTarget.getBoundingClientRect().width,
                           };
-                          setCallSwipeDrag({ id: call.documentId, progress: 0 });
                         }}
                         onTouchMove={(event) => {
                           const start = callSwipeStartRef.current;
                           const touch = event.touches[0];
                           if (!start || start.id !== call.documentId || !touch) return;
                           const delta = touch.clientX - start.x;
-                          if (delta >= 0) {
+                          // Do not reveal the delete panel on touch/tap; wait for a deliberate horizontal swipe.
+                          if (delta >= 12) {
                             setCallSwipeDrag({ id: call.documentId, progress: Math.min(start.width, delta) });
-                          } else if (selectedCallForDelete === call.documentId) {
+                          } else if (delta <= -12 && selectedCallForDelete === call.documentId) {
                             setCallSwipeDrag({ id: call.documentId, progress: Math.max(0, start.width + delta) });
                           }
                         }}
