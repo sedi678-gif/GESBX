@@ -49,7 +49,7 @@ module.exports = async function xpStatisticsHandler(req, res) {
     if (playerSnap.data()?.firebaseUid !== identity.uid || userSnap.data()?.firebaseUid !== identity.uid) {
       throw new ApiError(403, 'PROFILE_OWNER_MISMATCH');
     }
-    if (playerSnap.data()?.frozen === true || userSnap.data()?.frozen === true || userSnap.data()?.banned === true) {
+    if (playerSnap.data()?.frozen === true || playerSnap.data()?.banned === true || userSnap.data()?.frozen === true || userSnap.data()?.banned === true) {
       throw new ApiError(403, 'PROFILE_UNAVAILABLE');
     }
 
