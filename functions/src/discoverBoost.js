@@ -6,7 +6,7 @@ const {
 } = require('./security');
 
 const schema = z.object({
-  userId: z.string().regex(/^\\d{1,20}$/),
+  userId: z.string().regex(/^\d{1,20}$/),
   durationMs: z.number().int().min(10_000).max(15 * 60_000),
 }).strict();
 
@@ -23,7 +23,7 @@ function vipBoostRate(player, now) {
 }
 
 const optionsSchema = z.object({
-  userId: z.string().regex(/^\\d{1,20}$/),
+  userId: z.string().regex(/^\d{1,20}$/),
 }).strict();
 
 async function getDiscoverBoostOptions({ uid, payload }) {
