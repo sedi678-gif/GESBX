@@ -41,6 +41,19 @@ const onLikeDeleted = onDocumentDeleted('post_likes/{likeId}', async (event) => 
   await applyCounterEvent(`like-deleted-${event.id}`, ownerId, 'likesReceived', -1);
 });
 
+async function applyPostViewCount(dedupeId, postId, ownerId) {
+  const dedupeRef = db.doc('post_view_dedup/' + dedupeId);
+  const postRef = db.doc('posts/' + postId);
+  await db.runTransaction(async (tx) => {
+    const [dedupeSnap, postSnap] = await Promise.all([tx.get(dedupeRef), tx.get(postRef)]);
+    if (dedupeSnap.exists || !postSnap.exists) return;
+    if (String(postSnap.data()?.userId || '') !== String(ownerId || '')) return;
+    tx.create(dedupeRef, { postId, ownerId, dayKey: dedupeId.slice(-10), createdAt: FieldValue.serverTimestamp() });
+    const views = Math.max(0, Math.floor(Number(postSnap.data()?.views) || 0));
+    tx.update(postRef, { views: views + 1, lastViewMarker: dedupeId });
+  });
+}
+
 async function awardPostViewXp(event, view) {
   const viewerUid = String(event.params.viewerAuthUid || '');
   const viewerId = String(view.viewerId || '');
@@ -116,6 +129,7 @@ const onPostViewCreated = onDocumentCreated(
   const eventDayKey = bakuDayKey(Number.isFinite(eventTime) && eventTime > 0 ? eventTime : Date.now());
   const dedupeId = crypto.createHash('sha256').update(`${event.params.viewerAuthUid}:${String(view.viewerId || '')}:${String(view.postId || '')}:${eventDayKey}`).digest('hex').slice(0, 48);
   await applyCounterEvent(`view-created-${dedupeId}`, view.ownerId, 'viewsReceived', 1);
+  await applyPostViewCount(dedupeId, String(view.postId || ''), String(view.ownerId || ''));
   await awardPostViewXp(event, view);
   },
 );
