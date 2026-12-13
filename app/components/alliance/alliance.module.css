@@ -8020,3 +8020,52 @@
   font-size: 11px;
   line-height: 1.6;
 }
+
+
+/* Compact channel switcher: alliance is the default, global remains available. */
+.epChatTabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  padding: 10px 13px;
+  border-bottom: 1px solid rgba(103, 232, 249, .14);
+  background: rgba(8, 18, 39, .88);
+}
+.epChatTab,
+.epChatTabActive {
+  min-height: 38px;
+  border: 1px solid rgba(129, 140, 248, .24);
+  border-radius: 13px;
+  color: #aab8d2;
+  background: rgba(30, 41, 72, .58);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: .02em;
+  transition: background .18s ease, border-color .18s ease, color .18s ease, box-shadow .18s ease;
+}
+.epChatTabActive {
+  border-color: rgba(103, 232, 249, .58);
+  color: #ecfeff;
+  background: linear-gradient(110deg, rgba(8, 145, 178, .28), rgba(79, 70, 229, .3));
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.08), 0 0 14px rgba(34, 211, 238, .1);
+}
+.epChatGlobalTag {
+  margin-left: auto;
+  padding: 5px 8px;
+  border: 1px solid rgba(129, 140, 248, .3);
+  border-radius: 999px;
+  color: #c7d2fe;
+  background: rgba(79, 70, 229, .14);
+  font-size: 8px;
+  font-weight: 900;
+  letter-spacing: .06em;
+  white-space: nowrap;
+}
+.epChatGlobalDot {
+  width: 7px;
+  height: 7px;
+  flex: 0 0 7px;
+  border-radius: 50%;
+  background: #818cf8;
+  box-shadow: 0 0 9px rgba(129, 140, 248, .75);
+}
