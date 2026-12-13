@@ -8,7 +8,7 @@ permissions:
 
 jobs:
   deploy:
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/fix/offline-arena-ai-dec-2026'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
