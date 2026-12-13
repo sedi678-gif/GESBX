@@ -17,8 +17,8 @@ const offlineStartSchema = z.object({
 }).strict();
 const QUEUE_FRESH_MS = 45_000;
 const MAX_QUEUE_SCAN = 12;
-const MAX_ONLINE_SCAN = 40;
-const MAX_OFFLINE_SCAN = 40;
+const MAX_ONLINE_SCAN = 12;
+const MAX_OFFLINE_SCAN = 30;
 const PRESENCE_STALE_MS = 45_000;
 const ENERGY = 35;
 const ATTACK_COOLDOWN_MS = 3 * 60 * 60 * 1000;
