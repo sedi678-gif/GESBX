@@ -8779,3 +8779,13 @@
 @keyframes rankEmberRise { 0% { opacity:0; transform:translate3d(0,12px,0) scale(.35); } 20% { opacity:.95; } 100% { opacity:0; transform:translate3d(12px,-125px,0) scale(1.15); } }
 @media (max-width:360px) { .rankPodiumGrid { min-height:238px; } .rankPodiumIdentity { width:64px; height:64px; } .rankInsignia { width:35px; height:35px; } .rankPodiumName { font-size:9px; } }
 @media (prefers-reduced-motion:reduce) { .rankPodiumGlow,.rankPodiumIdentity:before,.rankInsignia,.rankPodiumStep:before,.rankEmbers i { animation:none; } }
+
+
+/* Empty podium places stay visible until the leaderboard has real entries. */
+.rankPodiumProfileLink { display:flex; flex-direction:column; align-items:center; justify-content:flex-start; gap:6px; width:100%; min-width:0; padding:0; border:0; color:inherit; background:transparent; text-decoration:none; cursor:pointer; }
+.rankPodiumProfileLink:focus-visible { outline:2px solid #67e8f9; outline-offset:5px; border-radius:14px; }
+.rankPodiumEmpty { opacity:.58; }
+.rankPodiumEmpty .rankPodiumIdentity { border-style:dashed; filter:saturate(.45); box-shadow:inset 0 0 18px rgba(148,163,184,.16); }
+.rankPodiumEmpty .rankPodiumStep { filter:saturate(.45); }
+.rankPodiumEmptyMark { display:grid; place-items:center; width:100%; height:100%; border-radius:50%; color:#e2e8f0; font-size:22px; font-weight:950; background:radial-gradient(circle at 35% 25%,rgba(255,255,255,.22),rgba(30,41,59,.9) 70%); }
+.rankShowRow[href] { text-decoration:none; }
