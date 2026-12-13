@@ -5888,3 +5888,17 @@
   height: 8px !important;
   margin: 0 2px 0 9px !important;
 }
+
+
+/* Final inbox color lock: every chat row uses one identical GESBX surface. */
+.msgHubPage .msgChatRow,
+.msgHubPage .msgChatRow:nth-child(3n + 2),
+.msgHubPage .msgChatRow:nth-child(3n),
+.msgHubPage .msgChatRow.msgChatUnread,
+.msgHubPage .msgChatRow:nth-child(3n + 2).msgChatUnread,
+.msgHubPage .msgChatRow:nth-child(3n).msgChatUnread,
+.msgHubPage .msgChatRow:active,
+.msgHubPage .msgChatRow:nth-child(3n + 2):active,
+.msgHubPage .msgChatRow:nth-child(3n):active {
+  background: linear-gradient(105deg, rgba(48, 62, 112, .30), rgba(70, 61, 126, .30)) !important;
+}
