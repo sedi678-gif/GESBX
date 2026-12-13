@@ -11,11 +11,18 @@ import styles from './alliance.module.css';
 
 export default function AllianceChatDock() {
   const { user } = useUser();
-  const userName = myProfile?.displayName || user?.displayName || getLocalProfileDisplayName() || 'Oyunçu';
   const busy = useAllianceScreenBusy();
   const [open, setOpen] = useState(false);
   const { activeAlliance, myProfile, players, globalMessages, allianceMessages, handleSendMessage } = useAllianceBrain();
+  const userName = myProfile?.displayName || user?.displayName || getLocalProfileDisplayName() || 'Oyunçu';
   const latestAllianceMessages = allianceMessages.slice(-2);
+
+  const getMessageAuthor = (message: (typeof latestAllianceMessages)[number]) => {
+    const profileName = message.userId
+      ? players.find((player) => player.odId === message.userId)?.displayName
+      : undefined;
+    return profileName || (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(message.user) ? 'Oyunçu' : message.user);
+  };
 
   useEffect(() => {
     if (busy) setOpen(false);
@@ -30,9 +37,11 @@ export default function AllianceChatDock() {
     >
       {open ? (
         <AllianceMapEmbeddedChat
-          globalMessages={globalMessages}\n          allianceMessages={allianceMessages}
+          globalMessages={globalMessages}
+          allianceMessages={allianceMessages}
           activeAlliance={activeAlliance}
-          currentUserName={userName}\n          players={players}
+          currentUserName={userName}
+          players={players}
           onSendMessage={(text, channel) => void handleSendMessage(text, channel)}
           onCollapse={() => setOpen(false)}
         />
@@ -52,7 +61,7 @@ export default function AllianceChatDock() {
           <span className={styles.allianceChatPreviewMessages}>
             {latestAllianceMessages.length ? latestAllianceMessages.map((message) => (
               <span className={styles.allianceChatPreviewMessage} key={message.id}>
-                <b>{message.user}:</b> {message.text}
+                <b>{getMessageAuthor(message)}:</b> {message.text}
               </span>
             )) : <span className={styles.allianceChatPreviewEmpty}>Hələ mesaj yoxdur</span>}
           </span>
