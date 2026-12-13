@@ -12,8 +12,8 @@ import {
   officialArenaRequiredClicks,
 } from './index';
 
-const ATTACK = ['qutb', 'felaket', 'ogru', 'sehrbaz', 'duman'] as const;
-const DEFEND = ['duman', 'casus', 'qaya', 'guzgu', 'tikanli'] as const;
+const ATTACK = ['qutb', 'felaket', 'qul', 'ogru', 'sehrbaz'] as const;
+const DEFEND = ['usyan', 'duman', 'casus', 'qaya', 'guzgu'] as const;
 
 function ids(...values: Array<string | null>): Array<string | null> {
   const next = [...values];
@@ -96,8 +96,8 @@ describe('arena reaction click system', () => {
       phase: 'loadout',
       sideScores: { home: 0, away: 200 },
     };
-    match = lock(match, 'A', ATTACK);
-    match = lock(match, 'B', DEFEND);
+    match = lock(match, 'A', ['qutb', 'felaket', 'ogru', 'sehrbaz', 'duman']);
+    match = lock(match, 'B', ['duman', 'casus', 'qaya', 'guzgu', 'tikanli']);
     match = applyArenaCardPlay({
       match,
       playerId: 'A',
