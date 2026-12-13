@@ -60,8 +60,8 @@ import { callSecureApi, getFirebaseInstallationId } from '@/app/lib/secureFuncti
 import GoogleAdButton from '@/app/components/alliance/GoogleAdButton';
 import {
   activateDiscoverBoost,
+  fetchDiscoverBoostOptions,
   DISCOVER_BOOST_OPTIONS,
-  formatDiscoverBoostDuration,
   isDiscoverBoostActive,
   listenUserDiscoverBoost,
 } from '@/app/lib/discoverBoost';
@@ -786,13 +786,38 @@ function ProfilePageContent() {
   const [showBoostOptions, setShowBoostOptions] = useState(false);
   const boostOptionsScrollRef = useRef<HTMLDivElement>(null);
   const [buyingDiscoverBoost, setBuyingDiscoverBoost] = useState(false);
+  const [discoverBoostOptions, setDiscoverBoostOptions] = useState(DISCOVER_BOOST_OPTIONS);
+  const [discoverBoostXpModeEnabled, setDiscoverBoostXpModeEnabled] = useState(true);
   const [selectedDiscoverBoostDuration, setSelectedDiscoverBoostDuration] = useState<number>(
     DISCOVER_BOOST_OPTIONS[0].durationMs,
   );
-  const selectedDiscoverBoostOption = DISCOVER_BOOST_OPTIONS.find(
+  const selectedDiscoverBoostOption = discoverBoostOptions.find(
     (option) => option.durationMs === selectedDiscoverBoostDuration,
-  ) ?? DISCOVER_BOOST_OPTIONS[0];
+  ) ?? discoverBoostOptions[0] ?? DISCOVER_BOOST_OPTIONS[0];
   const [boostNow, setBoostNow] = useState(() => Date.now());
+
+  useEffect(() => {
+    if (!/^\\d{1,20}$/.test(userId)) {
+      setDiscoverBoostOptions(DISCOVER_BOOST_OPTIONS);
+      setDiscoverBoostXpModeEnabled(false);
+      return;
+    }
+    let cancelled = false;
+    void fetchDiscoverBoostOptions(userId).then((result) => {
+      if (cancelled) return;
+      const options = Array.isArray(result.options) && result.options.length > 0
+        ? result.options
+        : DISCOVER_BOOST_OPTIONS;
+      setDiscoverBoostOptions(options);
+      setDiscoverBoostXpModeEnabled(result.xpModeEnabled === true);
+      setSelectedDiscoverBoostDuration((current) => (
+        options.some((option) => option.durationMs === current) ? current : options[0].durationMs
+      ));
+    }).catch((error) => {
+      if (!cancelled) console.warn('[Discover boost] Firebase options unavailable; using display fallback.', error);
+    });
+    return () => { cancelled = true; };
+  }, [userId]);
   const [showWalletModal, setShowWalletModal] = useState(false);
   const [accountEmail, setAccountEmail] = useState('');
   const [accountPassword, setAccountPassword] = useState('');
@@ -2040,7 +2065,7 @@ function ProfilePageContent() {
                 paddingBottom: 6,
               }}
             >
-              {DISCOVER_BOOST_OPTIONS.map((option) => {
+              {discoverBoostOptions.map((option) => {
                 const selected = option.durationMs === selectedDiscoverBoostOption.durationMs;
                 const hasEnoughXp = Number(playerProfile?.xp || 0) >= option.cost;
                 return (
@@ -2093,7 +2118,7 @@ function ProfilePageContent() {
             </div>
             <button
               type="button"
-              disabled={buyingDiscoverBoost || !userId || Number(playerProfile?.xp || 0) < selectedDiscoverBoostOption.cost}
+              disabled={buyingDiscoverBoost || !userId || !discoverBoostXpModeEnabled || Number(playerProfile?.xp || 0) < selectedDiscoverBoostOption.cost}
               onClick={async () => {
                 if (!userId || buyingDiscoverBoost) return;
                 setBuyingDiscoverBoost(true);
