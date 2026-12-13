@@ -44,8 +44,12 @@ async function processArenaMatchXp(matchId) {
     const defenderUid = String((side === 'home' ? proof.authUids?.[1] : proof.authUids?.[0]) || '');
     if (!attackerUid || !defenderUid || attackerUid === defenderUid) continue;
 
-    const processedRef = db.doc('arena_xp_processed/' + matchId + '_' + index);
-    const operationId = 'arena_damage_' + matchId + '_' + index;
+    const tickAt = Number(tick.at) || Number(match.updatedAt) || 0;
+    const tickKey = require('node:crypto').createHash('sha256')
+      .update(matchId + ':' + tickAt + ':' + side + ':' + score + ':' + (tick.id || ''))
+      .digest('hex').slice(0, 32);
+    const processedRef = db.doc('arena_xp_processed/' + matchId + '_' + tickKey);
+    const operationId = 'arena_damage_' + matchId + '_' + tickKey;
     const attackerLedgerRef = db.doc('xp_ledger/' + operationDocId(attackerUid, operationId + '_in'));
     const defenderLedgerRef = db.doc('xp_ledger/' + operationDocId(defenderUid, operationId + '_out'));
     const attackerRef = db.doc('players/' + attackerId);
