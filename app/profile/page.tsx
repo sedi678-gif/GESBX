@@ -2132,6 +2132,8 @@ function ProfilePageContent() {
             <form onSubmit={handleCreatePost}>
               <label style={{ fontSize: 11, fontWeight: 700, color: '#94a3b8', display: 'block', marginBottom: 6 }}>Başlıq</label>
               <textarea
+                inputMode="text"
+                autoCapitalize="sentences"
                 placeholder="Paylaşım haqqında ətraflı məlumat yazın..."
                 value={newPostTitle}
                 onChange={(e) => setNewPostTitle(e.target.value)}
