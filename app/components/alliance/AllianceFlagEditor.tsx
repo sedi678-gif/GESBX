@@ -9,13 +9,13 @@ import type { AllianceFlagConfig, AllianceFlagPattern, AllianceFlagShape } from 
 import AllianceFlagPreview from './AllianceFlagPreview';
 import styles from './allianceFlagPremium.module.css';
 
-type Preset = { id: string; name: string; colors: [string,string,string]; pattern: AllianceFlagPattern; emblem: string };
+type Preset = { id: string; name: string; colors: [string,string,string]; pattern: AllianceFlagPattern; emblem: string; shape: AllianceFlagShape };
 const PRESETS: Preset[] = [
-  { id:'aegis', name:'Aegis Pact', colors:['#071b43','#d8b45d','#163d72'], pattern:'diagonal', emblem:'faction-lion' },
-  { id:'celestial', name:'Celestial', colors:['#17152f','#c7c5ed','#34305d'], pattern:'gradient', emblem:'faction-celestial' },
-  { id:'iron', name:'Iron Coalition', colors:['#101316','#b94a4d','#34383d'], pattern:'border', emblem:'faction-iron' },
-  { id:'syndicate', name:'Syndicate', colors:['#063d43','#65e3d2','#087b80'], pattern:'saltire', emblem:'faction-star' },
-  { id:'vanguard', name:'Eternal Vanguard', colors:['#e8dfc8','#a8794e','#591f35'], pattern:'cross', emblem:'faction-vanguard' },
+  { id:'aegis', name:'Aegis Pact', colors:['#071b43','#d8b45d','#163d72'], pattern:'diagonal', emblem:'faction-lion', shape:'swallowtail' },
+  { id:'celestial', name:'Celestial', colors:['#17152f','#c7c5ed','#34305d'], pattern:'gradient', emblem:'faction-celestial', shape:'banner' },
+  { id:'iron', name:'Iron Coalition', colors:['#101316','#b94a4d','#34383d'], pattern:'border', emblem:'faction-iron', shape:'rect' },
+  { id:'syndicate', name:'Syndicate', colors:['#063d43','#65e3d2','#087b80'], pattern:'saltire', emblem:'faction-star', shape:'swallowtail' },
+  { id:'vanguard', name:'Eternal Vanguard', colors:['#e8dfc8','#a8794e','#591f35'], pattern:'cross', emblem:'faction-vanguard', shape:'banner' },
 ];
 const EMBLEMS = ['🐺','🦁','🦅','🐉','🦊','🐻','🦂','🐗','⚔️','🛡️','🏰','👑','🔱','🏹','🔥','❄️','⚡','🌙','☀️','⭐','💎','🔮','🌹','🌊','🏔️','⚜️','🎯','💀'];
 const SHAPES: {id:AllianceFlagShape;label:string}[] = [
@@ -69,7 +69,7 @@ export default function AllianceFlagEditor() {
     catch(e) { setError(e instanceof Error?e.message:'Şəkil silinmədi.'); }
     finally { setSaving(false); }
   };
-  const applyPreset = (p:Preset) => patch({backgroundColor:p.colors[0],accentColor:p.colors[1],thirdColor:p.colors[2],pattern:p.pattern,emblem:p.emblem,imageUrl:undefined});
+  const applyPreset = (p:Preset) => patch({backgroundColor:p.colors[0],accentColor:p.colors[1],thirdColor:p.colors[2],pattern:p.pattern,emblem:p.emblem,shape:p.shape,imageUrl:undefined});
   const activePreset=PRESETS.find(p=>p.colors[0]===draft.backgroundColor && p.colors[1]===draft.accentColor && p.emblem===draft.emblem);
 
   return <section className={styles.studio} aria-label="Premium ittifaq bayrağı studiyası">
