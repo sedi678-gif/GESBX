@@ -5577,15 +5577,15 @@
   .videoTapHeart { animation-duration: 500ms; }
 }
 
-/* Conversation inbox: right-swipe reveals the same red delete confirmation as call history. */
+/* Conversation inbox uses the exact same swipe-delete panel as call history. */
 .msgHubPage .msgChatRow {
   position: relative;
-  overflow: hidden;
   touch-action: pan-y;
+  overflow: hidden;
 }
-.msgHubPage .msgChatDeleteConfirm {
+.msgHubPage .msgChatRow .msgCallDeleteConfirm {
   position: absolute;
-  inset: 0 auto 0 0;
+  inset: 0;
   z-index: 5;
   display: flex;
   align-items: center;
@@ -5594,16 +5594,19 @@
   margin: 0;
   padding: 0 16px;
   white-space: nowrap;
-  overflow: hidden;
   background: linear-gradient(100deg, #b91c1c, #dc2626);
   color: #fff;
   font-size: 13px;
   font-weight: 800;
   box-shadow: inset 0 0 0 1px rgba(255,255,255,.14);
   transition: width 160ms cubic-bezier(.2,.75,.25,1);
+  will-change: width;
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(90deg, #000 0%, #000 calc(100% - 36px), transparent 100%);
+  mask-image: linear-gradient(90deg, #000 0%, #000 calc(100% - 36px), transparent 100%);
 }
-.msgHubPage .msgChatDeleteConfirm .msgCallDeleteBtn,
-.msgHubPage .msgChatDeleteConfirm .msgCallKeepBtn {
+.msgHubPage .msgChatRow .msgCallDeleteConfirm .msgCallDeleteBtn,
+.msgHubPage .msgChatRow .msgCallDeleteConfirm .msgCallKeepBtn {
   flex: 0 0 auto;
   width: auto;
   min-width: 52px;
@@ -5619,6 +5622,7 @@
   line-height: 1;
   cursor: pointer;
 }
-.msgHubPage .msgChatDeleteConfirm .msgCallDeleteBtn {
-  background: rgba(255,255,255,.22);
+.msgHubPage .msgChatRow .msgCallDeleteConfirm .msgCallDeleteBtn:active,
+.msgHubPage .msgChatRow .msgCallDeleteConfirm .msgCallKeepBtn:active {
+  background: rgba(255,255,255,.28);
 }
