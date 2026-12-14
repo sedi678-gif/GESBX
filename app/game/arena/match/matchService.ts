@@ -204,7 +204,7 @@ function parseLoadout(raw: unknown, playerId: string, matchId: string, allowPart
   const cardsRaw = Array.isArray(data.cards) ? data.cards : [];
   const cards = cardsRaw.map(parseLoadoutCard).filter((card): card is ArenaLoadoutCard => Boolean(card));
   const clickerUsyan = cards.length === 1 && cards[0]?.cardId === 'usyan';
-  if (!clickerUsyan && cards.length !== 5 && !(allowPartial && cards.length >= 1 && cards.length <= 5)) return null;
+  if (!clickerUsyan && cards.length !== 5 && !(allowPartial && cards.length >= 1 && cards.length <= 11)) return null;
   return {
     playerId: asString(data.playerId) || playerId,
     matchId: asString(data.matchId) || matchId,
