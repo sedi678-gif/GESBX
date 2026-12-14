@@ -1424,10 +1424,11 @@ export function zegoEnableCamera(on: boolean) {
 let tableZp: ZegoInstance | null = null;
 let tableRoomId: string | null = null;
 
-function arenaVoiceRoomId(matchId: string, allianceId: string): string {
-  // Separate rooms per match AND alliance: fighters never share a voice room
-  // with the opposing alliance.
-  return toZegoRoomId(`${String(matchId ?? '')}_${String(allianceId ?? '')}`, 'arena_');
+function arenaVoiceRoomId(matchId: string, allianceId: string, voiceOwnerPlayerId: string): string {
+  // Each combatant publishes to a private alliance-scoped room. Alliance
+  // spectators join only their own fighter's room, so fighters never hear
+  // one another, including friendly same-alliance sparring.
+  return toZegoRoomId(`${String(matchId ?? '')}_${String(allianceId ?? '')}_${String(voiceOwnerPlayerId ?? '')}`, 'arena_');
 }
 
 function restoreCallKitAfterTable(): void {
@@ -1443,10 +1444,12 @@ export async function joinArenaVoiceRoom(input: {
   playerId: string;
   playerName: string;
   allianceId: string;
+  voiceOwnerPlayerId: string;
   container: HTMLElement;
 }): Promise<boolean> {
   const allianceId = String(input.allianceId || '').trim();
-  if (!allianceId) return false;
+  const voiceOwnerPlayerId = String(input.voiceOwnerPlayerId || '').trim();
+  if (!allianceId || !voiceOwnerPlayerId) return false;
   const configured = await ensureZegoConfig();
   if (!configured) return false;
   if (!(await isZegoTokenServiceAvailable())) return false;
@@ -1454,7 +1457,7 @@ export async function joinArenaVoiceRoom(input: {
   releaseMediaStream(primed.stream);
   if (!primed.audio) return false;
 
-  const roomId = String(arenaVoiceRoomId(input.matchId, allianceId));
+  const roomId = String(arenaVoiceRoomId(input.matchId, allianceId, voiceOwnerPlayerId));
   const zegoUserId = String(toZegoUserId(input.playerId));
   const zegoName = String(toZegoUserName(input.playerName, input.playerId));
   if (!roomId || !zegoUserId) return false;
@@ -1487,7 +1490,7 @@ export async function joinArenaVoiceRoom(input: {
       zegoUserId,
       zegoName,
       input.playerId,
-      { matchId: input.matchId, allianceId }
+      { matchId: input.matchId, allianceId, voiceOwnerPlayerId }
     );
     const zp = ZegoUIKitPrebuilt.create(kitToken);
     patchJoinRoom(zp);
