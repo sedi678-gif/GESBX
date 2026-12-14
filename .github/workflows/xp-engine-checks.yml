@@ -86,6 +86,9 @@ jobs:
       - name: Check Cloud Functions syntax
         working-directory: functions
         run: npm run lint
+      - name: Test arena invitation timeout and authorization policy
+        working-directory: functions
+        run: npm run test:solo-arena-invites
       - name: Test XP engine rules
         working-directory: functions
         run: npm run test:xp-engine
