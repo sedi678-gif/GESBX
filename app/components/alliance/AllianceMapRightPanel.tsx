@@ -4,6 +4,8 @@ import { useState } from 'react';
 import AllianceMapSheet from './AllianceMapSheet';
 import ModelCardsGrid from './ModelCardsGrid';
 import AllianceMapRoundBtn from './AllianceMapRoundBtn';
+import ArenaDefensePicker from './ArenaDefensePicker';
+import { useAllianceBrain } from './AllianceBrainContext';
 import { IconMapFortress, IconMapGlobe } from './AllianceMapIcons';
 import styles from './alliance.module.css';
 
@@ -17,10 +19,12 @@ export default function AllianceMapRightPanel({
   onToggleMap,
 }: AllianceMapRightPanelProps) {
   const [cardsOpen, setCardsOpen] = useState(false);
+  const { userId } = useAllianceBrain();
 
   return (
     <aside className={styles.allianceMapRight}>
       <div className={styles.mapRoundBtnRow}>
+        {userId ? <ArenaDefensePicker playerId={userId} /> : null}
         <AllianceMapRoundBtn
           icon={<IconMapFortress />}
           label="Kartlar"
