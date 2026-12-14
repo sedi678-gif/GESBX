@@ -40,9 +40,11 @@ export async function registerNativePushDevice(
       // A previously installed APK may not yet contain checkPermission.
       // Preserve its already registered FCM state instead of breaking push.
       if (lastRegisteredProfileId === String(profileId) && lastRegisteredFcmToken) {
-        return lastRegisteredNotificationsEnabled === true;
+        const previouslyEnabled = lastRegisteredNotificationsEnabled === true;
+        permission = { granted: previouslyEnabled, notificationsEnabled: previouslyEnabled };
+      } else {
+        throw error;
       }
-      throw error;
     }
   } else {
     permission = await PushBridge.requestPermission();
