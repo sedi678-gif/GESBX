@@ -79,11 +79,6 @@ export default function ArenaDefensePicker({ playerId }: { playerId: string }) {
             ? 'Saxlanmış kart ardıcıllığı offline olanda AI tərəfindən eyni sıra ilə oynanılır'
             : 'Offline müdafiə ardıcıllığını qur və saxla'}
         />
-        <p style={{ margin: '5px 0 0', textAlign: 'center', fontSize: 10, lineHeight: 1.3, color: '#bae6fd' }}>
-          {saved ? `${selected.length} gediş saxlanılıb · AI ardıcıllığı qoruyur` : 'Düyməyə toxun və müdafiə ardıcıllığını qur'}
-        </p>
-      </div>
-
       {open ? (
         <div
           style={{
