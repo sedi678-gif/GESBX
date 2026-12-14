@@ -2,6 +2,7 @@ const crypto = require('node:crypto');
 const { z } = require('zod');
 const { onDocumentCreated } = require('firebase-functions/v2/firestore');
 const { getMessaging } = require('firebase-admin/messaging');
+const { INVITE_RESPONSE_MS, inviteIsPending, inviteRecipientMatches } = require('./soloArenaInvitePolicy');
 const { isXpEnabled } = require('./xpEngine');
 const {
   OFFLINE_DEFENDER_COOLDOWN_MS,
@@ -33,7 +34,6 @@ const MAX_OFFLINE_SCAN = 30;
 const PRESENCE_STALE_MS = 45_000;
 const ENERGY = 35;
 const MAX_DEFENSE_SEQUENCE = 11;
-const INVITE_RESPONSE_MS = 7_000;
 const ATTACK_COOLDOWN_MS = 3 * 60 * 60 * 1000;
 const ARENA_CARD_IDS = ['sehrbaz', '2x', 'qaya', 'casus', 'duman', 'joker', 'guzgu', 'tikanli', 'ogru', 'felaket', 'qutb'];
 const DEFAULT_DEFENSE_LOADOUT = ['ogru', 'felaket', 'qutb', 'guzgu', 'duman'];
@@ -247,10 +247,6 @@ function makeMatch({ matchId, home, away, now, offlineOpponent = false }) {
 
 function incomingInviteRef(targetUid) {
   return db.doc(`solo_arena_incoming/${targetUid}`);
-}
-
-function inviteIsPending(data, now = Date.now()) {
-  return data?.status === 'pending' && Number(data.expiresAt) > now;
 }
 
 async function createInvitePush(invite) {
@@ -922,7 +918,7 @@ async function acceptSoloArenaInvite({ uid, payload }) {
     const inviteSnap = await tx.get(inviteRef);
     if (!inviteSnap.exists) throw new HttpsError('not-found', 'Dəvət tapılmadı.');
     const invite = inviteSnap.data();
-    if (invite.targetUid !== uid || invite.targetPlayerId !== target.playerId) {
+    if (!inviteRecipientMatches(invite, uid, target.playerId)) {
       throw new HttpsError('permission-denied', 'Bu dəvət sənə ünvanlanmayıb.');
     }
     if (!inviteIsPending(invite, now)) throw new HttpsError('deadline-exceeded', 'Dəvətin cavab vaxtı bitib.');
