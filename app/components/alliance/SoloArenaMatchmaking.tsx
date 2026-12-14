@@ -10,8 +10,10 @@ import {
   listenSoloArenaQueue,
   queueSoloArenaMatch,
   listOfflineSoloArenaOpponents,
+  listAllianceArenaMatches,
   startOfflineSoloArenaMatch,
   type OfflineSoloArenaOpponent,
+  type AllianceLiveArenaMatch,
   type SoloArenaQueueState,
 } from '@/app/lib/soloArenaQueueService';
 import AllianceMapRoundBtn from './AllianceMapRoundBtn';
@@ -20,7 +22,7 @@ import styles from './alliance.module.css';
 const IDLE_QUEUE: SoloArenaQueueState = { state: 'idle', matchId: null, opponentName: null, updatedAt: 0 };
 
 export default function SoloArenaMatchmaking() {
-  const { userId } = useAllianceBrain();
+  const { userId, activeAlliance } = useAllianceBrain();
   const [queue, setQueue] = useState<SoloArenaQueueState>(IDLE_QUEUE);
   const [match, setMatch] = useState<ArenaMatchState | null>(null);
   const [tableOpen, setTableOpen] = useState(false);
@@ -29,6 +31,8 @@ export default function SoloArenaMatchmaking() {
   const [offlineOpponents, setOfflineOpponents] = useState<OfflineSoloArenaOpponent[]>([]);
   const [offlineLoading, setOfflineLoading] = useState(false);
   const [offlineBusyId, setOfflineBusyId] = useState<string | null>(null);
+  const [liveMatches, setLiveMatches] = useState<AllianceLiveArenaMatch[]>([]);
+  const [spectatingMatch, setSpectatingMatch] = useState<AllianceLiveArenaMatch | null>(null);
 
   useEffect(() => {
     if (!userId) return undefined;
@@ -56,6 +60,36 @@ export default function SoloArenaMatchmaking() {
     const timer = window.setInterval(() => void refreshOfflineOpponents(), 45_000);
     return () => window.clearInterval(timer);
   }, [queue.state, refreshOfflineOpponents, userId]);
+
+  useEffect(() => {
+    if (!userId || !activeAlliance?.id) {
+      setLiveMatches([]);
+      return undefined;
+    }
+    let active = true;
+    let running = false;
+    const refresh = async () => {
+      if (running || document.visibilityState !== 'visible') return;
+      running = true;
+      try {
+        const rows = await listAllianceArenaMatches(userId);
+        if (active) setLiveMatches(rows);
+      } catch (reason) {
+        if (active) console.warn('[Arena spectator] live match list failed:', reason);
+      } finally {
+        running = false;
+      }
+    };
+    void refresh();
+    const timer = window.setInterval(() => void refresh(), 30_000);
+    const onVisible = () => { if (document.visibilityState === 'visible') void refresh(); };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', onVisible);
+    };
+  }, [activeAlliance?.id, userId]);
 
   useEffect(() => {
     if (queue.state !== 'waiting' || !userId || offlineBusyId) return undefined;
@@ -183,6 +217,28 @@ export default function SoloArenaMatchmaking() {
         {userId ? (
           <>
             <ArenaDefensePicker playerId={userId} />
+            {activeAlliance?.id ? (
+              <div style={{ marginTop: 14, padding: 12, borderRadius: 12, background: 'rgba(15,23,42,.62)', border: '1px solid rgba(96,165,250,.24)' }}>
+                <strong>Canlı ittifaq döyüşləri</strong>
+                <p style={{ fontSize: 12, opacity: .72, margin: '5px 0 10px' }}>İttifaq döyüşçülərini canlı izlə və yalnız seçdiyin öz ittifaq döyüşçüsünün səs otağına qoşul.</p>
+                {liveMatches.length === 0 ? <p style={{ fontSize: 12, opacity: .65 }}>Hazırda izlənə bilən canlı döyüş yoxdur.</p> : (
+                  <div style={{ display: 'grid', gap: 8 }}>
+                    {liveMatches.map((item) => (
+                      <div key={item.matchId + ':' + item.voiceOwnerPlayerId} style={{ display: 'flex', alignItems: 'center', gap: 9, padding: 9, borderRadius: 10, background: 'rgba(30,41,59,.76)' }}>
+                        <span aria-hidden="true" style={{ color: '#60a5fa', fontSize: 18 }}>●</span>
+                        <span style={{ flex: 1, minWidth: 0 }}>
+                          <strong style={{ display: 'block', fontSize: 13 }}>{item.fighterName}</strong>
+                          <small style={{ opacity: .7 }}>rəqib: {item.opponentName}</small>
+                        </span>
+                        <button type="button" onClick={() => { setTableOpen(false); setSpectatingMatch(item); }} style={{ padding: '8px 11px', borderRadius: 8, border: '1px solid rgba(96,165,250,.4)', background: 'rgba(37,99,235,.2)', color: '#dbeafe', fontWeight: 900, fontSize: 11 }}>
+                          İZLƏ
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            ) : null}
             {queue.state === 'waiting' ? <div style={{ marginTop: 14, padding: 12, borderRadius: 12, background: 'rgba(15,23,42,.48)', border: '1px solid rgba(148,163,184,.2)' }}>
               <strong>Offline rəqiblər</strong>
               <p style={{ fontSize: 12, opacity: .75, margin: '5px 0 10px' }}>
@@ -216,7 +272,17 @@ export default function SoloArenaMatchmaking() {
 
 
 
-      <GameTable open={tableOpen} onClose={closeTable} matchId={queue.matchId} playerId={userId} />
+      <GameTable
+        open={tableOpen || Boolean(spectatingMatch)}
+        onClose={() => {
+          if (spectatingMatch) setSpectatingMatch(null);
+          else closeTable();
+        }}
+        matchId={spectatingMatch?.matchId ?? queue.matchId}
+        playerId={userId}
+        allianceId={activeAlliance?.id ?? null}
+        voiceOwnerPlayerId={spectatingMatch?.voiceOwnerPlayerId ?? null}
+      />
     </>
   );
 }
