@@ -59,8 +59,18 @@ export function chooseOfflineArenaMove(match: ArenaMatchState, playerId: string)
 
   const behind = match.sideScores[player.side] < match.sideScores[player.side === 'home' ? 'away' : 'home'];
   const candidates: Array<{ move: OfflineArenaMove; value: number; tie: number }> = [];
+  const defenseSequence = Array.isArray(match.offlineDefenseSequence)
+    ? match.offlineDefenseSequence
+    : [];
+  const defenseStep = loadout.cards.reduce((sum, card) => sum + card.used, 0);
+  const requiredDefenseCard = defenseSequence.length ? defenseSequence[defenseStep] : undefined;
+
+  // Offline defense follows the owner's saved order exactly. The AI may still
+  // choose a legal mode for a mode-based card, but it cannot substitute a card.
+  if (defenseSequence.length && !requiredDefenseCard) return null;
 
   for (const card of loadout.cards) {
+    if (requiredDefenseCard && card.cardId !== requiredDefenseCard) continue;
     const cost = officialArenaCardCost(card.cardId);
     if (card.remaining <= 0 || player.energy < cost) continue;
     if (forced && forced.playerId === playerId && forced.cardId !== card.cardId) continue;
