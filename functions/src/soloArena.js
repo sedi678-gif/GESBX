@@ -351,6 +351,7 @@ async function createInviteMatchTx(tx, invite, { offlineOpponent, now }) {
     && !isOfflineDefenderCooldownActive(defenderCooldownSnap.exists ? defenderCooldownSnap.data() : null, now)
     && inviterTicket?.state === 'invite_pending'
     && inviterTicket?.inviteId === invite.inviteId
+    && targetTicket?.state !== 'invite_pending'
     && !(targetTicket?.state === 'matched' && targetTicket.matchId);
   if (!valid) {
     tx.update(inviteRef, { status: 'cancelled', resolvedAt: now, resolutionReason: 'eligibility_changed' });
