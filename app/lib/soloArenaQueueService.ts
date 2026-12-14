@@ -12,7 +12,11 @@ export type SoloArenaQueueState = {
 };
 
 export async function queueSoloArenaMatch(userId: string): Promise<SoloArenaQueueState> {
-  return callSecureApi<{ userId: string }, SoloArenaQueueState>(\n    '/api/solo-arena?action=queueSoloArenaMatch',\n    'queueSoloArenaMatch',\n    { userId },\n  );
+  return callSecureApi<{ userId: string }, SoloArenaQueueState>(
+    '/api/solo-arena?action=queueSoloArenaMatch',
+    'queueSoloArenaMatch',
+    { userId },
+  );
 }
 
 export type IncomingSoloArenaInvite = {
@@ -67,7 +71,11 @@ export function listenIncomingSoloArenaInvite(
 }
 
 export async function cancelSoloArenaQueue(userId: string): Promise<{ cancelled: boolean }> {
-  return callSecureApi<{ userId: string }, { cancelled: boolean }>(\n    '/api/solo-arena?action=cancelSoloArenaQueue',\n    'cancelSoloArenaQueue',\n    { userId },\n  );
+  return callSecureApi<{ userId: string }, { cancelled: boolean }>(
+    '/api/solo-arena?action=cancelSoloArenaQueue',
+    'cancelSoloArenaQueue',
+    { userId },
+  );
 }
 
 export type AllianceLiveArenaMatch = {
