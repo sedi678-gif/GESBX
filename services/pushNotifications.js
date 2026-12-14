@@ -4,6 +4,53 @@ const { getAdminApp, getAdminAuth, getAdminFirestore } = require('./firebaseAdmi
 
 const inboxCache = new Map();
 const INBOX_CACHE_TTL_MS = 5_000;
+// Short-lived warm-instance caches reduce repeated Firestore reads on the
+// call path. Cache misses still use Firestore; this is not a quota bypass.
+const profileCache = new Map();
+const deviceCache = new Map();
+const PUSH_CACHE_TTL_MS = 15_000;
+
+function readCache(cache, key) {
+  const entry = cache.get(key);
+  if (!entry || entry.expiresAt <= Date.now()) {
+    cache.delete(key);
+    return undefined;
+  }
+  return entry.value;
+}
+
+function writeCache(cache, key, value) {
+  if (cache.size > 1500) {
+    const now = Date.now();
+    for (const [cacheKey, entry] of cache) {
+      if (entry.expiresAt <= now) cache.delete(cacheKey);
+    }
+    while (cache.size > 1500) cache.delete(cache.keys().next().value);
+  }
+  cache.set(key, { value, expiresAt: Date.now() + PUSH_CACHE_TTL_MS });
+}
+
+async function getCachedUserProfile(db, profileId) {
+  const cached = readCache(profileCache, profileId);
+  if (cached !== undefined) return cached;
+  const snap = await db.doc(`users/${profileId}`).get();
+  const profile = { exists: snap.exists, data: snap.exists ? snap.data() || {} : null };
+  writeCache(profileCache, profileId, profile);
+  return profile;
+}
+
+async function getCachedPushDevices(db, profileId) {
+  const cached = readCache(deviceCache, profileId);
+  if (cached !== undefined) return cached;
+  const snap = await db.collection('push_devices').where('profileId', '==', profileId).get();
+  const devices = snap.docs.map((doc) => ({
+    ref: doc.ref,
+    token: doc.data()?.token,
+    enabled: doc.data()?.enabled === true,
+  }));
+  writeCache(deviceCache, profileId, devices);
+  return devices;
+}
 
 const EVENT_TYPES = new Set(['follow', 'like', 'comment', 'comment_like', 'message', 'call']);
 const ROUTES = {
@@ -39,14 +86,15 @@ async function register(req, res) {
       return res.status(400).json({ error: 'PUSH_REGISTRATION_INVALID' });
     }
     const db = getAdminFirestore();
-    const profile = await db.doc(`users/${profileId}`).get();
-    if (!profile.exists || String(profile.data()?.firebaseUid || '') !== identity.uid) {
+    const profile = await getCachedUserProfile(db, profileId);
+    if (!profile.exists || String(profile.data?.firebaseUid || '') !== identity.uid) {
       return res.status(403).json({ error: 'PROFILE_ACCOUNT_MISMATCH' });
     }
     await db.doc(`push_devices/${tokenId(token)}`).set({
       profileId, firebaseUid: identity.uid, token, platform, enabled: notificationsEnabled,
       notificationsEnabled, updatedAt: Date.now(), lastSeenAt: Date.now(),
     }, { merge: true });
+    deviceCache.delete(profileId);
     console.info('[Push] device token registered:', { profileId, platform });
     return res.status(200).json({ registered: true, notificationsEnabled });
   } catch (error) {
@@ -75,14 +123,14 @@ async function send(req, res) {
     }
 
     const db = getAdminFirestore();
-    const [senderSnap, targetSnap] = await Promise.all([
-      db.doc(`users/${senderId}`).get(),
-      db.doc(`users/${targetId}`).get(),
+    const [senderProfile, targetProfile] = await Promise.all([
+      getCachedUserProfile(db, senderId),
+      getCachedUserProfile(db, targetId),
     ]);
-    if (!senderSnap.exists || String(senderSnap.data()?.firebaseUid || '') !== identity.uid) {
+    if (!senderProfile.exists || String(senderProfile.data?.firebaseUid || '') !== identity.uid) {
       return res.status(403).json({ error: 'SENDER_PROFILE_MISMATCH' });
     }
-    if (!targetSnap.exists || targetSnap.data()?.banned === true || targetSnap.data()?.frozen === true) {
+    if (!targetProfile.exists || targetProfile.data?.banned === true || targetProfile.data?.frozen === true) {
       return res.status(404).json({ error: 'RECIPIENT_NOT_AVAILABLE' });
     }
 
@@ -130,7 +178,7 @@ async function send(req, res) {
       // the session write is deliberately best-effort and Firestore quota or
       // replication latency must not prevent the independent FCM wake-up.
     }
-    const senderName = clean(body.senderName || senderSnap.data()?.name, 100) || 'İstifadəçi';
+    const senderName = clean(body.senderName || senderProfile.data?.name, 100) || 'İstifadəçi';
     const title = clean(body.title, 120) || ({
       follow: 'Yeni izləyici', like: 'Yeni bəyənmə', comment: 'Yeni rəy', comment_like: 'Rəyinə bəyənmə',
       message: 'Yeni mesaj', call: body.callType === 'video' ? 'Gələn video zəng' : 'Gələn səsli zəng',
@@ -174,11 +222,11 @@ async function send(req, res) {
     };
     if (notificationRef && !existing?.exists) await notificationRef.create(data);
 
-    const devices = await db.collection('push_devices').where('profileId', '==', targetId).get();
-    const tokens = devices.docs.map((doc) => ({ ref: doc.ref, token: doc.data().token, enabled: doc.data().enabled }))
+    const devices = await getCachedPushDevices(db, targetId);
+    const tokens = devices
       .filter((item) => item.enabled === true && typeof item.token === 'string' && item.token.length > 40);
     if (!tokens.length) {
-      const hasAnyDevice = devices.docs.length > 0;
+      const hasAnyDevice = devices.length > 0;
       console.warn(hasAnyDevice
         ? '[Push] recipient device exists but Android notifications are disabled:'
         : '[Push] no registered Android/iOS device for recipient:',
@@ -235,12 +283,18 @@ async function send(req, res) {
       } : {}),
     });
     const stale = [];
+    const staleRefs = [];
     response.responses.forEach((result, index) => {
       if (!result.success && ['messaging/registration-token-not-registered', 'messaging/invalid-registration-token'].includes(result.error?.code)) {
         stale.push(tokens[index].ref.delete());
+        staleRefs.push(tokens[index].ref.path);
       }
     });
-    if (stale.length) await Promise.allSettled(stale);
+    if (stale.length) {
+      await Promise.allSettled(stale);
+      const staleSet = new Set(staleRefs);
+      writeCache(deviceCache, targetId, devices.filter((item) => !staleSet.has(item.ref.path)));
+    }
     if (response.successCount > 0 && notificationRef) {
       await notificationRef.set({ pushSentAt: true, pushSentAtAt: Date.now() }, { merge: true });
     }
