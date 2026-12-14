@@ -23,16 +23,22 @@ export default function AllianceMapRoundBtn({
   active = false,
 }: AllianceMapRoundBtnProps) {
   const [neonActive, setNeonActive] = useState(false);
+  const [ripple, setRipple] = useState<{ x: number; y: number; key: number } | null>(null);
   const className = `${styles.mapRoundBtn} ${active ? styles.mapRoundBtnActive : ''} ${neonActive ? styles.mapRoundBtnGlowActive : ''}`;
   const pointerProps = {
     onPointerEnter: () => setNeonActive(true),
-    onPointerDown: () => setNeonActive(true),
+    onPointerDown: (event: React.PointerEvent<HTMLElement>) => {
+      setNeonActive(true);
+      const rect = event.currentTarget.getBoundingClientRect();
+      setRipple({ x: event.clientX - rect.left, y: event.clientY - rect.top, key: Date.now() });
+    },
     onPointerLeave: () => setNeonActive(false),
     onPointerUp: (event: React.PointerEvent) => { if (event.pointerType === 'touch') setNeonActive(false); },
     onPointerCancel: () => setNeonActive(false),
   };
   const inner = (
     <>
+      {ripple ? <span key={ripple.key} className={styles.mapRoundBtnRipple} style={{ left: ripple.x, top: ripple.y }} aria-hidden="true" /> : null}
       <span className={styles.mapRoundBtnIcon} aria-hidden="true">
         {icon}
       </span>
