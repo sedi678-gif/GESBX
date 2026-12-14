@@ -280,6 +280,7 @@ async function createInvitePush(invite) {
         title,
         body,
         inviteId: String(invite.inviteId),
+        eventId: String(invite.inviteId),
         senderId: String(invite.inviterPlayerId),
         senderName: String(invite.inviterName || 'Oyunçu'),
         route: '/alliance',
