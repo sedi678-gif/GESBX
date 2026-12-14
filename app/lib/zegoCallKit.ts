@@ -228,6 +228,7 @@ async function fetchZegoTokenFromServer(input: {
   profileId: string;
   matchId?: string;
   allianceId?: string;
+  voiceOwnerPlayerId?: string;
   purpose?: 'arena';
 }): Promise<string | null> {
   try {
