@@ -24,7 +24,6 @@ export default function AllianceMapRightPanel({
   return (
     <aside className={styles.allianceMapRight}>
       <div className={styles.mapRoundBtnRow}>
-        {userId ? <ArenaDefensePicker playerId={userId} /> : null}
         <AllianceMapRoundBtn
           icon={<IconMapFortress />}
           label="Kartlar"
@@ -38,6 +37,7 @@ export default function AllianceMapRightPanel({
           active={mapOpen}
           title={mapOpen ? 'Qalaya qayıt' : 'Xəritəni aç'}
         />
+        {userId ? <ArenaDefensePicker playerId={userId} /> : null}
       </div>
       <AllianceMapSheet open={cardsOpen} onClose={() => setCardsOpen(false)} title="Döyüş kartları" wide>
         <ModelCardsGrid />
