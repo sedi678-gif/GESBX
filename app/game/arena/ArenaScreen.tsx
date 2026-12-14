@@ -40,9 +40,10 @@ interface ArenaScreenProps {
   playerId?: string | null;
   allianceId?: string | null;
   voiceOwnerPlayerId?: string | null;
+  viewerName?: string | null;
 }
 
-export default function ArenaScreen({ onClose, view, matchId, playerId, allianceId, voiceOwnerPlayerId: requestedVoiceOwnerId }: ArenaScreenProps) {
+export default function ArenaScreen({ onClose, view, matchId, playerId, allianceId, voiceOwnerPlayerId: requestedVoiceOwnerId, viewerName }: ArenaScreenProps) {
   const [match, setMatch] = useState<ArenaMatchState | null>(null);
   const [presence, setPresence] = useState<Record<string, ArenaPresenceState>>({});
   const [serverNow, setServerNow] = useState(0);
@@ -316,7 +317,7 @@ export default function ArenaScreen({ onClose, view, matchId, playerId, alliance
         <ArenaTableVoice
           matchId={matchId}
           playerId={playerId}
-          playerName={match.displayNames[playerId] || playerId}
+          playerName={isSpectator ? (viewerName || `Oyunçu ${playerId}`) : (match.displayNames[playerId] || playerId)}
           allianceId={ownAllianceId}
           voiceOwnerPlayerId={voiceOwnerPlayerId}
           spectator={isSpectator}
