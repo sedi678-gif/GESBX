@@ -8,10 +8,12 @@ export default function ArenaTableVoice({
   matchId,
   playerId,
   playerName,
+  allianceId,
 }: {
   matchId: string;
   playerId: string;
   playerName: string;
+  allianceId: string;
 }) {
   const mountRef = useRef<HTMLDivElement>(null);
   const [muted, setMuted] = useState(false);
@@ -25,6 +27,7 @@ export default function ArenaTableVoice({
       matchId,
       playerId,
       playerName,
+      allianceId,
       container: el,
     }).then((ok) => {
       if (!cancelled) setReady(ok);
