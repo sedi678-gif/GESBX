@@ -319,6 +319,7 @@ export default function ArenaScreen({ onClose, view, matchId, playerId, alliance
           playerName={match.displayNames[playerId] || playerId}
           allianceId={ownAllianceId}
           voiceOwnerPlayerId={voiceOwnerPlayerId}
+          spectator={isSpectator}
         />
       ) : null}
       <div className={styles.board}>
