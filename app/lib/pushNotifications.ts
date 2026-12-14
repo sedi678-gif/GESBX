@@ -14,6 +14,7 @@ let lastRegisteredNotificationsEnabled: boolean | null = null;
 
 interface PushBridgeApi {
   requestPermission(): Promise<{ granted: boolean; notificationsEnabled?: boolean }>;
+  checkPermission(): Promise<{ granted: boolean; notificationsEnabled?: boolean }>;
   getToken(): Promise<{ token: string }>;
   requestFullScreenPermission(): Promise<{ granted: boolean; openedSettings?: boolean }>;
   cancelCallNotification(options: { eventId: string }): Promise<void>;
@@ -22,9 +23,16 @@ interface PushBridgeApi {
 
 const PushBridge = registerPlugin<PushBridgeApi>('PushBridge');
 
-export async function registerNativePushDevice(profileId: string): Promise<boolean> {
+export async function registerNativePushDevice(
+  profileId: string,
+  options: { requestPermission?: boolean } = {},
+): Promise<boolean> {
   if (!Capacitor.isNativePlatform() || !/^\d{1,20}$/.test(String(profileId || ''))) return false;
-  const permission = await PushBridge.requestPermission();
+  // Ask once on first app entry. Resume checks must never reopen Android's
+  // permission dialog; they only detect whether the user enabled it in Settings.
+  const permission = options.requestPermission === false
+    ? await PushBridge.checkPermission()
+    : await PushBridge.requestPermission();
   if (!permission.granted) {
     console.warn(permission.notificationsEnabled === false
       ? '[GESBX Push] Android bildiriş icazəsi bağlıdır. FCM tokeni qeydiyyata alınacaq, amma sistem icazəsi açılana qədər bildiriş görünməyəcək.'
