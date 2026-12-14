@@ -26,22 +26,21 @@ export function AllianceHubMessage({
   msg: MessageData;
   currentUserName: string;
 }) {
+  const liveWatchMatch = msg.text.match(/\\[\\[LIVE_ARENA_WATCH\\|([^|]+)\\|([^\\]]+)\\]\\]/);
+  const visibleSystemText = liveWatchMatch ? msg.text.replace(liveWatchMatch[0], '').trim() : msg.text;
+
   if (isSystemChatMessage(msg)) {
     return (
       <div className={styles.hubSystemRow}>
         <div className={styles.hubSystemPill}>
-          <span className={styles.hubSystemText}>{msg.text}</span>
-          {msg.liveMatchId && msg.liveVoiceOwnerPlayerId ? (
+          <span className={styles.hubSystemText}>{visibleSystemText}</span>
+          {liveWatchMatch ? (
             <button
               type="button"
               className={styles.hubLiveWatchButton}
               onClick={() => window.dispatchEvent(new CustomEvent('gesbx:watch-arena', {
                 detail: {
-                  matchId: msg.liveMatchId,
-                  voiceOwnerPlayerId: msg.liveVoiceOwnerPlayerId,
-                  fighterName: msg.liveFighterName || 'Oyunçu',
-                  opponentName: msg.liveOpponentName || 'Rəqib',
-                  allianceId: msg.allianceId || '',
+                  matchId: liveWatchMatch[1],
                 },
               }))}
             >
