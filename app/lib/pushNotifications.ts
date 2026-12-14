@@ -32,14 +32,21 @@ export async function registerNativePushDevice(
   // permission dialog; they only detect whether the user enabled it in Settings.
   // Older installed APKs do not expose checkPermission yet. Keep their already
   // registered token usable without calling a missing native plugin method.
-  if (options.requestPermission === false && typeof PushBridge.checkPermission !== 'function') {
-    return lastRegisteredProfileId === String(profileId)
-      && lastRegisteredFcmToken.length > 0
-      && lastRegisteredNotificationsEnabled === true;
+  let permission: { granted: boolean; notificationsEnabled?: boolean };
+  if (options.requestPermission === false) {
+    try {
+      permission = await PushBridge.checkPermission();
+    } catch (error) {
+      // A previously installed APK may not yet contain checkPermission.
+      // Preserve its already registered FCM state instead of breaking push.
+      if (lastRegisteredProfileId === String(profileId) && lastRegisteredFcmToken) {
+        return lastRegisteredNotificationsEnabled === true;
+      }
+      throw error;
+    }
+  } else {
+    permission = await PushBridge.requestPermission();
   }
-  const permission = options.requestPermission === false
-    ? await PushBridge.checkPermission()
-    : await PushBridge.requestPermission();
   if (!permission.granted) {
     console.warn(permission.notificationsEnabled === false
       ? '[GESBX Push] Android bildiriş icazəsi bağlıdır. FCM tokeni qeydiyyata alınacaq, amma sistem icazəsi açılana qədər bildiriş görünməyəcək.'
