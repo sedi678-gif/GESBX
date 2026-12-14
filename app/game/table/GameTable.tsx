@@ -6,7 +6,7 @@ import ArenaScreen from '../arena/ArenaScreen';
 import type { GameTableProps } from './types';
 import styles from './gameTable.module.css';
 
-export default function GameTable({ open, onClose, matchId, playerId }: GameTableProps) {
+export default function GameTable({ open, onClose, matchId, playerId, allianceId }: GameTableProps) {
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
@@ -18,7 +18,7 @@ export default function GameTable({ open, onClose, matchId, playerId }: GameTabl
   return createPortal(
     <div className={styles.overlay} role="dialog" aria-modal="true" aria-label="Döyüş masası">
       <div className={styles.panel}>
-        <ArenaScreen onClose={onClose} matchId={matchId} playerId={playerId} />
+        <ArenaScreen onClose={onClose} matchId={matchId} playerId={playerId} allianceId={allianceId} />
       </div>
     </div>,
     document.body
