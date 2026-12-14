@@ -587,6 +587,7 @@ async function queueSoloArenaMatch({ uid, payload }) {
           inviterPlayerId: own.playerId,
           inviterName: invite.inviterName,
           targetPlayerId: selected.playerId,
+          targetUid: selected.uid,
           expiresAt,
           updatedAt: now,
         });
