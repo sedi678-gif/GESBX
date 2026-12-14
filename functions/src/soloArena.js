@@ -428,6 +428,10 @@ async function queueSoloArenaMatch({ uid, payload }) {
         return matchedResult(ownTicket, ownTicket.matchId);
       }
     }
+    const incomingSnap = await tx.get(incomingInviteRef(uid));
+    if (incomingSnap.exists && inviteIsPending(incomingSnap.data(), now)) {
+      throw new HttpsError('failed-precondition', 'Əvvəl gələn 1v1 dəvətinə cavab ver.');
+    }
     if (ownTicket?.state === 'invite_pending' && ownTicket.inviteId) {
       const pendingInviteSnap = await tx.get(db.doc(`solo_arena_invites/${ownTicket.inviteId}`));
       if (pendingInviteSnap.exists && inviteIsPending(pendingInviteSnap.data(), now)) {
