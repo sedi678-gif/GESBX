@@ -17,15 +17,17 @@ export default function PushNotificationsBootstrap() {
     let registered = false;
     let registering = false;
 
-    const register = async () => {
+    const register = async (requestPermission = false) => {
       if (!active || registered || registering) return;
       registering = true;
       try {
-        const success = await registerNativePushDevice(profileId);
+        const success = await registerNativePushDevice(profileId, { requestPermission });
         if (!active) return;
         if (success) { registered = true; return; }
-        // A denied permission is a user choice; do not keep prompting.
-        console.warn('[GESBX Push] Cihaz qeydiyyatı tamamlanmadı; tətbiq yenidən aktivləşəndə təkrar yoxlanacaq.');
+        // Permission is checked without prompting on resume. If the user later
+        // enables notifications in Android Settings, the next resume registers
+        // the same FCM token as enabled.
+        console.warn('[GESBX Push] Bildiriş icazəsi bağlıdır və ya cihaz qeydiyyatı tamamlanmayıb.');
       } catch (error) {
         if (!active) return;
         console.warn('[GESBX Push] Cihaz qeydiyyatı alınmadı:', error);
@@ -46,7 +48,7 @@ export default function PushNotificationsBootstrap() {
       if (document.visibilityState === 'visible') {
         attempt = 0;
         registered = false;
-        void register();
+        void register(false);
       }
     };
     document.addEventListener('visibilitychange', retryOnResume);
@@ -55,7 +57,7 @@ export default function PushNotificationsBootstrap() {
     window.addEventListener('online', retryOnResume);
     // Let Firebase Auth restore the linked profile and the first screen render
     // before requesting the current FCM token and syncing it to the backend.
-    retryTimer = window.setTimeout(() => void register(), 1800);
+    retryTimer = window.setTimeout(() => void register(true), 1800);
     return () => {
       active = false;
       document.removeEventListener('visibilitychange', retryOnResume);
