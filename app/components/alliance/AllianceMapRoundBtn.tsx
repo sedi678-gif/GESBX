@@ -28,7 +28,7 @@ export default function AllianceMapRoundBtn({
     onPointerEnter: () => setNeonActive(true),
     onPointerDown: () => setNeonActive(true),
     onPointerLeave: () => setNeonActive(false),
-    onPointerUp: () => setNeonActive(false),
+    onPointerUp: (event: React.PointerEvent) => { if (event.pointerType === 'touch') setNeonActive(false); },
     onPointerCancel: () => setNeonActive(false),
   };
   const inner = (
