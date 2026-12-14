@@ -144,6 +144,14 @@ export default function SoloArenaMatchmaking() {
               Axtarışı dayandır
             </button>
           </div>
+        ) : queue.state === 'invite_pending' ? (
+          <div className={styles.soloArenaPanel}>
+            <strong>Dəvət göndərildi</strong>
+            <span>{queue.opponentName || 'Oyunçu'} 7 saniyə ərzində qəbul və ya rədd etməlidir. Cavab gəlməsə, müdafiə ardıcıllığına qarşı AI döyüşü başlayacaq.</span>
+            <button type="button" className={styles.soloArenaCancel} disabled={busy} onClick={() => void cancelSearch()}>
+              Dəvəti ləğv et
+            </button>
+          </div>
         ) : queue.state === 'matched' && queue.matchId ? (
           <div className={styles.soloArenaPanel}>
             <strong>Rəqib tapıldı: {queue.opponentName || 'Oyunçu'}</strong>
