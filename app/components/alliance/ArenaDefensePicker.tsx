@@ -124,7 +124,7 @@ export default function ArenaDefensePicker({ playerId }: { playerId: string }) {
               {cards.map((card) => {
                 const uses = selected.filter((item) => item === card.id).length;
                 const active = uses > 0;
-                const canAdd = selected.length < 15 && uses < 3 && (active || new Set(selected).size < 5) && arenaDefenseEnergyCost([...selected, card.id]) <= 35;
+                const canAdd = selected.length < ARENA_DEFENSE_LOADOUT_SIZE * ARENA_CARD_MAX_USES && uses < ARENA_CARD_MAX_USES && (active || new Set(selected).size < ARENA_DEFENSE_LOADOUT_SIZE) && arenaDefenseEnergyCost([...selected, card.id]) <= ARENA_DEFENSE_ENERGY_BUDGET;
                 return (
                   <button
                     key={card.id}
