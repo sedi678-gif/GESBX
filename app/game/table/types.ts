@@ -7,4 +7,5 @@ export interface GameTableProps {
   allianceId?: string | null;
   /** Selected fighter whose alliance voice room the spectator joins. */
   voiceOwnerPlayerId?: string | null;
+  viewerName?: string | null;
 }
