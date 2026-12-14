@@ -696,6 +696,40 @@ async function queueSoloArenaMatch({ uid, payload }) {
   }
 }
 
+async function listAllianceArenaMatches({ uid, payload }) {
+  return db.runTransaction(async (tx) => {
+    const own = await getOwnedPlayer(uid, payload.userId, tx);
+    const allianceId = String(own.player.allianceId || '');
+    if (!allianceId) return [];
+    const snapshot = await tx.get(db.collection('arena_matches')
+      .where('status', '==', 'active')
+      .limit(30));
+    const rows = [];
+    for (const doc of snapshot.docs) {
+      const match = doc.data() || {};
+      if (match.gameMode !== '1v1' || match.status !== 'active') continue;
+      const homeId = Array.isArray(match.homePlayerIds) ? String(match.homePlayerIds.find(Boolean) || '') : '';
+      const awayId = Array.isArray(match.awayPlayerIds) ? String(match.awayPlayerIds.find(Boolean) || '') : '';
+      const homeInAlliance = String(match.homeAllianceId || '') === allianceId;
+      const awayInAlliance = String(match.awayAllianceId || '') === allianceId;
+      if (!homeId || !awayId || (!homeInAlliance && !awayInAlliance)) continue;
+      const homeName = String(match.displayNames?.[homeId] || `Oyunçu ${homeId}`).slice(0, 32);
+      const awayName = String(match.displayNames?.[awayId] || `Oyunçu ${awayId}`).slice(0, 32);
+      if (homeInAlliance) rows.push({
+        matchId: doc.id, voiceOwnerPlayerId: homeId, fighterName: homeName,
+        opponentName: awayName, side: 'home', allianceId,
+        createdAt: Number(match.createdAt) || 0,
+      });
+      if (awayInAlliance) rows.push({
+        matchId: doc.id, voiceOwnerPlayerId: awayId, fighterName: awayName,
+        opponentName: homeName, side: 'away', allianceId,
+        createdAt: Number(match.createdAt) || 0,
+      });
+    }
+    return rows.sort((a, b) => b.createdAt - a.createdAt).slice(0, 12);
+  });
+}
+
 async function listOfflineSoloArenaOpponents({ uid, payload }) {
   const now = Date.now();
   return db.runTransaction(async (tx) => {
@@ -932,5 +966,6 @@ exports.acceptSoloArenaInvite = secureCallable('acceptSoloArenaInvite', inviteAc
 exports.rejectSoloArenaInvite = secureCallable('rejectSoloArenaInvite', inviteActionSchema, rejectSoloArenaInvite, { max: 8, windowMs: 60_000 });
 exports.queueSoloArenaMatch = secureCallable('queueSoloArenaMatch', queueSchema, queueSoloArenaMatch, { max: 24, windowMs: 60_000 });
 exports.listOfflineSoloArenaOpponents = secureCallable('listOfflineSoloArenaOpponents', offlineListSchema, listOfflineSoloArenaOpponents, { max: 12, windowMs: 60_000 });
+exports.listAllianceArenaMatches = secureCallable('listAllianceArenaMatches', queueSchema, listAllianceArenaMatches, { max: 8, windowMs: 60_000 });
 exports.startOfflineSoloArenaMatch = secureCallable('startOfflineSoloArenaMatch', offlineStartSchema, startOfflineSoloArenaMatch, { max: 8, windowMs: 60_000 });
 exports.cancelSoloArenaQueue = secureCallable('cancelSoloArenaQueue', queueSchema, cancelSoloArenaQueue, { max: 10, windowMs: 60_000 });
