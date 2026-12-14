@@ -9,7 +9,7 @@ const {
 const soloArena = require('../functions/src/soloArena');
 
 const ACTIONS = new Set(['queueSoloArenaMatch', 'cancelSoloArenaQueue']);
-const USER_ID = /^\\d{1,20}$/;
+const USER_ID = /^\d{1,20}$/;
 
 function validatePayload(action, payload) {
   if (!payload || typeof payload !== 'object' || Array.isArray(payload)
