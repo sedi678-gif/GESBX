@@ -48,7 +48,7 @@ test('profile owners can publish only their own app presence heartbeat', async (
   await assertFails(getDoc(doc(db, 'app_presence/owner-1')));
 });
 
-test('profile owners can save exactly five unique Arena 1v1 defense cards', async () => {
+test('profile owners can save ordered Arena 1v1 defense sequences', async () => {
   await env.withSecurityRulesDisabled(async (context) => {
     const db = context.firestore();
     await setDoc(doc(db, 'users/arena-owner'), { id: 'arena-owner', firebaseUid: 'arena-owner-uid' });
@@ -66,8 +66,13 @@ test('profile owners can save exactly five unique Arena 1v1 defense cards', asyn
     arenaDefenseLoadoutUpdatedAt: serverTimestamp(),
     updatedAt: serverTimestamp(),
   }));
+  await assertSucceeds(updateDoc(doc(db, 'players/arena-owner'), {
+    arenaDefenseLoadout: ['guzgu', 'guzgu', 'guzgu', 'qaya', 'qaya', 'qaya'],
+    arenaDefenseLoadoutUpdatedAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  }));
   await assertFails(updateDoc(doc(db, 'players/arena-owner'), {
-    arenaDefenseLoadout: ['ogru', 'ogru', 'qutb', 'guzgu', 'duman'],
+    arenaDefenseLoadout: Array(16).fill('ogru'),
     arenaDefenseLoadoutUpdatedAt: serverTimestamp(),
     updatedAt: serverTimestamp(),
   }));
