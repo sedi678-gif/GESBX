@@ -2313,9 +2313,17 @@ export default function MessagesPageClient() {
             </div>
           )}
           <div className={styles.composeBar}>
-            {showEmojiPicker && !recording && (
-              <div className={styles.messageEmojiPicker} role="group" aria-label="Emoji seç">
-                {['😀','😃','😄','😁','😆','😅','🤣','😂','🙂','🙃','😉','😊','😇','🥰','😍','🤩','😘','😗','☺️','😚','😙','🥲','😋','😛','😜','🤪','😝','🤑','🤗','🤭','🫢','🫣','🤫','🤔','🫡','🤐','🤨','😐','😑',
+            <input
+              ref={mediaInputRef}
+              type="file"
+              accept="image/*,video/*"
+              className={styles.hiddenFileInput}
+              onChange={(e) => void handleMediaSelect(e)}
+            />
+            <input
+              ref={cameraPhotoInputRef}
+              type="file"
+              accept="image/*"
               capture="environment"
               className={styles.hiddenFileInput}
               onChange={(e) => void handleMediaSelect(e)}
