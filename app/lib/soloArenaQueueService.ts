@@ -70,6 +70,23 @@ export async function cancelSoloArenaQueue(userId: string): Promise<{ cancelled:
   return callSecureFunction<{ userId: string }, { cancelled: boolean }>('cancelSoloArenaQueue', { userId });
 }
 
+export type AllianceLiveArenaMatch = {
+  matchId: string;
+  voiceOwnerPlayerId: string;
+  fighterName: string;
+  opponentName: string;
+  side: 'home' | 'away';
+  allianceId: string;
+  createdAt: number;
+};
+
+export async function listAllianceArenaMatches(userId: string): Promise<AllianceLiveArenaMatch[]> {
+  return callSecureFunction<{ userId: string }, AllianceLiveArenaMatch[]>(
+    'listAllianceArenaMatches',
+    { userId },
+  );
+}
+
 export type OfflineSoloArenaOpponent = {
   playerId: string;
   displayName: string;
