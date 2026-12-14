@@ -31,4 +31,4 @@ jobs:
         run: npm install --global firebase-tools
 
       - name: Deploy Cloud Functions and Firestore Rules
-        run: firebase deploy --only firestore:rules --project gesbx-c4312 --non-interactive
+        run: firebase deploy --only functions,firestore:rules --project gesbx-c4312 --non-interactive
