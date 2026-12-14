@@ -997,6 +997,9 @@ exports.onSoloArenaInviteCreated = onSoloArenaInviteCreated;
 // Firebase document-created trigger is unavailable until Cloud Functions deploy.
 exports.queueSoloArenaMatchApi = (input) => queueSoloArenaMatch({ ...input, allowInvites: false });
 exports.cancelSoloArenaQueueApi = cancelSoloArenaQueue;
+exports.listOfflineSoloArenaOpponentsApi = listOfflineSoloArenaOpponents;
+exports.startOfflineSoloArenaMatchApi = startOfflineSoloArenaMatch;
+exports.listAllianceArenaMatchesApi = listAllianceArenaMatches;
 exports.acceptSoloArenaInvite = secureCallable('acceptSoloArenaInvite', inviteActionSchema, acceptSoloArenaInvite, { max: 8, windowMs: 60_000 });
 exports.rejectSoloArenaInvite = secureCallable('rejectSoloArenaInvite', inviteActionSchema, rejectSoloArenaInvite, { max: 8, windowMs: 60_000 });
 exports.queueSoloArenaMatch = secureCallable('queueSoloArenaMatch', queueSchema, queueSoloArenaMatch, { max: 24, windowMs: 60_000 });
