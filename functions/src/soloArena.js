@@ -329,6 +329,12 @@ async function createInviteMatchTx(tx, invite, { offlineOpponent, now }) {
     tx.get(inviterPlayerRef), tx.get(targetPlayerRef), tx.get(inviterUserRef), tx.get(targetUserRef),
     tx.get(inviterTicketRef), tx.get(targetTicketRef), tx.get(pairCooldownRef), tx.get(defenderCooldownRef),
   ]);
+  const targetTicketData = targetTicketSnap.exists ? targetTicketSnap.data() : null;
+  const targetPreviousMatchId = targetTicketData?.state === 'matched' ? String(targetTicketData.matchId || '') : '';
+  const targetPreviousMatchSnap = targetPreviousMatchId
+    ? await tx.get(db.doc(`arena_matches/${targetPreviousMatchId}`))
+    : null;
+  const targetHasActiveMatch = Boolean(targetPreviousMatchSnap?.exists && targetPreviousMatchSnap.data().status !== 'closed');
   const inviterPlayer = inviterPlayerSnap.exists ? inviterPlayerSnap.data() : null;
   const targetPlayer = targetPlayerSnap.exists ? targetPlayerSnap.data() : null;
   const inviterUser = inviterUserSnap.exists ? inviterUserSnap.data() : null;
@@ -352,7 +358,7 @@ async function createInviteMatchTx(tx, invite, { offlineOpponent, now }) {
     && inviterTicket?.state === 'invite_pending'
     && inviterTicket?.inviteId === invite.inviteId
     && targetTicket?.state !== 'invite_pending'
-    && !(targetTicket?.state === 'matched' && targetTicket.matchId);
+    && !targetHasActiveMatch;
   if (!valid) {
     tx.update(inviteRef, { status: 'cancelled', resolvedAt: now, resolutionReason: 'eligibility_changed' });
     tx.delete(incomingRef);
