@@ -317,8 +317,10 @@ async function settleArenaMatchXp(req, payload) {
   if (!matchSnap.exists || !proofSnap.exists) throw new ApiError(404, 'MATCH_NOT_FOUND');
   const match = matchSnap.data() || {};
   const proof = proofSnap.data() || {};
-  // Offline 1v1 matches settle from the same server-generated score history.
-  // Both linked profiles and their XP-mode eligibility are still checked below.
+  // Offline AI defense matches are sparring simulations: neither the
+  // attacker nor the offline defender gains or loses XP. Keep this guard aligned
+  // with the Firebase arena reward handler and the matchmaking UI.
+  if (match.offlineOpponentId || proof.offlineOpponentId) return { matchId, settledTicks: 0 };
   if (match.matchType !== 'solo_random' || match.gameMode !== '1v1') return { matchId, settledTicks: 0 };
   if (!Array.isArray(proof.authUids) || !proof.authUids.includes(identity.uid)) {
     throw new ApiError(403, 'MATCH_ACCESS_DENIED');
