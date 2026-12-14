@@ -57,7 +57,14 @@ export default function ArenaDefensePicker({ playerId }: { playerId: string }) {
     <>
       <div style={{ width: '100%', marginTop: 8 }}>
         <AllianceMapRoundBtn
-          icon={<span aria-hidden="true">🛡️</span>}
+          icon={
+            <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 2, width: 44, height: 32, overflow: 'hidden' }}>
+              {selected.slice(0, 3).map((id) => {
+                const card = cards.find((item) => item.id === id);
+                return card?.image ? <img key={id} src={card.image} alt="" style={{ width: 17, height: 27, objectFit: 'cover', borderRadius: 3, border: '1px solid rgba(255,255,255,.65)' }} /> : null;
+              })}
+            </span>
+          }
           label={`OFFLINE MÜDAFİƏ · ${selected.length}/5 KART`}
           onClick={() => setOpen(true)}
           title={saved
@@ -120,7 +127,11 @@ export default function ArenaDefensePicker({ playerId }: { playerId: string }) {
                       boxShadow: active ? '0 0 14px rgba(56,189,248,.2)' : 'none',
                     }}
                   >
-                    <span style={{ fontSize: 21 }}>{card.emoji}</span>
+                    {card.image ? (
+                      <img src={card.image} alt={card.title} loading="lazy" style={{ width: '100%', height: 88, objectFit: 'contain', borderRadius: 7, background: 'rgba(2,6,23,.55)' }} />
+                    ) : (
+                      <span style={{ fontSize: 21 }}>{card.emoji}</span>
+                    )}
                     <span style={{ maxWidth: '100%', fontSize: 11, fontWeight: 800, lineHeight: 1.15, overflowWrap: 'anywhere' }}>{card.title}</span>
                     <span style={{ fontSize: 10, color: active ? '#7dd3fc' : '#94a3b8' }}>{active ? '✓ Seçilib' : 'Seç'}</span>
                   </button>
