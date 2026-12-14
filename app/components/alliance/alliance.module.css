@@ -7732,13 +7732,16 @@
 }
 
 
-/* User-confirmed castle hub placement:
-   HÜCUM aligns with the marked upper-right castle wall position.
-   Chat expands symmetrically around its existing horizontal center. */
+/* Keep HÜCUM in its own slot directly above the three right-side controls:
+   Kartlar, Xəritə, Müdafiə. Use the same button size and gap on every phone. */
 .worldCastleHub .soloArenaDock {
   position: fixed !important;
-  top: 58.8dvh !important;
-  bottom: auto !important;
+  top: auto !important;
+  bottom: calc(
+    var(--map-dock-bottom, calc(var(--alliance-map-nav, 68px) + 8px)) +
+    (3 * var(--map-btn-size, 76px)) +
+    (3 * var(--map-btn-gap, 8px))
+  ) !important;
   left: auto !important;
   right: max(8px, env(safe-area-inset-right, 0px)) !important;
   width: var(--map-btn-size, 76px) !important;
