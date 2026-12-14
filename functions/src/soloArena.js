@@ -86,6 +86,16 @@ function identityVerified(player) {
   return timestampMillis(player?.identityVerifiedAt) > 0;
 }
 
+function sharesAlliance(first, second) {
+  const firstId = String(first?.allianceId || '').trim();
+  const secondId = String(second?.allianceId || '').trim();
+  return Boolean(firstId && secondId && firstId === secondId);
+}
+
+function hasPositiveXp(player) {
+  return Number(player?.xp || 0) > 0;
+}
+
 function presenceIsOnline(snapshot, now) {
   if (!snapshot?.exists) return false;
   const data = snapshot.data() || {};
@@ -131,6 +141,8 @@ async function hasSuitableOnlineOpponent(tx, own, now) {
       && user.banned !== true && user.frozen !== true
       && identityVerified(player)
       && isXpEnabled(player)
+      && hasPositiveXp(player)
+      && !sharesAlliance(own.player, player)
       && activeShields(player, now).length === 0
       && !cooldownActive(cooldownSnaps[index], now)
       && !(ticket?.state === 'matched' && hasActiveMatch);
@@ -306,6 +318,8 @@ async function queueSoloArenaMatch({ uid, payload }) {
         || user.frozen === true
         || !identityVerified(player)
         || !isXpEnabled(player)
+        || !hasPositiveXp(player)
+        || sharesAlliance(own.player, player)
         || activeShields(player, now).length > 0
         || cooldownActive(activeCooldownSnaps[index], now)
       ) {
@@ -368,6 +382,8 @@ async function queueSoloArenaMatch({ uid, payload }) {
           || user.banned === true || user.frozen === true
           || !identityVerified(player)
           || !isXpEnabled(player)
+          || !hasPositiveXp(player)
+          || sharesAlliance(own.player, player)
           || activeShields(player, now).length > 0
           || cooldownActive(onlineCooldownSnaps[index], now)
         ) return;
@@ -505,6 +521,8 @@ async function listOfflineSoloArenaOpponents({ uid, payload }) {
         || user.banned === true || user.frozen === true
         || !identityVerified(player)
         || !isXpEnabled(player)
+        || !hasPositiveXp(player)
+        || sharesAlliance(own.player, player)
         || activeShields(player, now).length > 0
         || cooldownActive(cooldownSnaps[index], now)
       ) return;
@@ -517,7 +535,7 @@ async function listOfflineSoloArenaOpponents({ uid, payload }) {
         hasDefenseLoadout: (() => {
           const stored = Array.isArray(player.arenaDefenseLoadout) ? player.arenaDefenseLoadout : player.defenseLoadout;
           const valid = Array.isArray(stored) ? stored.filter((id) => ARENA_CARD_IDS.includes(String(id))) : [];
-          return new Set(valid.map(String)).size === 5;
+          return valid.length >= 1 && valid.length <= 15;
         })(),
       });
     });
