@@ -417,6 +417,17 @@ async function queueSoloArenaMatch({ uid, payload }) {
         return matchedResult(ownTicket, ownTicket.matchId);
       }
     }
+    if (ownTicket?.state === 'invite_pending' && ownTicket.inviteId) {
+      const pendingInviteSnap = await tx.get(db.doc(`solo_arena_invites/${ownTicket.inviteId}`));
+      if (pendingInviteSnap.exists && inviteIsPending(pendingInviteSnap.data(), now)) {
+        return {
+          state: 'invite_pending',
+          inviteId: ownTicket.inviteId,
+          opponentName: String(ownTicket.opponentName || ''),
+          expiresAt: Number(pendingInviteSnap.data().expiresAt) || now,
+        };
+      }
+    }
 
     // A player who starts an attack gives up any currently active protection shield.
     const ownHasActiveShield = activeShields(own.player, now).length > 0;
@@ -510,6 +521,7 @@ async function queueSoloArenaMatch({ uid, payload }) {
       const onlineUserSnaps = await Promise.all(onlineDocs.map((doc) => tx.get(db.doc(`users/${doc.id}`))));
       const onlineCooldownSnaps = await Promise.all(onlineDocs.map((doc) => tx.get(cooldownRef(own.playerId, doc.id))));
       const onlineTicketSnaps = await Promise.all(onlineDocs.map((doc) => tx.get(db.doc(`solo_arena_queue/${doc.data().firebaseUid}`))));
+      const onlineInviteLockSnaps = await Promise.all(onlineDocs.map((doc) => tx.get(incomingInviteRef(String(doc.data().firebaseUid || '')))));
       const onlineActiveMatchSnaps = await Promise.all(onlineDocs.map((doc, index) => {
         const ticket = onlineTicketSnaps[index].exists ? onlineTicketSnaps[index].data() : null;
         const activeMatchId = ticket?.state === 'matched' ? String(ticket.matchId || '') : '';
@@ -525,9 +537,11 @@ async function queueSoloArenaMatch({ uid, payload }) {
         const uidForPlayer = String(presenceDoc.data()?.firebaseUid || '');
         const existingTicket = onlineTicketSnaps[index].exists ? onlineTicketSnaps[index].data() : null;
         const existingMatch = onlineActiveMatchSnaps[index];
+        const inviteLock = onlineInviteLockSnaps[index].exists ? onlineInviteLockSnaps[index].data() : null;
+        const hasPendingInvite = inviteIsPending(inviteLock, now);
         const hasActiveMatch = Boolean(existingTicket?.state === 'matched' && existingMatch?.exists && existingMatch.data().status !== 'closed');
         const hasFreshSearch = Boolean(existingTicket?.state === 'waiting' && Number(existingTicket.updatedAt) >= now - QUEUE_FRESH_MS);
-        if (hasActiveMatch || hasFreshSearch || 
+        if (hasPendingInvite || hasActiveMatch || hasFreshSearch || 
           !uidForPlayer
           || player.firebaseUid !== uidForPlayer
           || user.firebaseUid !== uidForPlayer
