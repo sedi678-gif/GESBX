@@ -936,7 +936,7 @@ async function rejectSoloArenaInvite({ uid, payload }) {
     const inviteSnap = await tx.get(inviteRef);
     if (!inviteSnap.exists) return { rejected: false };
     const invite = inviteSnap.data();
-    if (invite.targetUid !== uid || invite.targetPlayerId !== target.playerId) {
+    if (!inviteRecipientMatches(invite, uid, target.playerId)) {
       throw new HttpsError('permission-denied', 'Bu dəvət sənə ünvanlanmayıb.');
     }
     if (!inviteIsPending(invite, now)) return { rejected: false };
