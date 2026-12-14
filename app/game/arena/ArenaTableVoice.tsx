@@ -9,11 +9,13 @@ export default function ArenaTableVoice({
   playerId,
   playerName,
   allianceId,
+  voiceOwnerPlayerId,
 }: {
   matchId: string;
   playerId: string;
   playerName: string;
   allianceId: string;
+  voiceOwnerPlayerId: string;
 }) {
   const mountRef = useRef<HTMLDivElement>(null);
   const [muted, setMuted] = useState(false);
@@ -28,6 +30,7 @@ export default function ArenaTableVoice({
       playerId,
       playerName,
       allianceId,
+      voiceOwnerPlayerId,
       container: el,
     }).then((ok) => {
       if (!cancelled) setReady(ok);
@@ -36,7 +39,7 @@ export default function ArenaTableVoice({
       cancelled = true;
       leaveArenaVoiceRoom();
     };
-  }, [matchId, playerId, playerName]);
+  }, [matchId, playerId, playerName, allianceId, voiceOwnerPlayerId]);
 
   return (
     <div className={styles.voiceBar}>
