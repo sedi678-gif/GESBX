@@ -418,7 +418,7 @@ function matchedResult(ticket, matchId) {
   };
 }
 
-async function queueSoloArenaMatch({ uid, payload }) {
+async function queueSoloArenaMatch({ uid, payload, allowInvites = true }) {
   const now = Date.now();
   let stage = 'initialize';
   const ownTicketRef = db.doc(`solo_arena_queue/${uid}`);
@@ -529,7 +529,7 @@ async function queueSoloArenaMatch({ uid, payload }) {
     // Tier 2: an online user who is in the app but did not open matchmaking.
     // Offline profiles are deliberately not auto-matched; they are shown as
     // recommendations and require an explicit attack tap.
-    if (!opponent) {
+    if (!opponent && allowInvites) {
       stage = 'scan-online-presence';
       const presenceQuery = db.collection('app_presence').where('isOnline', '==', true).limit(MAX_ONLINE_SCAN);
       const presenceSnap = await tx.get(presenceQuery);
@@ -985,6 +985,11 @@ const onSoloArenaInviteCreated = onDocumentCreated(
 );
 
 exports.onSoloArenaInviteCreated = onSoloArenaInviteCreated;
+// Raw transaction handler used by the authenticated Vercel API fallback.
+// This path intentionally disables online-user invitations because the
+// Firebase document-created trigger is unavailable until Cloud Functions deploy.
+exports.queueSoloArenaMatchApi = (input) => queueSoloArenaMatch({ ...input, allowInvites: false });
+exports.cancelSoloArenaQueueApi = cancelSoloArenaQueue;
 exports.acceptSoloArenaInvite = secureCallable('acceptSoloArenaInvite', inviteActionSchema, acceptSoloArenaInvite, { max: 8, windowMs: 60_000 });
 exports.rejectSoloArenaInvite = secureCallable('rejectSoloArenaInvite', inviteActionSchema, rejectSoloArenaInvite, { max: 8, windowMs: 60_000 });
 exports.queueSoloArenaMatch = secureCallable('queueSoloArenaMatch', queueSchema, queueSoloArenaMatch, { max: 24, windowMs: 60_000 });
