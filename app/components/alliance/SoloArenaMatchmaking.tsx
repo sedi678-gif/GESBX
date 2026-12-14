@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useAllianceBrain } from './AllianceBrainContext';
 import GameTable from '@/app/game/table/GameTable';
-import ArenaDefensePicker from './ArenaDefensePicker';
 import { listenArenaMatch, type ArenaMatchState } from '@/app/game/arena/match';
 import {
   cancelSoloArenaQueue,
