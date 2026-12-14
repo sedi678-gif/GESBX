@@ -2360,6 +2360,7 @@ service cloud.firestore {
       let before = resource.data;
       let after = request.resource.data;
       return request.auth != null
+        && before.matchType != 'solo_random'
         && (
           arenaCardChangedFor(matchId, before, after, before.homePlayerIds[0])
           || arenaCardChangedFor(matchId, before, after, before.homePlayerIds[1])
@@ -2429,6 +2430,7 @@ service cloud.firestore {
       let after = request.resource.data;
       let pid = before.currentTurn;
       return request.auth != null
+        && before.matchType != 'solo_random'
         && arenaCanControlPlayer(matchId, before, pid)
         && before.phase == 'combat'
         && after.phase == 'combat'
