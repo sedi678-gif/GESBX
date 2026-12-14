@@ -65,6 +65,9 @@ jobs:
           node --test services/xpReferralAutomation.test.js
           node --check services/referralHandlers/applyReferral.js
           node --check services/referralHandlers/adminReview.js
+      - name: Verify server can load the shared TypeScript arena engine
+        run: |
+          node -e "require('tsx/cjs'); const combat = require('./app/game/arena/match/loadout.ts'); const ai = require('./app/game/arena/match/offlineAi.ts'); if (typeof combat.applyArenaCardPlay !== 'function' || typeof ai.chooseOfflineArenaMove !== 'function') process.exit(1)"
       - name: Test R2 media URL signing
         run: node --test services/r2Storage.test.js
       - name: TypeScript check
