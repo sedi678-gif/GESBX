@@ -383,7 +383,7 @@ export default function MessagesPageClient() {
   const resolvedAvatarRef = useRef(new Set<string>());
   const [messages, setMessages] = useState<StoredMessage[]>([]);
   const [messageText, setMessageText] = useState('');
-  const composeInputRef = useRef<HTMLInputElement>(null);
+  const composeInputRef = useRef<HTMLTextAreaElement>(null);
   const [blockedIds, setBlockedIds] = useState<string[]>([]);
   const [sending, setSending] = useState(false);
   const [recording, setRecording] = useState(false);
@@ -2369,17 +2369,22 @@ export default function MessagesPageClient() {
                   <span className={styles.voiceGestureHint}>{recordingLocked ? 'Kilidləndi' : '← Sil · ↑ Kilidlə'}</span>
                 </div>
               ) : (
-                <input
+                <textarea
                   ref={composeInputRef}
-                  type="text"
-                  dir="ltr"
+                  dir="auto"
+                  rows={1}
                   className={styles.composeInput}
                   autoComplete="off"
                   autoCorrect="on"
                   spellCheck
                   placeholder={editingMessage ? 'Mesajı düzənlə...' : sending ? t.messages.sending : t.messages.placeholder}
                   value={messageText}
-                  onChange={(e) => setMessageText(e.target.value)}
+                  onChange={(e) => {
+                    setMessageText(e.target.value);
+                    const field = e.currentTarget;
+                    field.style.height = 'auto';
+                    field.style.height = `${Math.min(field.scrollHeight, 128)}px`;
+                  }}
                   onKeyDown={(e) => {
                     if (e.key === 'Enter' && !e.shiftKey && hasComposeText) {
                       e.preventDefault();
