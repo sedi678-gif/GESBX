@@ -79,6 +79,8 @@ export type ArenaMatchState = {
   gameMode: '1v1' | '5v5';
   matchType?: 'solo_random' | 'alliance';
   offlineOpponentId?: string | null;
+  /** Server-stamped ordered card script used only by an offline defender. */
+  offlineDefenseSequence?: string[];
   homeAllianceId: string;
   awayAllianceId: string;
   sideScores: { home: number; away: number };
