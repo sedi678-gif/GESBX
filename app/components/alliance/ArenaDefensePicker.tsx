@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { ARENA_1V1_CARD_IDS, arenaCardMeta, ARENA_CARD_MAX_USES } from '@/app/game/arena/match/catalog';
-import { ARENA_DEFENSE_DEFAULT, ARENA_DEFENSE_ENERGY_BUDGET, ARENA_DEFENSE_LOADOUT_SIZE, arenaDefenseEnergyCost, listenArenaDefenseLoadout, setArenaDefenseLoadout } from '@/app/lib/arenaDefense';
+import { ARENA_DEFENSE_DEFAULT, ARENA_DEFENSE_ENERGY_BUDGET, ARENA_DEFENSE_MAX_SEQUENCE, arenaDefenseEnergyCost, listenArenaDefenseLoadout, setArenaDefenseLoadout } from '@/app/lib/arenaDefense';
 import AllianceMapRoundBtn from './AllianceMapRoundBtn';
 
 export default function ArenaDefensePicker({ playerId }: { playerId: string }) {
@@ -36,7 +36,7 @@ export default function ArenaDefensePicker({ playerId }: { playerId: string }) {
     setSelected((current) => {
       const uses = current.filter((item) => item === id).length;
       const distinct = new Set(current);
-      if (current.length >= ARENA_DEFENSE_LOADOUT_SIZE * ARENA_CARD_MAX_USES) return current;
+      if (current.length >= ARENA_DEFENSE_MAX_SEQUENCE) return current;
       if (uses >= ARENA_CARD_MAX_USES) return current;
       if (!distinct.has(id) && distinct.size >= ARENA_DEFENSE_LOADOUT_SIZE) return current;
       if (arenaDefenseEnergyCost([...current, id]) > ARENA_DEFENSE_ENERGY_BUDGET) return current;
@@ -110,7 +110,7 @@ export default function ArenaDefensePicker({ playerId }: { playerId: string }) {
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
               <div style={{ minWidth: 0 }}>
                 <strong id="offline-defense-title" style={{ display: 'block', fontSize: 17 }}>Offline müdafiə dəsti</strong>
-                <span style={{ display: 'block', marginTop: 3, fontSize: 12, color: '#bae6fd' }}>Ardıcıllıq qur · {selected.length}/15 gediş</span>
+                <span style={{ display: 'block', marginTop: 3, fontSize: 12, color: '#bae6fd' }}>Ardıcıllıq qur · {selected.length}/{ARENA_DEFENSE_MAX_SEQUENCE} gediş</span>
               </div>
               <button type="button" onClick={() => setOpen(false)} aria-label="Bağla" style={{
                 flex: '0 0 36px', width: 36, height: 36, borderRadius: 10, border: '1px solid rgba(148,163,184,.35)',
@@ -118,13 +118,13 @@ export default function ArenaDefensePicker({ playerId }: { playerId: string }) {
               }}>×</button>
             </div>
             <p style={{ margin: '10px 0 14px', fontSize: 12, lineHeight: 1.5, color: '#cbd5e1' }}>
-              Burada 1v1 döyüşünün rəsmi qaydaları tətbiq olunur: maksimum 5 fərqli kart növü, hər kart ən çox 3 dəfə, ümumi enerji xərci 35-dən çox deyil. Kartları istədiyin sıra ilə əlavə et. Offline olanda AI bu ardıcıllığı dəyişmədən izləyir.
+              Burada 1v1 döyüşünün rəsmi qaydaları tətbiq olunur: hər kart ən çox 3 dəfə seçilə bilər, ümumi enerji xərci 35-i keçə bilməz. Kartları istədiyin sıra ilə əlavə et. Offline olanda AI bu ardıcıllığı dəyişmədən izləyir.
             </p>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 8 }}>
               {cards.map((card) => {
                 const uses = selected.filter((item) => item === card.id).length;
                 const active = uses > 0;
-                const canAdd = selected.length < ARENA_DEFENSE_LOADOUT_SIZE * ARENA_CARD_MAX_USES && uses < ARENA_CARD_MAX_USES && (active || new Set(selected).size < ARENA_DEFENSE_LOADOUT_SIZE) && arenaDefenseEnergyCost([...selected, card.id]) <= ARENA_DEFENSE_ENERGY_BUDGET;
+                const canAdd = selected.length < ARENA_DEFENSE_MAX_SEQUENCE && uses < ARENA_CARD_MAX_USES && arenaDefenseEnergyCost([...selected, card.id]) <= ARENA_DEFENSE_ENERGY_BUDGET;
                 return (
                   <button
                     key={card.id}
@@ -154,7 +154,7 @@ export default function ArenaDefensePicker({ playerId }: { playerId: string }) {
             </div>
             <div style={{ marginTop: 12, padding: 10, borderRadius: 12, background: 'rgba(2,6,23,.55)', border: '1px solid rgba(103,232,249,.25)' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, fontSize: 12, fontWeight: 800 }}>
-                <span>Seçilmiş ardıcıllıq: {selected.length} / 15</span>
+                <span>Seçilmiş ardıcıllıq: {selected.length} / {ARENA_DEFENSE_MAX_SEQUENCE}</span>
                 <span>Enerji: {arenaDefenseEnergyCost(selected)} / 35</span>
               </div>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 9 }}>
