@@ -412,8 +412,6 @@ body {
   min-block-size: 100svh;
   min-block-size: 100dvh;
   overflow-x: clip;
-  padding-inline: max(var(--gesbx-screen-gutter), env(safe-area-inset-left, 0px))
-    max(var(--gesbx-screen-gutter), env(safe-area-inset-right, 0px));
 }
 
 .appViewport,
@@ -480,7 +478,6 @@ body {
 .appViewport :where([class*="grid"], [class*="Grid"]) {
   min-inline-size: 0;
   max-inline-size: 100%;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
 }
 
 .appViewport :where([class*="flex"], [class*="Flex"]) > * {
