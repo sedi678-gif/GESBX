@@ -39,9 +39,10 @@ interface ArenaScreenProps {
   matchId?: string | null;
   playerId?: string | null;
   allianceId?: string | null;
+  voiceOwnerPlayerId?: string | null;
 }
 
-export default function ArenaScreen({ onClose, view, matchId, playerId, allianceId }: ArenaScreenProps) {
+export default function ArenaScreen({ onClose, view, matchId, playerId, allianceId, voiceOwnerPlayerId: requestedVoiceOwnerId }: ArenaScreenProps) {
   const [match, setMatch] = useState<ArenaMatchState | null>(null);
   const [presence, setPresence] = useState<Record<string, ArenaPresenceState>>({});
   const [serverNow, setServerNow] = useState(0);
@@ -79,7 +80,7 @@ export default function ArenaScreen({ onClose, view, matchId, playerId, alliance
 
   useEffect(() => {
     if (
-      view || !match || !matchId || !playerId || !latestScoreTick
+      view || !match || !matchId || !playerId || !match.players[playerId] || !latestScoreTick
       || match.matchType !== 'solo_random' || match.gameMode !== '1v1'
     ) return;
     const tickAt = Number(latestScoreTick.at) || 0;
@@ -117,7 +118,7 @@ export default function ArenaScreen({ onClose, view, matchId, playerId, alliance
 
 
   useEffect(() => {
-    if (view || !matchId || !playerId) return undefined;
+    if (view || !match || !matchId || !playerId || !match.players[playerId]) return undefined;
     void heartbeatArenaPresence({ matchId, playerId, online: true }).catch((error) => { console.warn('Background task failed', error); });
     const timer = window.setInterval(() => {
       void heartbeatArenaPresence({ matchId, playerId, online: true }).catch((error) => { console.warn('Background task failed', error); });
@@ -152,14 +153,14 @@ export default function ArenaScreen({ onClose, view, matchId, playerId, alliance
   }, [match, matchId, playerId, presence, serverNow, view]);
 
   useEffect(() => {
-    if (view || !match || !matchId) return;
+    if (view || !match || !matchId || !playerId || !match.players[playerId]) return;
     if (match.status !== 'active') return;
     if (!officialArenaFinishReason(match)) return;
     void completeArenaMatch({ matchId }).catch((error) => { console.warn('Background task failed', error); });
-  }, [match, matchId, view]);
+  }, [match, matchId, playerId, view]);
 
   useEffect(() => {
-    if (view || !match || !matchId || serverNow <= 0) return;
+    if (view || !match || !matchId || !playerId || !match.players[playerId] || serverNow <= 0) return;
     if (match.status !== 'active') return;
     if (match.phase !== 'combat') return;
     if (remainingTurnSeconds(match.turnExpiresAt, serverNow) > 0) return;
@@ -175,7 +176,7 @@ export default function ArenaScreen({ onClose, view, matchId, playerId, alliance
   }, [match, matchId, serverNow, view]);
 
   useEffect(() => {
-    if (view || !match || !matchId || serverNow <= 0) return;
+    if (view || !match || !matchId || !playerId || !match.players[playerId] || serverNow <= 0) return;
     if (match.status !== 'active') return;
     const reaction = match.reaction;
     if (!reaction || reaction.status !== 'ACTIVE') return;
@@ -266,14 +267,20 @@ export default function ArenaScreen({ onClose, view, matchId, playerId, alliance
   const awayEnergyLabel = viewerSide === 'away' ? 'Sənin enerjin' : 'Rəqibin enerjisi';
   const homeDuelistId = match?.homePlayerIds.find((id): id is string => Boolean(id));
   const awayDuelistId = match?.awayPlayerIds.find((id): id is string => Boolean(id));
+  const isSpectator = Boolean(match && playerId && !match.players[playerId]);
   const voiceOwnerPlayerId = match && playerId
-    ? match.players[playerId]
+    ? (!isSpectator
       ? playerId
-      : match.homeAllianceId === ownAllianceId
-        ? (homeDuelistId || playerId)
-        : match.awayAllianceId === ownAllianceId
-          ? (awayDuelistId || playerId)
-          : playerId
+      : requestedVoiceOwnerId && (
+        (requestedVoiceOwnerId === homeDuelistId && match.homeAllianceId === ownAllianceId)
+        || (requestedVoiceOwnerId === awayDuelistId && match.awayAllianceId === ownAllianceId)
+      )
+        ? requestedVoiceOwnerId
+        : match.homeAllianceId === ownAllianceId
+          ? (homeDuelistId || playerId)
+          : match.awayAllianceId === ownAllianceId
+            ? (awayDuelistId || playerId)
+            : playerId)
     : playerId || '';
   const homeDuelist = homeDuelistId ? match?.players[homeDuelistId] : null;
   const awayDuelist = awayDuelistId ? match?.players[awayDuelistId] : null;
@@ -290,6 +297,9 @@ export default function ArenaScreen({ onClose, view, matchId, playerId, alliance
   return (
     <div className={styles.body}>
       <ArenaHeader view={ui} onClose={onClose} />
+      {isSpectator ? (
+        <p role="status" className={styles.waiting}>Tamaşaçı rejimi · {match?.displayNames[voiceOwnerPlayerId] || 'İttifaq döyüşçüsü'} izlənilir. Kart oynamaq mümkün deyil.</p>
+      ) : null}
       {match ? (
         <p className={styles.waiting} aria-label="Döyüşdəki oyunçu sayı">
           {homeCount}v{awayCount} döyüş · {match.gameMode === '1v1' ? '1v1 əsas rejimi' : '5v5 masa'}
