@@ -31,7 +31,7 @@ export default function SoloArenaMatchmaking() {
   const [offlineOpponents, setOfflineOpponents] = useState<OfflineSoloArenaOpponent[]>([]);
   const [offlineLoading, setOfflineLoading] = useState(false);
   const [offlineBusyId, setOfflineBusyId] = useState<string | null>(null);
-  const [liveMatches, setLiveMatches] = useState<AllianceLiveArenaMatch[]>([]);
+  const [, setLiveMatches] = useState<AllianceLiveArenaMatch[]>([]);
   const seenLiveMatchIds = useRef(new Set<string>());
   const [spectatingMatch, setSpectatingMatch] = useState<AllianceLiveArenaMatch | null>(null);
 
