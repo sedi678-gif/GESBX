@@ -1416,8 +1416,10 @@ export function zegoEnableCamera(on: boolean) {
 let tableZp: ZegoInstance | null = null;
 let tableRoomId: string | null = null;
 
-function arenaVoiceRoomId(matchId: string): string {
-  return toZegoRoomId(String(matchId ?? ''), 'arena_');
+function arenaVoiceRoomId(matchId: string, allianceId: string): string {
+  // Separate rooms per match AND alliance: fighters never share a voice room
+  // with the opposing alliance.
+  return toZegoRoomId(`${String(matchId ?? '')}_${String(allianceId ?? '')}`, 'arena_');
 }
 
 function restoreCallKitAfterTable(): void {
@@ -1432,8 +1434,11 @@ export async function joinArenaVoiceRoom(input: {
   matchId: string;
   playerId: string;
   playerName: string;
+  allianceId: string;
   container: HTMLElement;
 }): Promise<boolean> {
+  const allianceId = String(input.allianceId || '').trim();
+  if (!allianceId) return false;
   const configured = await ensureZegoConfig();
   if (!configured) return false;
   if (!(await isZegoTokenServiceAvailable())) return false;
@@ -1441,7 +1446,7 @@ export async function joinArenaVoiceRoom(input: {
   releaseMediaStream(primed.stream);
   if (!primed.audio) return false;
 
-  const roomId = String(arenaVoiceRoomId(input.matchId));
+  const roomId = String(arenaVoiceRoomId(input.matchId, allianceId));
   const zegoUserId = String(toZegoUserId(input.playerId));
   const zegoName = String(toZegoUserName(input.playerName, input.playerId));
   if (!roomId || !zegoUserId) return false;
