@@ -255,6 +255,14 @@ function inviteIsPending(data, now = Date.now()) {
 
 async function createInvitePush(invite) {
   try {
+    const inviteRef = db.doc(`solo_arena_invites/${invite.inviteId}`);
+    const shouldSend = await db.runTransaction(async (tx) => {
+      const current = await tx.get(inviteRef);
+      if (!current.exists || current.data()?.status !== 'pending' || current.data()?.pushAttemptedAt) return false;
+      tx.update(inviteRef, { pushAttemptedAt: Date.now() });
+      return true;
+    });
+    if (!shouldSend) return;
     const devices = await db.collection('push_devices')
       .where('profileId', '==', String(invite.targetPlayerId))
       .get();
@@ -319,9 +327,11 @@ async function createInviteMatchTx(tx, invite, { offlineOpponent, now }) {
   const targetTicketRef = db.doc(`solo_arena_queue/${invite.targetUid}`);
   const inviteRef = db.doc(`solo_arena_invites/${invite.inviteId}`);
   const incomingRef = incomingInviteRef(invite.targetUid);
-  const [inviterPlayerSnap, targetPlayerSnap, inviterUserSnap, targetUserSnap, inviterTicketSnap, targetTicketSnap] = await Promise.all([
+  const pairCooldownRef = cooldownRef(invite.inviterPlayerId, invite.targetPlayerId);
+  const defenderCooldownRef = offlineDefenderCooldownRef(invite.targetPlayerId);
+  const [inviterPlayerSnap, targetPlayerSnap, inviterUserSnap, targetUserSnap, inviterTicketSnap, targetTicketSnap, pairCooldownSnap, defenderCooldownSnap] = await Promise.all([
     tx.get(inviterPlayerRef), tx.get(targetPlayerRef), tx.get(inviterUserRef), tx.get(targetUserRef),
-    tx.get(inviterTicketRef), tx.get(targetTicketRef),
+    tx.get(inviterTicketRef), tx.get(targetTicketRef), tx.get(pairCooldownRef), tx.get(defenderCooldownRef),
   ]);
   const inviterPlayer = inviterPlayerSnap.exists ? inviterPlayerSnap.data() : null;
   const targetPlayer = targetPlayerSnap.exists ? targetPlayerSnap.data() : null;
@@ -341,6 +351,8 @@ async function createInviteMatchTx(tx, invite, { offlineOpponent, now }) {
     && hasPositiveXp(inviterPlayer) && hasPositiveXp(targetPlayer)
     && !sharesAlliance(inviterPlayer, targetPlayer)
     && activeShields(targetPlayer, now).length === 0
+    && !cooldownActive(pairCooldownSnap, now)
+    && !isOfflineDefenderCooldownActive(defenderCooldownSnap.exists ? defenderCooldownSnap.data() : null, now)
     && inviterTicket?.state === 'invite_pending'
     && inviterTicket?.inviteId === invite.inviteId
     && !(targetTicket?.state === 'matched' && targetTicket.matchId);
@@ -355,6 +367,9 @@ async function createInviteMatchTx(tx, invite, { offlineOpponent, now }) {
   const home = { uid: invite.inviterUid, playerId: invite.inviterPlayerId, player: inviterPlayer };
   const away = { uid: invite.targetUid, playerId: invite.targetPlayerId, player: targetPlayer };
   const match = makeMatch({ matchId: matchRef.id, home, away, now, offlineOpponent });
+  if (activeShields(inviterPlayer, now).length > 0) {
+    tx.update(inviterPlayerRef, { activeShields: [], updatedAt: now });
+  }
   tx.create(matchRef, match);
   tx.create(db.doc(`solo_arena_matches/${matchRef.id}`), {
     matchId: matchRef.id,
