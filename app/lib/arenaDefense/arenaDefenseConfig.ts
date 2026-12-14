@@ -1,7 +1,6 @@
 import { ARENA_1V1_CARD_IDS, ARENA_CARD_MAX_USES, ARENA_CARD_ENERGY_COSTS } from '@/app/game/arena/match/catalog';
 
-export const ARENA_DEFENSE_LOADOUT_SIZE = 5;
-export const ARENA_DEFENSE_MAX_SEQUENCE = ARENA_DEFENSE_LOADOUT_SIZE * ARENA_CARD_MAX_USES;
+export const ARENA_DEFENSE_MAX_SEQUENCE = 11;
 export const ARENA_DEFENSE_ENERGY_BUDGET = 35;
 export const ARENA_DEFENSE_DEFAULT = ['ogru', 'felaket', 'qutb', 'guzgu', 'duman'] as const;
 
@@ -22,7 +21,7 @@ export function readArenaDefenseLoadout(raw: Record<string, unknown> | null | un
   }
 }
 
-/** Ordered offline defense script: at most five card types, three uses per type, total official energy <= 35. */
+/** Ordered offline defense script: up to eleven affordable plays, three uses per card, total official energy <= 35. */
 export function validateArenaDefenseLoadout(raw: unknown): string[] {
   if (!Array.isArray(raw) || raw.length < 1 || raw.length > ARENA_DEFENSE_MAX_SEQUENCE) {
     throw new Error(`Müdafiə ardıcıllığı 1–${ARENA_DEFENSE_MAX_SEQUENCE} gediş olmalıdır.`);
@@ -34,9 +33,6 @@ export function validateArenaDefenseLoadout(raw: unknown): string[] {
     counts[value] = (counts[value] || 0) + 1;
     if (counts[value] > ARENA_CARD_MAX_USES) {
       throw new Error(`${value} kartı ən çox ${ARENA_CARD_MAX_USES} dəfə seçilə bilər.`);
-    }
-    if (Object.keys(counts).length > ARENA_DEFENSE_LOADOUT_SIZE) {
-      throw new Error(`Ən çox ${ARENA_DEFENSE_LOADOUT_SIZE} fərqli kart növü seçilə bilər.`);
     }
     ids.push(value);
   }
