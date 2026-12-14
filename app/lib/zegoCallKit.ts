@@ -1218,7 +1218,9 @@ export async function sendZegoCallInvitation(
   // ZIM can report the callee as offline when their app is closed. Still send
   // the authenticated FCM call alert so Android wakes the app and the user can
   // answer from the incoming-call screen after ZIM reconnects.
-  if (activeUserId && result.callID) {
+  // Never show a fallback FCM alert for a ZIM invitation that failed.
+  // Otherwise the callee sees a ghost call with no invitation to accept.
+  if (activeUserId && result.callID && errors.length === 0) {
     void sendPushNotification({
       senderId: activeUserId,
       targetProfileId: params.calleeId,
