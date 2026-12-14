@@ -198,13 +198,13 @@ function parseLoadoutCard(raw: unknown): ArenaLoadoutCard | null {
   };
 }
 
-function parseLoadout(raw: unknown, playerId: string, matchId: string): ArenaPlayerLoadout | null {
+function parseLoadout(raw: unknown, playerId: string, matchId: string, allowPartial = false): ArenaPlayerLoadout | null {
   if (!raw || typeof raw !== 'object') return null;
   const data = raw as Record<string, unknown>;
   const cardsRaw = Array.isArray(data.cards) ? data.cards : [];
   const cards = cardsRaw.map(parseLoadoutCard).filter((card): card is ArenaLoadoutCard => Boolean(card));
   const clickerUsyan = cards.length === 1 && cards[0]?.cardId === 'usyan';
-  if (!clickerUsyan && cards.length !== 5) return null;
+  if (!clickerUsyan && cards.length !== 5 && !(allowPartial && cards.length >= 1 && cards.length <= 5)) return null;
   return {
     playerId: asString(data.playerId) || playerId,
     matchId: asString(data.matchId) || matchId,
@@ -247,7 +247,7 @@ export function matchFromData(matchId: string, raw: Record<string, unknown> | un
   const loadoutsRaw = raw.loadouts && typeof raw.loadouts === 'object' ? (raw.loadouts as Record<string, unknown>) : {};
   const loadouts: Record<string, ArenaPlayerLoadout> = {};
   Object.entries(loadoutsRaw).forEach(([id, value]) => {
-    const parsed = parseLoadout(value, id, matchId);
+    const parsed = parseLoadout(value, id, matchId, String(raw.offlineOpponentId || '') === id);
     if (parsed) loadouts[id] = parsed;
   });
   const usedRaw =
