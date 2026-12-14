@@ -89,7 +89,8 @@ export type AllianceLiveArenaMatch = {
 };
 
 export async function listAllianceArenaMatches(userId: string): Promise<AllianceLiveArenaMatch[]> {
-  return callSecureFunction<{ userId: string }, AllianceLiveArenaMatch[]>(
+  return callSecureApi<{ userId: string }, AllianceLiveArenaMatch[]>(
+    '/api/solo-arena?action=listAllianceArenaMatches',
     'listAllianceArenaMatches',
     { userId },
   );
@@ -104,7 +105,8 @@ export type OfflineSoloArenaOpponent = {
 };
 
 export async function listOfflineSoloArenaOpponents(userId: string): Promise<OfflineSoloArenaOpponent[]> {
-  return callSecureFunction<{ userId: string }, OfflineSoloArenaOpponent[]>(
+  return callSecureApi<{ userId: string }, OfflineSoloArenaOpponent[]>(
+    '/api/solo-arena?action=listOfflineSoloArenaOpponents',
     'listOfflineSoloArenaOpponents',
     { userId },
   );
@@ -114,7 +116,8 @@ export async function startOfflineSoloArenaMatch(
   userId: string,
   opponentPlayerId: string,
 ): Promise<SoloArenaQueueState> {
-  return callSecureFunction<{ userId: string; opponentPlayerId: string }, SoloArenaQueueState>(
+  return callSecureApi<{ userId: string; opponentPlayerId: string }, SoloArenaQueueState>(
+    '/api/solo-arena?action=startOfflineSoloArenaMatch',
     'startOfflineSoloArenaMatch',
     { userId, opponentPlayerId },
   );
