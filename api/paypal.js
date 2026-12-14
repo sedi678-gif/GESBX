@@ -245,6 +245,29 @@ async function zegoTokenApi(req, res) {
       if (!profile.exists || profile.firebaseUid !== decoded.uid || profile.banned || profile.frozen) {
         return res.status(403).json({ error: 'user_id_not_linked_to_account' });
       }
+      if (req.body?.purpose === 'arena') {
+        const matchId = String(req.body?.matchId || '').trim();
+        const allianceId = String(req.body?.allianceId || '').trim();
+        if (!matchId || matchId.length > 180 || !allianceId || allianceId.length > 120) {
+          return res.status(400).json({ error: 'invalid_arena_voice_scope' });
+        }
+        const db = getAdminFirestore();
+        const [playerSnap, matchSnap] = await Promise.all([
+          db.doc('players/' + profileId).get(),
+          db.doc('arena_matches/' + matchId).get(),
+        ]);
+        if (!playerSnap.exists || !matchSnap.exists) {
+          return res.status(403).json({ error: 'arena_voice_access_denied' });
+        }
+        const player = playerSnap.data() || {};
+        const arenaMatch = matchSnap.data() || {};
+        const isAllianceInMatch = allianceId === String(arenaMatch.homeAllianceId || '')
+          || allianceId === String(arenaMatch.awayAllianceId || '');
+        if (player.firebaseUid !== decoded.uid || String(player.allianceId || '') !== allianceId
+          || !isAllianceInMatch || arenaMatch.status !== 'active' || arenaMatch.gameMode !== '1v1') {
+          return res.status(403).json({ error: 'arena_voice_access_denied' });
+        }
+      }
     } else {
       // Backward compatibility for older clients that do not send profileId.
       const profileIds = await getCachedZegoProfileIdsByUid(getAdminFirestore(), decoded.uid);
