@@ -41,8 +41,15 @@ describe('offline Arena AI policy', () => {
   it('validates ordered defense sequences with three uses per card and the official energy cap', () => {
     assert.deepEqual(validateArenaDefenseLoadout(['guzgu', 'guzgu', 'guzgu', 'qaya', 'qaya', 'qaya']), ['guzgu', 'guzgu', 'guzgu', 'qaya', 'qaya', 'qaya']);
     assert.throws(() => validateArenaDefenseLoadout(['ogru', 'ogru', 'ogru', 'ogru']));
-    assert.throws(() => validateArenaDefenseLoadout(['ogru', 'felaket', 'qutb', 'guzgu', 'duman', 'joker']));
-    assert.throws(() => validateArenaDefenseLoadout(['ogru', 'felaket', 'qutb', 'guzgu', 'duman', 'sehrbaz', '2x', 'casus']));
+    assert.deepEqual(
+      validateArenaDefenseLoadout(['ogru', 'felaket', 'qutb', 'guzgu', 'duman', 'joker']),
+      ['ogru', 'felaket', 'qutb', 'guzgu', 'duman', 'joker'],
+    );
+    assert.deepEqual(
+      validateArenaDefenseLoadout(['ogru', 'felaket', 'qutb', 'guzgu', 'duman', 'sehrbaz', '2x', 'casus']),
+      ['ogru', 'felaket', 'qutb', 'guzgu', 'duman', 'sehrbaz', '2x', 'casus'],
+    );
+    assert.throws(() => validateArenaDefenseLoadout(['ogru', 'felaket', 'qutb', 'guzgu', 'duman', 'sehrbaz', '2x', 'casus', 'qaya']));
     assert.throws(() => validateArenaDefenseLoadout(['ogru', 'ogru', 'ogru', 'qaya', 'qaya', 'qaya', 'sehrbaz', 'sehrbaz', 'sehrbaz']));
   });
 
