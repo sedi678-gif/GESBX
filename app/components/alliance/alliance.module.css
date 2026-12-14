@@ -9213,3 +9213,105 @@
     top: 49vh !important;
   }
 }
+
+
+/* Alliance hub controls: wider capsule buttons, unchanged vertical size.
+   Keep every control on the same right edge with a uniform vertical gap. */
+.worldCastleHub {
+  --alliance-hub-btn-width: 88px;
+  --alliance-hub-btn-gap: 8px;
+}
+.worldCastleHub .allianceMapRight .mapRoundBtnRow {
+  width: var(--alliance-hub-btn-width) !important;
+  min-width: var(--alliance-hub-btn-width) !important;
+  max-width: var(--alliance-hub-btn-width) !important;
+  gap: var(--alliance-hub-btn-gap) !important;
+  align-items: stretch !important;
+}
+.worldCastleHub .allianceMapRight .mapRoundBtnRow > .mapRoundBtn,
+.worldCastleHub .allianceMapRight .mapRoundBtnRow .mapRoundBtn {
+  width: var(--alliance-hub-btn-width) !important;
+  min-width: var(--alliance-hub-btn-width) !important;
+  max-width: var(--alliance-hub-btn-width) !important;
+  flex: 0 0 auto !important;
+  border-radius: 19px !important;
+  padding-left: 8px !important;
+  padding-right: 8px !important;
+}
+.worldCastleHub .allianceMapSidebar .mapRoundBtnRow {
+  width: var(--alliance-hub-btn-width) !important;
+  min-width: var(--alliance-hub-btn-width) !important;
+  max-width: var(--alliance-hub-btn-width) !important;
+}
+.worldCastleHub .allianceMapSidebar .mapRoundBtnRow .mapRoundBtn {
+  width: var(--alliance-hub-btn-width) !important;
+  min-width: var(--alliance-hub-btn-width) !important;
+  max-width: var(--alliance-hub-btn-width) !important;
+  border-radius: 19px !important;
+  padding-left: 8px !important;
+  padding-right: 8px !important;
+}
+.worldCastleHub .mapRoundBtnLabel {
+  white-space: nowrap !important;
+  overflow: visible !important;
+  text-overflow: clip !important;
+  font-size: 10px !important;
+}
+.worldCastleHub .soloArenaDock:not(:has(.soloArenaPanel)) {
+  right: max(8px, env(safe-area-inset-right, 0px)) !important;
+  width: var(--alliance-hub-btn-width) !important;
+  min-width: var(--alliance-hub-btn-width) !important;
+  max-width: var(--alliance-hub-btn-width) !important;
+}
+.worldCastleHub .soloArenaDock:not(:has(.soloArenaPanel)) .soloArenaIdle,
+.worldCastleHub .soloArenaDock:not(:has(.soloArenaPanel)) .mapRoundBtn {
+  width: var(--alliance-hub-btn-width) !important;
+  min-width: var(--alliance-hub-btn-width) !important;
+  max-width: var(--alliance-hub-btn-width) !important;
+  border-radius: 19px !important;
+  padding-left: 8px !important;
+  padding-right: 8px !important;
+}
+.worldCastleHub .soloArenaDock:not(:has(.soloArenaPanel)) .mapRoundBtn {
+  height: var(--map-btn-size, 76px) !important;
+  min-height: var(--map-btn-size, 76px) !important;
+  max-height: var(--map-btn-size, 76px) !important;
+}
+.worldCastleHub .allianceMapRight .mapRoundBtnRow .mapRoundBtn,
+.worldCastleHub .allianceMapSidebar .mapRoundBtnRow .mapRoundBtn {
+  height: var(--map-btn-size, 76px) !important;
+  min-height: var(--map-btn-size, 76px) !important;
+  max-height: var(--map-btn-size, 76px) !important;
+}
+
+/* Button-opened sheets and notices are centered on the screen and have a visible close control. */
+.worldCastleHub .mapSheetOverlay {
+  align-items: center !important;
+  justify-content: center !important;
+  padding: max(16px, env(safe-area-inset-top, 0px)) 14px max(16px, env(safe-area-inset-bottom, 0px)) !important;
+}
+.worldCastleHub .mapSheetPage {
+  width: min(480px, 100%) !important;
+  max-height: min(86dvh, 720px) !important;
+  border-radius: 20px !important;
+}
+.worldCastleHub .mapSheetHeader {
+  flex: 0 0 auto;
+}
+.worldCastleHub .mapSheetHeader .searchModalClose {
+  display: grid !important;
+  place-items: center !important;
+  flex: 0 0 34px !important;
+  width: 34px !important;
+  height: 34px !important;
+  padding: 0 !important;
+  border: 1px solid rgba(125, 211, 252, .42) !important;
+  border-radius: 10px !important;
+  color: #f8fafc !important;
+  background: rgba(30, 41, 59, .82) !important;
+  font-size: 18px !important;
+  line-height: 1 !important;
+}
+@media (max-width: 380px) {
+  .worldCastleHub { --alliance-hub-btn-width: 84px; }
+}
