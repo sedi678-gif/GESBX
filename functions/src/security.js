@@ -1,8 +1,24 @@
 const crypto = require('node:crypto');
 const { getAuth } = require('firebase-admin/auth');
 const { getFirestore, FieldValue } = require('firebase-admin/firestore');
-const { onCall, HttpsError } = require('firebase-functions/v2/https');
-const { defineSecret } = require('firebase-functions/params');
+let onCall = null;
+let HttpsError;
+let defineSecret;
+try {
+  ({ onCall, HttpsError } = require('firebase-functions/v2/https'));
+  ({ defineSecret } = require('firebase-functions/params'));
+} catch {
+  // The Vercel API imports the shared transaction handlers without deploying
+  // Firebase callable wrappers. Firebase Functions still uses the real SDK.
+  HttpsError = class HttpsErrorFallback extends Error {
+    constructor(code, message, details) {
+      super(message);
+      this.code = code;
+      this.details = details;
+    }
+  };
+  defineSecret = (name) => ({ value: () => String(process.env[name] || '') });
+}
 const { writeXpLedgerTx } = require('./xpEngine');
 
 const ADMIN_UIDS = defineSecret('ADMIN_UIDS');
@@ -143,6 +159,9 @@ async function enforceClientRateLimits(uid, installationId, ip, action) {
 }
 
 function secureCallable(action, schema, handler, rateLimit = { max: 30, windowMs: 60_000 }, extraSecrets = []) {
+  if (typeof onCall !== 'function') {
+    return async () => { throw new HttpsError('unavailable', 'Firebase callable endpoint is not available in this runtime.'); };
+  }
   return onCall(
     {
       region: REGION,
