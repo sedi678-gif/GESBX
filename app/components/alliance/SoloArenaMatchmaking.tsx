@@ -216,7 +216,6 @@ export default function SoloArenaMatchmaking() {
         {error ? <p className={styles.soloArenaError}>{error}</p> : null}
         {userId ? (
           <>
-            <ArenaDefensePicker playerId={userId} />
             {activeAlliance?.id ? (
               <div style={{ marginTop: 14, padding: 12, borderRadius: 12, background: 'rgba(15,23,42,.62)', border: '1px solid rgba(96,165,250,.24)' }}>
                 <strong>Canlı ittifaq döyüşləri</strong>
