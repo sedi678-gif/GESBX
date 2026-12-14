@@ -474,8 +474,11 @@ function ProfilePageContent() {
 
       setDailyXp(0);
       unsubscribe = onSnapshot(entryRef, (snapshot) => {
-        const score = snapshot.exists() ? Number(snapshot.data().score) || 0 : 0;
-        setDailyXp(Math.max(0, Math.round(score * 10) / 10));
+        const data = snapshot.exists() ? snapshot.data() || {} : {};
+        // The profile XP button shows XP earned today, not the leaderboard
+        // score after battle transfers or XP spending adjustments.
+        const earned = Number(data.earnedXp ?? data.score) || 0;
+        setDailyXp(Math.max(0, Math.round(earned * 10) / 10));
       }, (error) => {
         // Keep the server-calculated fallback value if the live listener drops.
         console.warn('[Profile daily XP] Listener failed:', error);
