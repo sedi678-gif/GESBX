@@ -539,9 +539,10 @@ async function queueSoloArenaMatch({ uid, payload }) {
         const existingMatch = onlineActiveMatchSnaps[index];
         const inviteLock = onlineInviteLockSnaps[index].exists ? onlineInviteLockSnaps[index].data() : null;
         const hasPendingInvite = inviteIsPending(inviteLock, now);
+        const hasOutgoingInvite = existingTicket?.state === 'invite_pending' && Boolean(existingTicket.inviteId);
         const hasActiveMatch = Boolean(existingTicket?.state === 'matched' && existingMatch?.exists && existingMatch.data().status !== 'closed');
         const hasFreshSearch = Boolean(existingTicket?.state === 'waiting' && Number(existingTicket.updatedAt) >= now - QUEUE_FRESH_MS);
-        if (hasPendingInvite || hasActiveMatch || hasFreshSearch || 
+        if (hasPendingInvite || hasOutgoingInvite || hasActiveMatch || hasFreshSearch || 
           !uidForPlayer
           || player.firebaseUid !== uidForPlayer
           || user.firebaseUid !== uidForPlayer
