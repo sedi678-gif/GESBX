@@ -461,3 +461,27 @@ test('chat participants can upload chat media once but cannot overwrite an exist
   await assertSucceeds(uploadBytes(file, new Uint8Array([1, 2, 3]), { contentType: 'image/png' }));
   await assertFails(uploadBytes(file, new Uint8Array([4, 5, 6]), { contentType: 'image/png' }));
 });
+
+test('arena invitations are readable only by inviter and target and cannot be client-written', async () => {
+  await env.withSecurityRulesDisabled(async (context) => {
+    const db = context.firestore();
+    await setDoc(doc(db, 'solo_arena_invites/invite-1'), {
+      inviterUid: 'inviter-uid', targetUid: 'target-uid',
+      inviterPlayerId: '101', targetPlayerId: '202', status: 'pending',
+    });
+    await setDoc(doc(db, 'solo_arena_incoming/target-uid'), {
+      targetUid: 'target-uid', inviteId: 'invite-1', status: 'pending',
+    });
+  });
+
+  const inviter = env.authenticatedContext('inviter-uid').firestore();
+  const target = env.authenticatedContext('target-uid').firestore();
+  const unrelated = env.authenticatedContext('unrelated-uid').firestore();
+  await assertSucceeds(getDoc(doc(inviter, 'solo_arena_invites/invite-1')));
+  await assertSucceeds(getDoc(doc(target, 'solo_arena_invites/invite-1')));
+  await assertFails(getDoc(doc(unrelated, 'solo_arena_invites/invite-1')));
+  await assertSucceeds(getDoc(doc(target, 'solo_arena_incoming/target-uid')));
+  await assertFails(getDoc(doc(unrelated, 'solo_arena_incoming/target-uid')));
+  await assertFails(updateDoc(doc(target, 'solo_arena_incoming/target-uid'), { status: 'accepted' }));
+  await assertFails(setDoc(doc(target, 'solo_arena_invites/fake-invite'), { status: 'accepted' }));
+});
