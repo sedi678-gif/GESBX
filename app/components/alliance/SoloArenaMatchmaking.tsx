@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useAllianceBrain } from './AllianceBrainContext';
 import GameTable from '@/app/game/table/GameTable';
 import { listenArenaMatch, type ArenaMatchState } from '@/app/game/arena/match';
@@ -15,6 +15,7 @@ import {
   type AllianceLiveArenaMatch,
   type SoloArenaQueueState,
 } from '@/app/lib/soloArenaQueueService';
+import { notifyAllianceLiveArenaStarted } from '@/app/lib/soloArenaLiveNotifyService';
 import AllianceMapRoundBtn from './AllianceMapRoundBtn';
 import styles from './alliance.module.css';
 
@@ -31,7 +32,7 @@ export default function SoloArenaMatchmaking() {
   const [offlineLoading, setOfflineLoading] = useState(false);
   const [offlineBusyId, setOfflineBusyId] = useState<string | null>(null);
   const [liveMatches, setLiveMatches] = useState<AllianceLiveArenaMatch[]>([]);
-  const [liveMatchesOpen, setLiveMatchesOpen] = useState(false);
+  const seenLiveMatchIds = useRef(new Set<string>());
   const [spectatingMatch, setSpectatingMatch] = useState<AllianceLiveArenaMatch | null>(null);
 
   useEffect(() => {
@@ -68,12 +69,30 @@ export default function SoloArenaMatchmaking() {
     }
     let active = true;
     let running = false;
+    let primed = false;
     const refresh = async () => {
       if (running || document.visibilityState !== 'visible') return;
       running = true;
       try {
         const rows = await listAllianceArenaMatches(userId);
-        if (active) setLiveMatches(rows);
+        if (!active) return;
+        setLiveMatches(rows);
+        if (!primed) {
+          rows.forEach((row) => seenLiveMatchIds.current.add(row.matchId));
+          primed = true;
+          return;
+        }
+        const freshMatches = rows.filter((row) => {
+          if (seenLiveMatchIds.current.has(row.matchId)) return false;
+          seenLiveMatchIds.current.add(row.matchId);
+          return true;
+        });
+        const uniqueFresh = [...new Map(freshMatches.map((row) => [row.matchId, row])).values()];
+        for (const row of uniqueFresh) {
+          void notifyAllianceLiveArenaStarted(row).catch((reason) => {
+            console.warn('[Arena spectator] alliance chat notification failed:', reason);
+          });
+        }
       } catch (reason) {
         if (active) console.warn('[Arena spectator] live match list failed:', reason);
       } finally {
@@ -81,7 +100,7 @@ export default function SoloArenaMatchmaking() {
       }
     };
     void refresh();
-    const timer = window.setInterval(() => void refresh(), 30_000);
+    const timer = window.setInterval(() => void refresh(), 12_000);
     const onVisible = () => { if (document.visibilityState === 'visible') void refresh(); };
     document.addEventListener('visibilitychange', onVisible);
     return () => {
@@ -250,36 +269,33 @@ export default function SoloArenaMatchmaking() {
 
 
 
-      {activeAlliance?.id ? (
-        <>
-          <button type="button" className={styles.soloArenaLiveTrigger} onClick={() => setLiveMatchesOpen(true)} aria-label="Canlı ittifaq döyüşləri">
-            <span aria-hidden="true">◉</span><small>Canlı</small>{liveMatches.length > 0 ? <b>{liveMatches.length}</b> : null}
-          </button>
-          {liveMatchesOpen ? (
-            <div className={styles.soloArenaLiveBackdrop} onClick={() => setLiveMatchesOpen(false)}>
-              <section className={styles.soloArenaLiveModal} role="dialog" aria-modal="true" aria-labelledby="solo-arena-live-title" onClick={(event) => event.stopPropagation()}>
-                <header className={styles.soloArenaLiveHeader}>
-                  <div><strong id="solo-arena-live-title">Canlı ittifaq döyüşləri</strong><small>İttifaq döyüşlərini izlə və öz döyüşçünün səs otağına qoşul.</small></div>
-                  <button type="button" onClick={() => setLiveMatchesOpen(false)} aria-label="Bağla">×</button>
-                </header>
-                {liveMatches.length === 0 ? <p className={styles.soloArenaLiveEmpty}>Hazırda izlənə bilən canlı döyüş yoxdur.</p> : (
-                  <div className={styles.soloArenaLiveList}>
-                    {liveMatches.map((item) => (
-                      <div key={item.matchId + ':' + item.voiceOwnerPlayerId} className={styles.soloArenaLiveItem}>
-                        <span className={styles.soloArenaLiveDot} aria-hidden="true">●</span>
-                        <span className={styles.soloArenaLiveNames}><strong>{item.fighterName}</strong><small>Rəqib: {item.opponentName}</small></span>
-                        <button type="button" onClick={() => { setLiveMatchesOpen(false); setTableOpen(false); setSpectatingMatch(item); }}>İzlə</button>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </section>
-            </div>
-          ) : null}
-        </>
-      ) : null}
 
-      <GameTable
+
+      useEffect(() => {
+    const onWatchArena = (event: Event) => {
+      const detail = (event as CustomEvent<{
+        matchId?: string;
+        voiceOwnerPlayerId?: string;
+      }>).detail;
+      if (!userId || !detail?.matchId || !detail.voiceOwnerPlayerId) return;
+      void listAllianceArenaMatches(userId).then((rows) => {
+        const current = rows.find((row) => row.matchId === detail.matchId);
+        if (!current) {
+          setError('Bu döyüş artıq başa çatıb və canlı izləmə bağlıdır.');
+          return;
+        }
+        setError(null);
+        setTableOpen(false);
+        setSpectatingMatch(current);
+      }).catch((reason) => {
+        setError(reason instanceof Error ? reason.message : 'Canlı döyüş açıla bilmədi.');
+      });
+    };
+    window.addEventListener('gesbx:watch-arena', onWatchArena);
+    return () => window.removeEventListener('gesbx:watch-arena', onWatchArena);
+  }, [userId]);
+
+  <GameTable
         open={tableOpen || Boolean(spectatingMatch)}
         onClose={() => {
           if (spectatingMatch) setSpectatingMatch(null);
