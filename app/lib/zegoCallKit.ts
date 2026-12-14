@@ -1486,7 +1486,7 @@ export async function joinArenaVoiceRoom(input: {
       roomId,
       zegoUserId,
       zegoName,
-      activeAppProfileId,
+      input.playerId,
       { matchId: input.matchId, allianceId }
     );
     const zp = ZegoUIKitPrebuilt.create(kitToken);
