@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useMemo, useState } from 'react';
-import { ARENA_1V1_CARD_IDS, arenaCardMeta } from '@/app/game/arena/match/catalog';
-import { ARENA_DEFENSE_DEFAULT, listenArenaDefenseLoadout, setArenaDefenseLoadout } from '@/app/lib/arenaDefense';
+import { ARENA_1V1_CARD_IDS, arenaCardMeta, ARENA_CARD_MAX_USES, ARENA_CARD_ENERGY_COSTS } from '@/app/game/arena/match/catalog';
+import { ARENA_DEFENSE_DEFAULT, ARENA_DEFENSE_ENERGY_BUDGET, ARENA_DEFENSE_LOADOUT_SIZE, arenaDefenseEnergyCost, listenArenaDefenseLoadout, setArenaDefenseLoadout } from '@/app/lib/arenaDefense';
 import AllianceMapRoundBtn from './AllianceMapRoundBtn';
 
 export default function ArenaDefensePicker({ playerId }: { playerId: string }) {
@@ -13,7 +13,7 @@ export default function ArenaDefensePicker({ playerId }: { playerId: string }) {
   const [open, setOpen] = useState(false);
 
   useEffect(() => listenArenaDefenseLoadout(playerId, (ids) => {
-    if (ids.length === 5) {
+    if (ids.length > 0) {
       setSelected(ids);
       setSaved(true);
     }
@@ -39,7 +39,7 @@ export default function ArenaDefensePicker({ playerId }: { playerId: string }) {
   }
 
   async function save() {
-    if (selected.length !== 5 || busy) return;
+    if (selected.length < 1 || busy) return;
     setBusy(true);
     setError('');
     try {
@@ -65,14 +65,14 @@ export default function ArenaDefensePicker({ playerId }: { playerId: string }) {
               })}
             </span>
           }
-          label={`OFFLINE MÜDAFİƏ · ${selected.length}/5 KART`}
+          label={`OFFLINE MÜDAFİƏ · ${selected.length} GEDİŞ`}
           onClick={() => setOpen(true)}
           title={saved
-            ? 'Saxlanmış 5 kart offline olanda AI tərəfindən müdafiədə istifadə olunur'
-            : 'Offline müdafiə üçün 5 kart seç və saxla'}
+            ? 'Saxlanmış kart ardıcıllığı offline olanda AI tərəfindən eyni sıra ilə oynanılır'
+            : 'Offline müdafiə ardıcıllığını qur və saxla'}
         />
         <p style={{ margin: '5px 0 0', textAlign: 'center', fontSize: 10, lineHeight: 1.3, color: '#bae6fd' }}>
-          {saved ? '5 kart saxlanılıb · AI sənin yerinə müdafiə edir' : 'Düyməyə toxun və AI üçün 5 kart seç'}
+          {saved ? `${selected.length} gediş saxlanılıb · AI ardıcıllığı qoruyur` : 'Düyməyə toxun və müdafiə ardıcıllığını qur'}
         </p>
       </div>
 
@@ -99,7 +99,7 @@ export default function ArenaDefensePicker({ playerId }: { playerId: string }) {
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
               <div style={{ minWidth: 0 }}>
                 <strong id="offline-defense-title" style={{ display: 'block', fontSize: 17 }}>Offline müdafiə dəsti</strong>
-                <span style={{ display: 'block', marginTop: 3, fontSize: 12, color: '#bae6fd' }}>Dəqiq 5 kart seç · {selected.length}/5</span>
+                <span style={{ display: 'block', marginTop: 3, fontSize: 12, color: '#bae6fd' }}>Ardıcıllıq qur · {selected.length}/15 gediş</span>
               </div>
               <button type="button" onClick={() => setOpen(false)} aria-label="Bağla" style={{
                 flex: '0 0 36px', width: 36, height: 36, borderRadius: 10, border: '1px solid rgba(148,163,184,.35)',
@@ -107,11 +107,13 @@ export default function ArenaDefensePicker({ playerId }: { playerId: string }) {
               }}>×</button>
             </div>
             <p style={{ margin: '10px 0 14px', fontSize: 12, lineHeight: 1.5, color: '#cbd5e1' }}>
-              Bu 5 kart profilində saxlanılır. Sən offline olanda rəqib hücum edərsə, süni intellekt seçdiyin kartlardan istifadə edərək sənin əvəzinə müdafiə döyüşünü oynayır.
+              Burada 1v1 döyüşünün rəsmi qaydaları tətbiq olunur: maksimum 5 fərqli kart növü, hər kart ən çox 3 dəfə, ümumi enerji xərci 35-dən çox deyil. Kartları istədiyin sıra ilə əlavə et. Offline olanda AI bu ardıcıllığı dəyişmədən izləyir.
             </p>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 8 }}>
               {cards.map((card) => {
-                const active = selected.includes(card.id);
+                const uses = selected.filter((item) => item === card.id).length;
+                const active = uses > 0;
+                const canAdd = selected.length < 15 && uses < 3 && (active || new Set(selected).size < 5) && arenaDefenseEnergyCost([...selected, card.id]) <= 35;
                 return (
                   <button
                     key={card.id}
@@ -133,7 +135,7 @@ export default function ArenaDefensePicker({ playerId }: { playerId: string }) {
                       <span style={{ fontSize: 21 }}>{card.emoji}</span>
                     )}
                     <span style={{ maxWidth: '100%', fontSize: 11, fontWeight: 800, lineHeight: 1.15, overflowWrap: 'anywhere' }}>{card.title}</span>
-                    <span style={{ fontSize: 10, color: active ? '#7dd3fc' : '#94a3b8' }}>{active ? '✓ Seçilib' : 'Seç'}</span>
+                    <span style={{ fontSize: 10, color: active ? '#7dd3fc' : '#94a3b8' }}>{uses}/3 istifadə · {card.cost} enerji</span>
                   </button>
                 );
               })}
@@ -143,15 +145,15 @@ export default function ArenaDefensePicker({ playerId }: { playerId: string }) {
             <button
               type="button"
               onClick={() => void save()}
-              disabled={busy || selected.length !== 5}
+              disabled={busy || selected.length < 1}
               style={{
                 marginTop: 14, width: '100%', minHeight: 46, padding: '10px 12px', borderRadius: 11,
-                border: '1px solid rgba(103,232,249,.55)', background: selected.length === 5 ? 'linear-gradient(90deg,#0284c7,#4f46e5)' : '#334155',
-                color: 'white', fontWeight: 900, cursor: busy || selected.length !== 5 ? 'not-allowed' : 'pointer',
-                opacity: busy || selected.length !== 5 ? .55 : 1,
+                border: '1px solid rgba(103,232,249,.55)', background: selected.length > 0 ? 'linear-gradient(90deg,#0284c7,#4f46e5)' : '#334155',
+                color: 'white', fontWeight: 900, cursor: busy || selected.length < 1 ? 'not-allowed' : 'pointer',
+                opacity: busy || selected.length < 1 ? .55 : 1,
               }}
             >
-              {busy ? 'Saxlanılır…' : selected.length === 5 ? '5 kartı saxla' : 'Daha ' + (5 - selected.length) + ' kart seç'}
+              {busy ? 'Saxlanılır…' : 'Müdafiə ardıcıllığını saxla'}
             </button>
           </section>
         </div>
