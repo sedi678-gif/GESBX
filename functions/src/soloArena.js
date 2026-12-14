@@ -29,6 +29,7 @@ const ENERGY = 35;
 const ATTACK_COOLDOWN_MS = 3 * 60 * 60 * 1000;
 const ARENA_CARD_IDS = ['sehrbaz', '2x', 'qaya', 'casus', 'duman', 'joker', 'guzgu', 'tikanli', 'ogru', 'felaket', 'qutb'];
 const DEFAULT_DEFENSE_LOADOUT = ['ogru', 'felaket', 'qutb', 'guzgu', 'duman'];
+const ARENA_CARD_COSTS = { sehrbaz: 5, '2x': 5, qaya: 5, casus: 5, duman: 4, joker: 4, guzgu: 4, tikanli: 4, ogru: 3, felaket: 3, qutb: 3 };
 const TURN_MS = 10_000;
 
 function displayName(player, playerId) {
@@ -137,27 +138,37 @@ async function hasSuitableOnlineOpponent(tx, own, now) {
 }
 
 function arenaDefenseLoadout(player, playerId, matchId) {
-  const selected = [];
   const stored = Array.isArray(player?.arenaDefenseLoadout)
     ? player.arenaDefenseLoadout
     : Array.isArray(player?.defenseLoadout) ? player.defenseLoadout : [];
+  const sequence = [];
+  const counts = new Map();
+  let energyCost = 0;
   for (const raw of stored) {
     const id = String(raw || '').trim();
-    if (ARENA_CARD_IDS.includes(id) && !selected.includes(id)) selected.push(id);
-    if (selected.length === 5) break;
+    if (!ARENA_CARD_IDS.includes(id)) continue;
+    const nextCount = (counts.get(id) || 0) + 1;
+    const nextEnergy = energyCost + (ARENA_CARD_COSTS[id] || 0);
+    if (nextCount > 3 || (!counts.has(id) && counts.size >= 5)
+      || sequence.length >= 15 || nextEnergy > ENERGY) continue;
+    counts.set(id, nextCount);
+    sequence.push(id);
+    energyCost = nextEnergy;
   }
-  for (const id of DEFAULT_DEFENSE_LOADOUT) {
-    if (selected.length === 5) break;
-    if (!selected.includes(id)) selected.push(id);
-  }
+  if (!sequence.length) sequence.push(...DEFAULT_DEFENSE_LOADOUT);
+  const uniqueCards = [...new Set(sequence)];
   return {
-    playerId,
-    matchId,
-    cards: selected.map((cardId) => ({ cardId, maxUses: 3, used: 0, remaining: 3 })),
+    sequence,
+    loadout: {
+      playerId,
+      matchId,
+      cards: uniqueCards.map((cardId) => ({ cardId, maxUses: 3, used: 0, remaining: 3 })),
+    },
   };
 }
 
 function makeMatch({ matchId, home, away, now, offlineOpponent = false }) {
+  const offlineDefense = offlineOpponent ? arenaDefenseLoadout(away.player, away.playerId, matchId) : null;
   const homePlayerIds = [home.playerId, null, null, null, null];
   const awayPlayerIds = [away.playerId, null, null, null, null];
   const playerState = (playerId, side) => ({
@@ -194,7 +205,8 @@ function makeMatch({ matchId, home, away, now, offlineOpponent = false }) {
     turnDuration: TURN_MS,
     lastActionId: null,
     lastActionTurnSeq: -1,
-    loadouts: offlineOpponent ? { [away.playerId]: arenaDefenseLoadout(away.player, away.playerId, matchId) } : {},
+    loadouts: offlineOpponent ? { [away.playerId]: offlineDefense.loadout } : {},
+    offlineDefenseSequence: offlineOpponent ? offlineDefense.sequence : [],
     usedActionIds: {},
     gameMode: '1v1',
     homeAllianceId: '',
