@@ -26,7 +26,7 @@ export function AllianceHubMessage({
   msg: MessageData;
   currentUserName: string;
 }) {
-  const liveWatchMatch = msg.text.match(/\\[\\[LIVE_ARENA_WATCH\\|([^|]+)\\|([^\\]]+)\\]\\]/);
+  const liveWatchMatch = msg.text.match(/\[\[LIVE_ARENA_WATCH\|([^|]+)\|([^\]]+)\]\]/);
   const visibleSystemText = liveWatchMatch ? msg.text.replace(liveWatchMatch[0], '').trim() : msg.text;
 
   if (isSystemChatMessage(msg)) {
