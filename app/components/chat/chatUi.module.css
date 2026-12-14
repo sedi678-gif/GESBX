@@ -125,3 +125,28 @@
   white-space: nowrap;
   flex-shrink: 0;
 }
+
+
+.hubLiveWatchButton {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 7px;
+  min-height: 30px;
+  padding: 0 12px;
+  border: 1px solid rgba(103, 232, 249, .55);
+  border-radius: 999px;
+  color: #ecfeff;
+  background: linear-gradient(135deg, rgba(8, 145, 178, .42), rgba(79, 70, 229, .42));
+  box-shadow: 0 0 14px rgba(34, 211, 238, .16), inset 0 1px 0 rgba(255,255,255,.12);
+  font-size: 11px;
+  font-weight: 900;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.hubLiveWatchButton:active {
+  transform: scale(.97);
+  background: linear-gradient(135deg, rgba(8, 145, 178, .72), rgba(79, 70, 229, .72));
+}
