@@ -65,19 +65,10 @@ export default function ArenaDefensePicker({ playerId }: { playerId: string }) {
   return (
     <>
       <AllianceMapRoundBtn
-          icon={
-            <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 2, width: 44, height: 32, overflow: 'hidden' }}>
-              {selected.slice(0, 3).map((id) => {
-                const card = cards.find((item) => item.id === id);
-                return card?.image ? <img key={id} src={card.image} alt="" style={{ width: 17, height: 27, objectFit: 'cover', borderRadius: 3, border: '1px solid rgba(255,255,255,.65)' }} /> : null;
-              })}
-            </span>
-          }
+          icon={<span aria-hidden="true" style={{ display: 'grid', placeItems: 'center', width: 24, height: 24, fontSize: 22, lineHeight: 1 }}>🛡️</span>}
           label="Müdafiə"
           onClick={() => setOpen(true)}
-          title={saved
-            ? 'Saxlanmış kart ardıcıllığı offline olanda AI tərəfindən eyni sıra ilə oynanılır'
-            : 'Offline müdafiə ardıcıllığını qur və saxla'}
+          title="Müdafiə"
         />
       {open ? (
         <div
