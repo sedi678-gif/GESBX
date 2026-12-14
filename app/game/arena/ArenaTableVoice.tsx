@@ -59,7 +59,7 @@ export default function ArenaTableVoice({
           setArenaVoiceMuted(next);
         }}
       >
-        {muted ? 'Mikrofon bağlı' : 'Masa səsi açıq'}
+        {muted ? 'Mikrofonu aç' : 'Mikrofonu bağla'}
       </button>
     </div>
   );
