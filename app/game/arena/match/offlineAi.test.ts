@@ -49,6 +49,9 @@ describe('offline Arena AI policy', () => {
       validateArenaDefenseLoadout(['ogru', 'felaket', 'qutb', 'guzgu', 'duman', 'sehrbaz', '2x', 'casus']),
       ['ogru', 'felaket', 'qutb', 'guzgu', 'duman', 'sehrbaz', '2x', 'casus'],
     );
+    const elevenPlays = ['ogru', 'ogru', 'ogru', 'felaket', 'felaket', 'felaket', 'qutb', 'qutb', 'qutb', 'duman', 'duman'];
+    assert.deepEqual(validateArenaDefenseLoadout(elevenPlays), elevenPlays);
+    assert.throws(() => validateArenaDefenseLoadout([...elevenPlays, 'ogru']));
     assert.throws(() => validateArenaDefenseLoadout(['ogru', 'felaket', 'qutb', 'guzgu', 'duman', 'sehrbaz', '2x', 'casus', 'qaya']));
     assert.throws(() => validateArenaDefenseLoadout(['ogru', 'ogru', 'ogru', 'qaya', 'qaya', 'qaya', 'sehrbaz', 'sehrbaz', 'sehrbaz']));
   });
