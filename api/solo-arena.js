@@ -8,16 +8,25 @@ const {
 } = require('../services/apiSecurity');
 const soloArena = require('../functions/src/soloArena');
 
-const ACTIONS = new Set(['queueSoloArenaMatch', 'cancelSoloArenaQueue']);
+const ACTION_FIELDS = {
+  queueSoloArenaMatch: ['userId'],
+  cancelSoloArenaQueue: ['userId'],
+  listOfflineSoloArenaOpponents: ['userId'],
+  listAllianceArenaMatches: ['userId'],
+  startOfflineSoloArenaMatch: ['userId', 'opponentPlayerId'],
+};
 const USER_ID = /^\d{1,20}$/;
 
 function validatePayload(action, payload) {
+  const fields = ACTION_FIELDS[action];
+  if (!fields) throw new ApiError(404, 'ACTION_NOT_FOUND');
   if (!payload || typeof payload !== 'object' || Array.isArray(payload)
-    || Object.keys(payload).length !== 1
-    || !USER_ID.test(String(payload.userId || ''))) {
+    || Object.keys(payload).length !== fields.length
+    || fields.some((field) => !Object.prototype.hasOwnProperty.call(payload, field))
+    || !USER_ID.test(String(payload.userId || ''))
+    || (action === 'startOfflineSoloArenaMatch' && !USER_ID.test(String(payload.opponentPlayerId || '')))) {
     throw new ApiError(400, 'INVALID_REQUEST');
   }
-  if (!ACTIONS.has(action)) throw new ApiError(404, 'ACTION_NOT_FOUND');
 }
 
 function statusFor(error) {
@@ -45,12 +54,23 @@ module.exports = async function soloArenaApi(req, res) {
     validatePayload(action, payload);
     const identity = await verifySecureRequest(req, action, payload, {
       requireIdempotency: true,
-      uidLimit: { max: action === 'queueSoloArenaMatch' ? 24 : 10, windowMs: 60_000 },
+      uidLimit: {
+        max: action === 'queueSoloArenaMatch' ? 24
+          : action === 'listOfflineSoloArenaOpponents' ? 12
+            : action === 'listAllianceArenaMatches' ? 8
+              : action === 'startOfflineSoloArenaMatch' ? 8 : 10,
+        windowMs: 60_000,
+      },
     });
 
-    const handler = action === 'queueSoloArenaMatch'
-      ? soloArena.queueSoloArenaMatchApi
-      : soloArena.cancelSoloArenaQueueApi;
+    const handlers = {
+      queueSoloArenaMatch: soloArena.queueSoloArenaMatchApi,
+      cancelSoloArenaQueue: soloArena.cancelSoloArenaQueueApi,
+      listOfflineSoloArenaOpponents: soloArena.listOfflineSoloArenaOpponentsApi,
+      listAllianceArenaMatches: soloArena.listAllianceArenaMatchesApi,
+      startOfflineSoloArenaMatch: soloArena.startOfflineSoloArenaMatchApi,
+    };
+    const handler = handlers[action];
     if (typeof handler !== 'function') throw new ApiError(503, 'ARENA_API_NOT_READY');
 
     const result = await handler({ uid: identity.uid, payload });
