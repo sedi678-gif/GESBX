@@ -25,7 +25,23 @@ const ADMIN_UIDS = defineSecret('ADMIN_UIDS');
 const RISK_HASH_SECRET = defineSecret('RISK_HASH_SECRET');
 const REFERRAL_CODE_SECRET = defineSecret('REFERRAL_CODE_SECRET');
 
-const db = getFirestore();
+// Firebase Functions uses the default Admin app initialized by the Functions runtime.
+// The Vercel API initializes a named Admin app from FIREBASE_SERVICE_ACCOUNT_JSON;
+// resolve its Firestore lazily so importing this shared module never requires a
+// default Firebase app during Next.js build analysis.
+let db;
+if (process.env.VERCEL === '1') {
+  const { getAdminFirestore } = require('../../services/firebaseAdmin');
+  db = new Proxy({}, {
+    get(_target, property) {
+      const firestore = getAdminFirestore();
+      const value = firestore[property];
+      return typeof value === 'function' ? value.bind(firestore) : value;
+    },
+  });
+} else {
+  db = getFirestore();
+}
 const REGION = 'us-central1';
 const OPERATION_ID = /^[A-Za-z0-9_-]{16,80}$/;
 // Temporary testing switch; callable Firebase App Check remains enforced.
