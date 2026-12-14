@@ -317,9 +317,8 @@ async function settleArenaMatchXp(req, payload) {
   if (!matchSnap.exists || !proofSnap.exists) throw new ApiError(404, 'MATCH_NOT_FOUND');
   const match = matchSnap.data() || {};
   const proof = proofSnap.data() || {};
-  if (match.offlineOpponentId || proof.offlineOpponentId) {
-    throw new ApiError(409, 'OFFLINE_OPPONENT_NOT_XP_ELIGIBLE');
-  }
+  // Offline 1v1 matches settle from the same server-generated score history.
+  // Both linked profiles and their XP-mode eligibility are still checked below.
   if (match.matchType !== 'solo_random' || match.gameMode !== '1v1') return { matchId, settledTicks: 0 };
   if (!Array.isArray(proof.authUids) || !proof.authUids.includes(identity.uid)) {
     throw new ApiError(403, 'MATCH_ACCESS_DENIED');
@@ -531,6 +530,184 @@ async function settleArenaMatchXp(req, payload) {
   }
   return { matchId, settledTicks };
 }
+
+let arenaEngineCache = null;
+function getArenaEngine() {
+  if (arenaEngineCache) return arenaEngineCache;
+  try {
+    // Execute the exact combat engine used by the app inside the trusted Vercel
+    // Node function. The client only submits a card choice, never damage or score.
+    require('tsx/cjs');
+    arenaEngineCache = {
+      applyArenaCardPlay: require('../app/game/arena/match/loadout.ts').applyArenaCardPlay,
+      chooseOfflineArenaMove: require('../app/game/arena/match/offlineAi.ts').chooseOfflineArenaMove,
+      serverActiveUsers: require('../app/game/arena/match/effects/engine.ts').serverActiveUsers,
+      emptyArenaEffects: require('../app/game/arena/match/effects/types.ts').emptyArenaEffects,
+      publicAuditCardId: require('../app/game/arena/match/effects/interaction.ts').publicAuditCardId,
+      advanceMatchTurn: require('../app/game/arena/match/turnOrder.ts').advanceMatchTurn,
+    };
+    return arenaEngineCache;
+  } catch (error) {
+    console.error('[Arena move API] combat engine load failed:', error?.message || error);
+    throw new ApiError(503, 'ARENA_ENGINE_UNAVAILABLE');
+  }
+}
+
+function writeArenaMoveAudit(tx, db, before, after, playerId, actorPlayerId, cardId, mode, actionId, now) {
+  const engine = getArenaEngine();
+  const hidden = Boolean(after.effects?.lastPlay?.hidden);
+  const opponentId = Array.isArray(before.homePlayerIds) && before.homePlayerIds.includes(playerId)
+    ? before.awayPlayerIds.find((id) => typeof id === 'string' && id) || ''
+    : before.homePlayerIds.find((id) => typeof id === 'string' && id) || '';
+  const beforeUses = before.loadouts?.[playerId]?.cards?.find((card) => card.cardId === cardId)?.remaining ?? 0;
+  const afterUses = after.loadouts?.[playerId]?.cards?.find((card) => card.cardId === cardId)?.remaining ?? 0;
+  tx.set(db.doc('arena_matches/' + before.matchId + '/audit/' + actionId), {
+    matchId: before.matchId,
+    playerId,
+    actorPlayerId,
+    cardId: engine.publicAuditCardId(cardId, hidden),
+    mode: hidden ? null : mode ?? null,
+    timestamp: now,
+    energyBefore: before.players?.[playerId]?.energy ?? 0,
+    energyAfter: after.players?.[playerId]?.energy ?? 0,
+    usesBefore: beforeUses,
+    usesAfter: afterUses,
+    effectType: hidden ? 'Gizli kart' : after.effects?.lastSummary || '',
+    damage: after.effects?.lastPlay?.damage ?? 0,
+    targetPlayer: opponentId,
+    result: hidden ? 'Gizli kart' : after.effects?.lastSummary || '',
+    actionId,
+    events: after.effects?.lastEvents ?? ['CARD_PLAYED', 'CARD_EFFECT_FINALIZED'],
+  }, { merge: true });
+}
+
+async function playArenaCard(req, payload) {
+  validatePayload(payload, ['matchId', 'playerId', 'cardId', 'actionId'], ['mode']);
+  const matchId = String(payload.matchId || '');
+  const playerId = String(payload.playerId || '');
+  const cardId = String(payload.cardId || '');
+  const actionId = String(payload.actionId || '');
+  if (!MATCH_ID.test(matchId) || !USER_ID.test(playerId)
+    || !/^[A-Za-z0-9_-]{1,64}$/.test(cardId)
+    || !/^[A-Za-z0-9_-]{8,64}$/.test(actionId)) {
+    throw new ApiError(400, 'INVALID_REQUEST');
+  }
+
+  const identity = await verifySecureRequest(req, 'playArenaCard', payload, {
+    requireIdempotency: true,
+    uidLimit: { max: 60, windowMs: 60_000 },
+  });
+  const db = getAdminFirestore();
+  const matchRef = db.doc('arena_matches/' + matchId);
+  const proofRef = db.doc('solo_arena_matches/' + matchId);
+  const engine = getArenaEngine();
+  const now = Date.now();
+
+  return db.runTransaction(async (tx) => {
+    const [matchSnap, proofSnap] = await Promise.all([tx.get(matchRef), tx.get(proofRef)]);
+    if (!matchSnap.exists || !proofSnap.exists) throw new ApiError(404, 'MATCH_NOT_FOUND');
+    const raw = matchSnap.data() || {};
+    const proof = proofSnap.data() || {};
+    if (raw.matchType !== 'solo_random' || raw.gameMode !== '1v1') {
+      throw new ApiError(409, 'MATCH_MODE_NOT_SUPPORTED');
+    }
+
+    const authUids = Array.isArray(proof.authUids) ? proof.authUids : [];
+    const playerIds = Array.isArray(proof.playerIds) ? proof.playerIds : [];
+    const authIndex = authUids.findIndex((uid) => uid === identity.uid);
+    if (authIndex < 0 || playerIds[authIndex] !== playerId) {
+      throw new ApiError(403, 'MATCH_ACCESS_DENIED');
+    }
+    const homeId = String((raw.homePlayerIds || []).find((id) => typeof id === 'string' && id) || '');
+    const awayId = String((raw.awayPlayerIds || []).find((id) => typeof id === 'string' && id) || '');
+    if (!USER_ID.test(homeId) || !USER_ID.test(awayId)
+      || playerIds[0] !== homeId || playerIds[1] !== awayId) {
+      throw new ApiError(409, 'MATCH_PROOF_INVALID');
+    }
+    const offlineOpponentId = String(raw.offlineOpponentId || '');
+    if (offlineOpponentId && (
+      authIndex !== 0 || proof.offlineOpponentId !== offlineOpponentId
+      || playerId !== homeId || offlineOpponentId !== awayId
+    )) {
+      throw new ApiError(403, 'MATCH_ACCESS_DENIED');
+    }
+
+    const [playerSnap, userSnap] = await Promise.all([
+      tx.get(db.doc('players/' + playerId)),
+      tx.get(db.doc('users/' + playerId)),
+    ]);
+    const player = playerSnap.exists ? playerSnap.data() || {} : {};
+    const user = userSnap.exists ? userSnap.data() || {} : {};
+    if (!playerSnap.exists || !userSnap.exists
+      || player.firebaseUid !== identity.uid || user.firebaseUid !== identity.uid
+      || player.banned === true || player.frozen === true
+      || user.banned === true || user.frozen === true) {
+      throw new ApiError(403, 'PROFILE_UNAVAILABLE');
+    }
+
+    const match = {
+      ...raw,
+      matchId,
+      effects: { ...engine.emptyArenaEffects(), ...(raw.effects || {}) },
+      scoreHistory: Array.isArray(raw.scoreHistory) ? raw.scoreHistory : [],
+      usedActionIds: raw.usedActionIds && typeof raw.usedActionIds === 'object' ? raw.usedActionIds : {},
+      sideScores: {
+        home: Math.max(0, Math.trunc(Number(raw.sideScores?.home) || 0)),
+        away: Math.max(0, Math.trunc(Number(raw.sideScores?.away) || 0)),
+      },
+    };
+    if (match.status !== 'active' || match.phase !== 'combat') throw new ApiError(409, 'MATCH_NOT_ACTIVE');
+    if (match.currentTurn !== playerId) throw new ApiError(409, 'NOT_YOUR_TURN');
+    if (match.usedActionIds[actionId] === true) return match;
+
+    let next;
+    try {
+      const opponentSide = match.players[playerId]?.side === 'home' ? 'away' : 'home';
+      next = engine.applyArenaCardPlay({
+        match,
+        playerId,
+        cardId,
+        actionId,
+        serverNow: now,
+        mode: payload.mode,
+        activeUsers: engine.serverActiveUsers(match, {}, opponentSide),
+      });
+    } catch (error) {
+      throw new ApiError(409, 'ARENA_MOVE_REJECTED', error?.message || 'ARENA_MOVE_REJECTED');
+    }
+    writeArenaMoveAudit(tx, db, match, next, playerId, playerId, cardId, payload.mode, actionId, now);
+
+    if (offlineOpponentId && next.status === 'active' && next.currentTurn === offlineOpponentId) {
+      const aiMove = engine.chooseOfflineArenaMove(next, offlineOpponentId);
+      if (aiMove) {
+        const aiActionId = 'ai_' + crypto.createHash('sha256')
+          .update(matchId + ':' + next.turnSeq + ':' + offlineOpponentId)
+          .digest('hex').slice(0, 40);
+        const beforeAi = next;
+        try {
+          next = engine.applyArenaCardPlay({
+            match: beforeAi,
+            playerId: offlineOpponentId,
+            cardId: aiMove.cardId,
+            actionId: aiActionId,
+            serverNow: now,
+            mode: aiMove.mode,
+            activeUsers: engine.serverActiveUsers(beforeAi, {}, 'home'),
+          });
+        } catch (error) {
+          throw new ApiError(409, 'OFFLINE_AI_MOVE_REJECTED', error?.message || 'OFFLINE_AI_MOVE_REJECTED');
+        }
+        writeArenaMoveAudit(tx, db, beforeAi, next, offlineOpponentId, 'SERVER_AI', aiMove.cardId, aiMove.mode, aiActionId, now);
+      } else {
+        next = engine.advanceMatchTurn(next, now);
+      }
+    }
+
+    tx.update(matchRef, next);
+    return next;
+  });
+}
+
 module.exports = async function xpApiHandler(req, res) {
   if (applyCors(req, res)) return;
   if (req.method !== 'POST') {
@@ -546,6 +723,7 @@ module.exports = async function xpApiHandler(req, res) {
       result = await getDiscoverBoostOptions(req, payload);
     } else if (action === 'purchaseDiscoverBoost') result = await purchaseDiscoverBoost(req, payload);
     else if (action === 'settleArenaMatchXp') result = await settleArenaMatchXp(req, payload);
+    else if (action === 'playArenaCard') result = await playArenaCard(req, payload);
     else throw new ApiError(400, 'INVALID_XP_ACTION');
     return sendJson(res, 200, result);
   } catch (error) {
@@ -557,7 +735,9 @@ module.exports = async function xpApiHandler(req, res) {
       'RATE_LIMITED', 'SECURITY_CONFIGURATION_MISSING', 'INVALID_REQUEST', 'PROFILE_LINK_MISMATCH',
       'PROFILE_NOT_VERIFIED', 'PROFILE_UNAVAILABLE', 'POST_NOT_FOUND', 'VIEW_NOT_ELIGIBLE',
       'XP_MODE_DISABLED', 'BOOST_DURATION_INVALID', 'INSUFFICIENT_XP', 'MATCH_NOT_FOUND',
-      'MATCH_ACCESS_DENIED', 'MATCH_PROOF_INVALID',
+      'MATCH_ACCESS_DENIED', 'MATCH_PROOF_INVALID', 'MATCH_MODE_NOT_SUPPORTED',
+      'MATCH_NOT_ACTIVE', 'NOT_YOUR_TURN', 'ARENA_MOVE_REJECTED', 'OFFLINE_AI_MOVE_REJECTED',
+      'ARENA_ENGINE_UNAVAILABLE',
     ]);
     const code = known.has(error.code) ? error.code : 'XP_SERVER_UNAVAILABLE';
     if (status >= 500) console.error('[XP Vercel API] request failed:', error?.message || error);
