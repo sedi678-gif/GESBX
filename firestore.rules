@@ -3144,6 +3144,18 @@ service cloud.firestore {
       allow write: if false;
     }
 
+    match /solo_arena_invites/{inviteId} {
+      allow read: if isSignedIn()
+        && (resource.data.inviterUid == request.auth.uid || resource.data.targetUid == request.auth.uid);
+      allow write: if false;
+    }
+
+    match /solo_arena_incoming/{uid} {
+      allow read: if isSignedIn() && request.auth.uid == uid
+        && resource.data.targetUid == request.auth.uid;
+      allow write: if false;
+    }
+
     match /withdrawal_requests/{requestId} {
       allow read: if isSignedIn() && resource.data.authUid == request.auth.uid;
       allow write: if false;
