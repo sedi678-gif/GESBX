@@ -384,6 +384,12 @@ export default function MessagesPageClient() {
   const [messages, setMessages] = useState<StoredMessage[]>([]);
   const [messageText, setMessageText] = useState('');
   const composeInputRef = useRef<HTMLTextAreaElement>(null);
+  useEffect(() => {
+    const field = composeInputRef.current;
+    if (!field) return;
+    field.style.height = 'auto';
+    field.style.height = `${Math.min(field.scrollHeight, 128)}px`;
+  }, [messageText]);
   const [blockedIds, setBlockedIds] = useState<string[]>([]);
   const [sending, setSending] = useState(false);
   const [recording, setRecording] = useState(false);
