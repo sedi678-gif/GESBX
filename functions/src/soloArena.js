@@ -273,7 +273,8 @@ async function createInvitePush(invite) {
     const body = `${String(invite.inviterName || 'Oyunçu')} səni XP döyüşünə çağırır. 7 saniyə ərzində cavab ver.`;
     const result = await getMessaging().sendEachForMulticast({
       tokens,
-      notification: { title, body },
+      // Android receives a data-only high-priority message so GesbxMessagingService
+      // can build the notification with its /alliance deep link while the app is closed.
       data: {
         type: 'arena_invite',
         title,
@@ -287,16 +288,15 @@ async function createInvitePush(invite) {
       android: {
         priority: 'high',
         ttl: INVITE_RESPONSE_MS,
-        notification: {
-          channelId: 'gesbx_social_v2',
-          priority: 'high',
-          visibility: 'public',
-          sound: 'default',
-          tag: `gesbx-arena-invite-${invite.inviteId}`,
-        },
       },
-      apns: { headers: { 'apns-priority': '10', 'apns-expiration': String(Math.floor(invite.expiresAt / 1000)) },
-        payload: { aps: { alert: { title, body }, sound: 'default' } } },
+      apns: {
+        headers: {
+          'apns-push-type': 'alert',
+          'apns-priority': '10',
+          'apns-expiration': String(Math.floor(invite.expiresAt / 1000)),
+        },
+        payload: { aps: { alert: { title, body }, sound: 'default' } },
+      },
     });
     const stale = [];
     result.responses.forEach((response, index) => {
