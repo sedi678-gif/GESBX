@@ -300,11 +300,13 @@ export default function ArenaScreen({ onClose, view, matchId, playerId, alliance
           playerName={match.displayNames[playerId] || playerId}
           allianceId={ownAllianceId}
           voiceOwnerPlayerId={
-            match.homeAllianceId === ownAllianceId
-              ? (homeDuelistId || playerId)
-              : match.awayAllianceId === ownAllianceId
-                ? (awayDuelistId || playerId)
-                : playerId
+            match.players[playerId]
+              ? playerId
+              : match.homeAllianceId === ownAllianceId
+                ? (homeDuelistId || playerId)
+                : match.awayAllianceId === ownAllianceId
+                  ? (awayDuelistId || playerId)
+                  : playerId
           }
         />
       ) : null}
