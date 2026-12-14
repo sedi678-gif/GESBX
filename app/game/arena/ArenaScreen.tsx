@@ -29,7 +29,6 @@ import {
 import { ARENA_PRESENCE_HEARTBEAT_MS, canArenaPlayerControl, isArenaPlayerOffline } from './match/presencePolicy';
 import { matchToArenaView } from './match/matchView';
 import { officialArenaFinishReason } from './match/completion';
-import { chooseOfflineArenaMove } from './match/offlineAi';
 import { arenaCardMeta, isArenaCardId } from './match/catalog';
 import { EMPTY_ARENA_VIEW, type ArenaViewModel } from './types';
 import styles from '../table/gameTable.module.css';
@@ -49,7 +48,6 @@ export default function ArenaScreen({ onClose, view, matchId, playerId }: ArenaS
   const timeoutLock = useRef(false);
   const reactionLock = useRef(false);
   const offlineLoadoutLocks = useRef(new Set<string>());
-  const offlineAiTurnLocks = useRef(new Set<string>());
   const xpSettleRequestLocks = useRef(new Set<string>());
   const latestScoreTick = match?.scoreHistory?.[match.scoreHistory.length - 1] || null;
 
@@ -81,7 +79,7 @@ export default function ArenaScreen({ onClose, view, matchId, playerId }: ArenaS
   useEffect(() => {
     if (
       view || !match || !matchId || !playerId || !latestScoreTick
-      || match.matchType !== 'solo_random' || match.gameMode !== '1v1' || match.offlineOpponentId
+      || match.matchType !== 'solo_random' || match.gameMode !== '1v1'
     ) return;
     const tickAt = Number(latestScoreTick.at) || 0;
     const tickSide = latestScoreTick.side;
@@ -150,42 +148,6 @@ export default function ArenaScreen({ onClose, view, matchId, playerId }: ArenaS
         offlineLoadoutLocks.current.delete(key);
       });
     }
-  }, [match, matchId, playerId, presence, serverNow, view]);
-
-  useEffect(() => {
-    if (
-      view || !match || !matchId || !playerId || serverNow <= 0
-      || match.status !== 'active' || match.phase !== 'combat'
-      || match.matchType !== 'solo_random'
-      || !match.offlineOpponentId
-      || match.currentTurn !== match.offlineOpponentId
-      || !canArenaPlayerControl(match, playerId, match.offlineOpponentId, presence, serverNow)
-    ) return;
-
-    const targetId = match.offlineOpponentId;
-    const target = match.players[targetId];
-    const loadout = match.loadouts[targetId];
-    if (!target || !loadout) return;
-    const turnKey = `${matchId}:${match.turnSeq}:${targetId}`;
-    if (offlineAiTurnLocks.current.has(turnKey)) return;
-    offlineAiTurnLocks.current.add(turnKey);
-
-    const move = chooseOfflineArenaMove(match, targetId);
-    if (!move) return;
-
-    void playArenaCard({
-      matchId,
-      playerId: targetId,
-      actorPlayerId: playerId,
-      cardId: move.cardId,
-      actionId: makeArenaActionId(),
-      mode: move.mode,
-    }).catch((error) => {
-      // The authoritative turn timer will pass the turn if this move became
-      // illegal due to a concurrent update or a reaction state change.
-      console.warn('Offline 1v1 defense AI move was rejected:', error);
-      offlineAiTurnLocks.current.delete(turnKey);
-    });
   }, [match, matchId, playerId, presence, serverNow, view]);
 
   useEffect(() => {
