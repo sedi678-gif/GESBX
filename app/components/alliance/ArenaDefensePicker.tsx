@@ -35,10 +35,8 @@ export default function ArenaDefensePicker({ playerId }: { playerId: string }) {
     setError('');
     setSelected((current) => {
       const uses = current.filter((item) => item === id).length;
-      const distinct = new Set(current);
       if (current.length >= ARENA_DEFENSE_MAX_SEQUENCE) return current;
       if (uses >= ARENA_CARD_MAX_USES) return current;
-      if (!distinct.has(id) && distinct.size >= ARENA_DEFENSE_LOADOUT_SIZE) return current;
       if (arenaDefenseEnergyCost([...current, id]) > ARENA_DEFENSE_ENERGY_BUDGET) return current;
       return [...current, id];
     });
