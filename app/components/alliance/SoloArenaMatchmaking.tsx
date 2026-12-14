@@ -56,7 +56,7 @@ export default function SoloArenaMatchmaking() {
   useEffect(() => {
     if (!userId || queue.state !== 'waiting') return undefined;
     void refreshOfflineOpponents();
-    const timer = window.setInterval(() => void refreshOfflineOpponents(), 45_000);
+    const timer = window.setInterval(() => void refreshOfflineOpponents(), 90_000);
     return () => window.clearInterval(timer);
   }, [queue.state, refreshOfflineOpponents, userId]);
 
