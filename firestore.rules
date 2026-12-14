@@ -641,16 +641,22 @@ service cloud.firestore {
 
     function isValidArenaDefenseCardList(ids) {
       return ids is list
-        && ids.size() == 5
-        && isArena1v1CardId(ids[0])
-        && isArena1v1CardId(ids[1])
-        && isArena1v1CardId(ids[2])
-        && isArena1v1CardId(ids[3])
-        && isArena1v1CardId(ids[4])
-        && ids[0] != ids[1] && ids[0] != ids[2] && ids[0] != ids[3] && ids[0] != ids[4]
-        && ids[1] != ids[2] && ids[1] != ids[3] && ids[1] != ids[4]
-        && ids[2] != ids[3] && ids[2] != ids[4]
-        && ids[3] != ids[4];
+        && ids.size() >= 1 && ids.size() <= 15
+        && (ids.size() <= 0 || isArena1v1CardId(ids[0]))
+        && (ids.size() <= 1 || isArena1v1CardId(ids[1]))
+        && (ids.size() <= 2 || isArena1v1CardId(ids[2]))
+        && (ids.size() <= 3 || isArena1v1CardId(ids[3]))
+        && (ids.size() <= 4 || isArena1v1CardId(ids[4]))
+        && (ids.size() <= 5 || isArena1v1CardId(ids[5]))
+        && (ids.size() <= 6 || isArena1v1CardId(ids[6]))
+        && (ids.size() <= 7 || isArena1v1CardId(ids[7]))
+        && (ids.size() <= 8 || isArena1v1CardId(ids[8]))
+        && (ids.size() <= 9 || isArena1v1CardId(ids[9]))
+        && (ids.size() <= 10 || isArena1v1CardId(ids[10]))
+        && (ids.size() <= 11 || isArena1v1CardId(ids[11]))
+        && (ids.size() <= 12 || isArena1v1CardId(ids[12]))
+        && (ids.size() <= 13 || isArena1v1CardId(ids[13]))
+        && (ids.size() <= 14 || isArena1v1CardId(ids[14]));
     }
 
     function isValidLoadoutCardList(ids) {
