@@ -9272,17 +9272,6 @@
   padding-left: 8px !important;
   padding-right: 8px !important;
 }
-.worldCastleHub .soloArenaDock:not(:has(.soloArenaPanel)) .mapRoundBtn {
-  height: var(--map-btn-size, 76px) !important;
-  min-height: var(--map-btn-size, 76px) !important;
-  max-height: var(--map-btn-size, 76px) !important;
-}
-.worldCastleHub .allianceMapRight .mapRoundBtnRow .mapRoundBtn,
-.worldCastleHub .allianceMapSidebar .mapRoundBtnRow .mapRoundBtn {
-  height: var(--map-btn-size, 76px) !important;
-  min-height: var(--map-btn-size, 76px) !important;
-  max-height: var(--map-btn-size, 76px) !important;
-}
 
 /* Button-opened sheets and notices are centered on the screen and have a visible close control. */
 .worldCastleHub .mapSheetOverlay {
