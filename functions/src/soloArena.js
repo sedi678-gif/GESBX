@@ -737,7 +737,7 @@ async function listAllianceArenaMatches({ uid, payload }) {
     const rows = [];
     for (const doc of snapshot.docs) {
       const match = doc.data() || {};
-      if (match.gameMode !== '1v1' || match.status !== 'active') continue;
+      if (match.gameMode !== '1v1' || match.status !== 'active' || match.offlineOpponentId) continue;
       const homeId = Array.isArray(match.homePlayerIds) ? String(match.homePlayerIds.find(Boolean) || '') : '';
       const awayId = Array.isArray(match.awayPlayerIds) ? String(match.awayPlayerIds.find(Boolean) || '') : '';
       const homeInAlliance = String(match.homeAllianceId || '') === allianceId;
