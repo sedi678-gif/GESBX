@@ -3,4 +3,6 @@ export interface GameTableProps {
   onClose: () => void;
   matchId?: string | null;
   playerId?: string | null;
+  /** Spectator's own alliance; grants voice only in that alliance's match room. */
+  allianceId?: string | null;
 }
