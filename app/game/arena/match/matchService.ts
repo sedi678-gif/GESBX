@@ -284,7 +284,7 @@ export function matchFromData(matchId: string, raw: Record<string, unknown> | un
     matchType: raw.matchType === 'solo_random' ? 'solo_random' : raw.matchType === 'alliance' ? 'alliance' : undefined,
     offlineOpponentId: asString(raw.offlineOpponentId) || null,
     offlineDefenseSequence: Array.isArray(raw.offlineDefenseSequence)
-      ? raw.offlineDefenseSequence.filter((id): id is string => typeof id === 'string').slice(0, 15)
+      ? raw.offlineDefenseSequence.filter((id): id is string => typeof id === 'string').slice(0, 11)
       : [],
     homeAllianceId: asString(raw.homeAllianceId),
     awayAllianceId: asString(raw.awayAllianceId),
