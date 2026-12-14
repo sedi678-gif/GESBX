@@ -2373,8 +2373,6 @@ export default function MessagesPageClient() {
                   ref={composeInputRef}
                   type="text"
                   dir="ltr"
-                  inputMode="text"
-                  enterKeyHint="send"
                   className={styles.composeInput}
                   autoComplete="off"
                   autoCorrect="on"
