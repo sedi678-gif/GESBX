@@ -726,12 +726,12 @@ async function listAllianceArenaMatches({ uid, payload }) {
       if (!homeId || !awayId || (!homeInAlliance && !awayInAlliance)) continue;
       const homeName = String(match.displayNames?.[homeId] || `Oyunçu ${homeId}`).slice(0, 32);
       const awayName = String(match.displayNames?.[awayId] || `Oyunçu ${awayId}`).slice(0, 32);
-      if (homeInAlliance) rows.push({
+      if (homeInAlliance && homeId !== own.playerId) rows.push({
         matchId: doc.id, voiceOwnerPlayerId: homeId, fighterName: homeName,
         opponentName: awayName, side: 'home', allianceId,
         createdAt: Number(match.createdAt) || 0,
       });
-      if (awayInAlliance) rows.push({
+      if (awayInAlliance && awayId !== own.playerId) rows.push({
         matchId: doc.id, voiceOwnerPlayerId: awayId, fighterName: awayName,
         opponentName: homeName, side: 'away', allianceId,
         createdAt: Number(match.createdAt) || 0,
