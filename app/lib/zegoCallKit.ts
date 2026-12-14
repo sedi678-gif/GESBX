@@ -161,7 +161,8 @@ async function generateTestKitToken(
   roomID: string,
   userID: string,
   userName: string,
-  profileId: string
+  profileId: string,
+  roomAccess?: { matchId: string; allianceId: string }
 ): Promise<string> {
   const appID = Number(getZegoAppId());
   const rid = String(roomID ?? '');
@@ -182,6 +183,7 @@ async function generateTestKitToken(
     userId: uid,
     userName: name,
     profileId,
+    ...(roomAccess ? { matchId: roomAccess.matchId, allianceId: roomAccess.allianceId, purpose: 'arena' } : {}),
   });
   const metadata = encodeUtf8Base64(JSON.stringify({
     appID,
@@ -198,6 +200,9 @@ function prefetchZegoToken(input: {
   userId: string;
   userName: string;
   profileId: string;
+  matchId?: string;
+  allianceId?: string;
+  purpose?: 'arena';
 }): Promise<string> {
   const key = `${input.userId}:${input.roomId}`;
   const cached = mediaTokenCache.get(key);
@@ -220,6 +225,9 @@ async function fetchZegoTokenFromServer(input: {
   userId: string;
   userName: string;
   profileId: string;
+  matchId?: string;
+  allianceId?: string;
+  purpose?: 'arena';
 }): Promise<string | null> {
   try {
     const user = auth.currentUser;
@@ -232,7 +240,7 @@ async function fetchZegoTokenFromServer(input: {
         Authorization: `Bearer ${idToken}`,
         'Content-Type': 'application/json',
       },
-      body: JSON.stringify({ roomId: input.roomId, userId: input.userId, profileId: input.profileId, ...(zimLogin ? { purpose: 'zim' } : {}) }),
+      body: JSON.stringify({ roomId: input.roomId, userId: input.userId, profileId: input.profileId, ...(zimLogin ? { purpose: 'zim' } : {}), ...(input.purpose === 'arena' ? { purpose: 'arena', matchId: input.matchId, allianceId: input.allianceId } : {}) }),
       cache: 'no-store',
     });
     const data = await response.json().catch(() => ({}));
@@ -1478,7 +1486,8 @@ export async function joinArenaVoiceRoom(input: {
       roomId,
       zegoUserId,
       zegoName,
-      activeAppProfileId
+      activeAppProfileId,
+      { matchId: input.matchId, allianceId }
     );
     const zp = ZegoUIKitPrebuilt.create(kitToken);
     patchJoinRoom(zp);
