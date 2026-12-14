@@ -269,8 +269,10 @@ function writeAllianceLiveArenaChatNotices(tx, match, now) {
       opponentName: String(match.displayNames?.[homeId] || 'Rəqib'),
     },
   ];
+  const notifiedAlliances = new Set();
   for (const side of sides) {
-    if (!side.allianceId || !side.playerId) continue;
+    if (!side.allianceId || !side.playerId || notifiedAlliances.has(side.allianceId)) continue;
+    notifiedAlliances.add(side.allianceId);
     const messageId = `live_arena_${side.allianceId}_${match.matchId}`;
     const marker = `[[LIVE_ARENA_WATCH|${match.matchId}|${side.playerId}]]`;
     tx.create(db.doc(`alliance_chat/${messageId}`), {
