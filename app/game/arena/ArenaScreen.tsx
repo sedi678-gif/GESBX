@@ -38,9 +38,10 @@ interface ArenaScreenProps {
   view?: ArenaViewModel;
   matchId?: string | null;
   playerId?: string | null;
+  allianceId?: string | null;
 }
 
-export default function ArenaScreen({ onClose, view, matchId, playerId }: ArenaScreenProps) {
+export default function ArenaScreen({ onClose, view, matchId, playerId, allianceId }: ArenaScreenProps) {
   const [match, setMatch] = useState<ArenaMatchState | null>(null);
   const [presence, setPresence] = useState<Record<string, ArenaPresenceState>>({});
   const [serverNow, setServerNow] = useState(0);
@@ -62,9 +63,9 @@ export default function ArenaScreen({ onClose, view, matchId, playerId }: ArenaS
   }, [match, playerId, presence, serverNow]);
 
   useEffect(() => {
-    if (view || !matchId) return undefined;
+    if (!matchId) return undefined;
     return listenArenaMatch(matchId, setMatch);
-  }, [matchId, view]);
+  }, [matchId]);
 
   useEffect(() => {
     if (view || !matchId) return undefined;
@@ -259,8 +260,8 @@ export default function ArenaScreen({ onClose, view, matchId, playerId }: ArenaS
   const awayCount = match?.awayPlayerIds.filter(Boolean).length ?? 0;
   const viewerSide = playerId ? match?.players[playerId]?.side ?? 'home' : 'home';
   const ownAllianceId = match && playerId
-    ? (match.players[playerId]?.side === 'away' ? match.awayAllianceId : match.homeAllianceId)
-    : '';
+    ? (match.players[playerId]?.side === 'away' ? match.awayAllianceId : match.players[playerId]?.side === 'home' ? match.homeAllianceId : String(allianceId || ''))
+    : String(allianceId || '');
   const homeEnergyLabel = viewerSide === 'home' ? 'Sənin enerjin' : 'Rəqibin enerjisi';
   const awayEnergyLabel = viewerSide === 'away' ? 'Sənin enerjin' : 'Rəqibin enerjisi';
   const homeDuelistId = match?.homePlayerIds.find((id): id is string => Boolean(id));
@@ -292,7 +293,7 @@ export default function ArenaScreen({ onClose, view, matchId, playerId }: ArenaS
             : `${match.displayNames[match.currentTurn] || 'Komanda yoldaşı'} offline görünür — onun kartları ilə oynayırsan.`}
         </p>
       ) : null}
-      {matchId && playerId && match && !view && ownAllianceId ? (
+      {matchId && playerId && match && ownAllianceId ? (
         <ArenaTableVoice
           matchId={matchId}
           playerId={playerId}
