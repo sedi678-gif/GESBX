@@ -33,6 +33,7 @@ import { applyArenaCardPlay, applyLockedLoadout, assertArenaLoadoutLockAllowed, 
 import { emptyArenaEffects } from './effects/types';
 import { opponentPlayerId, serverActiveUsers } from './effects/engine';
 import { publicAuditCardId } from './effects/interaction';
+import { isArenaCardId } from './catalog';
 import { canArenaPlayerControl } from './presencePolicy';
 import type { ArenaRewardRecord } from './reward/types';
 import {
