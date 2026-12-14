@@ -1,6 +1,13 @@
 const crypto = require('node:crypto');
 const { z } = require('zod');
-const { onDocumentCreated } = require('firebase-functions/v2/firestore');
+let onDocumentCreated;
+try {
+  ({ onDocumentCreated } = require('firebase-functions/v2/firestore'));
+} catch {
+  // The Vercel fallback uses the transaction handlers directly; document
+  // triggers remain deployed and active only in the Firebase Functions runtime.
+  onDocumentCreated = (_options, _handler) => null;
+}
 const { getMessaging } = require('firebase-admin/messaging');
 const { INVITE_RESPONSE_MS, inviteIsPending, inviteRecipientMatches } = require('./soloArenaInvitePolicy');
 const { isXpEnabled } = require('./xpEngine');
