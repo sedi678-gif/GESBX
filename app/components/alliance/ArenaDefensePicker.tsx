@@ -73,7 +73,7 @@ export default function ArenaDefensePicker({ playerId }: { playerId: string }) {
               })}
             </span>
           }
-          label={`OFFLINE MÜDAFİƏ · ${selected.length} GEDİŞ`}
+          label="Müdafiə"
           onClick={() => setOpen(true)}
           title={saved
             ? 'Saxlanmış kart ardıcıllığı offline olanda AI tərəfindən eyni sıra ilə oynanılır'
