@@ -258,6 +258,9 @@ export default function ArenaScreen({ onClose, view, matchId, playerId }: ArenaS
   const homeCount = match?.homePlayerIds.filter(Boolean).length ?? 0;
   const awayCount = match?.awayPlayerIds.filter(Boolean).length ?? 0;
   const viewerSide = playerId ? match?.players[playerId]?.side ?? 'home' : 'home';
+  const ownAllianceId = match && playerId
+    ? (match.players[playerId]?.side === 'away' ? match.awayAllianceId : match.homeAllianceId)
+    : '';
   const homeEnergyLabel = viewerSide === 'home' ? 'Sənin enerjin' : 'Rəqibin enerjisi';
   const awayEnergyLabel = viewerSide === 'away' ? 'Sənin enerjin' : 'Rəqibin enerjisi';
   const homeDuelistId = match?.homePlayerIds.find((id): id is string => Boolean(id));
@@ -289,11 +292,12 @@ export default function ArenaScreen({ onClose, view, matchId, playerId }: ArenaS
             : `${match.displayNames[match.currentTurn] || 'Komanda yoldaşı'} offline görünür — onun kartları ilə oynayırsan.`}
         </p>
       ) : null}
-      {matchId && playerId && !view ? (
+      {matchId && playerId && match && !view && ownAllianceId ? (
         <ArenaTableVoice
           matchId={matchId}
           playerId={playerId}
-          playerName={match?.displayNames[playerId] || playerId}
+          playerName={match.displayNames[playerId] || playerId}
+          allianceId={ownAllianceId}
         />
       ) : null}
       <div className={styles.board}>
