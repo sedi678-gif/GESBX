@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { ARENA_1V1_CARD_IDS, arenaCardMeta } from '@/app/game/arena/match/catalog';
 import { ARENA_DEFENSE_DEFAULT, listenArenaDefenseLoadout, setArenaDefenseLoadout } from '@/app/lib/arenaDefense';
+import AllianceMapRoundBtn from './AllianceMapRoundBtn';
 
 export default function ArenaDefensePicker({ playerId }: { playerId: string }) {
   const [selected, setSelected] = useState<string[]>([...ARENA_DEFENSE_DEFAULT]);
@@ -54,25 +55,19 @@ export default function ArenaDefensePicker({ playerId }: { playerId: string }) {
 
   return (
     <>
-      <button
-        type="button"
-        onClick={() => setOpen(true)}
-        aria-haspopup="dialog"
-        aria-expanded={open}
-        style={{
-          display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
-          gap: 3, width: '100%', minWidth: 0, minHeight: 48, marginTop: 8, padding: '7px 12px',
-          borderRadius: 13, border: '1px solid rgba(103,232,249,.62)',
-          background: 'linear-gradient(135deg, rgba(8,47,73,.96), rgba(30,41,59,.96))',
-          color: '#f8fafc', boxShadow: '0 5px 16px rgba(2,6,23,.35)', cursor: 'pointer',
-          textAlign: 'center', boxSizing: 'border-box',
-        }}
-      >
-        <strong style={{ fontSize: 12, lineHeight: 1.2 }}>🛡️ Offline müdafiə · {selected.length}/5 kart</strong>
-        <span style={{ fontSize: 10, lineHeight: 1.25, color: '#bae6fd' }}>
-          {saved ? 'Kartlar saxlanılıb · Offline olanda AI səni müdafiə edir' : '5 kart seç · Offline olanda AI sənin yerinə oynasın'}
-        </span>
-      </button>
+      <div style={{ width: '100%', marginTop: 8 }}>
+        <AllianceMapRoundBtn
+          icon={<span aria-hidden="true">🛡️</span>}
+          label={`OFFLINE MÜDAFİƏ · ${selected.length}/5 KART`}
+          onClick={() => setOpen(true)}
+          title={saved
+            ? 'Saxlanmış 5 kart offline olanda AI tərəfindən müdafiədə istifadə olunur'
+            : 'Offline müdafiə üçün 5 kart seç və saxla'}
+        />
+        <p style={{ margin: '5px 0 0', textAlign: 'center', fontSize: 10, lineHeight: 1.3, color: '#bae6fd' }}>
+          {saved ? '5 kart saxlanılıb · AI sənin yerinə müdafiə edir' : 'Düyməyə toxun və AI üçün 5 kart seç'}
+        </p>
+      </div>
 
       {open ? (
         <div
