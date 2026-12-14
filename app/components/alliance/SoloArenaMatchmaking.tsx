@@ -186,6 +186,27 @@ export default function SoloArenaMatchmaking() {
     }
   }, [busy, offlineBusyId, refreshOfflineOpponents, userId]);
 
+  useEffect(() => {
+    const onWatchArena = (event: Event) => {
+      const detail = (event as CustomEvent<{ matchId?: string }>).detail;
+      if (!userId || !detail?.matchId) return;
+      void listAllianceArenaMatches(userId).then((rows) => {
+        const current = rows.find((row) => row.matchId === detail.matchId);
+        if (!current) {
+          setError('Bu döyüş artıq başa çatıb və canlı izləmə bağlıdır.');
+          return;
+        }
+        setError(null);
+        setTableOpen(false);
+        setSpectatingMatch(current);
+      }).catch((reason) => {
+        setError(reason instanceof Error ? reason.message : 'Canlı döyüş açıla bilmədi.');
+      });
+    };
+    window.addEventListener('gesbx:watch-arena', onWatchArena);
+    return () => window.removeEventListener('gesbx:watch-arena', onWatchArena);
+  }, [userId]);
+
   return (
     <>
       <section className={styles.soloArenaDock} aria-label="Döyüş rejimləri">
@@ -271,31 +292,7 @@ export default function SoloArenaMatchmaking() {
 
 
 
-      useEffect(() => {
-    const onWatchArena = (event: Event) => {
-      const detail = (event as CustomEvent<{
-        matchId?: string;
-        voiceOwnerPlayerId?: string;
-      }>).detail;
-      if (!userId || !detail?.matchId || !detail.voiceOwnerPlayerId) return;
-      void listAllianceArenaMatches(userId).then((rows) => {
-        const current = rows.find((row) => row.matchId === detail.matchId);
-        if (!current) {
-          setError('Bu döyüş artıq başa çatıb və canlı izləmə bağlıdır.');
-          return;
-        }
-        setError(null);
-        setTableOpen(false);
-        setSpectatingMatch(current);
-      }).catch((reason) => {
-        setError(reason instanceof Error ? reason.message : 'Canlı döyüş açıla bilmədi.');
-      });
-    };
-    window.addEventListener('gesbx:watch-arena', onWatchArena);
-    return () => window.removeEventListener('gesbx:watch-arena', onWatchArena);
-  }, [userId]);
-
-  <GameTable
+      <GameTable
         open={tableOpen || Boolean(spectatingMatch)}
         onClose={() => {
           if (spectatingMatch) setSpectatingMatch(null);
