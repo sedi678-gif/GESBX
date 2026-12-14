@@ -67,12 +67,12 @@ test('profile owners can save ordered Arena 1v1 defense sequences', async () => 
     updatedAt: serverTimestamp(),
   }));
   await assertSucceeds(updateDoc(doc(db, 'players/arena-owner'), {
-    arenaDefenseLoadout: ['guzgu', 'guzgu', 'guzgu', 'qaya', 'qaya', 'qaya'],
+    arenaDefenseLoadout: ['guzgu', 'qaya', 'casus', 'duman', 'ogru', 'felaket'],
     arenaDefenseLoadoutUpdatedAt: serverTimestamp(),
     updatedAt: serverTimestamp(),
   }));
   await assertFails(updateDoc(doc(db, 'players/arena-owner'), {
-    arenaDefenseLoadout: Array(16).fill('ogru'),
+    arenaDefenseLoadout: Array(12).fill('ogru'),
     arenaDefenseLoadoutUpdatedAt: serverTimestamp(),
     updatedAt: serverTimestamp(),
   }));
