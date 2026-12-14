@@ -383,7 +383,6 @@ export default function MessagesPageClient() {
   const resolvedAvatarRef = useRef(new Set<string>());
   const [messages, setMessages] = useState<StoredMessage[]>([]);
   const [messageText, setMessageText] = useState('');
-  const [showEmojiPicker, setShowEmojiPicker] = useState(false);
   const composeInputRef = useRef<HTMLInputElement>(null);
   const [blockedIds, setBlockedIds] = useState<string[]>([]);
   const [sending, setSending] = useState(false);
@@ -1217,12 +1216,6 @@ export default function MessagesPageClient() {
       // Keep the composer focused after sending so Android does not dismiss the IME.
       window.requestAnimationFrame(() => composeInputRef.current?.focus({ preventScroll: true }));
     }
-  };
-
-  const insertMessageEmoji = (emoji: string) => {
-    // Keep the picker open so users can insert any number of emojis in sequence.
-    setMessageText((current) => `${current}${emoji}`);
-    window.requestAnimationFrame(() => composeInputRef.current?.focus({ preventScroll: true }));
   };
 
   const startRecording = async () => {
@@ -2322,22 +2315,7 @@ export default function MessagesPageClient() {
           <div className={styles.composeBar}>
             {showEmojiPicker && !recording && (
               <div className={styles.messageEmojiPicker} role="group" aria-label="Emoji seç">
-                {['😀','😃','😄','😁','😆','😅','🤣','😂','🙂','🙃','😉','😊','😇','🥰','😍','🤩','😘','😗','☺️','😚','😙','🥲','😋','😛','😜','🤪','😝','🤑','🤗','🤭','🫢','🫣','🤫','🤔','🫡','🤐','🤨','😐','😑','😶','🫥','😏','😒','🙄','😬','😮‍💨','🤥','😌','😔','😪','🤤','😴','😷','🤒','🤕','🤢','🤮','🤧','🥵','🥶','🥴','😵','🤯','🤠','🥳','🥸','😎','🤓','🧐','😕','🫤','😟','🙁','☹️','😮','😯','😲','😳','🥺','😦','😧','😨','😰','😥','😢','😭','😱','😖','😣','😞','😓','😩','😫','🥱','😤','😡','😠','🤬','😈','👿','💀','☠️','💩','🤡','👹','👺','👻','👽','👾','🤖','🎃','😺','😸','😹','😻','😼','😽','🙀','😿','😾','🙈','🙉','🙊','💋','💌','💘','💝','💖','💗','💓','💞','💕','💟','❣️','❤️','🩷','🧡','💛','💚','💙','🩵','💜','🤎','🖤','🩶','🤍','💔','❤️‍🔥','❤️‍🩹','💯','💢','💥','💫','💦','💨','🕳️','💬','👋','🤚','🖐️','✋','🖖','🫱','🫲','🫳','🫴','👌','🤌','🤏','✌️','🤞','🫰','🤟','🤘','🤙','👈','👉','👆','👇','☝️','👍','👎','✊','👊','🤛','🤜','👏','🙌','👐','🤲','🤝','🙏','✍️','💅','🤳','💪','🦾','🦿','🦵','🦶','👂','🦻','👃','🧠','🫀','🫁','🦷','🦴','👀','👁️','👅','👄','🫦','👶','🧒','👦','👧','🧑','👨','👩','🧔','👱','🧓','👴','👵','🙍','🙎','🙅','🙆','💁','🙋','🧏','🙇','🤦','🤷','👮','🕵️','💂','🥷','👷','🤴','👸','👳','👲','🧕','🤵','👰','🤰','🫃','🫄','🤱','👼','🎅','🤶','🦸','🦹','🧙','🧚','🧛','🧜','🧝','🧞','🧟','💃','🕺','🕴️','👯','🧖','🧗','🚶','🏃','🧎','🧍','💐','🌹','🌷','🌸','🌼','🌻','🌞','🌝','🌛','🌜','🌚','⭐','🌟','✨','⚡','🔥','🌈','☀️','🌤️','⛅','🌧️','⛈️','❄️','☃️','💧','🌊','🍎','🍓','🍒','🍉','🍇','🍍','🥭','🍑','🍋','🍌','🍊','🥑','🍕','🍔','🍟','🌭','🍿','🍩','🍪','🎂','🍰','🧁','🍫','🍬','🍭','☕','🍵','🥤','⚽','🏀','🏈','⚾','🎾','🏐','🎱','🏆','🥇','🎮','🎯','🎲','🎸','🎧','🎤','🎬','📸','🚗','✈️','🚀','🏠','🎁','🎉','🎊','🎈','🎀','💎','🔔','❤️','♻️','✅','❌','⚠️','❓','❗','💤'].map((emoji) => (
-                  <button key={emoji} type="button" onPointerDown={(event) => event.preventDefault()} onClick={() => insertMessageEmoji(emoji)} aria-label={`${emoji} emoji`}>{emoji}</button>
-                ))}
-              </div>
-            )}
-            <input
-              ref={mediaInputRef}
-              type="file"
-              accept="image/*,video/*"
-              className={styles.hiddenFileInput}
-              onChange={(e) => void handleMediaSelect(e)}
-            />
-            <input
-              ref={cameraPhotoInputRef}
-              type="file"
-              accept="image/*"
+                {['😀','😃','😄','😁','😆','😅','🤣','😂','🙂','🙃','😉','😊','😇','🥰','😍','🤩','😘','😗','☺️','😚','😙','🥲','😋','😛','😜','🤪','😝','🤑','🤗','🤭','🫢','🫣','🤫','🤔','🫡','🤐','🤨','😐','😑',
               capture="environment"
               className={styles.hiddenFileInput}
               onChange={(e) => void handleMediaSelect(e)}
@@ -2383,16 +2361,6 @@ export default function MessagesPageClient() {
                   <span className={styles.voiceGestureHint}>{recordingLocked ? 'Kilidləndi' : '← Sil · ↑ Kilidlə'}</span>
                 </div>
               ) : (
-                <>
-                <button
-                  type="button"
-                  className={styles.composeEmojiBtn}
-                  onPointerDown={(event) => event.preventDefault()}
-                  onClick={() => setShowEmojiPicker((open) => !open)}
-                  aria-label="Emoji əlavə et"
-                  aria-expanded={showEmojiPicker}
-                  title="Emoji əlavə et"
-                >😊</button>
                 <input
                   ref={composeInputRef}
                   type="text"
@@ -2414,7 +2382,6 @@ export default function MessagesPageClient() {
                   }}
                   aria-disabled={sending}
                 />
-                </>
               )}
             </div>
             {hasComposeText ? (
