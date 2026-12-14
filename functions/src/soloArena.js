@@ -2,6 +2,11 @@ const crypto = require('node:crypto');
 const { z } = require('zod');
 const { isXpEnabled } = require('./xpEngine');
 const {
+  OFFLINE_DEFENDER_COOLDOWN_MS,
+  offlineDefenderCooldownDocumentId,
+  isOfflineDefenderCooldownActive,
+} = require('./offlineDefenderCooldown');
+const {
   db,
   HttpsError,
   secureCallable,
@@ -64,7 +69,7 @@ function cooldownRef(attackerId, targetId) {
 // Offline protection is defender-wide: one successful attack blocks every
 // other attacker for three hours, not just the attacker who created the match.
 function offlineDefenderCooldownRef(targetId) {
-  return db.doc(`solo_arena_defender_cooldowns/${targetId}`);
+  return db.doc(`solo_arena_defender_cooldowns/${offlineDefenderCooldownDocumentId(targetId)}`);
 }
 
 function cooldownActive(snapshot, now) {
@@ -555,7 +560,8 @@ async function startOfflineSoloArenaMatch({ uid, payload }) {
     if (presenceIsOnline(presenceSnap, now)) {
       throw new HttpsError('failed-precondition', 'Bu oyunçu artıq online-dır. Canlı rəqib kimi axtarılır.');
     }
-    if (cooldownActive(cooldownSnap, now) || cooldownActive(legacyCooldownSnap, now)) {
+    if (isOfflineDefenderCooldownActive(cooldownSnap?.exists ? cooldownSnap.data() : null, now)
+      || cooldownActive(legacyCooldownSnap, now)) {
       throw new HttpsError('failed-precondition', 'Bu oyunçuya 3 saat ərzində heç kim yenidən hücum edə bilməz.');
     }
     const oldTicket = ownTicketSnap.exists ? ownTicketSnap.data() : null;
@@ -579,7 +585,7 @@ async function startOfflineSoloArenaMatch({ uid, payload }) {
       targetPlayerId: away.playerId,
       lastAttackerPlayerId: home.playerId,
       matchId: matchRef.id,
-      cooldownUntil: now + ATTACK_COOLDOWN_MS,
+      cooldownUntil: now + OFFLINE_DEFENDER_COOLDOWN_MS,
       createdAt: now,
     }, { merge: true });
     tx.set(ownTicketRef, {
