@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useAllianceBrain } from './AllianceBrainContext';
 import GameTable from '@/app/game/table/GameTable';
 import { listenArenaMatch, type ArenaMatchState } from '@/app/game/arena/match';
@@ -15,7 +15,6 @@ import {
   type AllianceLiveArenaMatch,
   type SoloArenaQueueState,
 } from '@/app/lib/soloArenaQueueService';
-import { notifyAllianceLiveArenaStarted } from '@/app/lib/soloArenaLiveNotifyService';
 import AllianceMapRoundBtn from './AllianceMapRoundBtn';
 import styles from './alliance.module.css';
 
@@ -31,8 +30,6 @@ export default function SoloArenaMatchmaking() {
   const [offlineOpponents, setOfflineOpponents] = useState<OfflineSoloArenaOpponent[]>([]);
   const [offlineLoading, setOfflineLoading] = useState(false);
   const [offlineBusyId, setOfflineBusyId] = useState<string | null>(null);
-  const [, setLiveMatches] = useState<AllianceLiveArenaMatch[]>([]);
-  const seenLiveMatchIds = useRef(new Set<string>());
   const [spectatingMatch, setSpectatingMatch] = useState<AllianceLiveArenaMatch | null>(null);
 
   useEffect(() => {
@@ -61,54 +58,6 @@ export default function SoloArenaMatchmaking() {
     const timer = window.setInterval(() => void refreshOfflineOpponents(), 90_000);
     return () => window.clearInterval(timer);
   }, [queue.state, refreshOfflineOpponents, userId]);
-
-  useEffect(() => {
-    if (!userId || !activeAlliance?.id) {
-      setLiveMatches([]);
-      return undefined;
-    }
-    let active = true;
-    let running = false;
-    let primed = false;
-    const refresh = async () => {
-      if (running || document.visibilityState !== 'visible') return;
-      running = true;
-      try {
-        const rows = await listAllianceArenaMatches(userId);
-        if (!active) return;
-        setLiveMatches(rows);
-        if (!primed) {
-          rows.forEach((row) => seenLiveMatchIds.current.add(row.matchId));
-          primed = true;
-          return;
-        }
-        const freshMatches = rows.filter((row) => {
-          if (seenLiveMatchIds.current.has(row.matchId)) return false;
-          seenLiveMatchIds.current.add(row.matchId);
-          return true;
-        });
-        const uniqueFresh = [...new Map(freshMatches.map((row) => [row.matchId, row])).values()];
-        for (const row of uniqueFresh) {
-          void notifyAllianceLiveArenaStarted(row, userId).catch((reason) => {
-            console.warn('[Arena spectator] alliance chat notification failed:', reason);
-          });
-        }
-      } catch (reason) {
-        if (active) console.warn('[Arena spectator] live match list failed:', reason);
-      } finally {
-        running = false;
-      }
-    };
-    void refresh();
-    const timer = window.setInterval(() => void refresh(), 12_000);
-    const onVisible = () => { if (document.visibilityState === 'visible') void refresh(); };
-    document.addEventListener('visibilitychange', onVisible);
-    return () => {
-      active = false;
-      window.clearInterval(timer);
-      document.removeEventListener('visibilitychange', onVisible);
-    };
-  }, [activeAlliance?.id, userId]);
 
   useEffect(() => {
     if (queue.state !== 'waiting' || !userId || offlineBusyId) return undefined;
