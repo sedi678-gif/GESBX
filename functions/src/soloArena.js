@@ -61,6 +61,12 @@ function cooldownRef(attackerId, targetId) {
   return db.doc(`solo_arena_attack_cooldowns/${attackerId}_${targetId}`);
 }
 
+// Offline protection is defender-wide: one successful attack blocks every
+// other attacker for three hours, not just the attacker who created the match.
+function offlineDefenderCooldownRef(targetId) {
+  return db.doc(`solo_arena_defender_cooldowns/${targetId}`);
+}
+
 function cooldownActive(snapshot, now) {
   return Boolean(snapshot?.exists && Number(snapshot.data()?.cooldownUntil) > now);
 }
@@ -454,7 +460,7 @@ async function listOfflineSoloArenaOpponents({ uid, payload }) {
     const playerSnaps = await Promise.all(candidates.map((doc) => tx.get(db.doc(`players/${doc.id}`))));
     const userSnaps = await Promise.all(candidates.map((doc) => tx.get(db.doc(`users/${doc.id}`))));
     const presenceSnaps = await Promise.all(candidates.map((doc) => tx.get(db.doc(`app_presence/${doc.id}`))));
-    const cooldownSnaps = await Promise.all(candidates.map((doc) => tx.get(cooldownRef(own.playerId, doc.id))));
+    const cooldownSnaps = await Promise.all(candidates.map((doc) => tx.get(offlineDefenderCooldownRef(doc.id))));
     const ticketSnaps = await Promise.all(candidates.map((doc, index) => {
       const player = playerSnaps[index].exists ? playerSnaps[index].data() : null;
       const candidateUid = String(player?.firebaseUid || '');
@@ -513,10 +519,11 @@ async function startOfflineSoloArenaMatch({ uid, payload }) {
     const targetPlayerRef = db.doc(`players/${targetId}`);
     const targetUserRef = db.doc(`users/${targetId}`);
     const targetPresenceRef = db.doc(`app_presence/${targetId}`);
-    const targetCooldownRef = cooldownRef(own.playerId, targetId);
-    const [targetPlayerSnap, targetUserSnap, presenceSnap, cooldownSnap, ownTicketSnap] = await Promise.all([
+    const targetCooldownRef = offlineDefenderCooldownRef(targetId);
+    const legacyTargetCooldownRef = cooldownRef(own.playerId, targetId);
+    const [targetPlayerSnap, targetUserSnap, presenceSnap, cooldownSnap, legacyCooldownSnap, ownTicketSnap] = await Promise.all([
       tx.get(targetPlayerRef), tx.get(targetUserRef), tx.get(targetPresenceRef),
-      tx.get(targetCooldownRef), tx.get(ownTicketRef),
+      tx.get(targetCooldownRef), tx.get(legacyTargetCooldownRef), tx.get(ownTicketRef),
     ]);
     if (await hasSuitableOnlineOpponent(tx, own, now)) {
       throw new HttpsError('failed-precondition', 'Uyğun online rəqib mövcuddur. Əvvəl canlı döyüş axtarışı tamamlanmalıdır.');
@@ -548,8 +555,8 @@ async function startOfflineSoloArenaMatch({ uid, payload }) {
     if (presenceIsOnline(presenceSnap, now)) {
       throw new HttpsError('failed-precondition', 'Bu oyunçu artıq online-dır. Canlı rəqib kimi axtarılır.');
     }
-    if (cooldownActive(cooldownSnap, now)) {
-      throw new HttpsError('failed-precondition', 'Bu oyunçuya 3 saat ərzində yenidən hücum edə bilməzsən.');
+    if (cooldownActive(cooldownSnap, now) || cooldownActive(legacyCooldownSnap, now)) {
+      throw new HttpsError('failed-precondition', 'Bu oyunçuya 3 saat ərzində heç kim yenidən hücum edə bilməz.');
     }
     const oldTicket = ownTicketSnap.exists ? ownTicketSnap.data() : null;
     if (oldTicket?.state === 'matched' && oldTicket.matchId) {
@@ -568,9 +575,12 @@ async function startOfflineSoloArenaMatch({ uid, payload }) {
       offlineOpponentId: away.playerId,
       createdAt: FieldValue.serverTimestamp(),
     });
-    tx.set(targetCooldownRef, {
-      attackerPlayerId: home.playerId, targetPlayerId: away.playerId,
-      matchId: matchRef.id, cooldownUntil: now + ATTACK_COOLDOWN_MS, createdAt: now,
+    tx.create(targetCooldownRef, {
+      targetPlayerId: away.playerId,
+      lastAttackerPlayerId: home.playerId,
+      matchId: matchRef.id,
+      cooldownUntil: now + ATTACK_COOLDOWN_MS,
+      createdAt: now,
     });
     tx.set(ownTicketRef, {
       state: 'matched', playerId: own.playerId, playerName: displayName(own.player, own.playerId),
