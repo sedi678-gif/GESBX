@@ -64,8 +64,7 @@ export default function ArenaDefensePicker({ playerId }: { playerId: string }) {
 
   return (
     <>
-      <div style={{ width: '100%', marginTop: 8 }}>
-        <AllianceMapRoundBtn
+      <AllianceMapRoundBtn
           icon={
             <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 2, width: 44, height: 32, overflow: 'hidden' }}>
               {selected.slice(0, 3).map((id) => {
