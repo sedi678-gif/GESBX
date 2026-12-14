@@ -9128,3 +9128,72 @@
 @media (max-width: 380px) {
   .worldCastleHub .soloArenaLiveTrigger { width: 48px; height: 48px; right: calc(max(6px, env(safe-area-inset-right, 0px)) + var(--map-btn-size, 56px) + 7px); }
 }
+
+
+/* Responsive matchmaking state: the fixed 76px slot is only for the idle HÜCUM button.
+   When search/match details are shown, expand into a readable floating panel. */
+.worldCastleHub .soloArenaDock:has(.soloArenaPanel) {
+  position: fixed !important;
+  top: auto !important;
+  left: 50% !important;
+  right: auto !important;
+  bottom: calc(var(--alliance-map-nav, 68px) + 82px + env(safe-area-inset-bottom, 0px)) !important;
+  width: min(420px, calc(100vw - 32px)) !important;
+  min-width: 0 !important;
+  max-width: calc(100vw - 32px) !important;
+  height: auto !important;
+  min-height: 0 !important;
+  max-height: calc(100dvh - var(--alliance-map-nav, 68px) - 180px) !important;
+  transform: translateX(-50%) !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  gap: 8px !important;
+  overflow: visible !important;
+  z-index: 970 !important;
+}
+.worldCastleHub .soloArenaDock:has(.soloArenaPanel) .soloArenaPanel {
+  width: 100% !important;
+  min-width: 0 !important;
+  box-sizing: border-box !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  justify-content: flex-start !important;
+  gap: 8px !important;
+  padding: 12px 14px !important;
+  border-radius: 16px !important;
+}
+.worldCastleHub .soloArenaDock:has(.soloArenaPanel) .soloArenaPanel strong,
+.worldCastleHub .soloArenaDock:has(.soloArenaPanel) .soloArenaPanel span {
+  width: 100% !important;
+  min-width: 0 !important;
+  white-space: normal !important;
+  overflow-wrap: anywhere !important;
+  word-break: normal !important;
+  line-height: 1.35 !important;
+}
+.worldCastleHub .soloArenaDock:has(.soloArenaPanel) .soloArenaButton,
+.worldCastleHub .soloArenaDock:has(.soloArenaPanel) .soloArenaCancel {
+  width: 100% !important;
+  min-height: 40px !important;
+  box-sizing: border-box !important;
+}
+.worldCastleHub .soloArenaDock:has(.soloArenaPanel) .soloArenaError {
+  width: 100% !important;
+  box-sizing: border-box !important;
+}
+.worldCastleHub .soloArenaDock:has(.soloArenaPanel) > div[style] {
+  width: 100% !important;
+  max-height: min(32dvh, 260px) !important;
+  overflow-y: auto !important;
+  overscroll-behavior: contain !important;
+  box-sizing: border-box !important;
+}
+@media (max-width: 380px) {
+  .worldCastleHub .soloArenaDock:has(.soloArenaPanel) {
+    width: calc(100vw - 24px) !important;
+    max-width: calc(100vw - 24px) !important;
+    bottom: calc(var(--alliance-map-nav, 68px) + 78px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+}
