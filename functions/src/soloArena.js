@@ -252,6 +252,38 @@ function makeMatch({ matchId, home, away, now, offlineOpponent = false }) {
   };
 }
 
+function writeAllianceLiveArenaChatNotices(tx, match, now) {
+  const homeId = String(match.homePlayerIds?.find(Boolean) || '');
+  const awayId = String(match.awayPlayerIds?.find(Boolean) || '');
+  const sides = [
+    {
+      allianceId: String(match.homeAllianceId || ''),
+      playerId: homeId,
+      fighterName: String(match.displayNames?.[homeId] || 'Oyunçu'),
+      opponentName: String(match.displayNames?.[awayId] || 'Rəqib'),
+    },
+    {
+      allianceId: String(match.awayAllianceId || ''),
+      playerId: awayId,
+      fighterName: String(match.displayNames?.[awayId] || 'Oyunçu'),
+      opponentName: String(match.displayNames?.[homeId] || 'Rəqib'),
+    },
+  ];
+  for (const side of sides) {
+    if (!side.allianceId || !side.playerId) continue;
+    const messageId = `live_arena_${side.allianceId}_${match.matchId}`;
+    const marker = `[[LIVE_ARENA_WATCH|${match.matchId}|${side.playerId}]]`;
+    tx.create(db.doc(`alliance_chat/${messageId}`), {
+      allianceId: side.allianceId,
+      userId: side.playerId,
+      user: 'Sistem',
+      text: `⚔️ ${side.fighterName} ${side.opponentName} ilə 1v1 döyüşünə başladı. Canlı izləyə bilərsən. ${marker}`,
+      time: new Date(now).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+      createdAt: now,
+    });
+  }
+}
+
 function incomingInviteRef(targetUid) {
   return db.doc(`solo_arena_incoming/${targetUid}`);
 }
@@ -382,6 +414,7 @@ async function createInviteMatchTx(tx, invite, { offlineOpponent, now }) {
     tx.update(inviterPlayerRef, { activeShields: [], updatedAt: now });
   }
   tx.create(matchRef, match);
+  writeAllianceLiveArenaChatNotices(tx, match, now);
   tx.create(db.doc(`solo_arena_matches/${matchRef.id}`), {
     matchId: matchRef.id,
     playerIds: [home.playerId, away.playerId],
@@ -670,6 +703,7 @@ async function queueSoloArenaMatch({ uid, payload, allowInvites = true }) {
     const cooldownUntil = now + ATTACK_COOLDOWN_MS;
     if (ownHasActiveShield) tx.update(own.playerRef, { activeShields: [], updatedAt: now });
     tx.create(matchRef, match);
+    writeAllianceLiveArenaChatNotices(tx, match, now);
     tx.create(db.doc(`solo_arena_matches/${matchRef.id}`), {
       matchId: matchRef.id,
       playerIds: [home.playerId, away.playerId],
