@@ -127,10 +127,10 @@ export default function ArenaScreen({ onClose, view, matchId, playerId, alliance
       window.clearInterval(timer);
       void heartbeatArenaPresence({ matchId, playerId, online: false }).catch((error) => { console.warn('Background task failed', error); });
     };
-  }, [matchId, playerId, view]);
+  }, [match, matchId, playerId, view]);
 
   useEffect(() => {
-    if (view || !match || !matchId || !playerId || serverNow <= 0 || match.phase !== 'loadout') return;
+    if (view || !match || !matchId || !playerId || !match.players[playerId] || serverNow <= 0 || match.phase !== 'loadout') return;
     const actor = match.players[playerId];
     if (!actor) return;
     for (const targetId of match.participantIds) {
