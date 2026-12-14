@@ -53,6 +53,18 @@ public class PushBridgePlugin extends Plugin {
     }
 
 
+    // Read notification state without triggering another Android permission prompt.
+    @PluginMethod
+    public void checkPermission(PluginCall call) {
+        boolean runtimeGranted = Build.VERSION.SDK_INT < 33 ||
+            ContextCompat.checkSelfPermission(getContext(), Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED;
+        boolean notificationsEnabled = NotificationManagerCompat.from(getContext()).areNotificationsEnabled();
+        JSObject result = new JSObject();
+        result.put("granted", runtimeGranted && notificationsEnabled);
+        result.put("notificationsEnabled", notificationsEnabled);
+        call.resolve(result);
+    }
+
     @PluginMethod
     public void requestFullScreenPermission(PluginCall call) {
         if (Build.VERSION.SDK_INT < 34) {
