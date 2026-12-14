@@ -1818,12 +1818,17 @@
 .mapAdXpBtn::before {
   content: "";
   position: absolute;
-  inset: -2px;
+  inset: 0;
+  box-sizing: border-box;
   border-radius: inherit;
-  background: conic-gradient(from 0deg, #38bdf8, #ec4899, #818cf8, #38bdf8);
-  animation: mapNeonSpin 3.2s linear infinite;
-  z-index: -1;
+  padding: 1.7px;
+  background: conic-gradient(from 0deg, #38bdf8, #ec4899, #a78bfa, #22d3ee, #38bdf8);
+  opacity: 0;
+  z-index: 0;
   pointer-events: none;
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
 }
 
 .mapRoundBtn::after,
@@ -9303,4 +9308,27 @@
 }
 @media (max-width: 380px) {
   .worldCastleHub { --alliance-hub-btn-width: 84px; }
+}
+
+
+/* Neon colour travels along the actual rounded-rectangle perimeter only during interaction. */
+.worldCastleHub .mapRoundBtnGlowActive::before {
+  opacity: 1;
+  animation: mapNeonSpin .95s linear infinite;
+}
+.worldCastleHub .mapRoundBtnGlowActive {
+  box-shadow:
+    0 0 13px rgba(56, 189, 248, .48),
+    0 0 20px rgba(236, 72, 153, .34),
+    0 4px 14px rgba(0, 0, 0, .4);
+}
+.worldCastleHub .mapRoundBtnActive:not(.mapRoundBtnGlowActive)::before {
+  opacity: 0;
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .worldCastleHub .mapRoundBtnGlowActive::before {
+    animation: none;
+    opacity: 1;
+  }
 }
