@@ -9197,3 +9197,19 @@
     bottom: calc(var(--alliance-map-nav, 68px) + 78px + env(safe-area-inset-bottom, 0px)) !important;
   }
 }
+
+
+/* Place the idle HÜCUM shortcut at the user's marked castle-roof position.
+   The expanded matchmaking panel keeps its separate centered layout above. */
+.worldCastleHub .soloArenaDock:not(:has(.soloArenaPanel)) {
+  top: 51.5vh !important;
+  bottom: auto !important;
+  left: auto !important;
+  right: max(20px, env(safe-area-inset-right, 0px)) !important;
+  transform: none !important;
+}
+@media (max-height: 700px) {
+  .worldCastleHub .soloArenaDock:not(:has(.soloArenaPanel)) {
+    top: 49vh !important;
+  }
+}
