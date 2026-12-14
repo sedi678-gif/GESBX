@@ -1,6 +1,7 @@
 import {
   collection,
   doc,
+  getDoc,
   onSnapshot,
   runTransaction,
   setDoc,
@@ -8,6 +9,7 @@ import {
   type Unsubscribe,
 } from 'firebase/firestore';
 import { db } from '@/firebase';
+import { callSecureApi } from '@/app/lib/secureFunctions';
 import { httpsCallable } from 'firebase/functions';
 import { functions } from '@/firebase';
 import { requireFirebaseAuth, withTimeout } from '@/app/lib/firebaseAuth';
@@ -702,6 +704,25 @@ export async function playArenaCard(input: {
   const actionId = asString(input.actionId).slice(0, 64);
   if (!cardId) throw new Error('Kart ID yoxdur');
   if (!actionId) throw new Error('Action id yoxdur');
+  // Solo 1v1 card effects and score history are resolved by the trusted server.
+  // The offline defender's AI move is committed in the same server transaction.
+  const currentSnap = await getDoc(matchRef(matchId));
+  if (!currentSnap.exists()) throw new Error('Match tapılmadı');
+  const currentMatch = matchFromData(currentSnap.id, currentSnap.data() as Record<string, unknown>);
+  if (currentMatch.matchType === 'solo_random' && currentMatch.gameMode === '1v1') {
+    if (actorPlayerId !== playerId) {
+      throw new Error('Offline müdafiə gedişini server özü icra edir.');
+    }
+    const next = await callSecureApi<
+      { matchId: string; playerId: string; cardId: string; actionId: string; mode?: unknown },
+      ArenaMatchState
+    >('/api/xp?action=playArenaCard', 'playArenaCard', {
+      matchId, playerId, cardId, actionId,
+      ...(input.mode !== undefined ? { mode: input.mode } : {}),
+    });
+    return maybeFinalizeArenaMatch(next);
+  }
+
   const now = await requireServerNow();
   const lockKey = `arena-play:${matchId}:${actionId}`;
   return replayBattleRequest(lockKey, async () =>
