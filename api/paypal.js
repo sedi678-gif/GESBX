@@ -234,6 +234,9 @@ async function zegoTokenApi(req, res) {
     }
 
     const profileId = String(req.body?.profileId || '').trim();
+    if (req.body?.purpose === 'arena' && !profileId) {
+      return res.status(403).json({ error: 'arena_voice_profile_required' });
+    }
     if (profileId) {
       // New clients pass their app profile ID. Verify ownership with a single
       // document read instead of a collection query that can hit Firestore
