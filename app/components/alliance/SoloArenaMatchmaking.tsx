@@ -89,7 +89,7 @@ export default function SoloArenaMatchmaking() {
         });
         const uniqueFresh = [...new Map(freshMatches.map((row) => [row.matchId, row])).values()];
         for (const row of uniqueFresh) {
-          void notifyAllianceLiveArenaStarted(row).catch((reason) => {
+          void notifyAllianceLiveArenaStarted(row, userId).catch((reason) => {
             console.warn('[Arena spectator] alliance chat notification failed:', reason);
           });
         }
