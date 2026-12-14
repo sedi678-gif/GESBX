@@ -251,23 +251,31 @@ async function zegoTokenApi(req, res) {
       if (req.body?.purpose === 'arena') {
         const matchId = String(req.body?.matchId || '').trim();
         const allianceId = String(req.body?.allianceId || '').trim();
-        if (!matchId || matchId.length > 180 || !allianceId || allianceId.length > 120) {
+        const voiceOwnerPlayerId = String(req.body?.voiceOwnerPlayerId || '').trim();
+        if (!matchId || matchId.length > 180 || !allianceId || allianceId.length > 120
+          || !/^\\d{1,20}$/.test(voiceOwnerPlayerId)) {
           return res.status(400).json({ error: 'invalid_arena_voice_scope' });
         }
         const db = getAdminFirestore();
-        const [playerSnap, matchSnap] = await Promise.all([
+        const [playerSnap, ownerSnap, matchSnap] = await Promise.all([
           db.doc('players/' + profileId).get(),
+          db.doc('players/' + voiceOwnerPlayerId).get(),
           db.doc('arena_matches/' + matchId).get(),
         ]);
-        if (!playerSnap.exists || !matchSnap.exists) {
+        if (!playerSnap.exists || !ownerSnap.exists || !matchSnap.exists) {
           return res.status(403).json({ error: 'arena_voice_access_denied' });
         }
         const player = playerSnap.data() || {};
+        const owner = ownerSnap.data() || {};
         const arenaMatch = matchSnap.data() || {};
-        const isAllianceInMatch = allianceId === String(arenaMatch.homeAllianceId || '')
-          || allianceId === String(arenaMatch.awayAllianceId || '');
+        const ownerIsHome = Array.isArray(arenaMatch.homePlayerIds) && arenaMatch.homePlayerIds.includes(voiceOwnerPlayerId);
+        const ownerIsAway = Array.isArray(arenaMatch.awayPlayerIds) && arenaMatch.awayPlayerIds.includes(voiceOwnerPlayerId);
+        const ownerAllianceMatches = (ownerIsHome && allianceId === String(arenaMatch.homeAllianceId || ''))
+          || (ownerIsAway && allianceId === String(arenaMatch.awayAllianceId || ''));
         if (player.firebaseUid !== decoded.uid || String(player.allianceId || '') !== allianceId
-          || !isAllianceInMatch || arenaMatch.status !== 'active' || arenaMatch.gameMode !== '1v1') {
+          || String(owner.allianceId || '') !== allianceId || !ownerAllianceMatches
+          || ![String(arenaMatch.homeAllianceId || ''), String(arenaMatch.awayAllianceId || '')].includes(allianceId)
+          || arenaMatch.status !== 'active' || arenaMatch.gameMode !== '1v1') {
           return res.status(403).json({ error: 'arena_voice_access_denied' });
         }
       }
