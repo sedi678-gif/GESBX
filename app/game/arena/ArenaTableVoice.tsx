@@ -24,6 +24,8 @@ export default function ArenaTableVoice({
   useEffect(() => {
     const el = mountRef.current;
     if (!el || !matchId || !playerId) return undefined;
+    setReady(false);
+    setMuted(false);
     let cancelled = false;
     void joinArenaVoiceRoom({
       matchId,
