@@ -162,7 +162,7 @@ async function generateTestKitToken(
   userID: string,
   userName: string,
   profileId: string,
-  roomAccess?: { matchId: string; allianceId: string }
+  roomAccess?: { matchId: string; allianceId: string; voiceOwnerPlayerId: string }
 ): Promise<string> {
   const appID = Number(getZegoAppId());
   const rid = String(roomID ?? '');
@@ -183,7 +183,7 @@ async function generateTestKitToken(
     userId: uid,
     userName: name,
     profileId,
-    ...(roomAccess ? { matchId: roomAccess.matchId, allianceId: roomAccess.allianceId, purpose: 'arena' } : {}),
+    ...(roomAccess ? { matchId: roomAccess.matchId, allianceId: roomAccess.allianceId, voiceOwnerPlayerId: roomAccess.voiceOwnerPlayerId, purpose: 'arena' } : {}),
   });
   const metadata = encodeUtf8Base64(JSON.stringify({
     appID,
@@ -202,6 +202,7 @@ function prefetchZegoToken(input: {
   profileId: string;
   matchId?: string;
   allianceId?: string;
+  voiceOwnerPlayerId?: string;
   purpose?: 'arena';
 }): Promise<string> {
   const key = `${input.userId}:${input.roomId}`;
@@ -240,7 +241,7 @@ async function fetchZegoTokenFromServer(input: {
         Authorization: `Bearer ${idToken}`,
         'Content-Type': 'application/json',
       },
-      body: JSON.stringify({ roomId: input.roomId, userId: input.userId, profileId: input.profileId, ...(zimLogin ? { purpose: 'zim' } : {}), ...(input.purpose === 'arena' ? { purpose: 'arena', matchId: input.matchId, allianceId: input.allianceId } : {}) }),
+      body: JSON.stringify({ roomId: input.roomId, userId: input.userId, profileId: input.profileId, ...(zimLogin ? { purpose: 'zim' } : {}), ...(input.purpose === 'arena' ? { purpose: 'arena', matchId: input.matchId, allianceId: input.allianceId, voiceOwnerPlayerId: input.voiceOwnerPlayerId } : {}) }),
       cache: 'no-store',
     });
     const data = await response.json().catch(() => ({}));
