@@ -58,7 +58,6 @@
     "socket.io": "^4.8.3",
     "socket.io-client": "^4.8.3",
     "three": "^0.174.0",
-    "tsx": "^4.23.15",
     "zego-zim-web": "2.16.0",
     "zod": "^4.4.3",
     "zego-express-engine-webrtc": "3.10.0"
@@ -75,6 +74,7 @@
     "eslint-config-next": "16.3.1",
     "firebase-tools": "^14.27.0",
     "tailwindcss": "^4.3.3",
+    "tsx": "^4.23.15",
     "typescript": "^5"
   }
 }
