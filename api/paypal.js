@@ -238,6 +238,9 @@ async function zegoTokenApi(req, res) {
     if (!requestedUserId || requestedUserId.length > 120 || roomId.length > 64) {
       return res.status(400).json({ error: 'invalid_user_or_room' });
     }
+    if (roomId.startsWith('arena_') && req.body?.purpose !== 'arena') {
+      return res.status(403).json({ error: 'arena_voice_scope_required' });
+    }
 
     const profileId = String(req.body?.profileId || '').trim();
     if (req.body?.purpose === 'arena' && !profileId) {
