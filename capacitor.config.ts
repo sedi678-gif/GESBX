@@ -32,7 +32,7 @@ const config: CapacitorConfig = {
   android: {
     backgroundColor: '#020617',
     allowMixedContent: false,
-    captureInput: true,
+    captureInput: false,
     webContentsDebuggingEnabled: false,
     appendUserAgent: ' GesbxNative/1.1',
   },
