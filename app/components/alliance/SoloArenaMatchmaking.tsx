@@ -31,6 +31,7 @@ export default function SoloArenaMatchmaking() {
   const [offlineLoading, setOfflineLoading] = useState(false);
   const [offlineBusyId, setOfflineBusyId] = useState<string | null>(null);
   const [liveMatches, setLiveMatches] = useState<AllianceLiveArenaMatch[]>([]);
+  const [liveMatchesOpen, setLiveMatchesOpen] = useState(false);
   const [spectatingMatch, setSpectatingMatch] = useState<AllianceLiveArenaMatch | null>(null);
 
   useEffect(() => {
@@ -215,28 +216,7 @@ export default function SoloArenaMatchmaking() {
         {error ? <p className={styles.soloArenaError}>{error}</p> : null}
         {userId ? (
           <>
-            {activeAlliance?.id ? (
-              <div style={{ marginTop: 14, padding: 12, borderRadius: 12, background: 'rgba(15,23,42,.62)', border: '1px solid rgba(96,165,250,.24)' }}>
-                <strong>Canlı ittifaq döyüşləri</strong>
-                <p style={{ fontSize: 12, opacity: .72, margin: '5px 0 10px' }}>İttifaq döyüşçülərini canlı izlə və yalnız seçdiyin öz ittifaq döyüşçüsünün səs otağına qoşul.</p>
-                {liveMatches.length === 0 ? <p style={{ fontSize: 12, opacity: .65 }}>Hazırda izlənə bilən canlı döyüş yoxdur.</p> : (
-                  <div style={{ display: 'grid', gap: 8 }}>
-                    {liveMatches.map((item) => (
-                      <div key={item.matchId + ':' + item.voiceOwnerPlayerId} style={{ display: 'flex', alignItems: 'center', gap: 9, padding: 9, borderRadius: 10, background: 'rgba(30,41,59,.76)' }}>
-                        <span aria-hidden="true" style={{ color: '#60a5fa', fontSize: 18 }}>●</span>
-                        <span style={{ flex: 1, minWidth: 0 }}>
-                          <strong style={{ display: 'block', fontSize: 13 }}>{item.fighterName}</strong>
-                          <small style={{ opacity: .7 }}>rəqib: {item.opponentName}</small>
-                        </span>
-                        <button type="button" onClick={() => { setTableOpen(false); setSpectatingMatch(item); }} style={{ padding: '8px 11px', borderRadius: 8, border: '1px solid rgba(96,165,250,.4)', background: 'rgba(37,99,235,.2)', color: '#dbeafe', fontWeight: 900, fontSize: 11 }}>
-                          İZLƏ
-                        </button>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-            ) : null}
+
             {queue.state === 'waiting' ? <div style={{ marginTop: 14, padding: 12, borderRadius: 12, background: 'rgba(15,23,42,.48)', border: '1px solid rgba(148,163,184,.2)' }}>
               <strong>Offline rəqiblər</strong>
               <p style={{ fontSize: 12, opacity: .75, margin: '5px 0 10px' }}>
@@ -269,6 +249,35 @@ export default function SoloArenaMatchmaking() {
       </section>
 
 
+
+      {activeAlliance?.id ? (
+        <>
+          <button type="button" className={styles.soloArenaLiveTrigger} onClick={() => setLiveMatchesOpen(true)} aria-label="Canlı ittifaq döyüşləri">
+            <span aria-hidden="true">◉</span><small>Canlı</small>{liveMatches.length > 0 ? <b>{liveMatches.length}</b> : null}
+          </button>
+          {liveMatchesOpen ? (
+            <div className={styles.soloArenaLiveBackdrop} onClick={() => setLiveMatchesOpen(false)}>
+              <section className={styles.soloArenaLiveModal} role="dialog" aria-modal="true" aria-labelledby="solo-arena-live-title" onClick={(event) => event.stopPropagation()}>
+                <header className={styles.soloArenaLiveHeader}>
+                  <div><strong id="solo-arena-live-title">Canlı ittifaq döyüşləri</strong><small>İttifaq döyüşlərini izlə və öz döyüşçünün səs otağına qoşul.</small></div>
+                  <button type="button" onClick={() => setLiveMatchesOpen(false)} aria-label="Bağla">×</button>
+                </header>
+                {liveMatches.length === 0 ? <p className={styles.soloArenaLiveEmpty}>Hazırda izlənə bilən canlı döyüş yoxdur.</p> : (
+                  <div className={styles.soloArenaLiveList}>
+                    {liveMatches.map((item) => (
+                      <div key={item.matchId + ':' + item.voiceOwnerPlayerId} className={styles.soloArenaLiveItem}>
+                        <span className={styles.soloArenaLiveDot} aria-hidden="true">●</span>
+                        <span className={styles.soloArenaLiveNames}><strong>{item.fighterName}</strong><small>Rəqib: {item.opponentName}</small></span>
+                        <button type="button" onClick={() => { setLiveMatchesOpen(false); setTableOpen(false); setSpectatingMatch(item); }}>İzlə</button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </section>
+            </div>
+          ) : null}
+        </>
+      ) : null}
 
       <GameTable
         open={tableOpen || Boolean(spectatingMatch)}
