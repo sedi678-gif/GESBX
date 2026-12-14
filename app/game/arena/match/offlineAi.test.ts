@@ -38,11 +38,24 @@ function offlineMatch(): ArenaMatchState {
 }
 
 describe('offline Arena AI policy', () => {
-  it('requires exactly five unique 1v1-compatible defense cards', () => {
-    assert.equal(validateArenaDefenseLoadout(['ogru', 'felaket', 'qutb', 'guzgu', 'duman']).length, 5);
-    assert.throws(() => validateArenaDefenseLoadout(['ogru', 'felaket', 'qutb', 'guzgu']));
-    assert.throws(() => validateArenaDefenseLoadout(['ogru', 'ogru', 'qutb', 'guzgu', 'duman']));
-    assert.throws(() => validateArenaDefenseLoadout(['ogru', 'felaket', 'qutb', 'guzgu', 'usyan']));
+  it('validates ordered defense sequences with three uses per card and the official energy cap', () => {
+    assert.deepEqual(validateArenaDefenseLoadout(['guzgu', 'guzgu', 'guzgu', 'qaya', 'qaya', 'qaya']), ['guzgu', 'guzgu', 'guzgu', 'qaya', 'qaya', 'qaya']);
+    assert.throws(() => validateArenaDefenseLoadout(['ogru', 'ogru', 'ogru', 'ogru']));
+    assert.throws(() => validateArenaDefenseLoadout(['ogru', 'felaket', 'qutb', 'guzgu', 'duman', 'joker']));
+    assert.throws(() => validateArenaDefenseLoadout(['ogru', 'felaket', 'qutb', 'guzgu', 'duman', 'sehrbaz', '2x', 'casus']));
+    assert.throws(() => validateArenaDefenseLoadout(['ogru', 'ogru', 'ogru', 'qaya', 'qaya', 'qaya', 'sehrbaz', 'sehrbaz', 'sehrbaz']));
+  });
+
+  it('plays the next card in the saved offline defense order without substituting another card', () => {
+    const match = offlineMatch();
+    match.offlineDefenseSequence = ['guzgu', 'ogru', 'qaya'];
+    const first = chooseOfflineArenaMove(match, 'B');
+    assert.deepEqual(first, { cardId: 'guzgu' });
+    match.loadouts.B.cards = match.loadouts.B.cards.map((card) =>
+      card.cardId === 'guzgu' ? { ...card, used: 1, remaining: 2 } : card
+    );
+    const second = chooseOfflineArenaMove(match, 'B');
+    assert.deepEqual(second, { cardId: 'ogru' });
   });
 
   it('chooses a legal move from the saved five-card defense deck', () => {
