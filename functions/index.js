@@ -30,6 +30,7 @@ exports.rejectSoloArenaInvite = soloArena.rejectSoloArenaInvite;
 exports.queueSoloArenaMatch = soloArena.queueSoloArenaMatch;
 exports.cancelSoloArenaQueue = soloArena.cancelSoloArenaQueue;
 exports.listOfflineSoloArenaOpponents = soloArena.listOfflineSoloArenaOpponents;
+exports.listAllianceArenaMatches = soloArena.listAllianceArenaMatches;
 exports.startOfflineSoloArenaMatch = soloArena.startOfflineSoloArenaMatch;
 exports.onCreatorReelViewCreated = creatorAdRevenue.onCreatorReelViewCreated;
 exports.settleMonthlyCreatorAdRevenue = creatorAdRevenue.settleMonthlyCreatorAdRevenue;
