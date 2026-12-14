@@ -3,7 +3,7 @@ import { describe, it } from 'node:test';
 import { createMatchSnapshot } from './turnOrder';
 import { buildArenaLoadout } from './loadout';
 import { chooseOfflineArenaMove } from './offlineAi';
-import { validateArenaDefenseLoadout } from '../../../lib/arenaDefense/arenaDefenseConfig';
+import { arenaDefenseEnergyCost, validateArenaDefenseLoadout } from '../../../lib/arenaDefense/arenaDefenseConfig';
 import type { ArenaMatchState } from './types';
 
 function ids(id: string): Array<string | null> {
@@ -51,6 +51,7 @@ describe('offline Arena AI policy', () => {
     );
     const elevenPlays = ['ogru', 'ogru', 'ogru', 'felaket', 'felaket', 'felaket', 'qutb', 'qutb', 'qutb', 'duman', 'duman'];
     assert.deepEqual(validateArenaDefenseLoadout(elevenPlays), elevenPlays);
+    assert.equal(arenaDefenseEnergyCost(elevenPlays), 35);
     assert.throws(() => validateArenaDefenseLoadout([...elevenPlays, 'ogru']));
     assert.throws(() => validateArenaDefenseLoadout(['ogru', 'felaket', 'qutb', 'guzgu', 'duman', 'sehrbaz', '2x', 'casus', 'qaya']));
     assert.throws(() => validateArenaDefenseLoadout(['ogru', 'ogru', 'ogru', 'qaya', 'qaya', 'qaya', 'sehrbaz', 'sehrbaz', 'sehrbaz']));
