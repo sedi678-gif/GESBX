@@ -1447,6 +1447,7 @@ export async function joinArenaVoiceRoom(input: {
   playerName: string;
   allianceId: string;
   voiceOwnerPlayerId: string;
+  startMuted?: boolean;
   container: HTMLElement;
 }): Promise<boolean> {
   const allianceId = String(input.allianceId || '').trim();
@@ -1499,7 +1500,7 @@ export async function joinArenaVoiceRoom(input: {
     zp.joinRoom({
       container: input.container,
       showPreJoinView: false,
-      turnOnMicrophoneWhenJoining: true,
+      turnOnMicrophoneWhenJoining: input.startMuted !== true,
       turnOnCameraWhenJoining: false,
       showMyCameraToggleButton: false,
       showMyMicrophoneToggleButton: true,
