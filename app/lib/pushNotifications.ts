@@ -30,6 +30,13 @@ export async function registerNativePushDevice(
   if (!Capacitor.isNativePlatform() || !/^\d{1,20}$/.test(String(profileId || ''))) return false;
   // Ask once on first app entry. Resume checks must never reopen Android's
   // permission dialog; they only detect whether the user enabled it in Settings.
+  // Older installed APKs do not expose checkPermission yet. Keep their already
+  // registered token usable without calling a missing native plugin method.
+  if (options.requestPermission === false && typeof PushBridge.checkPermission !== 'function') {
+    return lastRegisteredProfileId === String(profileId)
+      && lastRegisteredFcmToken.length > 0
+      && lastRegisteredNotificationsEnabled === true;
+  }
   const permission = options.requestPermission === false
     ? await PushBridge.checkPermission()
     : await PushBridge.requestPermission();
