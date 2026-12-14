@@ -1,5 +1,7 @@
 const crypto = require('node:crypto');
 const { z } = require('zod');
+const { onDocumentCreated } = require('firebase-functions/v2/firestore');
+const { getMessaging } = require('firebase-admin/messaging');
 const { isXpEnabled } = require('./xpEngine');
 const {
   OFFLINE_DEFENDER_COOLDOWN_MS,
@@ -20,6 +22,10 @@ const offlineStartSchema = z.object({
   userId: z.string().regex(/^\d{1,20}$/),
   opponentPlayerId: z.string().regex(/^\d{1,20}$/),
 }).strict();
+const inviteActionSchema = z.object({
+  userId: z.string().regex(/^\d{1,20}$/),
+  inviteId: z.string().regex(/^[A-Za-z0-9_-]{10,180}$/),
+}).strict();
 const QUEUE_FRESH_MS = 45_000;
 const MAX_QUEUE_SCAN = 12;
 const MAX_ONLINE_SCAN = 12;
@@ -27,6 +33,7 @@ const MAX_OFFLINE_SCAN = 30;
 const PRESENCE_STALE_MS = 45_000;
 const ENERGY = 35;
 const MAX_DEFENSE_SEQUENCE = 11;
+const INVITE_RESPONSE_MS = 7_000;
 const ATTACK_COOLDOWN_MS = 3 * 60 * 60 * 1000;
 const ARENA_CARD_IDS = ['sehrbaz', '2x', 'qaya', 'casus', 'duman', 'joker', 'guzgu', 'tikanli', 'ogru', 'felaket', 'qutb'];
 const DEFAULT_DEFENSE_LOADOUT = ['ogru', 'felaket', 'qutb', 'guzgu', 'duman'];
@@ -238,6 +245,152 @@ function makeMatch({ matchId, home, away, now, offlineOpponent = false }) {
   };
 }
 
+function incomingInviteRef(targetUid) {
+  return db.doc(`solo_arena_incoming/${targetUid}`);
+}
+
+function inviteIsPending(data, now = Date.now()) {
+  return data?.status === 'pending' && Number(data.expiresAt) > now;
+}
+
+async function createInvitePush(invite) {
+  try {
+    const devices = await db.collection('push_devices')
+      .where('profileId', '==', String(invite.targetPlayerId))
+      .get();
+    const tokens = devices.docs
+      .filter((doc) => doc.data()?.enabled === true && typeof doc.data()?.token === 'string' && doc.data().token.length > 40)
+      .map((doc) => doc.data().token);
+    if (!tokens.length) {
+      console.warn('[SoloArena] incoming invite has no enabled push device:', invite.targetPlayerId);
+      return;
+    }
+    const title = '1v1 döyüş dəvəti';
+    const body = `${String(invite.inviterName || 'Oyunçu')} səni XP döyüşünə çağırır. 7 saniyə ərzində cavab ver.`;
+    const result = await getMessaging().sendEachForMulticast({
+      tokens,
+      notification: { title, body },
+      data: {
+        type: 'arena_invite',
+        title,
+        body,
+        inviteId: String(invite.inviteId),
+        senderId: String(invite.inviterPlayerId),
+        senderName: String(invite.inviterName || 'Oyunçu'),
+        route: '/alliance',
+        expiresAt: String(invite.expiresAt),
+      },
+      android: {
+        priority: 'high',
+        ttl: INVITE_RESPONSE_MS,
+        notification: {
+          channelId: 'gesbx_social_v2',
+          priority: 'high',
+          visibility: 'public',
+          sound: 'default',
+          tag: `gesbx-arena-invite-${invite.inviteId}`,
+        },
+      },
+      apns: { headers: { 'apns-priority': '10', 'apns-expiration': String(Math.floor(invite.expiresAt / 1000)) },
+        payload: { aps: { alert: { title, body }, sound: 'default' } } },
+    });
+    const stale = [];
+    result.responses.forEach((response, index) => {
+      if (!response.success && ['messaging/registration-token-not-registered', 'messaging/invalid-registration-token'].includes(response.error?.code)) {
+        const token = tokens[index];
+        const docId = crypto.createHash('sha256').update(token).digest('hex');
+        stale.push(db.doc(`push_devices/${docId}`).delete());
+      }
+    });
+    if (stale.length) await Promise.allSettled(stale);
+    if (result.failureCount) console.warn('[SoloArena] invite push partial failure:', result.failureCount);
+  } catch (error) {
+    console.error('[SoloArena] invite push failed:', error?.message || error);
+  }
+}
+
+async function createInviteMatchTx(tx, invite, { offlineOpponent, now }) {
+  const matchRef = db.collection('arena_matches').doc();
+  const inviterPlayerRef = db.doc(`players/${invite.inviterPlayerId}`);
+  const targetPlayerRef = db.doc(`players/${invite.targetPlayerId}`);
+  const inviterUserRef = db.doc(`users/${invite.inviterPlayerId}`);
+  const targetUserRef = db.doc(`users/${invite.targetPlayerId}`);
+  const inviterTicketRef = db.doc(`solo_arena_queue/${invite.inviterUid}`);
+  const targetTicketRef = db.doc(`solo_arena_queue/${invite.targetUid}`);
+  const inviteRef = db.doc(`solo_arena_invites/${invite.inviteId}`);
+  const incomingRef = incomingInviteRef(invite.targetUid);
+  const [inviterPlayerSnap, targetPlayerSnap, inviterUserSnap, targetUserSnap, inviterTicketSnap, targetTicketSnap] = await Promise.all([
+    tx.get(inviterPlayerRef), tx.get(targetPlayerRef), tx.get(inviterUserRef), tx.get(targetUserRef),
+    tx.get(inviterTicketRef), tx.get(targetTicketRef),
+  ]);
+  const inviterPlayer = inviterPlayerSnap.exists ? inviterPlayerSnap.data() : null;
+  const targetPlayer = targetPlayerSnap.exists ? targetPlayerSnap.data() : null;
+  const inviterUser = inviterUserSnap.exists ? inviterUserSnap.data() : null;
+  const targetUser = targetUserSnap.exists ? targetUserSnap.data() : null;
+  const inviterTicket = inviterTicketSnap.exists ? inviterTicketSnap.data() : null;
+  const targetTicket = targetTicketSnap.exists ? targetTicketSnap.data() : null;
+  const valid = inviterPlayer && targetPlayer && inviterUser && targetUser
+    && inviterPlayer.firebaseUid === invite.inviterUid && inviterUser.firebaseUid === invite.inviterUid
+    && targetPlayer.firebaseUid === invite.targetUid && targetUser.firebaseUid === invite.targetUid
+    && inviterPlayer.banned !== true && inviterPlayer.frozen !== true
+    && targetPlayer.banned !== true && targetPlayer.frozen !== true
+    && inviterUser.banned !== true && inviterUser.frozen !== true
+    && targetUser.banned !== true && targetUser.frozen !== true
+    && identityVerified(inviterPlayer) && identityVerified(targetPlayer)
+    && isXpEnabled(inviterPlayer) && isXpEnabled(targetPlayer)
+    && hasPositiveXp(inviterPlayer) && hasPositiveXp(targetPlayer)
+    && !sharesAlliance(inviterPlayer, targetPlayer)
+    && activeShields(targetPlayer, now).length === 0
+    && inviterTicket?.state === 'invite_pending'
+    && inviterTicket?.inviteId === invite.inviteId
+    && !(targetTicket?.state === 'matched' && targetTicket.matchId);
+  if (!valid) {
+    tx.update(inviteRef, { status: 'cancelled', resolvedAt: now, resolutionReason: 'eligibility_changed' });
+    tx.delete(incomingRef);
+    if (inviterTicket?.state === 'invite_pending' && inviterTicket.inviteId === invite.inviteId) {
+      tx.set(inviterTicketRef, { state: 'waiting', inviteId: null, opponentName: null, updatedAt: now }, { merge: true });
+    }
+    return null;
+  }
+  const home = { uid: invite.inviterUid, playerId: invite.inviterPlayerId, player: inviterPlayer };
+  const away = { uid: invite.targetUid, playerId: invite.targetPlayerId, player: targetPlayer };
+  const match = makeMatch({ matchId: matchRef.id, home, away, now, offlineOpponent });
+  tx.create(matchRef, match);
+  tx.create(db.doc(`solo_arena_matches/${matchRef.id}`), {
+    matchId: matchRef.id,
+    playerIds: [home.playerId, away.playerId],
+    authUids: [home.uid, away.uid],
+    offlineOpponentId: offlineOpponent ? away.playerId : null,
+    createdAt: FieldValue.serverTimestamp(),
+  });
+  tx.set(cooldownRef(home.playerId, away.playerId), {
+    attackerPlayerId: home.playerId,
+    targetPlayerId: away.playerId,
+    matchId: matchRef.id,
+    cooldownUntil: now + ATTACK_COOLDOWN_MS,
+    createdAt: now,
+  });
+  tx.set(db.doc(`solo_arena_queue/${invite.inviterUid}`), {
+    state: 'matched', playerId: home.playerId, playerName: displayName(inviterPlayer, home.playerId),
+    matchId: matchRef.id, inviteId: null, opponentName: displayName(targetPlayer, away.playerId),
+    updatedAt: now,
+  }, { merge: true });
+  if (!offlineOpponent) {
+    tx.set(targetTicketRef, {
+      state: 'matched', playerId: away.playerId, playerName: displayName(targetPlayer, away.playerId),
+      matchId: matchRef.id, inviteId: null, opponentName: displayName(inviterPlayer, home.playerId), updatedAt: now,
+    }, { merge: true });
+  }
+  tx.update(inviteRef, {
+    status: offlineOpponent ? 'expired_ai' : 'accepted',
+    matchId: matchRef.id,
+    resolvedAt: now,
+    updatedAt: now,
+  });
+  tx.delete(incomingRef);
+  return { matchId: matchRef.id, opponentName: displayName(targetPlayer, away.playerId) };
+}
+
 function matchedResult(ticket, matchId) {
   return {
     state: 'matched',
@@ -396,7 +549,50 @@ async function queueSoloArenaMatch({ uid, payload }) {
           offline: false,
         });
       });
-      if (onlineEligible.length) opponent = onlineEligible[crypto.randomInt(onlineEligible.length)];
+      if (onlineEligible.length) {
+        const selected = onlineEligible[crypto.randomInt(onlineEligible.length)];
+        const inviteRef = db.collection('solo_arena_invites').doc();
+        const expiresAt = now + INVITE_RESPONSE_MS;
+        const invite = {
+          inviteId: inviteRef.id,
+          status: 'pending',
+          inviterUid: uid,
+          inviterPlayerId: own.playerId,
+          inviterName: displayName(own.player, own.playerId),
+          targetUid: selected.uid,
+          targetPlayerId: selected.playerId,
+          targetName: displayName(selected.player, selected.playerId),
+          createdAt: now,
+          expiresAt,
+          updatedAt: now,
+        };
+        tx.create(inviteRef, invite);
+        tx.set(incomingInviteRef(selected.uid), {
+          inviteId: inviteRef.id,
+          status: 'pending',
+          inviterPlayerId: own.playerId,
+          inviterName: invite.inviterName,
+          targetPlayerId: selected.playerId,
+          expiresAt,
+          updatedAt: now,
+        });
+        tx.set(ownTicketRef, {
+          state: 'invite_pending',
+          playerId: own.playerId,
+          playerName: invite.inviterName,
+          inviteId: inviteRef.id,
+          matchId: null,
+          opponentName: invite.targetName,
+          createdAt: ownTicket?.state === 'waiting' ? Number(ownTicket.createdAt) || now : now,
+          updatedAt: now,
+        });
+        return {
+          state: 'invite_pending',
+          inviteId: inviteRef.id,
+          opponentName: invite.targetName,
+          expiresAt,
+        };
+      }
     }
 
     if (!opponent) {
@@ -637,6 +833,14 @@ async function cancelSoloArenaQueue({ uid, payload }) {
     if (ticket.state === 'matched' && ticket.matchId) {
       const matchSnap = await tx.get(db.doc(`arena_matches/${ticket.matchId}`));
       if (matchSnap.exists && matchSnap.data().status !== 'closed') return { cancelled: false };
+    } else if (ticket.state === 'invite_pending' && ticket.inviteId) {
+      const inviteRef = db.doc(`solo_arena_invites/${ticket.inviteId}`);
+      const inviteSnap = await tx.get(inviteRef);
+      if (inviteSnap.exists && inviteSnap.data()?.status === 'pending') {
+        const invite = inviteSnap.data();
+        tx.update(inviteRef, { status: 'cancelled', resolvedAt: Date.now(), updatedAt: Date.now() });
+        tx.delete(incomingInviteRef(String(invite.targetUid || '')));
+      }
     } else if (ticket.state !== 'waiting' && ticket.state !== 'ineligible') {
       return { cancelled: false };
     }
@@ -645,6 +849,71 @@ async function cancelSoloArenaQueue({ uid, payload }) {
   });
 }
 
+async function acceptSoloArenaInvite({ uid, payload }) {
+  const now = Date.now();
+  return db.runTransaction(async (tx) => {
+    const target = await getOwnedPlayer(uid, payload.userId, tx);
+    const inviteRef = db.doc(`solo_arena_invites/${payload.inviteId}`);
+    const inviteSnap = await tx.get(inviteRef);
+    if (!inviteSnap.exists) throw new HttpsError('not-found', 'Dəvət tapılmadı.');
+    const invite = inviteSnap.data();
+    if (invite.targetUid !== uid || invite.targetPlayerId !== target.playerId) {
+      throw new HttpsError('permission-denied', 'Bu dəvət sənə ünvanlanmayıb.');
+    }
+    if (!inviteIsPending(invite, now)) throw new HttpsError('deadline-exceeded', 'Dəvətin cavab vaxtı bitib.');
+    const result = await createInviteMatchTx(tx, invite, { offlineOpponent: false, now });
+    if (!result) throw new HttpsError('failed-precondition', 'Döyüş üçün oyunçulardan biri artıq uyğun deyil.');
+    return { state: 'matched', ...result };
+  });
+}
+
+async function rejectSoloArenaInvite({ uid, payload }) {
+  const now = Date.now();
+  return db.runTransaction(async (tx) => {
+    const target = await getOwnedPlayer(uid, payload.userId, tx);
+    const inviteRef = db.doc(`solo_arena_invites/${payload.inviteId}`);
+    const inviteSnap = await tx.get(inviteRef);
+    if (!inviteSnap.exists) return { rejected: false };
+    const invite = inviteSnap.data();
+    if (invite.targetUid !== uid || invite.targetPlayerId !== target.playerId) {
+      throw new HttpsError('permission-denied', 'Bu dəvət sənə ünvanlanmayıb.');
+    }
+    if (!inviteIsPending(invite, now)) return { rejected: false };
+    const inviterTicketRef = db.doc(`solo_arena_queue/${invite.inviterUid}`);
+    const [inviterTicketSnap] = await Promise.all([tx.get(inviterTicketRef)]);
+    tx.update(inviteRef, { status: 'declined', resolvedAt: now, updatedAt: now });
+    tx.delete(incomingInviteRef(uid));
+    if (inviterTicketSnap.exists && inviterTicketSnap.data()?.state === 'invite_pending'
+      && inviterTicketSnap.data()?.inviteId === payload.inviteId) {
+      tx.set(inviterTicketRef, { state: 'waiting', inviteId: null, opponentName: null, updatedAt: now }, { merge: true });
+    }
+    return { rejected: true };
+  });
+}
+
+const onSoloArenaInviteCreated = onDocumentCreated(
+  { document: 'solo_arena_invites/{inviteId}', retry: true, timeoutSeconds: 60, memory: '256MiB' },
+  async (event) => {
+    const snapshot = event.data;
+    if (!snapshot) return;
+    const invite = snapshot.data() || {};
+    if (invite.status !== 'pending') return;
+    await createInvitePush(invite);
+    const remaining = Math.max(0, Number(invite.expiresAt) - Date.now());
+    if (remaining > 0) await new Promise((resolve) => setTimeout(resolve, remaining));
+    const now = Date.now();
+    await db.runTransaction(async (tx) => {
+      const currentSnap = await tx.get(snapshot.ref);
+      if (!currentSnap.exists || !inviteIsPending(currentSnap.data(), now)) return;
+      const current = currentSnap.data();
+      await createInviteMatchTx(tx, current, { offlineOpponent: true, now });
+    });
+  },
+);
+
+exports.onSoloArenaInviteCreated = onSoloArenaInviteCreated;
+exports.acceptSoloArenaInvite = secureCallable('acceptSoloArenaInvite', inviteActionSchema, acceptSoloArenaInvite, { max: 8, windowMs: 60_000 });
+exports.rejectSoloArenaInvite = secureCallable('rejectSoloArenaInvite', inviteActionSchema, rejectSoloArenaInvite, { max: 8, windowMs: 60_000 });
 exports.queueSoloArenaMatch = secureCallable('queueSoloArenaMatch', queueSchema, queueSoloArenaMatch, { max: 24, windowMs: 60_000 });
 exports.listOfflineSoloArenaOpponents = secureCallable('listOfflineSoloArenaOpponents', offlineListSchema, listOfflineSoloArenaOpponents, { max: 12, windowMs: 60_000 });
 exports.startOfflineSoloArenaMatch = secureCallable('startOfflineSoloArenaMatch', offlineStartSchema, startOfflineSoloArenaMatch, { max: 8, windowMs: 60_000 });
