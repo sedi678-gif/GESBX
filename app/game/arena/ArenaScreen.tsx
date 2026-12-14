@@ -266,6 +266,15 @@ export default function ArenaScreen({ onClose, view, matchId, playerId, alliance
   const awayEnergyLabel = viewerSide === 'away' ? 'Sənin enerjin' : 'Rəqibin enerjisi';
   const homeDuelistId = match?.homePlayerIds.find((id): id is string => Boolean(id));
   const awayDuelistId = match?.awayPlayerIds.find((id): id is string => Boolean(id));
+  const voiceOwnerPlayerId = match && playerId
+    ? match.players[playerId]
+      ? playerId
+      : match.homeAllianceId === ownAllianceId
+        ? (homeDuelistId || playerId)
+        : match.awayAllianceId === ownAllianceId
+          ? (awayDuelistId || playerId)
+          : playerId
+    : playerId || '';
   const homeDuelist = homeDuelistId ? match?.players[homeDuelistId] : null;
   const awayDuelist = awayDuelistId ? match?.players[awayDuelistId] : null;
   const homeEnergyPct = homeDuelist ? Math.max(0, Math.min(100, Math.round(homeDuelist.energy / Math.max(1, homeDuelist.maxEnergy) * 100))) : 0;
@@ -299,15 +308,7 @@ export default function ArenaScreen({ onClose, view, matchId, playerId, alliance
           playerId={playerId}
           playerName={match.displayNames[playerId] || playerId}
           allianceId={ownAllianceId}
-          voiceOwnerPlayerId={
-            match.players[playerId]
-              ? playerId
-              : match.homeAllianceId === ownAllianceId
-                ? (homeDuelistId || playerId)
-                : match.awayAllianceId === ownAllianceId
-                  ? (awayDuelistId || playerId)
-                  : playerId
-          }
+          voiceOwnerPlayerId={voiceOwnerPlayerId}
         />
       ) : null}
       <div className={styles.board}>
