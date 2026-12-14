@@ -9,6 +9,7 @@ import AccountAccessGate from '@/app/components/AccountAccessGate';
 import AppIntroSplash from '@/app/components/AppIntroSplash';
 import AllianceNotifyToast from '@/app/components/alliance/AllianceNotifyToast';
 import PushNotificationsBootstrap from '@/app/components/PushNotificationsBootstrap';
+import ArenaInviteBanner from '@/app/components/notifications/ArenaInviteBanner';
 
 function listenSwipeBack(onBack: () => void) {
   let startX = 0;
@@ -258,6 +259,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
       <AppIntroSplash />
       <AllianceNotifyToast />
       <PushNotificationsBootstrap />
+      <ArenaInviteBanner />
       <AccountAccessGate />
     </div>
   );
