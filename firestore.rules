@@ -641,7 +641,7 @@ service cloud.firestore {
 
     function isValidArenaDefenseCardList(ids) {
       return ids is list
-        && ids.size() >= 1 && ids.size() <= 15
+        && ids.size() >= 1 && ids.size() <= 11
         && ids.hasOnly([
           '2x', 'casus', 'duman', 'guzgu', 'joker', 'ogru', 'qaya',
           'qutb', 'sehrbaz', 'tikanli', 'felaket'
