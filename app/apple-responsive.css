@@ -435,21 +435,13 @@ body {
   block-size: auto;
 }
 
-.appViewport :where(button, [role="button"], input, select, textarea) {
-  min-inline-size: 0;
-  max-inline-size: 100%;
-}
-
 .appViewport :where(button, [role="button"]) {
   min-block-size: var(--gesbx-control-min);
   flex-shrink: 1;
   touch-action: manipulation;
 }
 
-.appViewport :where(input, select, textarea) {
-  inline-size: 100%;
-  font-size: max(16px, 1em);
-}
+/* Native inputs are deliberately left to their page styles and OS keyboard. */
 
 .appViewport :where(h1) {
   font-size: clamp(1.35rem, 5.8vw, 2.15rem);
