@@ -22,7 +22,7 @@ import styles from './alliance.module.css';
 const IDLE_QUEUE: SoloArenaQueueState = { state: 'idle', matchId: null, opponentName: null, updatedAt: 0 };
 
 export default function SoloArenaMatchmaking() {
-  const { userId, activeAlliance } = useAllianceBrain();
+  const { userId, activeAlliance, myProfile } = useAllianceBrain();
   const [queue, setQueue] = useState<SoloArenaQueueState>(IDLE_QUEUE);
   const [match, setMatch] = useState<ArenaMatchState | null>(null);
   const [tableOpen, setTableOpen] = useState(false);
@@ -282,6 +282,7 @@ export default function SoloArenaMatchmaking() {
         playerId={userId}
         allianceId={activeAlliance?.id ?? null}
         voiceOwnerPlayerId={spectatingMatch?.voiceOwnerPlayerId ?? null}
+        viewerName={myProfile?.displayName ?? `Oyunçu ${userId}`}
       />
     </>
   );
