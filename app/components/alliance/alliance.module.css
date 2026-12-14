@@ -9202,7 +9202,7 @@
 /* Place the idle HÜCUM shortcut at the user's marked castle-roof position.
    The expanded matchmaking panel keeps its separate centered layout above. */
 .worldCastleHub .soloArenaDock:not(:has(.soloArenaPanel)) {
-  top: 51.5vh !important;
+  top: calc(51.5vh - 10px) !important;
   bottom: auto !important;
   left: auto !important;
   right: max(20px, env(safe-area-inset-right, 0px)) !important;
