@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from 'react';
-import { ARENA_1V1_CARD_IDS, arenaCardMeta, ARENA_CARD_MAX_USES, ARENA_CARD_ENERGY_COSTS } from '@/app/game/arena/match/catalog';
+import { ARENA_1V1_CARD_IDS, arenaCardMeta, ARENA_CARD_MAX_USES } from '@/app/game/arena/match/catalog';
 import { ARENA_DEFENSE_DEFAULT, ARENA_DEFENSE_ENERGY_BUDGET, ARENA_DEFENSE_LOADOUT_SIZE, arenaDefenseEnergyCost, listenArenaDefenseLoadout, setArenaDefenseLoadout } from '@/app/lib/arenaDefense';
 import AllianceMapRoundBtn from './AllianceMapRoundBtn';
 
@@ -33,9 +33,20 @@ export default function ArenaDefensePicker({ playerId }: { playerId: string }) {
   function toggle(id: string) {
     setSaved(false);
     setError('');
-    setSelected((current) => current.includes(id)
-      ? current.filter((item) => item !== id)
-      : current.length < 5 ? [...current, id] : current);
+    setSelected((current) => {
+      const uses = current.filter((item) => item === id).length;
+      const distinct = new Set(current);
+      if (current.length >= ARENA_DEFENSE_LOADOUT_SIZE * ARENA_CARD_MAX_USES) return current;
+      if (uses >= ARENA_CARD_MAX_USES) return current;
+      if (!distinct.has(id) && distinct.size >= ARENA_DEFENSE_LOADOUT_SIZE) return current;
+      if (arenaDefenseEnergyCost([...current, id]) > ARENA_DEFENSE_ENERGY_BUDGET) return current;
+      return [...current, id];
+    });
+  }
+
+  function removeStep(index: number) {
+    setSaved(false);
+    setSelected((current) => current.filter((_, i) => i !== index));
   }
 
   async function save() {
@@ -119,9 +130,10 @@ export default function ArenaDefensePicker({ playerId }: { playerId: string }) {
                     key={card.id}
                     type="button"
                     onClick={() => toggle(card.id)}
+                    disabled={!canAdd}
                     aria-pressed={active}
                     style={{
-                      minWidth: 0, minHeight: 76, padding: '8px 5px', borderRadius: 11, cursor: 'pointer',
+                      minWidth: 0, minHeight: 76, padding: '8px 5px', borderRadius: 11, cursor: canAdd ? 'pointer' : 'not-allowed', opacity: canAdd ? 1 : .45,
                       border: active ? '2px solid #38bdf8' : '1px solid rgba(148,163,184,.3)',
                       background: active ? 'rgba(14,165,233,.24)' : 'rgba(30,41,59,.78)',
                       color: 'inherit', display: 'flex', flexDirection: 'column',
@@ -140,8 +152,24 @@ export default function ArenaDefensePicker({ playerId }: { playerId: string }) {
                 );
               })}
             </div>
+            <div style={{ marginTop: 12, padding: 10, borderRadius: 12, background: 'rgba(2,6,23,.55)', border: '1px solid rgba(103,232,249,.25)' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, fontSize: 12, fontWeight: 800 }}>
+                <span>Seçilmiş ardıcıllıq: {selected.length} / 15</span>
+                <span>Enerji: {arenaDefenseEnergyCost(selected)} / 35</span>
+              </div>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 9 }}>
+                {selected.map((id, index) => {
+                  const card = cards.find((item) => item.id === id);
+                  return <button key={index} type="button" onClick={() => removeStep(index)} title="Bu gedişi sil"
+                    style={{ border: '1px solid rgba(125,211,252,.5)', borderRadius: 8, padding: '5px 7px', color: '#e0f2fe', background: 'rgba(14,165,233,.18)', fontSize: 10 }}>
+                    {index + 1}. {card?.title || id} ×
+                  </button>;
+                })}
+              </div>
+              <p style={{ margin: '8px 0 0', color: '#94a3b8', fontSize: 10 }}>Gedişi silmək üçün ardıcıllıqda onun üzərinə toxun.</p>
+            </div>
             {error ? <p role="alert" style={{ margin: '10px 0 0', color: '#fca5a5', fontSize: 12 }}>{error}</p> : null}
-            {saved ? <p role="status" style={{ margin: '10px 0 0', color: '#86efac', fontSize: 12 }}>Son saxlanmış 5 kartın hazırdır.</p> : null}
+            {saved ? <p role="status" style={{ margin: '10px 0 0', color: '#86efac', fontSize: 12 }}>Son saxlanmış müdafiə ardıcıllığın hazırdır.</p> : null}
             <button
               type="button"
               onClick={() => void save()}
