@@ -1,6 +1,6 @@
 import { doc, onSnapshot, type Unsubscribe } from 'firebase/firestore';
 import { auth, db } from '@/firebase';
-import { callSecureFunction } from './secureFunctions';
+import { callSecureApi, callSecureFunction } from './secureFunctions';
 
 export type SoloArenaQueueState = {
   state: 'waiting' | 'invite_pending' | 'matched' | 'ineligible' | 'idle';
@@ -12,7 +12,7 @@ export type SoloArenaQueueState = {
 };
 
 export async function queueSoloArenaMatch(userId: string): Promise<SoloArenaQueueState> {
-  return callSecureFunction<{ userId: string }, SoloArenaQueueState>('queueSoloArenaMatch', { userId });
+  return callSecureApi<{ userId: string }, SoloArenaQueueState>(\n    '/api/solo-arena?action=queueSoloArenaMatch',\n    'queueSoloArenaMatch',\n    { userId },\n  );
 }
 
 export type IncomingSoloArenaInvite = {
@@ -67,7 +67,7 @@ export function listenIncomingSoloArenaInvite(
 }
 
 export async function cancelSoloArenaQueue(userId: string): Promise<{ cancelled: boolean }> {
-  return callSecureFunction<{ userId: string }, { cancelled: boolean }>('cancelSoloArenaQueue', { userId });
+  return callSecureApi<{ userId: string }, { cancelled: boolean }>(\n    '/api/solo-arena?action=cancelSoloArenaQueue',\n    'cancelSoloArenaQueue',\n    { userId },\n  );
 }
 
 export type AllianceLiveArenaMatch = {
