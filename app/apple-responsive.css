@@ -377,3 +377,157 @@ body {
   }
 }
 
+
+
+/* GESBX universal responsive layer — applies to every route and shared component.
+   Content-first sizing: avoid device-specific fixed canvases and horizontal overflow. */
+:root {
+  --gesbx-screen-gutter: clamp(10px, 3.2vw, 24px);
+  --gesbx-control-gap: clamp(7px, 1.8vw, 14px);
+  --gesbx-control-min: 44px;
+  --gesbx-panel-max-height: calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 20px);
+  --gesbx-fluid-heading: clamp(1.1rem, 4.8vw, 1.8rem);
+  --gesbx-fluid-subheading: clamp(1rem, 4vw, 1.35rem);
+  --gesbx-fluid-body: clamp(0.875rem, 3.5vw, 1rem);
+}
+
+html,
+body {
+  inline-size: 100%;
+  max-inline-size: 100%;
+  min-inline-size: 0;
+  overflow-x: clip;
+}
+
+body {
+  min-block-size: 100svh;
+  min-block-size: 100dvh;
+}
+
+.appViewport {
+  box-sizing: border-box;
+  inline-size: 100%;
+  max-inline-size: 100%;
+  min-inline-size: 0;
+  min-block-size: 100svh;
+  min-block-size: 100dvh;
+  overflow-x: clip;
+  padding-inline: max(var(--gesbx-screen-gutter), env(safe-area-inset-left, 0px))
+    max(var(--gesbx-screen-gutter), env(safe-area-inset-right, 0px));
+}
+
+.appViewport,
+.appViewport *,
+.appViewport *::before,
+.appViewport *::after {
+  box-sizing: border-box;
+}
+
+.appViewport :where(main, section, article, header, footer, nav, form, aside,
+  [role="dialog"], [role="menu"], [role="listbox"], [role="tabpanel"]) {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+
+.appViewport :where(img, picture, video, canvas, iframe, svg) {
+  max-inline-size: 100%;
+}
+
+.appViewport :where(img, video, canvas, iframe) {
+  block-size: auto;
+}
+
+.appViewport :where(button, [role="button"], input, select, textarea) {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+
+.appViewport :where(button, [role="button"]) {
+  min-block-size: var(--gesbx-control-min);
+  flex-shrink: 1;
+  touch-action: manipulation;
+}
+
+.appViewport :where(input, select, textarea) {
+  inline-size: 100%;
+  font-size: max(16px, 1em);
+}
+
+.appViewport :where(h1) {
+  font-size: clamp(1.35rem, 5.8vw, 2.15rem);
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+
+.appViewport :where(h2) {
+  font-size: clamp(1.15rem, 4.8vw, 1.7rem);
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.appViewport :where(p, label, a, button, span, strong, small) {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.appViewport :where([role="dialog"], dialog, [data-responsive-overlay]) {
+  max-block-size: var(--gesbx-panel-max-height);
+  max-inline-size: min(100%, 720px);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+.appViewport :where([class*="grid"], [class*="Grid"]) {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+}
+
+.appViewport :where([class*="flex"], [class*="Flex"]) > * {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+
+.appViewport :where(table) {
+  display: block;
+  max-inline-size: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+@media (max-width: 359px) {
+  :root {
+    --gesbx-screen-gutter: 8px;
+    --gesbx-control-gap: 6px;
+  }
+
+  .appViewport :where(.profileTopBar, .exploreHeader, .glassHeader, .msgHubHeader) {
+    gap: 6px;
+  }
+
+  .appViewport :where(.profileTopTitle, .exploreTitle, .msgHubTitle) {
+    font-size: clamp(15px, 4.8vw, 18px);
+  }
+}
+
+@media (min-width: 600px) {
+  :root {
+    --gesbx-screen-gutter: clamp(18px, 3vw, 32px);
+  }
+}
+
+@media (min-width: 900px) {
+  :root {
+    --gesbx-screen-gutter: clamp(24px, 3vw, 44px);
+  }
+}
+
+@media (orientation: landscape) and (max-height: 500px) {
+  :root {
+    --gesbx-panel-max-height: calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 12px);
+  }
+
+  .appViewport :where([role="dialog"], dialog, [data-responsive-overlay]) {
+    max-block-size: var(--gesbx-panel-max-height);
+  }
+}
