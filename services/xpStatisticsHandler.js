@@ -12,6 +12,10 @@ const USER_ID_PATTERN = /^\d{1,20}$/;
 const DAY_MS = 24 * 60 * 60 * 1000;
 const BAKU_OFFSET_MS = 4 * 60 * 60 * 1000;
 const PERIOD_DAYS = 30;
+// XP history is requested repeatedly while navigating profile panels. A brief
+// per-warm-instance cache avoids re-reading 30 daily documents on every open.
+const statisticsCache = new Map();
+const STATISTICS_CACHE_TTL_MS = 5_000;
 
 function bakuDayKey(timestampMs) {
   return new Date(timestampMs + BAKU_OFFSET_MS).toISOString().slice(0, 10);
@@ -39,6 +43,13 @@ module.exports = async function xpStatisticsHandler(req, res) {
     if (!USER_ID_PATTERN.test(userId) || Object.keys(payload).length !== 1) {
       throw new ApiError(400, 'INVALID_REQUEST');
     }
+
+    const cacheKey = identity.uid + ':' + userId;
+    const cached = statisticsCache.get(cacheKey);
+    if (cached && cached.expiresAt > Date.now()) {
+      return sendJson(res, 200, cached.value);
+    }
+    if (cached) statisticsCache.delete(cacheKey);
 
     const db = getAdminFirestore();
     const [playerSnap, userSnap] = await Promise.all([
@@ -120,7 +131,7 @@ module.exports = async function xpStatisticsHandler(req, res) {
       0,
     );
 
-    return sendJson(res, 200, {
+    const result = {
       playerId: userId,
       lifetimeEarnedXp,
       periodEarnedXp,
@@ -129,7 +140,18 @@ module.exports = async function xpStatisticsHandler(req, res) {
       periodDays: PERIOD_DAYS,
       days,
       calculatedAt: now,
+    };
+    if (statisticsCache.size > 1000) {
+      const currentTime = Date.now();
+      for (const [key, entry] of statisticsCache) {
+        if (entry.expiresAt <= currentTime) statisticsCache.delete(key);
+      }
+    }
+    statisticsCache.set(cacheKey, {
+      value: result,
+      expiresAt: Date.now() + STATISTICS_CACHE_TTL_MS,
     });
+    return sendJson(res, 200, result);
   } catch (error) {
     const status = error instanceof ApiError ? error.status : 500;
     const known = new Set([
