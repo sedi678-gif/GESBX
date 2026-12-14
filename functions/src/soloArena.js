@@ -161,8 +161,7 @@ function arenaDefenseLoadout(player, playerId, matchId) {
     if (!ARENA_CARD_IDS.includes(id)) continue;
     const nextCount = (counts.get(id) || 0) + 1;
     const nextEnergy = energyCost + (ARENA_CARD_COSTS[id] || 0);
-    if (nextCount > 3 || (!counts.has(id) && counts.size >= 5)
-      || sequence.length >= 15 || nextEnergy > ENERGY) continue;
+    if (nextCount > 3 || sequence.length >= 11 || nextEnergy > ENERGY) continue;
     counts.set(id, nextCount);
     sequence.push(id);
     energyCost = nextEnergy;
@@ -535,7 +534,7 @@ async function listOfflineSoloArenaOpponents({ uid, payload }) {
         hasDefenseLoadout: (() => {
           const stored = Array.isArray(player.arenaDefenseLoadout) ? player.arenaDefenseLoadout : player.defenseLoadout;
           const valid = Array.isArray(stored) ? stored.filter((id) => ARENA_CARD_IDS.includes(String(id))) : [];
-          return valid.length >= 1 && valid.length <= 15;
+          return valid.length >= 1 && valid.length <= 11;
         })(),
       });
     });
