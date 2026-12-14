@@ -1821,9 +1821,9 @@
   inset: 0;
   box-sizing: border-box;
   border-radius: inherit;
-  padding: 1.7px;
-  background: conic-gradient(from 0deg, #38bdf8, #ec4899, #a78bfa, #22d3ee, #38bdf8);
-  opacity: 0;
+  padding: 2px;
+  background: linear-gradient(115deg, #22d3ee 0%, #6366f1 28%, #c084fc 55%, #ec4899 78%, #22d3ee 100%);
+  opacity: .92;
   z-index: 0;
   pointer-events: none;
   -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
@@ -9311,24 +9311,56 @@
 }
 
 
-/* Neon colour travels along the actual rounded-rectangle perimeter only during interaction. */
-.worldCastleHub .mapRoundBtnGlowActive::before {
-  opacity: 1;
-  animation: mapNeonSpin .95s linear infinite;
+/* Keep the app's cyan-indigo-violet-pink palette vivid but contained inside each button. */
+.worldCastleHub .mapRoundBtn {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  clip-path: inset(0 round 18px);
+  background: linear-gradient(135deg, rgba(18, 35, 69, .98), rgba(35, 25, 72, .98) 55%, rgba(65, 24, 76, .96)) !important;
+  border: 1px solid rgba(129, 140, 248, .52);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.12), 0 4px 13px rgba(0,0,0,.34);
+  transition: background .22s ease, box-shadow .22s ease, border-color .22s ease;
+}
+.worldCastleHub .mapRoundBtn::before {
+  opacity: .95;
+  z-index: 0;
+}
+.worldCastleHub .mapRoundBtn > *:not(.mapRoundBtnRipple) {
+  position: relative;
+  z-index: 2;
 }
 .worldCastleHub .mapRoundBtnGlowActive {
-  box-shadow:
-    0 0 13px rgba(56, 189, 248, .48),
-    0 0 20px rgba(236, 72, 153, .34),
-    0 4px 14px rgba(0, 0, 0, .4);
+  border-color: rgba(103, 232, 249, .95);
+  background: linear-gradient(135deg, rgba(14, 116, 144, .98), rgba(67, 56, 202, .98) 52%, rgba(157, 23, 77, .96)) !important;
+  box-shadow: inset 0 0 18px rgba(103, 232, 249, .14), 0 0 15px rgba(34, 211, 238, .36), 0 0 22px rgba(192, 132, 252, .25);
+}
+.worldCastleHub .mapRoundBtnGlowActive::before {
+  opacity: 1;
+  background: linear-gradient(115deg, #67e8f9, #818cf8, #e879f9, #f472b6, #67e8f9);
+  filter: drop-shadow(0 0 3px rgba(103,232,249,.7));
+}
+.worldCastleHub .mapRoundBtnRipple {
+  position: absolute;
+  z-index: 1;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  pointer-events: none;
+  transform: translate(-50%, -50%) scale(0);
+  background: radial-gradient(circle, rgba(103,232,249,.52) 0%, rgba(129,140,248,.34) 38%, rgba(232,121,249,.2) 62%, transparent 72%);
+  box-shadow: 0 0 16px rgba(103,232,249,.25);
+  animation: allianceButtonWaterRipple .72s cubic-bezier(.16,.72,.24,1) forwards;
+}
+@keyframes allianceButtonWaterRipple {
+  0% { transform: translate(-50%, -50%) scale(0); opacity: .9; }
+  65% { opacity: .55; }
+  100% { transform: translate(-50%, -50%) scale(13); opacity: 0; }
 }
 .worldCastleHub .mapRoundBtnActive:not(.mapRoundBtnGlowActive)::before {
-  opacity: 0;
+  opacity: .95;
   animation: none;
 }
 @media (prefers-reduced-motion: reduce) {
-  .worldCastleHub .mapRoundBtnGlowActive::before {
-    animation: none;
-    opacity: 1;
-  }
+  .worldCastleHub .mapRoundBtnRipple { animation-duration: .01ms; }
 }
