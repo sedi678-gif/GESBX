@@ -8,6 +8,10 @@ export interface MessageData {
   createdAt: number;
   allianceId?: string;
   kind?: 'system' | 'user';
+  liveMatchId?: string;
+  liveVoiceOwnerPlayerId?: string;
+  liveFighterName?: string;
+  liveOpponentName?: string;
 }
 
 export type ChatChannel = 'global' | 'alliance';
