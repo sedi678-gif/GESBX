@@ -26,6 +26,7 @@ const MAX_ONLINE_SCAN = 12;
 const MAX_OFFLINE_SCAN = 30;
 const PRESENCE_STALE_MS = 45_000;
 const ENERGY = 35;
+const MAX_DEFENSE_SEQUENCE = 11;
 const ATTACK_COOLDOWN_MS = 3 * 60 * 60 * 1000;
 const ARENA_CARD_IDS = ['sehrbaz', '2x', 'qaya', 'casus', 'duman', 'joker', 'guzgu', 'tikanli', 'ogru', 'felaket', 'qutb'];
 const DEFAULT_DEFENSE_LOADOUT = ['ogru', 'felaket', 'qutb', 'guzgu', 'duman'];
@@ -161,7 +162,7 @@ function arenaDefenseLoadout(player, playerId, matchId) {
     if (!ARENA_CARD_IDS.includes(id)) continue;
     const nextCount = (counts.get(id) || 0) + 1;
     const nextEnergy = energyCost + (ARENA_CARD_COSTS[id] || 0);
-    if (nextCount > 3 || sequence.length >= 11 || nextEnergy > ENERGY) continue;
+    if (nextCount > 3 || sequence.length >= MAX_DEFENSE_SEQUENCE || nextEnergy > ENERGY) continue;
     counts.set(id, nextCount);
     sequence.push(id);
     energyCost = nextEnergy;
@@ -534,7 +535,7 @@ async function listOfflineSoloArenaOpponents({ uid, payload }) {
         hasDefenseLoadout: (() => {
           const stored = Array.isArray(player.arenaDefenseLoadout) ? player.arenaDefenseLoadout : player.defenseLoadout;
           const valid = Array.isArray(stored) ? stored.filter((id) => ARENA_CARD_IDS.includes(String(id))) : [];
-          return valid.length >= 1 && valid.length <= 11;
+          return valid.length >= 1 && valid.length <= MAX_DEFENSE_SEQUENCE;
         })(),
       });
     });
