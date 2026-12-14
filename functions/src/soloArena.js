@@ -575,13 +575,13 @@ async function startOfflineSoloArenaMatch({ uid, payload }) {
       offlineOpponentId: away.playerId,
       createdAt: FieldValue.serverTimestamp(),
     });
-    tx.create(targetCooldownRef, {
+    tx.set(targetCooldownRef, {
       targetPlayerId: away.playerId,
       lastAttackerPlayerId: home.playerId,
       matchId: matchRef.id,
       cooldownUntil: now + ATTACK_COOLDOWN_MS,
       createdAt: now,
-    });
+    }, { merge: true });
     tx.set(ownTicketRef, {
       state: 'matched', playerId: own.playerId, playerName: displayName(own.player, own.playerId),
       matchId: matchRef.id, opponentName: displayName(target, targetId),
