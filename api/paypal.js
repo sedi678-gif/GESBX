@@ -68,6 +68,12 @@ function zegoUserId(raw) {
   return value.slice(0, 32);
 }
 
+function expectedArenaVoiceRoomId(matchId, allianceId, voiceOwnerPlayerId) {
+  const raw = `${String(matchId || '').trim()}_${String(allianceId || '').trim()}_${String(voiceOwnerPlayerId || '').trim()}`;
+  const body = raw.replace(/[^a-zA-Z0-9_]/g, '') || 'r';
+  return `arena_${body}`.replace(/[^a-zA-Z0-9_]/g, '').slice(0, 64);
+}
+
 function makeZegoToken04(userId, roomId) {
   if (Buffer.byteLength(ZEGO_SERVER_SECRET, 'utf8') !== 32) {
     throw new Error('ZEGO_SERVER_SECRET must be 32 bytes.');
@@ -272,7 +278,9 @@ async function zegoTokenApi(req, res) {
         const ownerIsAway = Array.isArray(arenaMatch.awayPlayerIds) && arenaMatch.awayPlayerIds.includes(voiceOwnerPlayerId);
         const ownerAllianceMatches = (ownerIsHome && allianceId === String(arenaMatch.homeAllianceId || ''))
           || (ownerIsAway && allianceId === String(arenaMatch.awayAllianceId || ''));
-        if (player.firebaseUid !== decoded.uid || String(player.allianceId || '') !== allianceId
+        const expectedRoomId = expectedArenaVoiceRoomId(matchId, allianceId, voiceOwnerPlayerId);
+        if (roomId !== expectedRoomId
+          || player.firebaseUid !== decoded.uid || String(player.allianceId || '') !== allianceId
           || String(owner.allianceId || '') !== allianceId || !ownerAllianceMatches
           || ![String(arenaMatch.homeAllianceId || ''), String(arenaMatch.awayAllianceId || '')].includes(allianceId)
           || arenaMatch.status !== 'active' || arenaMatch.gameMode !== '1v1') {
