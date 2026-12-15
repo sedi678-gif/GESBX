@@ -65,6 +65,22 @@ export const ALLIANCE_ICON_GROUPS = [
       { id: 'sparta-10', label: 'Sparta 10', src: '/alliance-icons/Sparta/IMG-20261215-WA0069.jpg' },
     ],
   },
+  {
+    id: 'doyuscu',
+    label: 'Döyüşçü',
+    icons: [
+      { id: 'doyuscu-01', label: 'Döyüşçü 01', src: '/alliance-icons/Döyüşçü/IMG-20261215-WA0070.jpg' },
+      { id: 'doyuscu-02', label: 'Döyüşçü 02', src: '/alliance-icons/Döyüşçü/IMG-20261215-WA0071.jpg' },
+      { id: 'doyuscu-03', label: 'Döyüşçü 03', src: '/alliance-icons/Döyüşçü/IMG-20261215-WA0072.jpg' },
+      { id: 'doyuscu-04', label: 'Döyüşçü 04', src: '/alliance-icons/Döyüşçü/IMG-20261215-WA0073.jpg' },
+      { id: 'doyuscu-05', label: 'Döyüşçü 05', src: '/alliance-icons/Döyüşçü/IMG-20261215-WA0074.jpg' },
+      { id: 'doyuscu-06', label: 'Döyüşçü 06', src: '/alliance-icons/Döyüşçü/IMG-20261215-WA0075.jpg' },
+      { id: 'doyuscu-07', label: 'Döyüşçü 07', src: '/alliance-icons/Döyüşçü/IMG-20261215-WA0076.jpg' },
+      { id: 'doyuscu-08', label: 'Döyüşçü 08', src: '/alliance-icons/Döyüşçü/IMG-20261215-WA0077.jpg' },
+      { id: 'doyuscu-09', label: 'Döyüşçü 09', src: '/alliance-icons/Döyüşçü/IMG-20261215-WA0078.jpg' },
+      { id: 'doyuscu-10', label: 'Döyüşçü 10', src: '/alliance-icons/Döyüşçü/IMG-20261215-WA0079.jpg' },
+    ],
+  },
 ] as const satisfies ReadonlyArray<{
   id: string;
   label: string;
