@@ -8175,3 +8175,15 @@
   margin: 4px 0 14px;
 }
 .allianceInfoIdentity h3 { min-width: 0; margin: 0; }
+
+
+/* Original 1024px alliance artwork: render directly without SVG sprite downsampling. */
+.allianceIconAvatar img,
+.allianceIconHeadImage img,
+.allianceIconOptionImage img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  image-rendering: auto;
+}
