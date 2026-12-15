@@ -1,4 +1,4 @@
-export type ProfileCropKind = 'avatar' | 'banner' | 'flag';
+export type ProfileCropKind = 'avatar' | 'banner';
 
 export interface CropExportOptions {
   kind: ProfileCropKind;
@@ -86,7 +86,7 @@ export async function exportProfileCrop(
   cropW = Math.min(cropW, img.naturalWidth - cropX);
   cropH = Math.min(cropH, img.naturalHeight - cropY);
 
-  const outW = kind === 'avatar' ? 640 : kind === 'flag' ? 360 : 1200;
+  const outW = kind === 'avatar' ? 640 : 1200;
   const outH =
     kind === 'avatar' ? 640 : Math.round(outW * (frameHeight / frameWidth));
 
@@ -101,13 +101,12 @@ export async function exportProfileCrop(
   const blob = await new Promise<Blob>((resolve, reject) => {
     canvas.toBlob(
       (b) => (b ? resolve(b) : reject(new Error('Şəkil sıxıla bilmədi.'))),
-      kind === 'flag' ? 'image/png' : 'image/jpeg',
-      kind === 'avatar' ? 0.88 : kind === 'flag' ? undefined : 0.82
+      'image/jpeg',
+      kind === 'avatar' ? 0.88 : 0.82
     );
   });
 
-  const name =
-    kind === 'avatar' ? 'avatar.jpg' : kind === 'flag' ? 'flag.png' : 'banner.jpg';
-  const mimeType = kind === 'flag' ? 'image/png' : 'image/jpeg';
+  const name = kind === 'avatar' ? 'avatar.jpg' : 'banner.jpg';
+  const mimeType = 'image/jpeg';
   return new File([blob], name, { type: mimeType, lastModified: Date.now() });
 }
