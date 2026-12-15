@@ -12,7 +12,7 @@ export interface MessageData {
 
 export type ChatChannel = 'global' | 'alliance';
 
-export type AllianceIconId = 'viking-01' | 'viking-02' | 'viking-03' | 'viking-04' | 'viking-05' | 'viking-06' | 'viking-07' | 'viking-08' | 'viking-09' | 'viking-10' | 'misir-01' | 'misir-02' | 'misir-03' | 'misir-04' | 'misir-05' | 'misir-06' | 'misir-07' | 'misir-08' | 'misir-09' | 'misir-10' | 'yunan-01' | 'yunan-02' | 'yunan-03' | 'yunan-04' | 'yunan-05' | 'yunan-06' | 'yunan-07' | 'yunan-08' | 'yunan-09' | 'yunan-10' | 'sparta-01' | 'sparta-02' | 'sparta-03' | 'sparta-04' | 'sparta-05' | 'sparta-06' | 'sparta-07' | 'sparta-08' | 'sparta-09' | 'sparta-10';
+export type AllianceIconId = 'viking-01' | 'viking-02' | 'viking-03' | 'viking-04' | 'viking-05' | 'viking-06' | 'viking-07' | 'viking-08' | 'viking-09' | 'viking-10' | 'misir-01' | 'misir-02' | 'misir-03' | 'misir-04' | 'misir-05' | 'misir-06' | 'misir-07' | 'misir-08' | 'misir-09' | 'misir-10' | 'yunan-01' | 'yunan-02' | 'yunan-03' | 'yunan-04' | 'yunan-05' | 'yunan-06' | 'yunan-07' | 'yunan-08' | 'yunan-09' | 'yunan-10' | 'sparta-01' | 'sparta-02' | 'sparta-03' | 'sparta-04' | 'sparta-05' | 'sparta-06' | 'sparta-07' | 'sparta-08' | 'sparta-09' | 'sparta-10' | 'doyuscu-01' | 'doyuscu-02' | 'doyuscu-03' | 'doyuscu-04' | 'doyuscu-05' | 'doyuscu-06' | 'doyuscu-07' | 'doyuscu-08' | 'doyuscu-09' | 'doyuscu-10';
 
 export interface AllianceData {
   id: string;
