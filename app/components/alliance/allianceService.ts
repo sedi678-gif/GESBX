@@ -12,11 +12,9 @@ import {
 import { getRegionCoords } from './regionCoords';
 import {
   AllianceData,
-  AllianceFlagConfig,
   PlayerProfile,
   EMPTY_PLAYER_COSMETICS,
 } from './types';
-import { normalizeAllianceFlag } from './allianceFlagConfig';
 import {
   BATTLE_CARDS_SCHEMA_VERSION,
   EMPTY_BATTLE_CARDS,
@@ -234,35 +232,6 @@ export const sendChatMessage = async (
 
   await addDoc(collection(db, collectionName), payload);
 };
-
-export async function updateAllianceFlag(
-  allianceId: string,
-  flag: AllianceFlagConfig,
-  actorId: string,
-  options: LeaderCheckOptions = {}
-): Promise<AllianceFlagConfig> {
-  const allianceRef = doc(db, 'alliances', allianceId);
-  const normalized = normalizeAllianceFlag(flag);
-  if (normalized.imageUrl?.startsWith('blob:')) {
-    delete normalized.imageUrl;
-    delete normalized.imageUpdatedAt;
-  }
-
-  const knownLeader = options.isLeaderProfile === true;
-  if (!knownLeader) {
-    const snap = await withTimeout(getDoc(allianceRef), 4_000, 'İttifaq oxunmadı.');
-    if (!snap.exists()) throw new Error('İttifaq tapılmadı');
-    const data = { id: snap.id, ...snap.data() } as AllianceData;
-    if (!isAllianceLeader(data, actorId, options)) {
-      throw new Error('Yalnız lider bayrağı dəyişə bilər');
-    }
-  }
-
-  const patch: { flag: AllianceFlagConfig } = { flag: normalized };
-
-  await callSecureFunction('updateAllianceFlag', { userId: actorId, allianceId, flag: patch.flag });
-  return normalized;
-}
 
 export async function updateAllianceName(
   allianceId: string,
