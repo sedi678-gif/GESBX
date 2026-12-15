@@ -2202,7 +2202,7 @@ function ProfilePageContent() {
               )}
               <textarea
                 ref={postTitleTextareaRef}
-                placeholder="Açıqlama yaz"
+                placeholder="Açıqlama yaz..."
                 value={newPostTitle}
                 onChange={(e) => setNewPostTitle(e.target.value)}
                 className={socialStyles.input}
