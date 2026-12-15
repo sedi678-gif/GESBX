@@ -26,6 +26,7 @@ import {
   type ArenaMatchState,
   type ArenaPresenceState,
 } from './match';
+import { createLocalBotMatch, LOCAL_ARENA_HUMAN_ID, playLocalBotCard, playLocalBotTurn } from './localBotBattle';
 import { ARENA_PRESENCE_HEARTBEAT_MS, canArenaPlayerControl, isArenaPlayerOffline } from './match/presencePolicy';
 import { matchToArenaView } from './match/matchView';
 import { officialArenaFinishReason } from './match/completion';
@@ -43,7 +44,9 @@ interface ArenaScreenProps {
   viewerName?: string | null;
 }
 
-export default function ArenaScreen({ onClose, view, matchId, playerId, allianceId, voiceOwnerPlayerId: requestedVoiceOwnerId, viewerName }: ArenaScreenProps) {
+export default function ArenaScreen({ onClose, view, matchId, playerId: suppliedPlayerId, allianceId, voiceOwnerPlayerId: requestedVoiceOwnerId, viewerName }: ArenaScreenProps) {
+  const localMode = !matchId && !view;
+  const playerId = localMode ? LOCAL_ARENA_HUMAN_ID : suppliedPlayerId;
   const [match, setMatch] = useState<ArenaMatchState | null>(null);
   const [presence, setPresence] = useState<Record<string, ArenaPresenceState>>({});
   const [serverNow, setServerNow] = useState(0);
@@ -53,6 +56,36 @@ export default function ArenaScreen({ onClose, view, matchId, playerId, alliance
   const offlineLoadoutLocks = useRef(new Set<string>());
   const xpSettleRequestLocks = useRef(new Set<string>());
   const latestScoreTick = match?.scoreHistory?.[match.scoreHistory.length - 1] || null;
+
+  // No match ID means an isolated, entirely client-side practice table.
+  useEffect(() => {
+    if (!localMode) return;
+    const initial = createLocalBotMatch(viewerName || 'Sən');
+    const now = Date.now();
+    setMatch(initial);
+    setServerNow(now);
+    setPresence({
+      [LOCAL_ARENA_HUMAN_ID]: { playerId: LOCAL_ARENA_HUMAN_ID, online: true, updatedAt: now },
+      'local-bot': { playerId: 'local-bot', online: true, updatedAt: now },
+    });
+  }, [localMode, viewerName]);
+
+  useEffect(() => {
+    if (!localMode) return;
+    const timer = window.setInterval(() => setServerNow(Date.now()), 1000);
+    return () => window.clearInterval(timer);
+  }, [localMode]);
+
+  useEffect(() => {
+    if (!localMode || !match || match.status !== 'active' || match.currentTurn !== 'local-bot') return;
+    const timer = window.setTimeout(() => {
+      setMatch((current) => {
+        if (!current || current.status !== 'active' || current.currentTurn !== 'local-bot') return current;
+        return playLocalBotTurn(current);
+      });
+    }, 850);
+    return () => window.clearTimeout(timer);
+  }, [localMode, match?.currentTurn, match?.turnSeq, match?.status]);
 
   const proxyTargetId = useMemo(() => {
     if (!match || !playerId || serverNow <= 0) return null;
@@ -218,12 +251,17 @@ export default function ArenaScreen({ onClose, view, matchId, playerId, alliance
   const lastMeta = last && isArenaCardId(last.cardId) ? arenaCardMeta(last.cardId) : null;
 
   async function onPlayCard(cardId: string, mode?: 'earthquake' | 'tsunami' | 'fire' | 'ice') {
-    if (!matchId || !playerId || match?.phase !== 'combat' || match.status !== 'active') return;
+    if (!playerId || match?.phase !== 'combat' || match.status !== 'active') return;
     if ((cardId === 'felaket' || cardId === 'qutb') && !mode) {
       setPendingModeCard(cardId);
       return;
     }
     setPendingModeCard(null);
+    if (localMode) {
+      setMatch((current) => current ? playLocalBotCard(current, playerId, cardId, mode) : current);
+      return;
+    }
+    if (!matchId) return;
     try {
       await playArenaCard({
         matchId,
@@ -239,7 +277,7 @@ export default function ArenaScreen({ onClose, view, matchId, playerId, alliance
   }
 
   async function onReactionClick() {
-    if (!matchId || !playerId || !ui.clickEvent.reactionId || match?.status !== 'active') return;
+    if (localMode || !matchId || !playerId || !ui.clickEvent.reactionId || match?.status !== 'active') return;
     try {
       await submitArenaReactionClick({
         matchId,
@@ -298,6 +336,7 @@ export default function ArenaScreen({ onClose, view, matchId, playerId, alliance
   return (
     <div className={styles.body}>
       <ArenaHeader view={ui} onClose={onClose} />
+      {localMode ? <p className={styles.waiting}>SINAQ REJİMİ · AI rəqib · Firebase sorğusu və XP/reytinq yazılışı yoxdur</p> : null}
       {isSpectator ? (
         <p role="status" className={styles.waiting}>Tamaşaçı rejimi · {match?.displayNames[voiceOwnerPlayerId] || 'İttifaq döyüşçüsü'} izlənilir. Kart oynamaq mümkün deyil.</p>
       ) : null}
