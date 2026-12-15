@@ -6070,3 +6070,42 @@
   border-radius: 12px;
   resize: vertical;
 }
+
+
+/* Hard-separate each control in the chat actions sheet; prevent overlap on mobile. */
+.msgHubPage .chatActionsSheet {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  justify-content: flex-start !important;
+  gap: 14px !important;
+}
+.msgHubPage .chatActionsSheet > .chatActionItem,
+.msgHubPage .chatActionsSheet > .chatReportInput {
+  position: relative !important;
+  inset: auto !important;
+  float: none !important;
+  transform: none !important;
+  flex: 0 0 auto !important;
+  align-self: stretch !important;
+  clear: both !important;
+  display: flex !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  box-sizing: border-box !important;
+  margin: 0 !important;
+}
+.msgHubPage .chatActionsSheet > .chatActionItem {
+  min-height: 48px !important;
+  height: auto !important;
+  padding: 12px 14px !important;
+  line-height: 1.35 !important;
+}
+.msgHubPage .chatActionsSheet > .chatReportInput {
+  display: block !important;
+  min-height: 96px !important;
+  height: 96px !important;
+  padding: 12px 14px !important;
+  line-height: 1.4 !important;
+  resize: none !important;
+}
