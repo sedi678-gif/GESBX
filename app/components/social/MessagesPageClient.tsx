@@ -123,6 +123,8 @@ const CHAT_WALLPAPERS = [
   { id: 'geometry', name: 'Bənövşəyi', background: '#51427F' },
   { id: 'desert', name: 'Kəhrəba', background: '#866044' },
   { id: 'city', name: 'Polad mavisi', background: '#49627D' },
+  { id: 'black', name: 'Qara', background: '#080A10' },
+  { id: 'white', name: 'Ağ', background: '#F4F5F8' },
 ];
 
 interface ChatItem {
