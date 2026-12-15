@@ -646,3 +646,24 @@
     animation: none;
   }
 }
+
+
+
+/* Light appearance for product cards and shop preview surfaces. */
+:global([data-theme="light"]) .productCard {
+  background: linear-gradient(165deg, #fff, #f1f5f9);
+  border-color: rgba(100,116,139,.2);
+  box-shadow: 0 8px 22px rgba(30,41,59,.07);
+}
+:global([data-theme="light"]) .productName,
+:global([data-theme="light"]) .shopPreviewHeader h2 { color: #172033; }
+:global([data-theme="light"]) .productDesc,
+:global([data-theme="light"]) .shopPreviewNote { color: #64748b; }
+:global([data-theme="light"]) .shopPreviewPanel {
+  background: linear-gradient(155deg, #fff, #eef2ff 75%);
+  border-color: rgba(99,102,241,.22);
+}
+:global([data-theme="light"]) .shopPreviewClose {
+  color: #334155;
+  background: rgba(148,163,184,.14);
+}
