@@ -745,9 +745,9 @@
   margin: 14px 16px 0;
   padding: 14px 8px;
   border-radius: 18px;
-  background: rgba(15, 15, 15, 0.96);
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18);
+  background: linear-gradient(135deg, rgba(37, 99, 235, 0.34) 0%, rgba(91, 63, 170, 0.42) 52%, rgba(109, 78, 190, 0.34) 100%);
+  border: 1px solid rgba(167, 139, 250, 0.34);
+  box-shadow: 0 5px 18px rgba(48, 38, 110, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.08);
 }
 
 .statPill {
