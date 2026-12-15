@@ -20,8 +20,6 @@ interface ProfilePhotoEditorModalProps {
 const VIEW_W = 320;
 const AVATAR_FRAME = 240;
 const BANNER_FRAME_H = 96;
-const FLAG_FRAME_W = 280;
-const FLAG_FRAME_H = 196;
 
 export default function ProfilePhotoEditorModal({
   open,
@@ -46,13 +44,10 @@ export default function ProfilePhotoEditorModal({
     if (kind === 'avatar') {
       return { w: AVATAR_FRAME, h: AVATAR_FRAME };
     }
-    if (kind === 'flag') {
-      return { w: FLAG_FRAME_W, h: FLAG_FRAME_H };
-    }
     return { w: VIEW_W - 24, h: BANNER_FRAME_H };
   }, [kind]);
 
-  const viewH = kind === 'avatar' ? 300 : kind === 'flag' ? 240 : 200;
+  const viewH = kind === 'avatar' ? 300 : 200;
 
   useEffect(() => {
     if (!open || !file) {
@@ -184,11 +179,7 @@ export default function ProfilePhotoEditorModal({
       >
         <div className={profileStyles.photoEditorHeader}>
           <h3>
-            {kind === 'avatar'
-              ? '📷 Profil şəkli düzəlt'
-              : kind === 'flag'
-                ? '🏴 Bayraq şəkli düzəlt'
-                : '🖼️ Qapaq şəkli düzəlt'}
+            {kind === 'avatar' ? '📷 Profil şəkli düzəlt' : '🖼️ Qapaq şəkli düzəlt'}
           </h3>
           <button type="button" className={profileStyles.photoEditorClose} onClick={handleClose} disabled={busy} aria-label="Bağla">✕</button>
         </div>
