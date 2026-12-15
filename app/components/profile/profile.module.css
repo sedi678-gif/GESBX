@@ -2294,3 +2294,33 @@
     animation: none;
   }
 }
+
+
+
+/* Light appearance for the profile page; retain the animated gradient frame. */
+:global([data-theme="light"]) .profileWorld {
+  background: linear-gradient(160deg, #f8fafc 0%, #eef2ff 52%, #f1f5f9 100%) !important;
+  color: #172033;
+}
+:global([data-theme="light"]) .profileWorld .profileFrame .heroSection {
+  background: #fff;
+}
+:global([data-theme="light"]) .profileWorld .postsPanel,
+:global([data-theme="light"]) .profileWorld .glassCard {
+  color: #172033;
+  background: rgba(255,255,255,.94);
+  border-color: rgba(99,102,241,.17);
+  box-shadow: 0 5px 20px rgba(30,41,59,.06);
+}
+:global([data-theme="light"]) .profileWorld .profileMeta,
+:global([data-theme="light"]) .profileWorld .profileBio { color: #475569; }
+:global([data-theme="light"]) .profileWorld .profileName,
+:global([data-theme="light"]) .profileWorld .postsSectionTitle,
+:global([data-theme="light"]) .profileWorld .glassCardHeader,
+:global([data-theme="light"]) .profileWorld .glassCardBody { color: #172033; }
+:global([data-theme="light"]) .profileWorld .walletLux {
+  background: linear-gradient(135deg, rgba(251,191,36,.16), rgba(236,72,153,.09));
+  color: #422006;
+}
+:global([data-theme="light"]) .profileWorld .walletLabel,
+:global([data-theme="light"]) .profileWorld .walletAmount { color: #422006; }
