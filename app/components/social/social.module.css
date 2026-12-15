@@ -5934,3 +5934,31 @@
 .shareSheet .shareCopyBtn {
   color: #f4f1ff;
 }
+
+
+/* Message attachment actions: matching blue-violet SVG gradient, uniform icon sizing. */
+.msgHubPage .waAttachIcon {
+  width: 56px;
+  height: 56px;
+  border-radius: 17px;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(140deg, rgba(91, 151, 220, .16), rgba(145, 112, 211, .19));
+  border: 1px solid rgba(173, 157, 235, .28);
+  box-shadow: 0 4px 13px rgba(19, 24, 54, .16), inset 0 1px 0 rgba(255,255,255,.08);
+}
+.msgHubPage .waAttachSvg {
+  display: block;
+  width: 27px;
+  height: 27px;
+  overflow: visible;
+  filter: drop-shadow(0 1px 3px rgba(139, 125, 230, .24));
+}
+.msgHubPage .waAttachLabel {
+  color: #d8d1f0;
+  font-weight: 650;
+}
+.msgHubPage .waAttachItem:active .waAttachIcon {
+  background: linear-gradient(140deg, rgba(91, 151, 220, .25), rgba(145, 112, 211, .28));
+  border-color: rgba(190, 174, 248, .48);
+}
