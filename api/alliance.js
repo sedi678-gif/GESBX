@@ -138,10 +138,6 @@ async function createAlliance(req, res) {
       score: 50,
       members: [playerId],
       createdAt: now,
-      flag: {
-        backgroundColor: '#7f1d1d', accentColor: '#fbbf24', thirdColor: '#f8fafc',
-        emblem: '🦁', pattern: 'canton', shape: 'rect',
-      },
       fortressLevel: 1,
       fortressQualifyingMs: 0,
     };
