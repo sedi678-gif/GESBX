@@ -54,8 +54,7 @@ export default function AllianceIconPicker() {
         type="button"
         className={styles.allianceIconHeadBtn}
         onClick={() => { setError(''); setVikingOpen(false); setOpen(true); }}
-        disabled={!canEdit}
-        aria-label={canEdit ? 'İttifaq ikonunu seç' : 'İttifaq ikonu'}
+        aria-label={canEdit ? 'İttifaq ikonunu seç' : 'İttifaq ikonlarına bax'}
         title={canEdit ? 'İttifaq ikonunu dəyiş' : 'İttifaq ikonu'}
       >
         <span className={styles.allianceIconHeadImage}>
