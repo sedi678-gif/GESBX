@@ -2182,7 +2182,7 @@ function ProfilePageContent() {
               {filePreviewUrl ? (
                 <div style={{ position: 'relative', width: '100%', maxHeight: '42dvh', minHeight: 190, overflow: 'hidden', borderRadius: 20, marginBottom: 13, background: 'rgba(8, 12, 28, .72)', border: '1px solid rgba(167, 139, 250, .24)' }}>
                   {newPostType === 'video' ? (
-                    <video src={filePreviewUrl} style={{ width: '100%', maxHeight: '42dvh', minHeight: 190, objectFit: 'contain', display: 'block' }} controls playsInline />
+                    <video src={filePreviewUrl} autoPlay muted loop playsInline preload="auto" style={{ width: '100%', maxHeight: '42dvh', minHeight: 190, objectFit: 'contain', display: 'block' }} />
                   ) : (
                     <img src={filePreviewUrl} alt="Paylaşım önizləməsi" style={{ width: '100%', maxHeight: '42dvh', minHeight: 190, objectFit: 'contain', display: 'block' }} />
                   )}
