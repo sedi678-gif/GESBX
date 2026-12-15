@@ -6009,3 +6009,28 @@
   background: linear-gradient(140deg, rgba(91, 151, 220, .25), rgba(145, 112, 211, .28));
   border-color: rgba(190, 174, 248, .48);
 }
+
+/* Messenger bubbles follow the app theme: sender purple, receiver blue. */
+.msgHubPage .bubbleMine {
+  background: linear-gradient(135deg, #6036a8 0%, #7546c8 100%) !important;
+  color: #fbf8ff !important;
+  border: 1px solid rgba(205, 177, 255, 0.42) !important;
+  box-shadow: 0 3px 12px rgba(65, 35, 116, 0.24) !important;
+}
+
+.msgHubPage .bubbleTheirs {
+  background: linear-gradient(135deg, #245d9d 0%, #2878b8 100%) !important;
+  color: #f4faff !important;
+  border: 1px solid rgba(153, 207, 255, 0.38) !important;
+  box-shadow: 0 3px 12px rgba(22, 65, 112, 0.22) !important;
+}
+
+.msgHubPage .bubbleMine .bubbleTime,
+.msgHubPage .bubbleMine .bubbleMeta {
+  color: rgba(250, 244, 255, 0.76) !important;
+}
+
+.msgHubPage .bubbleTheirs .bubbleTime,
+.msgHubPage .bubbleTheirs .bubbleMeta {
+  color: rgba(239, 248, 255, 0.76) !important;
+}
