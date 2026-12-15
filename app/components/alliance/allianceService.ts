@@ -12,6 +12,7 @@ import {
 import { getRegionCoords } from './regionCoords';
 import {
   AllianceData,
+  AllianceIconId,
   PlayerProfile,
   EMPTY_PLAYER_COSMETICS,
 } from './types';
@@ -232,6 +233,31 @@ export const sendChatMessage = async (
 
   await addDoc(collection(db, collectionName), payload);
 };
+
+
+export async function updateAllianceIcon(
+  allianceId: string,
+  iconId: AllianceIconId,
+  actorId: string,
+  options: LeaderCheckOptions = {}
+): Promise<AllianceIconId> {
+  if (!/^viking-(0[1-9]|10)$/.test(iconId)) {
+    throw new Error('İkon seçimi etibarsızdır.');
+  }
+  const allianceRef = doc(db, 'alliances', allianceId);
+  const snap = await withTimeout(getDoc(allianceRef), 4_000, 'İttifaq oxunmadı.');
+  if (!snap.exists()) throw new Error('İttifaq tapılmadı');
+  const data = { id: snap.id, ...snap.data() } as AllianceData;
+  if (!isAllianceLeader(data, actorId, options)) {
+    throw new Error('İttifaq ikonunu yalnız lider dəyişə bilər.');
+  }
+  await withTimeout(
+    updateDoc(allianceRef, { iconId }),
+    8_000,
+    'İttifaq ikonu yadda saxlanmadı. İnterneti yoxlayıb yenidən cəhd edin.'
+  );
+  return iconId;
+}
 
 export async function updateAllianceName(
   allianceId: string,
