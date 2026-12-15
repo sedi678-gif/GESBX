@@ -228,7 +228,7 @@ io.on('connection', (socket) => {
 
   socket.on('get_user_status', async (userId) => {
     const profileId = String(userId || '').trim();
-    if (!profileId || !/^\\d{1,20}$/.test(profileId)) return;
+    if (!profileId || !/^\d{1,20}$/.test(profileId)) return;
     if (!await getProfileForToken(profileId, socket.data.firebaseIdToken, socket.data.authUserId)) return;
     try {
       const snapshot = await getAdminFirestore().doc(`user_presence/${profileId}`).get();
