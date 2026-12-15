@@ -486,7 +486,7 @@ export async function completeArenaMatch(input: { matchId: string }): Promise<Ar
 }
 
 export async function persistArenaMatchRewards(match: ArenaMatchState): Promise<ArenaRewardRecord[]> {
-  if (match.status !== 'closed' || !match.result || match.result.status !== 'COMPLETED' || match.offlineOpponentId) return [];
+  if (match.status !== 'closed' || !match.result || match.result.status !== 'COMPLETED') return [];
   await requireFirebaseAuth();
   const award = httpsCallable<{ matchId: string }, { rewards: ArenaRewardRecord[] }>(functions, 'awardArenaMatchRewards');
   const result = await award({ matchId: sanitizeBattleId(match.matchId) });
