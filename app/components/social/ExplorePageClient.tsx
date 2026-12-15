@@ -870,15 +870,20 @@ playsInline
 
       {showShareSheet && (
         <div className={styles.modalOverlay} onClick={() => setShowShareSheet(false)}>
-          <div className={styles.modalSheet} onClick={(e) => e.stopPropagation()}>
+          <div className={`${styles.modalSheet} ${styles.shareSheet}`} onClick={(e) => e.stopPropagation()}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
               <h2 className={styles.modalTitle}>Paylaşımı göndər</h2>
               <button type="button" className={styles.commentsCloseBtn} onClick={() => setShowShareSheet(false)} aria-label="Bağla">✕</button>
             </div>
-            <p style={{ color: '#94a3b8', fontSize: 12 }}>WhatsApp, Telegram, Gmail, Facebook, Quick Share və telefonda olan digər tətbiqlərə göndərin.</p>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, margin: '12px 0 16px' }}>
-              <button type="button" className={styles.secondaryBtn} onClick={() => void shareOutsideGesbx()} style={{ minHeight: 58, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
-                <span style={{ fontSize: 21 }}>↗</span><span>Digər tətbiqlərdə paylaş</span>
+              <button type="button" className={`${styles.secondaryBtn} ${styles.shareOutsideBtn}`} onClick={() => void shareOutsideGesbx()} style={{ minHeight: 58, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+                <svg aria-hidden="true" viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="url(#shareArrowGradient)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <defs><linearGradient id="shareArrowGradient" x1="0" y1="0" x2="24" y2="24" gradientUnits="userSpaceOnUse"><stop stopColor="#60a5fa" /><stop offset="1" stopColor="#c084fc" /></linearGradient></defs>
+                  <path d="M14 4h6v6" />
+                  <path d="M20 4 10 14" />
+                  <path d="M18 13v5a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h5" />
+                </svg>
+                <span>Digər tətbiqlərdə paylaş</span>
               </button>
               <button type="button" className={styles.secondaryBtn} onClick={() => void copyShareLink()} style={{ minHeight: 58, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
                 <span style={{ fontSize: 21 }}>🔗</span><span>Bağlantını kopyala</span>
