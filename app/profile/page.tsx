@@ -1278,8 +1278,6 @@ function ProfilePageContent() {
     setFilePreviewUrl('');
     setIsUploadModalOpen(true);
     void ensureFirebaseAuth();
-    // Open the phone camera immediately; the composer remains available when the user returns.
-    window.setTimeout(() => postPhotoCameraInputRef.current?.click(), 220);
   };
 
   const handlePostFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
