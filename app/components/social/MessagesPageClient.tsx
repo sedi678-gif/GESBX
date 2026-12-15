@@ -86,6 +86,9 @@ import {
   onChatDelete,
   onChatClear,
   onChatEdit,
+  onUserStatusChange,
+  onUserStatusSnapshot,
+  requestUserStatus,
 } from '@/app/lib/messageSocketService';
 import { CallType } from '@/app/lib/callService';
 import { AppUserProfile } from '@/app/lib/socialTypes';
@@ -120,6 +123,19 @@ interface ChatItem {
   time: string;
   isArchived?: boolean;
   unreadCount?: number;
+}
+
+function formatPresenceTime(ts: number): string {
+  if (!ts) return '';
+  const date = new Date(ts);
+  const now = new Date();
+  const sameDay = date.getFullYear() === now.getFullYear() && date.getMonth() === now.getMonth() && date.getDate() === now.getDate();
+  const yesterday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);
+  const isYesterday = date.getFullYear() === yesterday.getFullYear() && date.getMonth() === yesterday.getMonth() && date.getDate() === yesterday.getDate();
+  const time = date.toLocaleTimeString('az-AZ', { hour: '2-digit', minute: '2-digit' });
+  if (sameDay) return `Bu gün ${time}`;
+  if (isYesterday) return `Dünən ${time}`;
+  return `${date.toLocaleDateString('az-AZ', { day: '2-digit', month: '2-digit', year: 'numeric' })}, ${time}`;
 }
 
 function formatTime(ts: number): string {
@@ -377,6 +393,7 @@ export default function MessagesPageClient() {
   const processedIncomingMessageIdsRef = useRef(new Set<string>());
   const readReconciledChatIdsRef = useRef(new Set<string>());
   const [selectedChat, setSelectedChat] = useState<ChatItem | null>(null);
+  const [peerPresence, setPeerPresence] = useState<{ userId: string; isOnline: boolean; lastSeenAt: number }>({ userId: '', isOnline: false, lastSeenAt: 0 });
   const [myAvatar, setMyAvatar] = useState(() => getMyProfileMeta().avatar);
   const avatarLookupRef = useRef(new Set<string>());
   const avatarCacheRef = useRef(new Map<string, string>());
@@ -1035,6 +1052,29 @@ export default function MessagesPageClient() {
       }))
     );
   }, [realtimeHub.onlineUserIds]);
+
+  useEffect(() => {
+    const applyStatus = (payload: { userId: string; isOnline: boolean; lastSeenAt?: number }) => {
+      const userId = String(payload.userId || '');
+      if (!userId) return;
+      setChats((rows) => rows.map((row) => row.id === userId ? { ...row, isOnline: payload.isOnline } : row));
+      setPeerPresence((current) => current.userId === userId
+        ? { userId, isOnline: payload.isOnline, lastSeenAt: Number(payload.lastSeenAt) || (payload.isOnline ? current.lastSeenAt : Date.now()) }
+        : current);
+    };
+    const unsubChange = onUserStatusChange(applyStatus);
+    const unsubSnapshot = onUserStatusSnapshot((payload) => {
+      setPeerPresence({ userId: String(payload.userId || ''), isOnline: Boolean(payload.isOnline), lastSeenAt: Number(payload.lastSeenAt) || 0 });
+    });
+    return () => { unsubChange(); unsubSnapshot(); };
+  }, []);
+
+  useEffect(() => {
+    if (!selectedChat?.id || !myId || myId === 'guest') return;
+    setPeerPresence({ userId: String(selectedChat.id), isOnline: false, lastSeenAt: 0 });
+    ensureAppSocket();
+    requestUserStatus(String(selectedChat.id));
+  }, [selectedChat?.id, myId, ensureAppSocket]);
 
   useEffect(() => {
     const targetId = String(searchParams.get('user') || '').trim();
@@ -1928,7 +1968,7 @@ export default function MessagesPageClient() {
                 <img src={selectedChat.avatar || DEFAULT_AVATAR} alt="" className={styles.msgHubAvatarSm} onError={(e) => { e.currentTarget.onerror = null; e.currentTarget.src = DEFAULT_AVATAR; }} />
                 <div>
                   <h1 className={styles.msgHubChatTitle}>{selectedChat.name}</h1>
-                  <p className={styles.msgHubChatSub}>{selectedChat.username}</p>
+                  <p className={styles.msgHubChatSub}>{peerPresence.userId === String(selectedChat.id) && peerPresence.isOnline ? 'Online' : (peerPresence.userId === String(selectedChat.id) ? formatPresenceTime(peerPresence.lastSeenAt) : '')}</p>
                 </div>
               </AppLink>
               {isAndroidApp && topPinnedMessage && (
