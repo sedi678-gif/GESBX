@@ -139,7 +139,10 @@ const io = new Server(server, {
     },
     methods: ['GET', 'POST'],
     maxHttpBufferSize: 2e6
-  }
+  },
+  // Faster disconnect detection for mobile users, with low heartbeat traffic.
+  pingInterval: 10_000,
+  pingTimeout: 5_000,
 });
 
 io.use(async (socket, next) => {
