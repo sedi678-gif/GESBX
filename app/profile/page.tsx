@@ -2235,7 +2235,11 @@ function ProfilePageContent() {
                   📷 Şəkil çək
                 </button>
                 <button type="button" className={profileStyles.postPickBtn} onClick={() => postVideoCameraInputRef.current?.click()}>
-                  🎥 Video çək
+                  <svg aria-hidden="true" viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" style={{ verticalAlign: 'middle', marginRight: 7 }}>
+                    <rect x="3" y="6" width="13" height="12" rx="3" />
+                    <path d="m16 10 5-3v10l-5-3z" />
+                  </svg>
+                  Video çək
                 </button>
               </div>
               <input
