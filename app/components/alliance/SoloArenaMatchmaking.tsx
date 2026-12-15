@@ -25,6 +25,7 @@ export default function SoloArenaMatchmaking() {
   const [queue, setQueue] = useState<SoloArenaQueueState>(IDLE_QUEUE);
   const [match, setMatch] = useState<ArenaMatchState | null>(null);
   const [tableOpen, setTableOpen] = useState(false);
+  const [localPracticeOpen, setLocalPracticeOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [offlineOpponents, setOfflineOpponents] = useState<OfflineSoloArenaOpponent[]>([]);
@@ -166,6 +167,9 @@ export default function SoloArenaMatchmaking() {
             <button type="button" className={styles.soloArenaCancel} disabled={busy || Boolean(offlineBusyId)} onClick={() => void cancelSearch()}>
               Axtarışı dayandır
             </button>
+            <button type="button" className={styles.soloArenaButton} onClick={() => setLocalPracticeOpen(true)}>
+              AI ilə masa sınağı
+            </button>
           </div>
         ) : queue.state === 'invite_pending' ? (
           <div className={styles.soloArenaPanel}>
@@ -200,6 +204,9 @@ export default function SoloArenaMatchmaking() {
               onClick={() => void startSearch()}
               title="1-ə 1 döyüş axtar"
             />
+            <button type="button" className={styles.soloArenaButton} onClick={() => setLocalPracticeOpen(true)}>
+              AI ilə masa sınağı
+            </button>
           </div>
         )}
         {error ? <p className={styles.soloArenaError}>{error}</p> : null}
@@ -242,12 +249,13 @@ export default function SoloArenaMatchmaking() {
 
 
       <GameTable
-        open={tableOpen || Boolean(spectatingMatch)}
+        open={localPracticeOpen || tableOpen || Boolean(spectatingMatch)}
         onClose={() => {
-          if (spectatingMatch) setSpectatingMatch(null);
+          if (localPracticeOpen) setLocalPracticeOpen(false);
+          else if (spectatingMatch) setSpectatingMatch(null);
           else closeTable();
         }}
-        matchId={spectatingMatch?.matchId ?? queue.matchId}
+        matchId={localPracticeOpen ? null : spectatingMatch?.matchId ?? queue.matchId}
         playerId={userId}
         allianceId={activeAlliance?.id ?? null}
         voiceOwnerPlayerId={spectatingMatch?.voiceOwnerPlayerId ?? null}
