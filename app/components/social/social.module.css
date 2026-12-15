@@ -3751,7 +3751,7 @@
 .msgHubChatOpen > .messageArea > .composeBar {
   display: grid !important;
   grid-template-columns: 44px minmax(0, 1fr) 44px !important;
-  grid-template-rows: 48px !important;
+  grid-template-rows: minmax(48px, auto) !important;
   flex: 0 0 auto !important;
   align-items: center !important;
   gap: 8px !important;
@@ -3783,14 +3783,27 @@
   width: 100% !important;
   min-width: 0 !important;
   max-width: none !important;
+  align-items: stretch !important;
   overflow: visible !important;
 }
 .msgHubChatOpen > .messageArea > .composeBar .composeInput {
   display: block !important;
   width: 100% !important;
   min-width: 0 !important;
-  height: 46px !important;
+  height: auto !important;
   min-height: 46px !important;
+  max-height: 168px !important;
+  box-sizing: border-box !important;
+  padding: 12px 15px !important;
+  line-height: 1.4 !important;
+  white-space: pre-wrap !important;
+  overflow-wrap: anywhere !important;
+  word-break: break-word !important;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+  direction: auto !important;
+  unicode-bidi: plaintext !important;
+  text-align: start !important;
   pointer-events: auto !important;
   opacity: 1 !important;
   visibility: visible !important;
