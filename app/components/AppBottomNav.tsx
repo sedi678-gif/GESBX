@@ -15,9 +15,8 @@ type IconProps = { active?: boolean };
 const Icons = {
   Profile: ({ active }: IconProps) => (
     <svg className={styles.navIcon} viewBox="0 0 28 28" fill="none" aria-hidden="true">
-      <path d="M5.5 22.2c1.5-4 4.3-6 8.5-6s7 2 8.5 6" className={active ? styles.iconActive : styles.iconLine} />
-      <path d="M18.7 9.3a4.7 4.7 0 1 1-9.4 0 4.7 4.7 0 0 1 9.4 0Z" className={active ? styles.iconActive : styles.iconLine} />
-      <path d="M3.8 14a10.2 10.2 0 0 1 2.1-6.2M24.2 14a10.2 10.2 0 0 1-2.1 6.2" className={styles.iconAccent} />
+      <circle cx="14" cy="8.2" r="4.2" className={active ? styles.iconActiveFill : styles.iconFillSoft} />
+      <path d="M4.1 23.2c.6-5.1 4.3-8 9.9-8s9.3 2.9 9.9 8c.1.8-.5 1.4-1.3 1.4H5.4c-.8 0-1.4-.6-1.3-1.4Z" className={active ? styles.iconActiveFill : styles.iconFillSoft} />
     </svg>
   ),
   Shop: ({ active }: IconProps) => (
@@ -29,21 +28,25 @@ const Icons = {
   ),
   Explore: ({ active }: IconProps) => (
     <svg className={styles.navIcon} viewBox="0 0 28 28" fill="none" aria-hidden="true">
-      <circle cx="14" cy="14" r="10.2" className={styles.iconLine} />
-      <path d="m18.7 9.3-3.1 6.3-6.3 3.1 3.1-6.3 6.3-3.1Z" className={active ? styles.iconActive : styles.iconAccent} />
-      <circle cx="14" cy="14" r="1.3" className={styles.iconFill} />
+      <circle cx="12.2" cy="12.2" r="7.3" className={styles.searchCircle} />
+      <path d="m17.6 17.6 6 6" className={styles.searchCircle} />
     </svg>
   ),
   Messages: ({ active }: IconProps) => (
     <svg className={styles.navIcon} viewBox="0 0 28 28" fill="none" aria-hidden="true">
-      <path d="M5 7.8A3.8 3.8 0 0 1 8.8 4h10.4A3.8 3.8 0 0 1 23 7.8v8.1a3.8 3.8 0 0 1-3.8 3.8h-6.1l-5.3 4v-4.2A3.8 3.8 0 0 1 5 15.9V7.8Z" className={active ? styles.iconActive : styles.iconLine} />
-      <path d="M9 11.5h10M9 16h6.5" className={styles.iconAccent} />
+      <path d="M4 7.4A4.4 4.4 0 0 1 8.4 3h11.2A4.4 4.4 0 0 1 24 7.4v8.2a4.4 4.4 0 0 1-4.4 4.4h-6.1L6.3 25v-5.6A4.4 4.4 0 0 1 4 15.6V7.4Z" className={active ? styles.iconActiveFill : styles.iconFillSoft} />
+      <circle cx="9.2" cy="11.7" r="1.25" className={styles.iconDot} />
+      <circle cx="14" cy="11.7" r="1.25" className={styles.iconDot} />
+      <circle cx="18.8" cy="11.7" r="1.25" className={styles.iconDot} />
     </svg>
   ),
   Alliance: ({ active }: IconProps) => (
     <svg className={styles.navIcon} viewBox="0 0 28 28" fill="none" aria-hidden="true">
-      <path d="m14 3.2 9 3.6v6.7c0 5.1-3.6 9.2-9 11.3-5.4-2.1-9-6.2-9-11.3V6.8l9-3.6Z" className={active ? styles.iconActive : styles.iconLine} />
-      <path d="m14 8 1.8 3.8 4.2.5-3.1 2.9.8 4.1-3.7-2-3.7 2 .8-4.1-3.1-2.9 4.2-.5L14 8Z" className={styles.iconAccent} />
+      <path d="m14 2.5 10 4v7.1c0 5.7-4 10.2-10 12.1-6-1.9-10-6.4-10-12.1V6.5l10-4Z" className={active ? styles.iconActive : styles.iconLine} />
+      <circle cx="14" cy="10.2" r="2.5" className={styles.iconFillSoft} />
+      <circle cx="8.8" cy="12.1" r="1.9" className={styles.iconFillSoft} />
+      <circle cx="19.2" cy="12.1" r="1.9" className={styles.iconFillSoft} />
+      <path d="M9.2 19.1c.3-3 2-4.6 4.8-4.6s4.5 1.6 4.8 4.6M5.9 18.2c.2-2 1.3-3.1 3.1-3.3m13.1 3.3c-.2-2-1.3-3.1-3.1-3.3" className={styles.iconAccent} />
     </svg>
   ),
 };
