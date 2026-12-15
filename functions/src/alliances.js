@@ -17,18 +17,6 @@ const assistantLeaderSchema = allianceSchema.extend({
   assistantLeaderId: playerIdSchema,
   promote: z.boolean(),
 }).strict();
-const flagSchema = z.object({
-  backgroundColor: z.string().regex(/^#[0-9a-fA-F]{6}$/),
-  accentColor: z.string().regex(/^#[0-9a-fA-F]{6}$/),
-  thirdColor: z.string().regex(/^#[0-9a-fA-F]{6}$/).optional(),
-  emblem: z.string().min(1).max(16),
-  pattern: z.enum(['solid', 'stripes-h', 'stripes-v', 'diagonal', 'cross', 'saltire', 'chevron', 'canton', 'border', 'tricolor-h', 'tricolor-v', 'checkered', 'sunburst', 'gradient', 'split-h', 'split-v', 'triangle', 'fess', 'pale']),
-  shape: z.enum(['rect', 'swallowtail', 'banner', 'shield']).optional(),
-  imageUrl: z.string().url().max(2048).optional(),
-  imageUpdatedAt: z.number().int().nonnegative().optional(),
-}).strict();
-const updateNameSchema = allianceSchema.extend({ name: z.string().trim().min(2).max(32) }).strict();
-const updateFlagSchema = allianceSchema.extend({ flag: flagSchema }).strict();
 
 async function createAlliance({ uid, payload }) {
   const allianceRef = db.collection('alliances').doc();
@@ -48,10 +36,6 @@ async function createAlliance({ uid, payload }) {
         score: 50,
         members: [owned.playerId],
         createdAt: now,
-        flag: {
-          backgroundColor: '#312e81', accentColor: '#8b5cf6', thirdColor: '#38bdf8',
-          emblem: '🐺', pattern: 'gradient', shape: 'rect',
-        },
         fortressLevel: 1,
         fortressQualifyingMs: 0,
       };
@@ -196,20 +180,6 @@ async function updateAllianceName({ uid, payload }) {
   }
 }
 
-async function updateAllianceFlag({ uid, payload }) {
-  return db.runTransaction(async (tx) => {
-    const owned = await getOwnedPlayer(uid, payload.userId, tx);
-    const allianceRef = db.doc(`alliances/${payload.allianceId}`);
-    const allianceSnap = await tx.get(allianceRef);
-    if (!allianceSnap.exists) throw new HttpsError('not-found', 'İttifaq tapılmadı.');
-    if (allianceSnap.data().leaderId !== owned.playerId) {
-      throw new HttpsError('permission-denied', 'Yalnız ittifaq lideri bayrağı dəyişə bilər.');
-    }
-    tx.update(allianceRef, { flag: payload.flag });
-    return { flag: payload.flag };
-  });
-}
-
 async function setAllianceAssistantLeader({ uid, payload }) {
   return db.runTransaction(async (tx) => {
     const owned = await getOwnedPlayer(uid, payload.userId, tx);
@@ -250,5 +220,4 @@ exports.createAlliance = secureCallable('createAlliance', createSchema, createAl
 exports.joinAlliance = secureCallable('joinAlliance', allianceSchema, joinAlliance, { max: 10, windowMs: 60_000 });
 exports.leaveAlliance = secureCallable('leaveAlliance', allianceSchema, leaveAlliance, { max: 10, windowMs: 60_000 });
 exports.updateAllianceName = secureCallable('updateAllianceName', updateNameSchema, updateAllianceName, { max: 5, windowMs: 60_000 });
-exports.updateAllianceFlag = secureCallable('updateAllianceFlag', updateFlagSchema, updateAllianceFlag, { max: 10, windowMs: 60_000 });
 exports.setAllianceAssistantLeader = secureCallable('setAllianceAssistantLeader', assistantLeaderSchema, setAllianceAssistantLeader, { max: 20, windowMs: 60_000 });
