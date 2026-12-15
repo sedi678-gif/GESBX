@@ -159,6 +159,16 @@ const allianceHubUsers = new Map(); // socketId -> { userId, userName }
 const onlineUsers = new Map(); // socketId -> userId
 const userSockets = new Map(); // userId -> Set<socketId>
 
+async function persistUserPresence(userId, isOnline) {
+  try {
+    const payload = { userId, isOnline, updatedAt: Date.now() };
+    if (!isOnline) payload.lastSeenAt = Date.now();
+    await getAdminFirestore().doc(`user_presence/${userId}`).set(payload, { merge: true });
+  } catch (error) {
+    console.error('[Presence] save failed:', error?.message || error);
+  }
+}
+
 function registerOnlineSocket(socket, userId) {
   const previousUserId = onlineUsers.get(socket.id);
   if (previousUserId && previousUserId !== userId) {
@@ -180,7 +190,10 @@ function registerOnlineSocket(socket, userId) {
   sockets.add(socket.id);
   onlineUsers.set(socket.id, userId);
   socket.join(String(userId));
-  if (wasOffline) io.emit('user_status_change', { userId, isOnline: true });
+  if (wasOffline) {
+    void persistUserPresence(userId, true);
+    io.emit('user_status_change', { userId, isOnline: true });
+  }
 }
 
 function unregisterOnlineSocket(socket) {
@@ -192,7 +205,9 @@ function unregisterOnlineSocket(socket) {
   sockets?.delete(socket.id);
   if (!sockets || sockets.size === 0) {
     userSockets.delete(userId);
-    io.emit('user_status_change', { userId, isOnline: false });
+    const lastSeenAt = Date.now();
+    void persistUserPresence(userId, false);
+    io.emit('user_status_change', { userId, isOnline: false, lastSeenAt });
   }
 }
 
@@ -206,6 +221,23 @@ io.on('connection', (socket) => {
     if (!profileId) return;
     if (!await getProfileForToken(profileId, socket.data.firebaseIdToken, socket.data.authUserId)) return;
     registerOnlineSocket(socket, profileId);
+  });
+
+  socket.on('get_user_status', async (userId) => {
+    const profileId = String(userId || '').trim();
+    if (!profileId || !/^\\d{1,20}$/.test(profileId)) return;
+    if (!await getProfileForToken(profileId, socket.data.firebaseIdToken, socket.data.authUserId)) return;
+    try {
+      const snapshot = await getAdminFirestore().doc(`user_presence/${profileId}`).get();
+      const data = snapshot.exists ? snapshot.data() || {} : {};
+      socket.emit('user_status_snapshot', {
+        userId: profileId,
+        isOnline: Boolean(userSockets.get(profileId)?.size),
+        lastSeenAt: Number(data.lastSeenAt) || 0,
+      });
+    } catch (error) {
+      console.error('[Presence] status lookup failed:', error?.message || error);
+    }
   });
 
   // Authenticated private-message relay. The client persists messages through
