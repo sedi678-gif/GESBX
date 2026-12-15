@@ -1,7 +1,7 @@
 import { ARENA_1V1_CARD_IDS, officialArenaCardCost } from './match/catalog';
 import { applyArenaCardPlay } from './match/loadout';
 import { applyArenaMatchCompletion, officialArenaFinishReason } from './match/completion';
-import { createMatchSnapshot } from './match/turnOrder';
+import { advanceMatchTurn, createMatchSnapshot } from './match/turnOrder';
 import type { ArenaMatchState } from './match/types';
 
 const HUMAN_ID = 'local-human';
@@ -94,9 +94,8 @@ export function playLocalBotTurn(match: ArenaMatchState): ArenaMatchState {
       // Try another legal card if this card's situational effect is unavailable.
     }
   }
-  return officialArenaFinishReason(match)
-    ? applyArenaMatchCompletion(match, Date.now())
-    : match;
+  if (officialArenaFinishReason(match)) return applyArenaMatchCompletion(match, Date.now());
+  return advanceMatchTurn(match, Date.now());
 }
 
 export const LOCAL_ARENA_HUMAN_ID = HUMAN_ID;
