@@ -21,9 +21,9 @@ const Icons = {
   ),
   Shop: ({ active }: IconProps) => (
     <svg className={styles.navIcon} viewBox="0 0 28 28" fill="none" aria-hidden="true">
-      <path d="m5.2 10.5 2-5h13.6l2 5v11.2H5.2V10.5Z" className={active ? styles.iconActive : styles.iconLine} />
-      <path d="M4.8 10.5c0 2 1.2 3.1 2.8 3.1s2.8-1.1 2.8-3.1c0 2 1.2 3.1 2.8 3.1s2.8-1.1 2.8-3.1c0 2 1.2 3.1 2.8 3.1s2.8-1.1 2.8-3.1" className={styles.iconAccent} />
-      <path d="M11 21.5v-5.8h6v5.8" className={active ? styles.iconActive : styles.iconLine} />
+      <path d="M5 11.2 7 5.5h14l2 5.7v10.3H5V11.2Z" className={active ? styles.iconActiveFill : styles.iconFillSoft} />
+      <path d="M4.6 10.8h18.8c0 2.1-1.2 3.3-3.1 3.3-1.5 0-2.5-.8-2.9-2.1-.4 1.3-1.5 2.1-3.4 2.1s-3-.8-3.4-2.1c-.4 1.3-1.4 2.1-2.9 2.1-1.9 0-3.1-1.2-3.1-3.3Z" className={styles.iconAccentFill} />
+      <path d="M11 21.5v-5.8h6v5.8" className={styles.iconCutout} />
     </svg>
   ),
   Explore: ({ active }: IconProps) => (
@@ -34,10 +34,10 @@ const Icons = {
   ),
   Messages: ({ active }: IconProps) => (
     <svg className={styles.navIcon} viewBox="0 0 28 28" fill="none" aria-hidden="true">
-      <path d="M4 7.4A4.4 4.4 0 0 1 8.4 3h11.2A4.4 4.4 0 0 1 24 7.4v8.2a4.4 4.4 0 0 1-4.4 4.4h-6.1L6.3 25v-5.6A4.4 4.4 0 0 1 4 15.6V7.4Z" className={active ? styles.iconActiveFill : styles.iconFillSoft} />
-      <circle cx="9.2" cy="11.7" r="1.25" className={styles.iconDot} />
-      <circle cx="14" cy="11.7" r="1.25" className={styles.iconDot} />
-      <circle cx="18.8" cy="11.7" r="1.25" className={styles.iconDot} />
+      <path d="M4.2 8.1c0-2.2 1.8-4 4-4h11.6c2.2 0 4 1.8 4 4v7.8c0 2.2-1.8 4-4 4h-6.2L7 24.1v-4.2c-1.7-.5-2.8-2-2.8-4V8.1Z" className={active ? styles.iconActiveFill : styles.iconFillSoft} />
+      <circle cx="9.3" cy="12.1" r="1.25" className={styles.iconDot} />
+      <circle cx="14" cy="12.1" r="1.25" className={styles.iconDot} />
+      <circle cx="18.7" cy="12.1" r="1.25" className={styles.iconDot} />
     </svg>
   ),
   Alliance: ({ active }: IconProps) => (
