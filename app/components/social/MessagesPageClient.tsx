@@ -2380,6 +2380,8 @@ export default function MessagesPageClient() {
                   dir="auto"
                   rows={1}
                   className={styles.composeInput}
+                  inputMode="text"
+                  enterKeyHint="send"
                   autoComplete="off"
                   autoCorrect="on"
                   spellCheck
