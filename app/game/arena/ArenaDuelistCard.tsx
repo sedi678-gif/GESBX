@@ -28,7 +28,7 @@ export default function ArenaDuelistCard({ player, current, side, viewerSide = '
 
   useEffect(() => {
     let alive = true;
-    if (!player?.id) return () => { alive = false; };
+    if (!player?.id || player.id.startsWith('local-')) return () => { alive = false; };
     void (async () => {
       try {
         const [profile, playerDoc, userDoc] = await Promise.all([
