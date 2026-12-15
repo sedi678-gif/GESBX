@@ -2189,7 +2189,7 @@ function ProfilePageContent() {
                 </div>
               ) : (
                 <div aria-label="Paylaşımın önizləməsi" style={{ width: '100%', minHeight: 190, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 10, marginBottom: 13, borderRadius: 20, border: '1px dashed rgba(167, 139, 250, .48)', background: 'linear-gradient(145deg, rgba(74, 93, 155, .20), rgba(108, 76, 159, .18))', color: '#dcd8f5', textAlign: 'center' }}>
-                  <svg aria-hidden="true" viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="url(#postPreviewIconGradient)" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+                  <svg aria-hidden="true" viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="url(#postPreviewIconGradient)" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
                     <defs><linearGradient id="postPreviewIconGradient" x1="0" y1="0" x2="24" y2="24" gradientUnits="userSpaceOnUse"><stop stopColor="#60a5fa" /><stop offset="1" stopColor="#a78bfa" /></linearGradient></defs>
                     <rect x="3" y="4" width="18" height="16" rx="3" />
                     <circle cx="8.5" cy="9" r="1.5" />
@@ -2197,7 +2197,6 @@ function ProfilePageContent() {
                     <path d="M15 7h3" />
                   </svg>
                   <span style={{ fontSize: 14, fontWeight: 600 }}>Paylaşımın önizləməsi</span>
-                  <span style={{ fontSize: 12, opacity: .78 }}>Seçdiyin şəkil və ya video burada görünəcək.</span>
                 </div>
               )}
               <textarea
