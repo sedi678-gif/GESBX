@@ -28,14 +28,12 @@ import {
   leaveOrDeleteAlliance,
   sendChatMessage,
   ensurePlayerProfile,
-  updateAllianceFlag,
   updateAllianceName,
 } from './allianceService';
 import { getAllianceSocket, emitAllianceHubEvent } from './allianceSocket';
 import { isSocketConfigured } from '@/app/lib/realtimeConfig';
 import {
   AllianceData,
-  AllianceFlagConfig,
   MessageData,
   PlayerProfile,
   HubStats,
@@ -44,7 +42,6 @@ import {
   ChatChannel,
 } from './types';
 import { incrementQuestProgress } from '@/app/lib/allianceQuestService';
-import { DEFAULT_ALLIANCE_FLAG, normalizeAllianceFlag } from './allianceFlagConfig';
 import { isAllianceLeader } from './allianceLeader';
 import { APP_BRAIN_FEATURES, EMPTY_REALTIME_HUB, type AppBrainFeatures, type RealtimeHubState } from '@/app/lib/appBrainConfig';
 import { resolvePlayerManat } from '@/app/lib/manat';
@@ -88,7 +85,6 @@ interface AllianceBrainContextValue {
   handleJoinAlliance: (alliance: AllianceData) => Promise<void>;
   handleLeaveAlliance: () => Promise<void>;
   handleSendMessage: (text: string, channel: ChatChannel) => Promise<void>;
-  handleUpdateAllianceFlag: (flag: AllianceFlagConfig) => Promise<void>;
   handleRenameAlliance: (name: string) => Promise<void>;
   handleUpgradeFortress: () => Promise<void>;
   focusAllianceId: string | null;
@@ -561,8 +557,6 @@ export function AllianceBrainProvider({ userId, userName, firebaseUid = null, en
   const hubVisuals: HubVisualState = useMemo(() => {
     const inAlliance = Boolean(activeAlliance);
     const memberCount = activeAlliance?.members?.length ?? 0;
-    const allianceFlag = normalizeAllianceFlag(activeAlliance?.flag ?? DEFAULT_ALLIANCE_FLAG);
-    const canEditAllianceFlag = canManageFortress;
     const hubOnline =
       connected ||
       (typeof navigator !== 'undefined' && navigator.onLine !== false) ||
@@ -575,8 +569,6 @@ export function AllianceBrainProvider({ userId, userName, firebaseUid = null, en
       allianceLevel: fortressLevel,
       fortressLevel,
       fortressMarkerUrl,
-      allianceFlag,
-      canEditAllianceFlag,
       hubOnline,
       dogCount: inAlliance
         ? Math.max(2, Math.min(5, Math.ceil(memberCount / 4) + 1))
@@ -653,23 +645,6 @@ export function AllianceBrainProvider({ userId, userName, firebaseUid = null, en
       emitAllianceHubEvent('chat_message', { userId, channel });
     },
     [userId, userName, activeAlliance?.id]
-  );
-
-  const handleUpdateAllianceFlag = useCallback(
-    async (flag: AllianceFlagConfig) => {
-      if (!activeAlliance) throw new Error('İttifaq seçilməyib');
-      const saved = await updateAllianceFlag(activeAlliance.id, flag, userId, {
-        firebaseUid,
-        isLeaderProfile: myProfile?.isLeader,
-        displayName: userName,
-      });
-      setActiveAlliance({ ...activeAlliance, flag: saved, leaderId: userId });
-      emitAllianceHubEvent('alliance_flag_updated', {
-        allianceId: activeAlliance.id,
-        userId,
-      });
-    },
-    [activeAlliance, userId, userName, firebaseUid, myProfile?.isLeader]
   );
 
   const handleRenameAlliance = useCallback(
@@ -756,7 +731,6 @@ export function AllianceBrainProvider({ userId, userName, firebaseUid = null, en
     handleJoinAlliance,
     handleLeaveAlliance,
     handleSendMessage,
-    handleUpdateAllianceFlag,
     handleRenameAlliance,
     handleUpgradeFortress,
     focusAllianceId,
