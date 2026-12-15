@@ -1027,14 +1027,14 @@
   border: 1px solid rgba(164, 151, 235, 0.28);
   border-bottom: 0;
   border-radius: 20px 20px 0 0;
-  padding: 48px 20px 30px;
+  padding: 60px 20px 30px;
   box-shadow: 0 -12px 36px rgba(0, 0, 0, 0.38);
 }
 
 .waAttachClose {
   position: absolute;
-  top: 12px;
-  right: 16px;
+  top: 10px;
+  right: 6px;
   width: 32px;
   height: 32px;
   display: flex;
