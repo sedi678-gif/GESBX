@@ -475,7 +475,7 @@ export async function completeArenaMatch(input: { matchId: string }): Promise<Ar
       'Arena nəticə yazılmadı'
     )
   );
-  if (closed.result?.status === 'COMPLETED' && !closed.offlineOpponentId) {
+  if (closed.result?.status === 'COMPLETED') {
     const award = httpsCallable(functions, 'awardArenaMatchRewards');
     await award({ matchId });
   }
