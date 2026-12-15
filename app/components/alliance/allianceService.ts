@@ -241,7 +241,7 @@ export async function updateAllianceIcon(
   actorId: string,
   options: LeaderCheckOptions = {}
 ): Promise<AllianceIconId> {
-  if (!/^viking-(0[1-9]|10)$/.test(iconId)) {
+  if (!/^(viking|misir|yunan|sparta)-(0[1-9]|10)$/.test(iconId)) {
     throw new Error('İkon seçimi etibarsızdır.');
   }
   const allianceRef = doc(db, 'alliances', allianceId);

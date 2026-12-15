@@ -5,29 +5,16 @@ import { Check, ChevronDown, ChevronRight, FolderOpen, Sparkles } from 'lucide-r
 import { useAllianceBrain } from './AllianceBrainContext';
 import AllianceMapSheet from './AllianceMapSheet';
 import type { AllianceIconId } from './types';
+import { ALLIANCE_ICON_GROUPS, getAllianceIconSrc } from './iconCatalog';
 import styles from './alliance.module.css';
-
-const VIKING_ICONS: { id: AllianceIconId; label: string }[] = [
-  { id: 'viking-01', label: 'Kölgə döyüşçüsü' },
-  { id: 'viking-02', label: 'Alov berserki' },
-  { id: 'viking-03', label: 'Qızıl qoruyucu' },
-  { id: 'viking-04', label: 'Şimal mühafizəçisi' },
-  { id: 'viking-05', label: 'Buz hökmdarı' },
-  { id: 'viking-06', label: 'Dəmir cəngavər' },
-  { id: 'viking-07', label: 'Qırmızı basqınçı' },
-  { id: 'viking-08', label: 'Bənövşəyi kölgə' },
-  { id: 'viking-09', label: 'Buz baltası' },
-  { id: 'viking-10', label: 'Zümrüd döyüşçüsü' },
-];
 
 export default function AllianceIconPicker() {
   const { activeAlliance, userId, myProfile, handleUpdateAllianceIcon } = useAllianceBrain();
   const [open, setOpen] = useState(false);
-  const [vikingOpen, setVikingOpen] = useState(false);
+  const [openGroup, setOpenGroup] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const currentId = activeAlliance?.iconId ?? 'viking-01';
-  const current = VIKING_ICONS.find((item) => item.id === currentId) ?? VIKING_ICONS[0];
   const canEdit = Boolean(activeAlliance && (
     activeAlliance.leaderId === userId || myProfile?.isLeader === true
   ));
@@ -53,12 +40,12 @@ export default function AllianceIconPicker() {
       <button
         type="button"
         className={styles.allianceIconHeadBtn}
-        onClick={() => { setError(''); setVikingOpen(false); setOpen(true); }}
+        onClick={() => { setError(''); setOpenGroup(null); setOpen(true); }}
         aria-label={canEdit ? 'İttifaq ikonunu seç' : 'İttifaq ikonlarına bax'}
         title={canEdit ? 'İttifaq ikonunu dəyiş' : 'İttifaq ikonu'}
       >
         <span className={styles.allianceIconHeadImage}>
-          <img src={`/alliance-icons/viking/IMG-20261215-WA00${29 + Number(current.id.slice(-2))}.jpg`} alt="" draggable={false} />
+          <img src={getAllianceIconSrc(currentId)} alt="" draggable={false} />
           <span className={styles.allianceIconHeadGlow} />
         </span>
         <span className={styles.allianceIconHeadLabel}>İttifaq ikonu</span>
@@ -69,51 +56,55 @@ export default function AllianceIconPicker() {
           <p className={styles.allianceIconPickerIntro}>
             İttifaqınızın profil şəklini seçin. Seçilən ikon xəritədə və ittifaq məlumatlarında görünəcək.
           </p>
-          <button
-            type="button"
-            className={styles.allianceIconFolder}
-            onClick={() => setVikingOpen((value) => !value)}
-            aria-expanded={vikingOpen}
-          >
-            <span className={styles.allianceIconFolderLead}>
-              <FolderOpen size={20} />
-              <span><strong>Viking</strong><small>10 döyüşçü ikonu</small></span>
-            </span>
-            {vikingOpen ? <ChevronDown size={19} /> : <ChevronRight size={19} />}
-          </button>
-
-          {vikingOpen ? (
-            <div className={styles.allianceIconGrid}>
-              {VIKING_ICONS.map((item) => {
-                const selected = currentId === item.id;
-                return (
-                  <button
-                    type="button"
-                    key={item.id}
-                    className={`${styles.allianceIconOption} ${selected ? styles.allianceIconOptionSelected : ''}`}
-                    onClick={() => void chooseIcon(item.id)}
-                    disabled={!canEdit || saving}
-                    aria-pressed={selected}
-                    aria-label={`${item.label}${selected ? ', seçilib' : ''}`}
-                  >
-                    <span className={styles.allianceIconOptionImage}>
-                      <img src={`/alliance-icons/viking/IMG-20261215-WA00${29 + Number(item.id.slice(-2))}.jpg`} alt="" draggable={false} />
-                      {selected ? <span className={styles.allianceIconSelectedMark}><Check size={16} /></span> : null}
-                    </span>
-                    <span className={styles.allianceIconOptionName}>{item.label}</span>
-                  </button>
-                );
-              })}
-            </div>
-          ) : (
-            <div className={styles.allianceIconFolderHint}>
-              <Sparkles size={18} /> Şəkilləri görmək üçün Viking qovluğunu açın.
-            </div>
-          )}
-
+          {ALLIANCE_ICON_GROUPS.map((group) => {
+            const expanded = openGroup === group.id;
+            return (
+              <div key={group.id}>
+                <button
+                  type="button"
+                  className={styles.allianceIconFolder}
+                  onClick={() => setOpenGroup(expanded ? null : group.id)}
+                  aria-expanded={expanded}
+                >
+                  <span className={styles.allianceIconFolderLead}>
+                    <FolderOpen size={20} />
+                    <span><strong>{group.label}</strong><small>{group.icons.length} döyüşçü ikonu</small></span>
+                  </span>
+                  {expanded ? <ChevronDown size={19} /> : <ChevronRight size={19} />}
+                </button>
+                {expanded ? (
+                  <div className={styles.allianceIconGrid}>
+                    {group.icons.map((item) => {
+                      const selected = currentId === item.id;
+                      return (
+                        <button
+                          type="button"
+                          key={item.id}
+                          className={`${styles.allianceIconOption} ${selected ? styles.allianceIconOptionSelected : ''}`}
+                          onClick={() => void chooseIcon(item.id)}
+                          disabled={!canEdit || saving}
+                          aria-pressed={selected}
+                          aria-label={`${item.label}${selected ? ', seçilib' : ''}`}
+                        >
+                          <span className={styles.allianceIconOptionImage}>
+                            <img src={getAllianceIconSrc(item.id)} alt="" draggable={false} />
+                            {selected ? <span className={styles.allianceIconSelectedMark}><Check size={16} /></span> : null}
+                          </span>
+                          <span className={styles.allianceIconOptionName}>{item.label}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                ) : null}
+              </div>
+            );
+          })}
           {saving ? <p className={styles.allianceIconStatus}>İkon yadda saxlanılır…</p> : null}
           {error ? <p className={styles.allianceIconError} role="alert">{error}</p> : null}
           {!canEdit ? <p className={styles.allianceIconStatus}>İkonu yalnız ittifaq lideri dəyişə bilər.</p> : null}
+          <div className={styles.allianceIconFolderHint}>
+            <Sparkles size={18} /> Döyüşçü qovluğuna şəkillər əlavə ediləndə o da burada görünəcək.
+          </div>
         </div>
       </AllianceMapSheet>
     </>
