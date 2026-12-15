@@ -3,7 +3,6 @@ export { APP_BUILD_LABEL } from './appVersion';
 
 export const APP_BRAIN_FEATURES = {
   chatUiV2: true,
-  allianceFlagImage: true,
   postActionIcons: true,
   shopRedesign: true,
   profileRedesign: true,
