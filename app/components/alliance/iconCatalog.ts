@@ -28,10 +28,9 @@ export const ALLIANCE_ICON_GROUPS = [
       { id: 'misir-05', label: 'Misir 05', src: '/alliance-icons/Misir/IMG-20261215-WA0053.jpg' },
       { id: 'misir-06', label: 'Misir 06', src: '/alliance-icons/Misir/IMG-20261215-WA0054.jpg' },
       { id: 'misir-07', label: 'Misir 07', src: '/alliance-icons/Misir/IMG-20261215-WA0055.jpg' },
-      { id: 'misir-08', label: 'Misir 08', src: '/alliance-icons/Misir/IMG-20261215-WA0056.jpg' },
-      { id: 'misir-09', label: 'Misir 09', src: '/alliance-icons/Misir/IMG-20261215-WA0057.jpg' },
-      { id: 'misir-10', label: 'Misir 10', src: '/alliance-icons/Misir/IMG-20261215-WA0058.jpg' },
-      { id: 'misir-11', label: 'Misir 11', src: '/alliance-icons/Misir/IMG-20261215-WA0059.jpg' },
+      { id: 'misir-08', label: 'Misir 08', src: '/alliance-icons/Misir/IMG-20261215-WA0057.jpg' },
+      { id: 'misir-09', label: 'Misir 09', src: '/alliance-icons/Misir/IMG-20261215-WA0058.jpg' },
+      { id: 'misir-10', label: 'Misir 10', src: '/alliance-icons/Misir/IMG-20261215-WA0059.jpg' },
     ],
   },
   {
