@@ -8175,31 +8175,3 @@
   margin: 4px 0 14px;
 }
 .allianceInfoIdentity h3 { min-width: 0; margin: 0; }
-
-
-/* Larger alliance identity icons for clear recognition on mobile. */
-.allianceIconHeadImage {
-  width: 88px;
-  height: 88px;
-  padding: 2px;
-}
-.allianceIconHeadBtn {
-  max-width: 116px;
-  gap: 5px;
-}
-.allianceIconHeadLabel {
-  font-size: 11px;
-}
-.allianceIconAvatar {
-  border-radius: 18px;
-}
-.allianceIconAvatar svg,
-.allianceIconHeadImage svg,
-.allianceIconOptionImage svg {
-  image-rendering: auto;
-  shape-rendering: geometricPrecision;
-}
-.allianceIconOptionImage {
-  min-width: 88px;
-  min-height: 88px;
-}
