@@ -5,7 +5,7 @@ import styles from './alliance.module.css';
 
 export default function AllianceIconAvatar({
   iconId,
-  size = 44,
+  size = 64,
 }: {
   iconId?: AllianceIconId;
   size?: number;
