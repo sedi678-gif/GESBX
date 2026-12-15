@@ -68,6 +68,7 @@ export default function AttachSheet({ onGallery, onCameraPhoto, onCameraVideo, o
   return (
     <div className={styles.waAttachOverlay} onClick={onClose}>
       <div className={styles.waAttachSheet} onClick={(e) => e.stopPropagation()}>
+        <button type="button" className={styles.waAttachClose} onClick={onClose} aria-label="Bağla">×</button>
         <div className={styles.waAttachGrid}>
           {OPTIONS.map((opt) => (
             <button
@@ -86,9 +87,6 @@ export default function AttachSheet({ onGallery, onCameraPhoto, onCameraVideo, o
             </button>
           ))}
         </div>
-        <button type="button" className={styles.waAttachCancel} onClick={onClose}>
-          Ləğv et
-        </button>
       </div>
     </div>
   );
