@@ -109,6 +109,16 @@ const DEFAULT_AVATAR = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/
 
 type InboxTab = 'chats' | 'calls';
 
+
+const CHAT_WALLPAPERS = [
+  { id: 'default', name: 'Standart', background: 'linear-gradient(145deg, #18283d 0%, #202b49 52%, #30264b 100%), radial-gradient(circle at 18% 22%, rgba(112, 170, 255, .18), transparent 42%)' },
+  { id: 'ocean', name: 'Okean', background: 'radial-gradient(circle at 18% 20%, rgba(77, 185, 226, .32), transparent 38%), linear-gradient(145deg, #102f4b 0%, #155078 52%, #243b68 100%)' },
+  { id: 'lavender', name: 'Lavanda', background: 'radial-gradient(circle at 80% 15%, rgba(194, 151, 255, .28), transparent 40%), linear-gradient(145deg, #30204f 0%, #49336f 52%, #26345d 100%)' },
+  { id: 'forest', name: 'Meşə', background: 'radial-gradient(circle at 20% 80%, rgba(92, 190, 151, .22), transparent 42%), linear-gradient(145deg, #173c3a 0%, #20534e 52%, #253d5a 100%)' },
+  { id: 'sunset', name: 'Gün batımı', background: 'radial-gradient(circle at 78% 18%, rgba(255, 176, 130, .26), transparent 40%), linear-gradient(145deg, #56334e 0%, #74445c 52%, #3a355f 100%)' },
+  { id: 'midnight', name: 'Gecə', background: 'radial-gradient(circle at 50% 0%, rgba(120, 132, 220, .22), transparent 42%), linear-gradient(145deg, #111b31 0%, #202b45 55%, #292341 100%)' },
+];
+
 interface ChatItem {
   chatId: string;
   id: string;
@@ -432,6 +442,33 @@ export default function MessagesPageClient() {
 
   const [showSearch, setShowSearch] = useState(false);
   const [showActions, setShowActions] = useState(false);
+  const [showWallpaperPicker, setShowWallpaperPicker] = useState(false);
+  const [wallpaperByChat, setWallpaperByChat] = useState<Record<string, string>>({});
+  const [draftWallpaperId, setDraftWallpaperId] = useState('default');
+
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(`gesbx_chat_wallpapers_v1:${myId}`);
+      const parsed = raw ? JSON.parse(raw) : {};
+      setWallpaperByChat(parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {});
+    } catch {
+      setWallpaperByChat({});
+    }
+  }, [myId]);
+
+  const activeWallpaperId = selectedChat ? (wallpaperByChat[selectedChat.chatId] || 'default') : 'default';
+  const activeWallpaper = CHAT_WALLPAPERS.find((item) => item.id === activeWallpaperId) || CHAT_WALLPAPERS[0];
+  const applyChatWallpaper = () => {
+    if (!selectedChat) return;
+    const next = { ...wallpaperByChat, [selectedChat.chatId]: draftWallpaperId };
+    setWallpaperByChat(next);
+    try {
+      localStorage.setItem(`gesbx_chat_wallpapers_v1:${myId}`, JSON.stringify(next));
+    } catch (error) {
+      console.error('[Messages] Could not save chat wallpaper:', error);
+    }
+    setShowWallpaperPicker(false);
+  };
   const [searchQuery, setSearchQuery] = useState('');
   const [searchResults, setSearchResults] = useState<AppUserProfile[]>([]);
   const [reportReason, setReportReason] = useState('');
@@ -2312,12 +2349,16 @@ export default function MessagesPageClient() {
               const el = event.currentTarget;
               keepChatAtBottomRef.current = el.scrollHeight - el.scrollTop - el.clientHeight < 96;
             }}
-            style={chatWallpaper ? {
-              backgroundImage: `linear-gradient(rgba(7, 15, 25, 0.58), rgba(7, 15, 25, 0.68)), url("${chatWallpaper}")`,
+            style={{
+              backgroundImage: wallpaperByChat[selectedChat.chatId]
+                ? activeWallpaper.background
+                : (chatWallpaper
+                  ? `linear-gradient(rgba(7, 15, 25, 0.58), rgba(7, 15, 25, 0.68)), url("${chatWallpaper}")`
+                  : activeWallpaper.background),
               backgroundSize: 'cover',
               backgroundPosition: 'center',
               backgroundAttachment: 'local',
-            } : undefined}
+            }}
           >
             <ChatSystemPill>Təhlükəsiz söhbət · Blokla və ya şikayət et</ChatSystemPill>
             {messages.map((m) => (
@@ -2542,12 +2583,52 @@ export default function MessagesPageClient() {
             >
               👤 {t.messages.viewProfile}
             </AppLink>
+            <button
+              type="button"
+              className={`${styles.secondaryBtn} ${styles.chatActionItem}`}
+              onClick={() => {
+                setDraftWallpaperId(activeWallpaperId);
+                setShowActions(false);
+                setShowWallpaperPicker(true);
+              }}
+            >
+              🎨 Söhbət divar kağızı
+            </button>
             <button type="button" className={`${styles.dangerBtn} ${styles.chatActionItem}`} onClick={handleClearChat}>
               Söhbəti təmizlə
             </button>
             <button type="button" className={`${styles.dangerBtn} ${styles.chatActionItem}`} onClick={handleBlock}>🚫 Blokla</button>
             <textarea className={`${styles.input} ${styles.chatReportInput}`} rows={3} placeholder="Şikayət səbəbi..." value={reportReason} onChange={(e) => setReportReason(e.target.value)} />
             <button type="button" className={`${styles.secondaryBtn} ${styles.chatActionItem}`} onClick={handleReport}>⚠️ Şikayət et</button>
+          </div>
+        </div>
+      )}
+
+
+      {showWallpaperPicker && selectedChat && (
+        <div className={styles.modalOverlay} onClick={() => setShowWallpaperPicker(false)}>
+          <div className={`${styles.modalSheet} ${styles.chatWallpaperSheet}`} role="dialog" aria-modal="true" aria-label="Söhbət divar kağızı" onClick={(e) => e.stopPropagation()}>
+            <h2 className={styles.modalTitle}>Söhbət divar kağızı</h2>
+            <p className={styles.chatWallpaperHint}>Bu fon yalnız {selectedChat.name} ilə olan söhbətdə görünəcək.</p>
+            <div className={styles.chatWallpaperGrid}>
+              {CHAT_WALLPAPERS.map((wallpaper) => (
+                <button
+                  key={wallpaper.id}
+                  type="button"
+                  className={`${styles.chatWallpaperOption} ${draftWallpaperId === wallpaper.id ? styles.chatWallpaperOptionActive : ''}`}
+                  style={{ background: wallpaper.background }}
+                  onClick={() => setDraftWallpaperId(wallpaper.id)}
+                  aria-pressed={draftWallpaperId === wallpaper.id}
+                >
+                  <span>{wallpaper.name}</span>
+                  {draftWallpaperId === wallpaper.id && <b>✓</b>}
+                </button>
+              ))}
+            </div>
+            <div className={styles.chatWallpaperActions}>
+              <button type="button" className={styles.secondaryBtn} onClick={() => setShowWallpaperPicker(false)}>Ləğv et</button>
+              <button type="button" className={styles.primaryBtn} onClick={applyChatWallpaper}>Tətbiq et</button>
+            </div>
           </div>
         </div>
       )}
