@@ -2251,45 +2251,54 @@
 }
 
 
-/* One animated gradient frame around the full profile header and stats. */
-.profileFrame {
-  position: relative;
+/* Soft animated gradient outline on the cover edges only.
+   Keep the cover image and its background-position completely untouched. */
+.heroBanner {
   isolation: isolate;
-  margin: 0 16px 14px;
+}
+
+.heroBanner::before {
+  content: '';
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  box-sizing: border-box;
   border: 2px solid transparent;
-  border-radius: 24px;
+  border-radius: inherit;
   background:
     linear-gradient(transparent, transparent) padding-box,
     linear-gradient(115deg, #38bdf8 0%, #818cf8 34%, #a855f7 68%, #38bdf8 100%) border-box;
   background-size: auto, 220% 220%;
   background-position: 0 0, 0% 50%;
-  animation: profileFrameGradientFlow 7s ease-in-out infinite, profileFrameEdgeGlow 3.8s ease-in-out infinite;
+  pointer-events: none;
+  animation: heroBannerGradientFlow 7s ease-in-out infinite, heroBannerEdgeGlow 3.8s ease-in-out infinite;
 }
 
-.profileFrame .heroSection {
-  margin: 0;
-  border-radius: 22px;
-  overflow: hidden;
+.heroBanner::after {
+  z-index: 1;
 }
 
-@keyframes profileFrameGradientFlow {
+@keyframes heroBannerGradientFlow {
   0%, 100% { background-position: 0 0, 0% 50%; }
   50% { background-position: 0 0, 100% 50%; }
 }
 
-@keyframes profileFrameEdgeGlow {
+@keyframes heroBannerEdgeGlow {
   0%, 100% {
-    filter: brightness(.9);
+    filter: brightness(.88);
+    opacity: .78;
     box-shadow: 0 0 7px rgba(56, 189, 248, .18), 0 0 12px rgba(129, 140, 248, .12);
   }
   50% {
-    filter: brightness(1.12);
+    filter: brightness(1.16);
+    opacity: 1;
     box-shadow: 0 0 11px rgba(56, 189, 248, .32), 0 0 20px rgba(129, 140, 248, .24);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .profileFrame {
+  .heroBanner::before {
     animation: none;
+    opacity: .9;
   }
 }
