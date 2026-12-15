@@ -229,7 +229,12 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (typeof document === 'undefined' || !settings) return;
 
-    const resolved = resolveTheme(settings.appearance.theme);
+    const storedTheme = localStorage.getItem(`gesbx_theme_preference_v1_${settings.userId}`);
+    const preferredTheme =
+      storedTheme === 'dark' || storedTheme === 'light' || storedTheme === 'system'
+        ? storedTheme
+        : settings.appearance.theme;
+    const resolved = resolveTheme(preferredTheme);
     document.documentElement.setAttribute('data-theme', resolved);
     document.documentElement.style.colorScheme = resolved;
     document.body.classList.toggle('theme-light', resolved === 'light');
@@ -240,7 +245,13 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   }, [settings?.appearance.theme]);
 
   useEffect(() => {
-    if (!settings || settings.appearance.theme !== 'system') return;
+    if (!settings) return;
+    const storedTheme = localStorage.getItem(`gesbx_theme_preference_v1_${settings.userId}`);
+    const preferredTheme =
+      storedTheme === 'dark' || storedTheme === 'light' || storedTheme === 'system'
+        ? storedTheme
+        : settings.appearance.theme;
+    if (preferredTheme !== 'system') return;
     const mq = window.matchMedia('(prefers-color-scheme: dark)');
     const onChange = () => {
       const resolved = mq.matches ? 'dark' : 'light';
