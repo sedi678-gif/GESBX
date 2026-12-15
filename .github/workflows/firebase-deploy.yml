@@ -30,5 +30,19 @@ jobs:
       - name: Install Firebase CLI
         run: npm install --global firebase-tools
 
-      - name: Deploy Cloud Functions and Firestore Rules
-        run: firebase deploy --only functions,firestore:rules --project gesbx-c4312 --non-interactive
+      - name: Deploy Firestore Rules
+        run: firebase deploy --only firestore:rules --project gesbx-c4312 --non-interactive
+
+      - name: Detect Cloud Functions changes
+        id: function_changes
+        shell: bash
+        run: |
+          if [[ "${{ github.event_name }}" == "workflow_dispatch" ]] || git diff --name-only "${{ github.event.before }}" "${{ github.sha }}" | grep -q '^functions/'; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Deploy Cloud Functions
+        if: steps.function_changes.outputs.changed == 'true'
+        run: firebase deploy --only functions --project gesbx-c4312 --non-interactive
