@@ -1014,16 +1014,39 @@
   position: fixed;
   inset: 0;
   z-index: 150;
-  background: rgba(0, 0, 0, 0.5);
+  background: rgba(4, 8, 20, 0.76);
   display: flex;
   align-items: flex-end;
+  backdrop-filter: blur(5px);
 }
 
 .waAttachSheet {
+  position: relative;
   width: 100%;
-  background: var(--surface-card, #1e293b);
+  background: linear-gradient(145deg, #202b49 0%, #292447 100%);
+  border: 1px solid rgba(164, 151, 235, 0.28);
+  border-bottom: 0;
   border-radius: 20px 20px 0 0;
-  padding: 24px 20px 32px;
+  padding: 48px 20px 30px;
+  box-shadow: 0 -12px 36px rgba(0, 0, 0, 0.38);
+}
+
+.waAttachClose {
+  position: absolute;
+  top: 10px;
+  right: 14px;
+  width: 34px;
+  height: 34px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid rgba(190, 180, 245, 0.24);
+  border-radius: 50%;
+  background: rgba(116, 105, 180, 0.2);
+  color: #f2efff;
+  font-size: 26px;
+  line-height: 1;
+  cursor: pointer;
 }
 
 .waAttachGrid {
@@ -1045,8 +1068,8 @@
 }
 
 .waAttachIcon {
-  width: 56px;
-  height: 56px;
+  width: 46px;
+  height: 46px;
   border-radius: 50%;
   display: flex;
   align-items: center;
@@ -5971,10 +5994,10 @@
   border: 1px solid rgba(173, 157, 235, .28);
   box-shadow: 0 4px 13px rgba(19, 24, 54, .16), inset 0 1px 0 rgba(255,255,255,.08);
 }
-.msgHubPage .waAttachSvg {
+.msgHubPage  .waAttachSvg {
   display: block;
-  width: 27px;
-  height: 27px;
+  width: 22px;
+  height: 22px;
   overflow: visible;
   filter: drop-shadow(0 1px 3px rgba(139, 125, 230, .24));
 }
