@@ -2232,6 +2232,11 @@
   margin: 0 20px 2px;
 }
 
+.adminUploadPlus {
+  display: inline-block;
+  transform: translateY(-1px);
+}
+
 .adminUploadButton {
   display: inline-flex;
   align-items: center;
