@@ -184,7 +184,6 @@ export default function ProfileHeroDisplay({
 
     <>
 
-      <div className={profileStyles.profileFrame}>
       <section className={profileStyles.heroSection}>
 
         <div
