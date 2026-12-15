@@ -289,3 +289,41 @@
     transition: none;
   }
 }
+
+
+
+/* Light appearance for the store shell and navigation. */
+:global([data-theme="light"]) .page {
+  color: #172033;
+  background:
+    radial-gradient(650px 380px at 4% -4%, rgba(34,211,238,.10), transparent 68%),
+    radial-gradient(540px 340px at 100% 3%, rgba(168,85,247,.09), transparent 68%),
+    linear-gradient(180deg, #f8fafc 0%, #eef2ff 54%, #f1f5f9 100%);
+}
+:global([data-theme="light"]) .hero { border-bottom-color: rgba(100,116,139,.2); }
+:global([data-theme="light"]) .wallet {
+  background: rgba(255,255,255,.82);
+  border-color: rgba(217,119,6,.22);
+}
+:global([data-theme="light"]) .walletLabel { color: #64748b; }
+:global([data-theme="light"]) .walletAmount { color: #854d0e; }
+:global([data-theme="light"]) .shopTabs {
+  background: rgba(226,232,240,.8);
+  border-color: rgba(100,116,139,.16);
+}
+:global([data-theme="light"]) .shopTab { color: #64748b; }
+:global([data-theme="light"]) .shopTabActive {
+  color: #3730a3;
+  background: linear-gradient(105deg, rgba(8,145,178,.12), rgba(124,58,237,.12));
+  border-color: rgba(99,102,241,.2);
+}
+:global([data-theme="light"]) .sectionTitle { color: #172033; }
+:global([data-theme="light"]) .sectionDescription,
+:global([data-theme="light"]) .intro { color: #64748b; }
+:global([data-theme="light"]) .loading,
+:global([data-theme="light"]) .loginCard,
+:global([data-theme="light"]) .notice {
+  color: #334155;
+  background: rgba(255,255,255,.9);
+  border-color: rgba(99,102,241,.18);
+}
