@@ -204,18 +204,38 @@
 }
 
 .shareSheet {
-  background: linear-gradient(145deg, rgba(30, 64, 175, 0.97) 0%, rgba(67, 56, 202, 0.97) 52%, rgba(91, 33, 182, 0.98) 100%);
-  border: 1px solid rgba(167, 139, 250, 0.48);
-  box-shadow: 0 -10px 36px rgba(59, 130, 246, 0.18), 0 0 28px rgba(139, 92, 246, 0.18);
+  position: relative;
+  background: linear-gradient(145deg, rgba(39, 45, 70, 0.88) 0%, rgba(48, 44, 75, 0.86) 52%, rgba(54, 43, 76, 0.88) 100%);
+  border: 1px solid rgba(160, 150, 195, 0.20);
+  box-shadow: 0 -8px 26px rgba(12, 15, 30, 0.22), 0 0 18px rgba(116, 102, 158, 0.08);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
 }
 .shareSheet .secondaryBtn {
-  background: linear-gradient(135deg, rgba(96, 165, 250, 0.22), rgba(167, 139, 250, 0.24));
-  border: 1px solid rgba(196, 181, 253, 0.35);
+  background: linear-gradient(135deg, rgba(105, 133, 190, 0.13), rgba(139, 116, 177, 0.14));
+  border: 1px solid rgba(177, 166, 207, 0.20);
   margin-top: 0;
 }
 .shareSheet .shareOutsideBtn svg {
   flex: 0 0 23px;
-  filter: drop-shadow(0 0 5px rgba(96, 165, 250, 0.35));
+  filter: drop-shadow(0 1px 3px rgba(120, 139, 190, 0.18));
+}
+.shareSheet .shareCloseBtn {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 1px solid rgba(190, 183, 215, 0.22);
+  border-radius: 50%;
+  background: rgba(24, 27, 43, 0.28);
+  color: rgba(245, 243, 255, 0.82);
+  font-size: 17px;
+  line-height: 1;
 }
 
 .modalTitle {
