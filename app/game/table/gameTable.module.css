@@ -915,3 +915,167 @@
   .table { border-radius: 18px; box-shadow: inset 0 0 30px rgba(2,132,199,.06), 0 12px 26px rgba(0,0,0,.35); }
   .table::before { inset: 7px; border-radius: 13px; }
 }
+
+
+/* 1v1 crown arena — premium stone/steel, red-vs-blue duel layout */
+.board:has(.duelScoreboard) {
+  gap: 7px;
+  padding: 2px 0;
+}
+.board:has(.duelScoreboard) > .duelistRow:first-child .duelistCard {
+  border: 1px solid rgba(251, 113, 133, .58);
+  border-left: 3px solid #fb496d;
+  background:
+    radial-gradient(circle at 50% 0%, rgba(251, 72, 109, .22), transparent 58%),
+    linear-gradient(145deg, #271421 0%, #151522 55%, #0b101b 100%);
+  box-shadow: inset 0 1px rgba(255,255,255,.12), 0 8px 25px rgba(190,24,93,.14), 0 12px 26px rgba(0,0,0,.36);
+}
+.board:has(.duelScoreboard) > .duelistRow:last-child .duelistCard {
+  border: 1px solid rgba(56, 189, 248, .58);
+  border-left: 3px solid #22b8f4;
+  background:
+    radial-gradient(circle at 50% 0%, rgba(14, 165, 233, .24), transparent 58%),
+    linear-gradient(145deg, #102638 0%, #111b2b 55%, #0b101b 100%);
+  box-shadow: inset 0 1px rgba(255,255,255,.12), 0 8px 25px rgba(14,165,233,.14), 0 12px 26px rgba(0,0,0,.36);
+}
+.duelistCard::before {
+  content: "♛";
+  position: absolute;
+  top: -17px;
+  left: 50%;
+  z-index: 3;
+  transform: translateX(-50%);
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 26px;
+  color: #fbbf24;
+  font-size: 23px;
+  line-height: 1;
+  text-shadow: 0 2px 0 #78350f, 0 0 12px rgba(251,191,36,.65);
+  filter: drop-shadow(0 3px 3px rgba(0,0,0,.7));
+}
+.duelistHome::before { color: #67e8f9; text-shadow: 0 2px 0 #164e63, 0 0 13px rgba(34,211,238,.7); }
+.duelistAway::before { color: #fda4af; text-shadow: 0 2px 0 #881337, 0 0 13px rgba(251,113,133,.72); }
+.duelistAvatar {
+  width: 54px;
+  height: 54px;
+  flex-basis: 54px;
+  border-width: 3px;
+  border-color: rgba(251,191,36,.82);
+  box-shadow: 0 0 0 3px rgba(251,191,36,.10), inset 0 0 12px rgba(0,0,0,.5), 0 5px 14px rgba(0,0,0,.4);
+}
+.duelistHome .duelistAvatar { border-color: #38bdf8; box-shadow: 0 0 0 3px rgba(56,189,248,.13), 0 0 16px rgba(14,165,233,.22); }
+.duelistAway .duelistAvatar { border-color: #fb7185; box-shadow: 0 0 0 3px rgba(251,113,133,.13), 0 0 16px rgba(244,63,94,.22); }
+.duelistTopline { color: #e2e8f0; text-shadow: 0 1px 3px #000; }
+.duelistStatus { padding: 3px 7px; border-radius: 999px; border: 1px solid rgba(74,222,128,.28); background: rgba(22,101,52,.22); }
+.duelistTurn {
+  top: auto;
+  right: 10px;
+  bottom: 9px;
+  transform: none;
+  padding: 4px 7px;
+  border: 1px solid rgba(251,191,36,.45);
+  border-radius: 999px;
+  background: rgba(120,53,15,.34);
+  color: #fde68a;
+  box-shadow: 0 0 12px rgba(251,191,36,.14);
+}
+.table {
+  min-height: 150px;
+  border: 2px solid rgba(148,163,184,.38);
+  border-radius: 24px;
+  padding: 13px;
+  background:
+    radial-gradient(ellipse at 50% 48%, rgba(245,158,11,.13), transparent 43%),
+    radial-gradient(ellipse at 8% 50%, rgba(239,68,68,.19), transparent 38%),
+    radial-gradient(ellipse at 92% 50%, rgba(14,165,233,.2), transparent 38%),
+    repeating-linear-gradient(135deg, rgba(255,255,255,.022) 0 2px, transparent 2px 7px),
+    linear-gradient(145deg, #273244 0%, #111b2b 50%, #090f1b 100%);
+  box-shadow:
+    inset 0 0 0 4px rgba(148,163,184,.16),
+    inset 0 0 0 6px rgba(245,158,11,.2),
+    inset 0 0 36px rgba(0,0,0,.72),
+    0 14px 34px rgba(0,0,0,.5);
+}
+.table::before {
+  inset: 12px;
+  border: 1px solid rgba(245,158,11,.32);
+  border-radius: 16px;
+  background:
+    linear-gradient(90deg, transparent 49.7%, rgba(245,158,11,.18) 50%, transparent 50.3%),
+    radial-gradient(ellipse at center, transparent 0 27%, rgba(245,158,11,.14) 27.3% 27.8%, transparent 28.1%);
+}
+.table::after {
+  inset: auto auto 50% 50%;
+  width: 54px;
+  height: 54px;
+  transform: translate(-50%, 50%);
+  display: grid;
+  place-items: center;
+  border: 1px solid rgba(245,158,11,.28);
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(120,53,15,.16), rgba(2,6,23,.15));
+  color: rgba(251,191,36,.28);
+  content: "⚔";
+  font-size: 27px;
+  box-shadow: 0 0 22px rgba(245,158,11,.12), inset 0 0 16px rgba(245,158,11,.1);
+}
+.tableInner { gap: 8px; }
+.duelScoreboard {
+  width: min(100%, 340px);
+  padding: 7px 11px;
+  border: 1px solid rgba(245,158,11,.32);
+  border-radius: 13px;
+  background: linear-gradient(100deg, rgba(127,29,29,.3), rgba(15,23,42,.82) 48%, rgba(7,89,133,.3));
+  box-shadow: inset 0 1px rgba(255,255,255,.08), 0 6px 18px rgba(0,0,0,.25);
+}
+.duelScoreSide:first-child strong { color: #fda4af; }
+.duelScoreSide:last-child strong { color: #7dd3fc; }
+.duelScoreVs {
+  display: grid;
+  width: 31px;
+  height: 31px;
+  place-items: center;
+  border: 1px solid rgba(251,191,36,.5);
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 25%, #854d0e, #1c1917);
+  color: #fde68a;
+  text-shadow: 0 1px 5px #f59e0b;
+  box-shadow: 0 0 15px rgba(245,158,11,.22);
+}
+.duelEnergyGrid {
+  padding: 6px 9px;
+  border: 1px solid rgba(148,163,184,.18);
+  border-radius: 10px;
+  background: rgba(2,6,23,.58);
+}
+.duelEnergyItem:first-child .duelEnergyHead { color: #7dd3fc; }
+.duelEnergyItem:last-child .duelEnergyHead { color: #fda4af; }
+.played {
+  position: relative;
+  z-index: 2;
+  width: 70px;
+  height: 94px;
+  border: 2px solid rgba(251,191,36,.8);
+  border-radius: 11px;
+  box-shadow: 0 0 0 4px rgba(251,191,36,.1), 0 10px 25px rgba(0,0,0,.58);
+}
+.vs {
+  position: relative;
+  z-index: 2;
+  color: rgba(251,191,36,.72);
+  text-shadow: 0 0 14px rgba(245,158,11,.3);
+}
+.energyWrap { position: relative; z-index: 2; }
+.energyTrack { height: 8px; border: 1px solid rgba(125,211,252,.25); }
+.energyFill { background: linear-gradient(90deg,#0284c7,#22d3ee,#fbbf24); box-shadow: 0 0 12px rgba(34,211,238,.4); }
+.cards .card { border: 1px solid rgba(148,163,184,.36); border-radius: 12px; background: linear-gradient(180deg,#263449,#080e19); }
+.cards .cardPlayable { border: 1px solid rgba(56,189,248,.82); box-shadow: 0 0 0 2px rgba(56,189,248,.14), 0 8px 20px rgba(0,0,0,.45); }
+.cards .cardMeta { border-top: 1px solid rgba(148,163,184,.2); background: linear-gradient(180deg,rgba(15,23,42,.96),rgba(2,6,23,.99)); }
+@media (max-width: 480px) {
+  .board:has(.duelScoreboard) > .duelistRow .duelistCard { min-height: 76px; padding: 8px 10px; }
+  .duelistAvatar { width: 46px; height: 46px; flex-basis: 46px; }
+  .duelistTurn { position: absolute; right: 8px; bottom: 7px; margin: 0; }
+  .table { min-height: 142px; padding: 10px; }
+}
