@@ -1034,6 +1034,7 @@ function ProfilePageContent() {
   const [newPostTitle, setNewPostTitle] = useState('');
   const postTitleTextareaRef = useRef<HTMLTextAreaElement>(null);
   const [newPostType, setNewPostType] = useState<'video' | 'image'>('image');
+  const [postPreviewMuted, setPostPreviewMuted] = useState(true);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
   const [uploadReadyFile, setUploadReadyFile] = useState<File | null>(null);
@@ -2182,7 +2183,19 @@ function ProfilePageContent() {
               {filePreviewUrl ? (
                 <div style={{ position: 'relative', width: '100%', maxHeight: '42dvh', minHeight: 190, overflow: 'hidden', borderRadius: 20, marginBottom: 13, background: 'rgba(8, 12, 28, .72)', border: '1px solid rgba(167, 139, 250, .24)' }}>
                   {newPostType === 'video' ? (
-                    <video src={filePreviewUrl} autoPlay muted loop playsInline preload="auto" style={{ width: '100%', maxHeight: '42dvh', minHeight: 190, objectFit: 'contain', display: 'block' }} />
+                    <video src={filePreviewUrl} autoPlay muted={postPreviewMuted} loop playsInline preload="auto" style={{ width: '100%', maxHeight: '42dvh', minHeight: 190, objectFit: 'contain', display: 'block' }} />
+                    <button
+                      type="button"
+                      onClick={() => setPostPreviewMuted((muted) => !muted)}
+                      aria-label={postPreviewMuted ? 'Videonun səsini aç' : 'Videonu səssiz et'}
+                      title={postPreviewMuted ? 'Səsi aç' : 'Səsi bağla'}
+                      style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: 34, height: 30, margin: '7px auto 0', padding: 0, border: '1px solid rgba(167, 139, 250, .38)', borderRadius: 10, background: 'rgba(91, 75, 145, .30)', color: '#e5e7ff', cursor: 'pointer' }}
+                    >
+                      <svg aria-hidden="true" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M11 5 6 9H3v6h3l5 4V5Z" />
+                        {postPreviewMuted ? <><path d="m16 9 5 6" /><path d="m21 9-5 6" /></> : <><path d="M15.5 8.5a5 5 0 0 1 0 7" /><path d="M18.5 5.5a9 9 0 0 1 0 13" /></>}
+                      </svg>
+                    </button>
                   ) : (
                     <img src={filePreviewUrl} alt="Paylaşım önizləməsi" style={{ width: '100%', maxHeight: '42dvh', minHeight: 190, objectFit: 'contain', display: 'block' }} />
                   )}
