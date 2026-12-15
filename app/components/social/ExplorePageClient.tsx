@@ -873,7 +873,7 @@ playsInline
           <div className={`${styles.modalSheet} ${styles.shareSheet}`} onClick={(e) => e.stopPropagation()}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
               <h2 className={styles.modalTitle}>Paylaşımı göndər</h2>
-              <button type="button" className={styles.commentsCloseBtn} onClick={() => setShowShareSheet(false)} aria-label="Bağla">✕</button>
+              <button type="button" className={styles.shareCloseBtn} onClick={() => setShowShareSheet(false)} aria-label="Bağla">✕</button>
             </div>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, margin: '12px 0 16px' }}>
               <button type="button" className={`${styles.secondaryBtn} ${styles.shareOutsideBtn}`} onClick={() => void shareOutsideGesbx()} style={{ minHeight: 58, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
@@ -889,7 +889,6 @@ playsInline
                 <span style={{ fontSize: 21 }}>🔗</span><span>Bağlantını kopyala</span>
               </button>
             </div>
-            <button type="button" className={styles.postViewerCloseBtn} onClick={() => setShowShareSheet(false)} style={{ marginTop: 14 }}>Bağla</button>
           </div>
         </div>
       )}
