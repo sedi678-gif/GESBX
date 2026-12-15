@@ -110,29 +110,19 @@ const DEFAULT_AVATAR = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/
 type InboxTab = 'chats' | 'calls';
 
 
-const wallpaperImage = (top: string, bottom: string, accent: string, motif: 'dots' | 'waves' | 'arcs' | 'grid' = 'waves') => {
-  const patterns = {
-    dots: `<pattern id="p" width="34" height="34" patternUnits="userSpaceOnUse"><circle cx="4" cy="4" r="1.7" fill="${accent}" opacity=".25"/></pattern><rect width="480" height="900" fill="url(#p)"/>`,
-    waves: `<g fill="none" stroke="${accent}" stroke-width="2.2" opacity=".17"><path d="M-40 250 Q80 190 200 250 T440 250 T680 250"/><path d="M-40 285 Q80 225 200 285 T440 285 T680 285"/><path d="M-40 700 Q80 640 200 700 T440 700 T680 700"/><path d="M-40 735 Q80 675 200 735 T440 735 T680 735"/></g>`,
-    arcs: `<g fill="none" stroke="${accent}" stroke-width="2.5" opacity=".18"><circle cx="410" cy="150" r="95"/><circle cx="410" cy="150" r="125"/><circle cx="410" cy="150" r="155"/><circle cx="45" cy="760" r="95"/><circle cx="45" cy="760" r="125"/></g>`,
-    grid: `<path d="M0 0H480V900H0Z" fill="none"/><g stroke="${accent}" stroke-width="1.2" opacity=".12"><path d="M0 150H480 M0 300H480 M0 450H480 M0 600H480 M0 750H480 M80 0V900 M160 0V900 M240 0V900 M320 0V900 M400 0V900"/></g>`
-  };
-  return `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 900"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop stop-color="${top}"/><stop offset="1" stop-color="${bottom}"/></linearGradient><radialGradient id="glow"><stop stop-color="${accent}" stop-opacity=".22"/><stop offset="1" stop-color="${accent}" stop-opacity="0"/></radialGradient></defs><rect width="480" height="900" fill="url(#g)"/><ellipse cx="390" cy="180" rx="300" ry="280" fill="url(#glow)"/>${patterns[motif]}</svg>`)}")`;
-};
-
 const CHAT_WALLPAPERS = [
-  { id: 'default', name: 'Mavi sakitlik', background: wallpaperImage('#344c70', '#202d49', '#b5c9e5', 'waves') },
-  { id: 'ocean', name: 'Dəniz', background: wallpaperImage('#315c70', '#203b50', '#a9d2d6', 'waves') },
-  { id: 'lavender', name: 'Lavanda', background: wallpaperImage('#625779', '#38344f', '#d0c2e5', 'arcs') },
-  { id: 'forest', name: 'Adaçayı', background: wallpaperImage('#526b62', '#2d4844', '#c4d4bd', 'dots') },
-  { id: 'sunset', name: 'Tozlu çəhrayı', background: wallpaperImage('#805b65', '#493d55', '#e7b9b1', 'arcs') },
-  { id: 'midnight', name: 'Gecə mavisi', background: wallpaperImage('#34415e', '#202b42', '#a9bad8', 'dots') },
-  { id: 'aurora', name: 'Nanə', background: wallpaperImage('#416c70', '#29474e', '#b6ddd0', 'waves') },
-  { id: 'sakura', name: 'Pudra', background: wallpaperImage('#805e70', '#4d4057', '#e9c4d2', 'dots') },
-  { id: 'marble', name: 'Mərmər', background: wallpaperImage('#555963', '#343944', '#d8c9ad', 'arcs') },
-  { id: 'geometry', name: 'Bənövşəyi', background: wallpaperImage('#514d78', '#302f53', '#c1b7e8', 'grid') },
-  { id: 'desert', name: 'Qum', background: wallpaperImage('#806b5c', '#514a48', '#e5c9a5', 'waves') },
-  { id: 'city', name: 'Boz-mavi', background: wallpaperImage('#526174', '#303e52', '#c0cfdb', 'grid') },
+  { id: 'default', name: 'Mavi-bənövşəyi', background: '#344879' },
+  { id: 'ocean', name: 'Dərin okean', background: '#245B78' },
+  { id: 'lavender', name: 'Lavanda', background: '#62508F' },
+  { id: 'forest', name: 'Zümrüd', background: '#315F59' },
+  { id: 'sunset', name: 'Mərcan', background: '#925568' },
+  { id: 'midnight', name: 'Gecə mavisi', background: '#293B63' },
+  { id: 'aurora', name: 'Firuzə', background: '#28777A' },
+  { id: 'sakura', name: 'Gül qurusu', background: '#87536F' },
+  { id: 'marble', name: 'Qrafit', background: '#50586B' },
+  { id: 'geometry', name: 'Bənövşəyi', background: '#51427F' },
+  { id: 'desert', name: 'Kəhrəba', background: '#866044' },
+  { id: 'city', name: 'Polad mavisi', background: '#49627D' },
 ];
 
 interface ChatItem {
@@ -2366,7 +2356,7 @@ export default function MessagesPageClient() {
               keepChatAtBottomRef.current = el.scrollHeight - el.scrollTop - el.clientHeight < 96;
             }}
             style={{
-              backgroundImage: wallpaperByChat[selectedChat.chatId]
+              background: wallpaperByChat[selectedChat.chatId]
                 ? activeWallpaper.background
                 : (chatWallpaper
                   ? `linear-gradient(rgba(7, 15, 25, 0.58), rgba(7, 15, 25, 0.68)), url("${chatWallpaper}")`
