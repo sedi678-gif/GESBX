@@ -7999,44 +7999,50 @@
 }
 
 
-/* Alliance profile icon — replaces the old waving-flag control. */
+/* Fixed, visible alliance icon trigger and themed icon selection. */
 .allianceIconHeadBtn {
-  display: inline-flex;
-  width: fit-content;
-  max-width: 112px;
+  position: fixed;
+  z-index: 940;
+  top: max(10px, calc(env(safe-area-inset-top, 0px) + 8px));
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  width: 92px;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 4px;
-  margin: 0 0 7px;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: #e9d5ff;
+  gap: 3px;
+  margin: 0;
+  padding: 5px 7px 6px;
+  border: 1px solid rgba(196,181,253,.62);
+  border-radius: 18px;
+  background: linear-gradient(145deg,rgba(15,23,42,.94),rgba(49,46,129,.92));
+  color: #f5eaff;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
+  box-shadow: 0 5px 18px rgba(2,6,23,.48),0 0 18px rgba(139,92,246,.28);
+  backdrop-filter: blur(10px);
 }
-.allianceIconHeadBtn:disabled { cursor: default; opacity: .9; }
 .allianceIconHeadImage {
   position: relative;
   display: block;
-  width: 68px;
-  height: 68px;
-  padding: 3px;
+  width: 48px;
+  height: 48px;
+  padding: 2px;
   overflow: hidden;
   border: 1px solid rgba(196,181,253,.88);
-  border-radius: 19px;
-  background: linear-gradient(145deg,rgba(30,41,59,.96),rgba(76,29,149,.8));
-  box-shadow: 0 0 14px rgba(139,92,246,.38), inset 0 0 12px rgba(167,139,250,.15);
+  border-radius: 13px;
+  background: linear-gradient(145deg,#1e293b,#4c1d95);
+  box-shadow: 0 0 12px rgba(139,92,246,.38),inset 0 0 9px rgba(167,139,250,.18);
 }
-.allianceIconHeadImage svg {
+.allianceIconHeadImage img,.allianceIconCurrentImage img {
   position: relative;
   z-index: 1;
   display: block;
   width: 100%;
   height: 100%;
-  border-radius: 15px;
-  object-fit: cover;
+  border-radius: 10px;
+  object-fit: contain;
 }
 .allianceIconHeadGlow {
   position: absolute;
@@ -8046,113 +8052,97 @@
   pointer-events: none;
 }
 .allianceIconHeadLabel {
-  font-size: 10px;
+  font-size: 9px;
   line-height: 1.1;
-  font-weight: 900;
-  letter-spacing: .035em;
-  color: #e9d5ff;
+  font-weight: 950;
+  letter-spacing: .06em;
+  color: #f5eaff;
   text-shadow: 0 1px 4px rgba(0,0,0,.9);
 }
-.allianceIconPicker { display: flex; flex-direction: column; gap: 12px; }
-.allianceIconPickerIntro { margin: 0; color: #cbd5e1; font-size: 12px; line-height: 1.5; }
-.allianceIconFolder {
-  display: flex;
-  width: 100%;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 13px 14px;
-  border: 1px solid rgba(129,140,248,.42);
-  border-radius: 14px;
-  background: linear-gradient(110deg,rgba(49,46,129,.55),rgba(15,23,42,.92));
-  color: #f8fafc;
-  text-align: left;
-  cursor: pointer;
+.allianceIconPicker { display:flex; flex-direction:column; gap:12px; }
+.allianceIconPickerIntro { margin:0; color:#cbd5e1; font-size:12px; line-height:1.5; }
+.allianceIconPickerTop {
+  display:flex; align-items:center; justify-content:space-between; gap:10px;
+  padding:9px; border:1px solid rgba(129,140,248,.28); border-radius:15px;
+  background:linear-gradient(110deg,rgba(30,41,59,.88),rgba(49,46,129,.48));
 }
-.allianceIconFolderLead { display: flex; align-items: center; gap: 11px; }
-.allianceIconFolderLead > svg { color: #c4b5fd; }
-.allianceIconFolderLead span { display: flex; flex-direction: column; gap: 2px; }
-.allianceIconFolderLead strong { font-size: 14px; font-weight: 900; }
-.allianceIconFolderLead small { color: #a5b4fc; font-size: 10px; }
-.allianceIconGrid {
-  display: grid;
-  grid-template-columns: repeat(2,minmax(0,1fr));
-  gap: 11px;
+.allianceIconCurrent { display:flex; min-width:0; align-items:center; gap:10px; }
+.allianceIconCurrentImage {
+  display:block; flex:0 0 48px; width:48px; height:48px; padding:2px; overflow:hidden;
+  border:1px solid rgba(196,181,253,.7); border-radius:12px; background:#111827;
 }
+.allianceIconCurrent > span:last-child { display:flex; min-width:0; flex-direction:column; gap:3px; }
+.allianceIconCurrent strong { color:#f8fafc; font-size:12px; font-weight:900; }
+.allianceIconCurrent small { color:#a5b4fc; font-size:10px; }
+.allianceIconBackBtn {
+  display:inline-flex; flex:0 0 auto; align-items:center; justify-content:center; gap:5px;
+  min-height:36px; padding:0 11px; border:1px solid rgba(129,140,248,.42);
+  border-radius:10px; color:#e0e7ff; background:rgba(30,41,59,.9);
+  font-size:11px; font-weight:850; cursor:pointer;
+}
+.allianceThemeGrid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:11px; }
+.allianceThemeCard {
+  display:flex; min-width:0; flex-direction:column; overflow:hidden; padding:0;
+  border:1px solid rgba(148,163,184,.28); border-radius:16px; color:#f8fafc;
+  text-align:left; cursor:pointer; background:linear-gradient(145deg,#172554,#111827);
+  box-shadow:inset 0 1px rgba(255,255,255,.08),0 7px 16px rgba(0,0,0,.2);
+  transition:transform .16s ease,border-color .16s ease,filter .16s ease;
+}
+.allianceThemeCard:active { transform:scale(.975); }
+.allianceThemeArtwork { position:relative; display:block; height:112px; overflow:hidden; background:rgba(2,6,23,.35); }
+.allianceThemeArtwork > img { display:block; width:100%; height:100%; object-fit:contain; padding:7px; box-sizing:border-box; filter:drop-shadow(0 5px 9px rgba(0,0,0,.55)); }
+.allianceThemeEmblem {
+  position:absolute; right:8px; top:8px; display:grid; width:31px; height:31px; place-items:center;
+  border:1px solid rgba(255,255,255,.35); border-radius:10px; color:#fff;
+  background:rgba(2,6,23,.55); box-shadow:0 3px 10px rgba(0,0,0,.3);
+}
+.allianceThemeText { display:flex; flex-direction:column; gap:3px; padding:9px 10px 10px; }
+.allianceThemeText strong { font-size:14px; font-weight:950; letter-spacing:.02em; }
+.allianceThemeText small { min-height:25px; color:rgba(241,245,249,.78); font-size:9px; line-height:1.35; }
+.allianceThemeText em { display:flex; justify-content:space-between; align-items:center; margin-top:3px; color:#fff; font-size:10px; font-style:normal; font-weight:850; }
+.allianceThemeText em span { font-size:20px; line-height:12px; }
+.allianceTheme_viking { border-color:rgba(148,163,184,.52); background:linear-gradient(145deg,rgba(71,85,105,.85),#111827 80%); }
+.allianceTheme_viking .allianceThemeArtwork { background:radial-gradient(circle at 50% 20%,rgba(148,163,184,.3),transparent 68%),linear-gradient(145deg,#334155,#0f172a); }
+.allianceTheme_misir { border-color:rgba(251,191,36,.55); background:linear-gradient(145deg,rgba(120,53,15,.86),#1c1917 82%); }
+.allianceTheme_misir .allianceThemeArtwork { background:radial-gradient(circle at 50% 20%,rgba(251,191,36,.34),transparent 68%),linear-gradient(145deg,#78350f,#292018); }
+.allianceTheme_yunan { border-color:rgba(96,165,250,.58); background:linear-gradient(145deg,rgba(30,64,115,.88),#111827 82%); }
+.allianceTheme_yunan .allianceThemeArtwork { background:radial-gradient(circle at 50% 20%,rgba(125,211,252,.34),transparent 68%),linear-gradient(145deg,#1e40af,#0f172a); }
+.allianceTheme_sparta { border-color:rgba(248,113,113,.58); background:linear-gradient(145deg,rgba(127,29,29,.88),#1c1917 82%); }
+.allianceTheme_sparta .allianceThemeArtwork { background:radial-gradient(circle at 50% 20%,rgba(248,113,113,.34),transparent 68%),linear-gradient(145deg,#7f1d1d,#1c1917); }
+.allianceThemeDetail { display:flex; flex-direction:column; gap:11px; }
+.allianceThemeDetailTitle { display:flex; flex-direction:column; gap:3px; }
+.allianceThemeDetailTitle strong { color:#f8fafc; font-size:14px; font-weight:950; }
+.allianceThemeDetailTitle small { color:#a5b4fc; font-size:10px; }
+.allianceIconGrid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:11px; }
 .allianceIconOption {
-  display: flex;
-  min-width: 0;
-  flex-direction: column;
-  align-items: center;
-  gap: 7px;
-  padding: 8px;
-  border: 1px solid rgba(148,163,184,.24);
-  border-radius: 14px;
-  background: rgba(15,23,42,.78);
-  color: #f8fafc;
-  cursor: pointer;
-  text-align: center;
+  display:flex; min-width:0; flex-direction:column; align-items:center; gap:7px; padding:8px;
+  border:1px solid rgba(148,163,184,.24); border-radius:14px;
+  background:rgba(15,23,42,.78); color:#f8fafc; cursor:pointer; text-align:center;
 }
-.allianceIconOption:disabled { cursor: default; opacity: .72; }
-.allianceIconOptionSelected {
-  border-color: rgba(196,181,253,.95);
-  background: linear-gradient(145deg,rgba(76,29,149,.42),rgba(15,23,42,.96));
-  box-shadow: 0 0 0 1px rgba(167,139,250,.35),0 0 18px rgba(139,92,246,.2);
-}
-.allianceIconOptionImage {
-  position: relative;
-  display: block;
-  width: 100%;
-  aspect-ratio: 1;
-  overflow: hidden;
-  border-radius: 10px;
-  background: #0b1222;
-}
-.allianceIconOptionImage svg {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
+.allianceIconOption:disabled { cursor:default; opacity:.72; }
+.allianceIconOptionSelected { border-color:rgba(196,181,253,.95); background:linear-gradient(145deg,rgba(76,29,149,.42),rgba(15,23,42,.96)); box-shadow:0 0 0 1px rgba(167,139,250,.35),0 0 18px rgba(139,92,246,.2); }
+.allianceIconOptionImage { position:relative; display:block; width:100%; aspect-ratio:1; overflow:hidden; border-radius:10px; background:#0b1222; }
+.allianceIconOptionImage img { display:block; width:100%; height:100%; object-fit:contain; }
 .allianceIconSelectedMark {
-  position: absolute;
-  top: 6px;
-  right: 6px;
-  display: grid;
-  width: 25px;
-  height: 25px;
-  place-items: center;
-  border: 1px solid rgba(255,255,255,.8);
-  border-radius: 50%;
-  background: #6d28d9;
-  color: white;
-  box-shadow: 0 2px 9px rgba(0,0,0,.45);
+  position:absolute; top:6px; right:6px; display:grid; width:25px; height:25px; place-items:center;
+  border:1px solid rgba(255,255,255,.8); border-radius:50%; background:#6d28d9; color:white;
+  box-shadow:0 2px 9px rgba(0,0,0,.45);
 }
-.allianceIconOptionName { font-size: 11px; line-height: 1.25; font-weight: 800; }
+.allianceIconOptionName { font-size:11px; line-height:1.25; font-weight:800; }
 .allianceIconFolderHint,.allianceIconStatus {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 0;
-  padding: 11px;
-  border-radius: 11px;
-  background: rgba(30,41,59,.72);
-  color: #cbd5e1;
-  font-size: 11px;
-  line-height: 1.45;
+  display:flex; align-items:center; gap:8px; margin:0; padding:11px; border-radius:11px;
+  background:rgba(30,41,59,.72); color:#cbd5e1; font-size:11px; line-height:1.45;
 }
-.allianceIconFolderHint svg { flex: 0 0 auto; color: #c4b5fd; }
-.allianceIconError {
-  margin: 0;
-  padding: 10px 12px;
-  border: 1px solid rgba(248,113,113,.4);
-  border-radius: 10px;
-  background: rgba(127,29,29,.24);
-  color: #fecaca;
-  font-size: 12px;
+.allianceIconFolderHint svg { flex:0 0 auto; color:#c4b5fd; }
+.allianceIconError { margin:0; padding:10px 12px; border:1px solid rgba(248,113,113,.4); border-radius:10px; background:rgba(127,29,29,.24); color:#fecaca; font-size:12px; }
+@media (min-width:560px) {
+  .allianceIconGrid { grid-template-columns:repeat(3,minmax(0,1fr)); }
+  .allianceThemeArtwork { height:136px; }
 }
-@media (min-width: 560px) {
-  .allianceIconGrid { grid-template-columns: repeat(3,minmax(0,1fr)); }
+@media (max-width:380px) {
+  .allianceThemeGrid { gap:8px; }
+  .allianceThemeArtwork { height:96px; }
+  .allianceThemeText { padding:8px; }
 }
 
 
