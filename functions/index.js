@@ -57,7 +57,6 @@ exports.createAlliance = alliances.createAlliance;
 exports.joinAlliance = alliances.joinAlliance;
 exports.leaveAlliance = alliances.leaveAlliance;
 exports.updateAllianceName = alliances.updateAllianceName;
-exports.updateAllianceFlag = alliances.updateAllianceFlag;
 exports.setAllianceAssistantLeader = alliances.setAllianceAssistantLeader;
 exports.recordAdminSession = admin.recordAdminSession;
 exports.adminResolveReport = admin.adminResolveReport;
