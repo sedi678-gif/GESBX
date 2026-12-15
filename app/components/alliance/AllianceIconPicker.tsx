@@ -1,13 +1,13 @@
 "use client";
 
 import { useState } from 'react';
-import { Check, ChevronDown, ChevronRight, FolderOpen, Shield, Sparkles } from 'lucide-react';
+import { Check, ChevronDown, ChevronRight, FolderOpen, Sparkles } from 'lucide-react';
 import { useAllianceBrain } from './AllianceBrainContext';
 import AllianceMapSheet from './AllianceMapSheet';
 import type { AllianceIconId } from './types';
 import styles from './alliance.module.css';
 
-const VIKING_ICONS: { id: AllianceIconId; label: string; src: string }[] = [
+const VIKING_ICONS: { id: AllianceIconId; label: string }[] = [
   { id: 'viking-01', label: 'Kölgə döyüşçüsü' },
   { id: 'viking-02', label: 'Alov berserki' },
   { id: 'viking-03', label: 'Qızıl qoruyucu' },
