@@ -2235,7 +2235,6 @@ function ProfilePageContent() {
                     <circle cx="8.5" cy="9" r="1.5" />
                     <path d="m4 17 5-5 3 3 2-2 6 5" />
                   </svg>
-                  <span>Qalereya</span>
                 </button>
                 <button type="button" className={profileStyles.postPickBtn} onClick={() => postPhotoCameraInputRef.current?.click()}>
                   <svg aria-hidden="true" viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="url(#photoIconGradient)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
@@ -2243,7 +2242,6 @@ function ProfilePageContent() {
                     <path d="M5 7h3l1.5-2h5L16 7h3a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2Z" />
                     <circle cx="12" cy="13.5" r="3.5" />
                   </svg>
-                  <span>Şəkil çək</span>
                 </button>
                 <button type="button" className={profileStyles.postPickBtn} onClick={() => postVideoCameraInputRef.current?.click()}>
                   <svg aria-hidden="true" viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="url(#videoIconGradient)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
@@ -2251,7 +2249,6 @@ function ProfilePageContent() {
                     <rect x="3" y="6" width="13" height="12" rx="3" />
                     <path d="m16 10 5-3v10l-5-3z" />
                   </svg>
-                  <span>Video çək</span>
                 </button>
               </div>
               <input
