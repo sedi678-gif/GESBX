@@ -1027,7 +1027,7 @@
   border: 1px solid rgba(164, 151, 235, 0.28);
   border-bottom: 0;
   border-radius: 20px 20px 0 0;
-  padding: 62px 20px 30px;
+  padding: 48px 20px 30px;
   box-shadow: 0 -12px 36px rgba(0, 0, 0, 0.38);
 }
 
@@ -1051,8 +1051,8 @@
 
 .waAttachGrid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 18px 16px;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px;
   margin-bottom: 20px;
 }
 
