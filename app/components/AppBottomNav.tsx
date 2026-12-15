@@ -66,7 +66,7 @@ export default function AppBottomNav({ activeTab }: AppBottomNavProps) {
       return;
     }
     return listenUserChats(myId, (chats) => {
-      const total = chats.reduce((sum, chat) => sum + Math.max(0, Number(chat.unreadCount) || 0), 0);
+      const total = chats.filter((chat) => Math.max(0, Number(chat.unreadCount) || 0) > 0).length;
       setUnreadMessages(total);
     }, (error) => {
       console.warn('[Message badge] Oxunmamış mesaj sayı yüklənmədi:', error);
