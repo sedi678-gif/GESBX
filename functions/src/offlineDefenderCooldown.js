@@ -1,13 +1,16 @@
 'use strict';
 
-const OFFLINE_DEFENDER_COOLDOWN_MS = 3 * 60 * 60 * 1000;
+// Temporary test configuration: repeated offline attacks are allowed until launch.
+const OFFLINE_DEFENDER_COOLDOWN_MS = 0;
 
 function offlineDefenderCooldownDocumentId(targetPlayerId) {
   return String(targetPlayerId || '');
 }
 
 function isOfflineDefenderCooldownActive(record, now = Date.now()) {
-  return Number(record?.cooldownUntil) > Number(now);
+  void record;
+  void now;
+  return false;
 }
 
 module.exports = {
