@@ -58,7 +58,7 @@ export default function AllianceIconPicker() {
         title={canEdit ? 'İttifaq ikonunu dəyiş' : 'İttifaq ikonu'}
       >
         <span className={styles.allianceIconHeadImage}>
-          <img src={`/alliance-icons/viking/IMG-20261215-WA00${30 + Number(current.id.slice(-2))}.jpg`} alt="" draggable={false} />
+          <img src={`/alliance-icons/viking/IMG-20261215-WA00${29 + Number(current.id.slice(-2))}.jpg`} alt="" draggable={false} />
           <span className={styles.allianceIconHeadGlow} />
         </span>
         <span className={styles.allianceIconHeadLabel}>İttifaq ikonu</span>
@@ -97,7 +97,7 @@ export default function AllianceIconPicker() {
                     aria-label={`${item.label}${selected ? ', seçilib' : ''}`}
                   >
                     <span className={styles.allianceIconOptionImage}>
-                      <img src={`/alliance-icons/viking/IMG-20261215-WA00${30 + Number(item.id.slice(-2))}.jpg`} alt="" draggable={false} />
+                      <img src={`/alliance-icons/viking/IMG-20261215-WA00${29 + Number(item.id.slice(-2))}.jpg`} alt="" draggable={false} />
                       {selected ? <span className={styles.allianceIconSelectedMark}><Check size={16} /></span> : null}
                     </span>
                     <span className={styles.allianceIconOptionName}>{item.label}</span>
