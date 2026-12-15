@@ -2188,10 +2188,9 @@ function ProfilePageContent() {
                   )}
                 </div>
               ) : (
-                <button type="button" onClick={() => postGalleryInputRef.current?.click()} style={{ width: '100%', minHeight: 190, display: 'grid', placeItems: 'center', gap: 8, marginBottom: 13, borderRadius: 20, border: '1px dashed rgba(167, 139, 250, .48)', background: 'linear-gradient(145deg, rgba(74, 93, 155, .20), rgba(108, 76, 159, .18))', color: '#dcd8f5', cursor: 'pointer' }}>
-                  <span style={{ fontSize: 34, lineHeight: 1 }}>＋</span>
-                  <span style={{ fontSize: 13 }}>Şəkil və ya video seç</span>
-                </button>
+                <div aria-label="Paylaşım önizləməsi" style={{ width: '100%', minHeight: 190, display: 'grid', placeItems: 'center', marginBottom: 13, borderRadius: 20, border: '1px dashed rgba(167, 139, 250, .48)', background: 'linear-gradient(145deg, rgba(74, 93, 155, .20), rgba(108, 76, 159, .18))', color: '#dcd8f5' }}>
+                  <span aria-hidden="true" style={{ fontSize: 34, lineHeight: 1 }}>＋</span>
+                </div>
               )}
               <textarea
                 ref={postTitleTextareaRef}
