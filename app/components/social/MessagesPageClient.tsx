@@ -388,7 +388,7 @@ export default function MessagesPageClient() {
     const field = composeInputRef.current;
     if (!field) return;
     field.style.height = 'auto';
-    field.style.height = `${Math.min(field.scrollHeight, 128)}px`;
+    field.style.height = `${Math.min(field.scrollHeight, 168)}px`;
   }, [messageText]);
   const [blockedIds, setBlockedIds] = useState<string[]>([]);
   const [sending, setSending] = useState(false);
@@ -2389,7 +2389,7 @@ export default function MessagesPageClient() {
                     setMessageText(e.target.value);
                     const field = e.currentTarget;
                     field.style.height = 'auto';
-                    field.style.height = `${Math.min(field.scrollHeight, 128)}px`;
+                    field.style.height = `${Math.min(field.scrollHeight, 168)}px`;
                   }}
                   onKeyDown={(e) => {
                     if (e.key === 'Enter' && !e.shiftKey && hasComposeText) {
