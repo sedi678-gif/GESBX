@@ -2229,7 +2229,7 @@ function ProfilePageContent() {
               <label style={{ fontSize: 11, fontWeight: 700, color: '#94a3b8', display: 'block', marginBottom: 6 }}>Media</label>
               <div className={profileStyles.postPickRow}>
                 <button type="button" className={profileStyles.postPickBtn} onClick={() => postGalleryInputRef.current?.click()}>
-                  <svg aria-hidden="true" viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="url(#galleryIconGradient)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                  <svg aria-hidden="true" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="url(#galleryIconGradient)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
                     <defs><linearGradient id="galleryIconGradient" x1="0" y1="0" x2="24" y2="24" gradientUnits="userSpaceOnUse"><stop stopColor="#60a5fa" /><stop offset="1" stopColor="#a78bfa" /></linearGradient></defs>
                     <rect x="3" y="3.5" width="18" height="17" rx="3" />
                     <circle cx="8.5" cy="9" r="1.5" />
@@ -2237,14 +2237,14 @@ function ProfilePageContent() {
                   </svg>
                 </button>
                 <button type="button" className={profileStyles.postPickBtn} onClick={() => postPhotoCameraInputRef.current?.click()}>
-                  <svg aria-hidden="true" viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="url(#photoIconGradient)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                  <svg aria-hidden="true" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="url(#photoIconGradient)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
                     <defs><linearGradient id="photoIconGradient" x1="0" y1="0" x2="24" y2="24" gradientUnits="userSpaceOnUse"><stop stopColor="#60a5fa" /><stop offset="1" stopColor="#a78bfa" /></linearGradient></defs>
                     <path d="M5 7h3l1.5-2h5L16 7h3a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2Z" />
                     <circle cx="12" cy="13.5" r="3.5" />
                   </svg>
                 </button>
                 <button type="button" className={profileStyles.postPickBtn} onClick={() => postVideoCameraInputRef.current?.click()}>
-                  <svg aria-hidden="true" viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="url(#videoIconGradient)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                  <svg aria-hidden="true" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="url(#videoIconGradient)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
                     <defs><linearGradient id="videoIconGradient" x1="0" y1="0" x2="24" y2="24" gradientUnits="userSpaceOnUse"><stop stopColor="#60a5fa" /><stop offset="1" stopColor="#a78bfa" /></linearGradient></defs>
                     <rect x="3" y="6" width="13" height="12" rx="3" />
                     <path d="m16 10 5-3v10l-5-3z" />
