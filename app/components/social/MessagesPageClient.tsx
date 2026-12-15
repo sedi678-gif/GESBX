@@ -117,6 +117,12 @@ const CHAT_WALLPAPERS = [
   { id: 'forest', name: 'Meşə', background: 'radial-gradient(circle at 20% 80%, rgba(92, 190, 151, .22), transparent 42%), linear-gradient(145deg, #173c3a 0%, #20534e 52%, #253d5a 100%)' },
   { id: 'sunset', name: 'Gün batımı', background: 'radial-gradient(circle at 78% 18%, rgba(255, 176, 130, .26), transparent 40%), linear-gradient(145deg, #56334e 0%, #74445c 52%, #3a355f 100%)' },
   { id: 'midnight', name: 'Gecə', background: 'radial-gradient(circle at 50% 0%, rgba(120, 132, 220, .22), transparent 42%), linear-gradient(145deg, #111b31 0%, #202b45 55%, #292341 100%)' },
+  { id: 'aurora', name: 'Şimal işıqları', background: 'radial-gradient(ellipse at 18% 20%, rgba(77, 255, 205, .42), transparent 36%), radial-gradient(ellipse at 82% 35%, rgba(111, 132, 255, .36), transparent 42%), linear-gradient(145deg, #102d3d 0%, #193b55 52%, #28264e 100%)' },
+  { id: 'sakura', name: 'Sakura', background: 'radial-gradient(circle at 18% 24%, rgba(255, 210, 224, .38) 0 2px, transparent 3px), radial-gradient(circle at 78% 68%, rgba(255, 190, 216, .30) 0 3px, transparent 4px), linear-gradient(145deg, #56364f 0%, #80516c 52%, #39375e 100%)' },
+  { id: 'marble', name: 'Mərmər', background: 'repeating-linear-gradient(132deg, transparent 0 22px, rgba(225, 226, 255, .08) 23px 25px, transparent 26px 48px), linear-gradient(145deg, #343a55 0%, #555b79 48%, #292f49 100%)' },
+  { id: 'geometry', name: 'Həndəsi', background: 'linear-gradient(45deg, rgba(163, 146, 255, .16) 25%, transparent 25% 75%, rgba(163, 146, 255, .16) 75%), linear-gradient(135deg, #252b50 0%, #414878 52%, #29264d 100%)' },
+  { id: 'desert', name: 'Səhra', background: 'radial-gradient(ellipse at 76% 20%, rgba(255, 218, 158, .35), transparent 30%), linear-gradient(165deg, #755447 0%, #9b7055 45%, #4d435d 100%)' },
+  { id: 'city', name: 'Gecə şəhəri', background: 'radial-gradient(circle at 16% 30%, rgba(255, 216, 130, .42) 0 2px, transparent 4px), radial-gradient(circle at 72% 48%, rgba(108, 186, 255, .35) 0 3px, transparent 5px), linear-gradient(145deg, #17243d 0%, #283e62 52%, #33294f 100%)' },
 ];
 
 interface ChatItem {
