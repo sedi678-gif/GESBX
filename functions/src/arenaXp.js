@@ -24,7 +24,6 @@ async function processArenaMatchXp(matchId) {
   const proofSnap = await proofRef.get();
   if (!proofSnap.exists) return { matchId, xpTransfers: [] };
   const proof = proofSnap.data() || {};
-  if (proof.offlineOpponentId || match.offlineOpponentId) return { matchId, xpTransfers: [] };
   const homeId = playerForSide(match, 'home');
   const awayId = playerForSide(match, 'away');
   if (!homeId || !awayId || homeId === awayId
