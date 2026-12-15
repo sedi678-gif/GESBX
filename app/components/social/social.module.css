@@ -6136,23 +6136,17 @@
   min-height: 108px;
   padding: 11px;
   overflow: hidden;
-  border: 1px solid rgba(196, 190, 245, .26);
-  border-radius: 15px;
+  border: 1px solid rgba(220, 224, 255, .24);
+  border-radius: 17px;
   color: #fff;
   text-align: left;
   font-size: 13px;
   font-weight: 750;
-  box-shadow: inset 0 1px 0 rgba(255,255,255,.12), 0 3px 10px rgba(5,10,30,.16);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.16), 0 5px 15px rgba(5,10,30,.22);
   cursor: pointer;
 }
 .msgHubPage .chatWallpaperOption::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background-image: radial-gradient(circle at 22% 28%, rgba(255,255,255,.11) 0 1px, transparent 1.5px);
-  background-size: 17px 17px;
-  opacity: .55;
-  pointer-events: none;
+  content: none !important;
 }
 .msgHubPage .chatWallpaperOption span,
 .msgHubPage .chatWallpaperOption b {
@@ -6162,7 +6156,8 @@
 .msgHubPage .chatWallpaperOption span {
   padding: 5px 8px;
   border-radius: 8px;
-  background: rgba(8, 13, 29, .34);
+  background: rgba(10, 15, 35, .28);
+  border: 1px solid rgba(255,255,255,.14);
   backdrop-filter: blur(5px);
 }
 .msgHubPage .chatWallpaperOption b {
