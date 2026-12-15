@@ -25,7 +25,6 @@ export interface AllianceData {
   /** Liderin döyüş başlatmaq səlahiyyəti verdiyi üzvlər. */
   assistantLeaderIds?: string[];
   createdAt: number;
-  flag?: AllianceFlagConfig;
   /** Qala binası səviyyəsi (1–6) */
   fortressLevel?: number;
   /** 5+ üzv eyni vaxtda onlayn olduqda yığılan millisaniyə */
@@ -36,49 +35,6 @@ export interface AllianceData {
   fortressPurchasedAt?: number;
   previousName?: string;
   nameUpdatedAt?: number;
-}
-
-export type AllianceFlagPattern =
-  | 'solid'
-  | 'stripes-h'
-  | 'stripes-v'
-  | 'diagonal'
-  | 'cross'
-  | 'saltire'
-  | 'chevron'
-  | 'canton'
-  | 'border'
-  | 'tricolor-h'
-  | 'tricolor-v'
-  | 'checkered'
-  | 'sunburst'
-  | 'gradient'
-  | 'split-h'
-  | 'split-v'
-  | 'triangle'
-  | 'fess'
-  | 'pale';
-
-export type AllianceFlagShape = 'rect' | 'swallowtail' | 'banner' | 'shield';
-
-export type AllianceFlagImageTint = 'none' | 'gold' | 'ice' | 'violet' | 'crimson';
-export type AllianceFlagImageFrame = 'none' | 'gold' | 'silver' | 'obsidian';
-
-export interface AllianceFlagConfig {
-  backgroundColor: string;
-  accentColor: string;
-  emblem: string;
-  pattern: AllianceFlagPattern;
-  imageUrl?: string;
-  imageUpdatedAt?: number;
-  thirdColor?: string;
-  shape?: AllianceFlagShape;
-  /** Image crop controls, kept additive for compatibility with older saved flags. */
-  imageOffsetX?: number;
-  imageOffsetY?: number;
-  imageScale?: number;
-  imageTint?: AllianceFlagImageTint;
-  imageFrame?: AllianceFlagImageFrame;
 }
 
 export type BattleCardId =
@@ -171,8 +127,6 @@ export interface HubVisualState {
   allianceLevel: number;
   fortressLevel: number;
   fortressMarkerUrl: string;
-  allianceFlag: AllianceFlagConfig;
-  canEditAllianceFlag: boolean;
   hubOnline: boolean;
   dogCount: number;
   guardCount: number;
