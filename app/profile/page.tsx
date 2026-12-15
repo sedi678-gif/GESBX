@@ -2236,11 +2236,7 @@ function ProfilePageContent() {
               <input ref={postGalleryInputRef} type="file" accept="image/*,.jpg,.jpeg,.png,.gif,.webp,.bmp,.avif,.heic,.heif,video/*" multiple className={profileStyles.hiddenFileInput} onChange={handlePostFileChange} />
               <input ref={postPhotoCameraInputRef} type="file" accept="image/*" className={profileStyles.hiddenFileInput} onChange={handlePostFileChange} />
               <input ref={postVideoCameraInputRef} type="file" accept="video/*" className={profileStyles.hiddenFileInput} onChange={handlePostFileChange} />
-              {selectedFiles.length > 0 && (
-                <p style={{ fontSize: 11, color: '#c9c5e5', margin: '0 0 10px', textAlign: 'center' }}>
-                  {selectedFiles.length > 1 ? `${selectedFiles.length} şəkil seçildi (maksimum 10).` : `Seçildi: ${selectedFile?.name || ''}`}
-                </p>
-              )}
+              
               <button type="submit" className={socialStyles.primaryBtn} disabled={isUploadingPost || isPreparingFile || !selectedFiles.length} style={{ width: '100%', minHeight: 48, borderRadius: 15 }}>
                 {isUploadingPost ? 'Yüklənir...' : isPreparingFile ? 'Hazırlanır...' : 'Paylaş'}
               </button>
