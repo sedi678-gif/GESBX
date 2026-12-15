@@ -75,7 +75,11 @@ export function onUserStatusChange(
 
 export function requestUserStatus(userId: string): void {
   const id = String(userId || '').trim();
-  if (id) getAppSocket()?.emit('get_user_status', id);
+  if (!id) return;
+  const socket = getAppSocket();
+  if (!socket) return;
+  if (socket.connected) socket.emit('get_user_status', id);
+  else socket.once('connect', () => socket.emit('get_user_status', id));
 }
 
 export function onUserStatusSnapshot(
