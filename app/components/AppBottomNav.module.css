@@ -33,3 +33,6 @@
 @media(max-width:360px){.bottomNav{left:7px;right:7px;min-height:70px;padding-inline:4px;border-radius:22px}.navItem{min-height:55px;gap:3px}.navIcon{width:24px;height:24px}.navLabel{font-size:8px} .iconWrap,.centerIconWrap{width:40px;height:40px}}
 @media(orientation:landscape) and (max-height:430px){.bottomNav{left:8px;right:8px;bottom:max(10px,env(safe-area-inset-bottom,0px));min-height:49px;padding:4px 6px;border-radius:17px}.navItem{min-height:38px}.navLabel{display:none}.centerIconWrap{width:34px;height:34px;transform:none}}
 @media(prefers-reduced-motion:reduce){.bottomNav,.navItem,.centerIconWrap,.navLabel{transition:none}}
+
+.iconAccentFill { fill: #c9b8ff; }
+.iconCutout { fill: #10102f; }
