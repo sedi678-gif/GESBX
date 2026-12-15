@@ -3,6 +3,18 @@ name: Build GESBX Android APK
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - 'functions/**'
+      - 'app/game/arena/**'
+      - 'app/components/alliance/SoloArenaMatchmaking.tsx'
+      - 'app/game/table/**'
+      - 'app/lib/soloArenaQueueService.ts'
+      - 'package.json'
+      - 'package-lock.json'
+      - '.github/workflows/android-apk.yml'
 
 # Do not cancel a running build when the button is pressed again.
 concurrency:
