@@ -2534,21 +2534,20 @@ export default function MessagesPageClient() {
 
       {showActions && selectedChat && (
         <div className={styles.modalOverlay} onClick={() => setShowActions(false)}>
-          <div className={styles.modalSheet} onClick={(e) => e.stopPropagation()}>
+          <div className={`${styles.modalSheet} ${styles.chatActionsSheet}`} onClick={(e) => e.stopPropagation()}>
             <h2 className={styles.modalTitle}>{selectedChat.name}</h2>
             <AppLink
               href={`/profile?user=${selectedChat.id}`}
-              className={styles.secondaryBtn}
-              style={{ display: 'block', textAlign: 'center', textDecoration: 'none', marginBottom: 8 }}
+              className={`${styles.secondaryBtn} ${styles.chatActionItem}`}
             >
               👤 {t.messages.viewProfile}
             </AppLink>
-            <button type="button" className={styles.dangerBtn} onClick={handleClearChat} style={{ color: "#ff5b64", background: "rgba(127,29,29,.22)", border: "1px solid rgba(248,113,113,.45)" }}>
+            <button type="button" className={`${styles.dangerBtn} ${styles.chatActionItem}`} onClick={handleClearChat}>
               Söhbəti təmizlə
             </button>
-            <button type="button" className={styles.dangerBtn} onClick={handleBlock}>🚫 Blokla</button>
-            <textarea className={styles.input} rows={3} placeholder="Şikayət səbəbi..." value={reportReason} onChange={(e) => setReportReason(e.target.value)} />
-            <button type="button" className={styles.secondaryBtn} onClick={handleReport}>⚠️ Şikayət et</button>
+            <button type="button" className={`${styles.dangerBtn} ${styles.chatActionItem}`} onClick={handleBlock}>🚫 Blokla</button>
+            <textarea className={`${styles.input} ${styles.chatReportInput}`} rows={3} placeholder="Şikayət səbəbi..." value={reportReason} onChange={(e) => setReportReason(e.target.value)} />
+            <button type="button" className={`${styles.secondaryBtn} ${styles.chatActionItem}`} onClick={handleReport}>⚠️ Şikayət et</button>
           </div>
         </div>
       )}
