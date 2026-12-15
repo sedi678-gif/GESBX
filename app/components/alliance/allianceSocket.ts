@@ -21,6 +21,7 @@ export function emitAllianceHubEvent(
     | 'alliance_joined'
     | 'alliance_left'
     | 'alliance_renamed'
+    | 'alliance_icon_updated'
     | 'chat_message'
     | 'cards_updated'
     | 'fortress_updated'
