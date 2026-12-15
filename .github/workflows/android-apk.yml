@@ -2,8 +2,15 @@ name: Build GESBX Android APK
 # Rebuild after correcting arena energy regression test expectations.
 
 on:
-  # APK is built only when explicitly requested, not on every code push.
   workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - 'public/alliance-icons/**'
+      - 'public/Misir/**'
+      - 'app/components/alliance/**'
+      - '.github/workflows/android-apk.yml'
 
 # Do not cancel a running build when the button is pressed again.
 concurrency:
