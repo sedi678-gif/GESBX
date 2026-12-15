@@ -8154,3 +8154,24 @@
 @media (min-width: 560px) {
   .allianceIconGrid { grid-template-columns: repeat(3,minmax(0,1fr)); }
 }
+
+
+.allianceIconAvatar {
+  display: inline-flex;
+  flex: 0 0 auto;
+  overflow: hidden;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid rgba(196,181,253,.82);
+  border-radius: 16px;
+  background: linear-gradient(145deg,#172554,#4c1d95);
+  box-shadow: 0 0 12px rgba(139,92,246,.25);
+}
+.allianceIconAvatar svg { display: block; width: 100%; height: 100%; }
+.allianceInfoIdentity {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  margin: 4px 0 14px;
+}
+.allianceInfoIdentity h3 { min-width: 0; margin: 0; }
