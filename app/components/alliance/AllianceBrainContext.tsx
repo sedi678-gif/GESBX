@@ -29,6 +29,7 @@ import {
   sendChatMessage,
   ensurePlayerProfile,
   updateAllianceName,
+  updateAllianceIcon,
 } from './allianceService';
 import { getAllianceSocket, emitAllianceHubEvent } from './allianceSocket';
 import { isSocketConfigured } from '@/app/lib/realtimeConfig';
@@ -86,6 +87,7 @@ interface AllianceBrainContextValue {
   handleLeaveAlliance: () => Promise<void>;
   handleSendMessage: (text: string, channel: ChatChannel) => Promise<void>;
   handleRenameAlliance: (name: string) => Promise<void>;
+  handleUpdateAllianceIcon: (iconId: import('./types').AllianceIconId) => Promise<void>;
   handleUpgradeFortress: () => Promise<void>;
   focusAllianceId: string | null;
   setFocusAllianceId: (id: string | null) => void;
@@ -671,6 +673,27 @@ export function AllianceBrainProvider({ userId, userName, firebaseUid = null, en
     [activeAlliance, userId, userName, firebaseUid, myProfile?.isLeader]
   );
 
+
+  const handleUpdateAllianceIcon = useCallback(
+    async (iconId: import('./types').AllianceIconId) => {
+      if (!activeAlliance) throw new Error('İttifaq seçilməyib');
+      const savedIconId = await updateAllianceIcon(activeAlliance.id, iconId, userId, {
+        firebaseUid,
+        isLeaderProfile: myProfile?.isLeader,
+        displayName: userName,
+      });
+      setActiveAlliance((current) => current?.id === activeAlliance.id
+        ? { ...current, iconId: savedIconId }
+        : current);
+      emitAllianceHubEvent('alliance_icon_updated', {
+        allianceId: activeAlliance.id,
+        userId,
+        iconId: savedIconId,
+      });
+    },
+    [activeAlliance, userId, firebaseUid, myProfile?.isLeader, userName]
+  );
+
   const notifyAllianceInfoViewed = useCallback(
     (alliance: Pick<AllianceData, 'id' | 'name' | 'members' | 'leaderId'>) => {
       void persistAllianceInfoView({
@@ -732,6 +755,7 @@ export function AllianceBrainProvider({ userId, userName, firebaseUid = null, en
     handleLeaveAlliance,
     handleSendMessage,
     handleRenameAlliance,
+    handleUpdateAllianceIcon,
     handleUpgradeFortress,
     focusAllianceId,
     setFocusAllianceId,
