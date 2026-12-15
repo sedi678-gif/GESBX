@@ -4,8 +4,6 @@ import { useEffect, useState } from 'react';
 import { collection, doc, getDoc, getDocs, query, where } from 'firebase/firestore';
 import { db } from '@/firebase';
 import { getUserProfile } from '@/app/lib/socialService';
-import AllianceFlagPreview from '@/app/components/alliance/AllianceFlagPreview';
-import { DEFAULT_ALLIANCE_FLAG, normalizeAllianceFlag } from '@/app/components/alliance/allianceFlagConfig';
 import type { AllianceData, PlayerProfile } from '@/app/components/alliance/types';
 import type { ArenaSlotPlayer } from './types';
 import styles from '../table/gameTable.module.css';
@@ -97,7 +95,7 @@ export default function ArenaDuelistCard({ player, current, side, viewerSide = '
           <strong>{player.name}</strong>
           {alliance ? (
             <button type="button" className={styles.duelistAlliance} onClick={() => void openAlliance()}>
-              <AllianceFlagPreview flag={normalizeAllianceFlag(alliance.flag || DEFAULT_ALLIANCE_FLAG)} size="sm" wave pole={false} />
+              
               <span>{alliance.name}</span>
               <span className={styles.duelistAllianceArrow}>›</span>
             </button>
@@ -109,7 +107,6 @@ export default function ArenaDuelistCard({ player, current, side, viewerSide = '
         <div className={styles.duelistModalBackdrop} onClick={() => setOpen(false)} role="presentation">
           <section className={styles.duelistModal} onClick={(event) => event.stopPropagation()} role="dialog" aria-modal="true" aria-label={alliance.name}>
             <button type="button" className={styles.duelistModalClose} onClick={() => setOpen(false)} aria-label="Bağla">×</button>
-            <AllianceFlagPreview flag={normalizeAllianceFlag(alliance.flag || DEFAULT_ALLIANCE_FLAG)} size="lg" />
             <h3>{alliance.name}</h3>
             <p className={styles.duelistRank}>{rank ? `Ümumi xal reytinqi · #${rank}` : 'Reytinq hesablanır…'}</p>
             <div className={styles.duelistStats}>
