@@ -2205,23 +2205,10 @@ function ProfilePageContent() {
                 style={{ minHeight: 66, maxHeight: 110, resize: 'vertical', lineHeight: 1.45, marginBottom: 13, borderRadius: 16, background: 'rgba(24, 29, 55, .62)', borderColor: 'rgba(167, 139, 250, .30)', padding: '13px 14px' }}
               />
               <div className={profileStyles.postPickRow} style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 10, margin: '0 0 14px' }}>
-                <button type="button" className={profileStyles.postPickBtn} onClick={() => postPhotoCameraInputRef.current?.click()} aria-label="Şəkil çək" title="Şəkil çək">
-                  <svg aria-hidden="true" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="url(#photoIconGradient)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-                    <defs><linearGradient id="photoIconGradient" x1="0" y1="0" x2="24" y2="24" gradientUnits="userSpaceOnUse"><stop stopColor="#60a5fa" /><stop offset="1" stopColor="#a78bfa" /></linearGradient></defs>
-                    <path d="M5 7h3l1.5-2h5L16 7h3a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2Z" />
-                    <circle cx="12" cy="13.5" r="3.5" />
-                  </svg>
-                  <span>Şəkil</span>
-                </button>
-                <button type="button" className={profileStyles.postPickBtn} onClick={() => postVideoCameraInputRef.current?.click()} aria-label="Video çək" title="Video çək">
-                  <svg aria-hidden="true" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="url(#videoIconGradient)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-                    <defs><linearGradient id="videoIconGradient" x1="0" y1="0" x2="24" y2="24" gradientUnits="userSpaceOnUse"><stop stopColor="#60a5fa" /><stop offset="1" stopColor="#a78bfa" /></linearGradient></defs>
-                    <rect x="3" y="6" width="13" height="12" rx="3" />
-                    <path d="m16 10 5-3v10l-5-3z" />
-                  </svg>
-                  <span>Video</span>
-                </button>
-                <button type="button" className={profileStyles.postPickBtn} onClick={() => postGalleryInputRef.current?.click()} aria-label="Qalereyadan seç" title="Qalereya">
+                
+                
+                
+              <button type="button" className={profileStyles.postPickBtn} onClick={() => postGalleryInputRef.current?.click()} aria-label="Qalereyadan seç" title="Qalereya">
                   <svg aria-hidden="true" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="url(#galleryIconGradient)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
                     <defs><linearGradient id="galleryIconGradient" x1="0" y1="0" x2="24" y2="24" gradientUnits="userSpaceOnUse"><stop stopColor="#60a5fa" /><stop offset="1" stopColor="#a78bfa" /></linearGradient></defs>
                     <rect x="3" y="3.5" width="18" height="17" rx="3" />
@@ -2229,8 +2216,21 @@ function ProfilePageContent() {
                     <path d="m4 17 5-5 3 3 2-2 6 5" />
                   </svg>
                   <span>Qalereya</span>
-                </button>
-              </div>
+                </button><button type="button" className={profileStyles.postPickBtn} onClick={() => postPhotoCameraInputRef.current?.click()} aria-label="Şəkil çək" title="Şəkil çək">
+                  <svg aria-hidden="true" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="url(#photoIconGradient)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                    <defs><linearGradient id="photoIconGradient" x1="0" y1="0" x2="24" y2="24" gradientUnits="userSpaceOnUse"><stop stopColor="#60a5fa" /><stop offset="1" stopColor="#a78bfa" /></linearGradient></defs>
+                    <path d="M5 7h3l1.5-2h5L16 7h3a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2Z" />
+                    <circle cx="12" cy="13.5" r="3.5" />
+                  </svg>
+                  <span>Şəkil</span>
+                </button><button type="button" className={profileStyles.postPickBtn} onClick={() => postVideoCameraInputRef.current?.click()} aria-label="Video çək" title="Video çək">
+                  <svg aria-hidden="true" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="url(#videoIconGradient)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                    <defs><linearGradient id="videoIconGradient" x1="0" y1="0" x2="24" y2="24" gradientUnits="userSpaceOnUse"><stop stopColor="#60a5fa" /><stop offset="1" stopColor="#a78bfa" /></linearGradient></defs>
+                    <rect x="3" y="6" width="13" height="12" rx="3" />
+                    <path d="m16 10 5-3v10l-5-3z" />
+                  </svg>
+                  <span>Video</span>
+                </button></div>
               <input ref={postGalleryInputRef} type="file" accept="image/*,.jpg,.jpeg,.png,.gif,.webp,.bmp,.avif,.heic,.heif,video/*" multiple className={profileStyles.hiddenFileInput} onChange={handlePostFileChange} />
               <input ref={postPhotoCameraInputRef} type="file" accept="image/*" capture="environment" className={profileStyles.hiddenFileInput} onChange={handlePostFileChange} />
               <input ref={postVideoCameraInputRef} type="file" accept="video/*" capture="environment" className={profileStyles.hiddenFileInput} onChange={handlePostFileChange} />
