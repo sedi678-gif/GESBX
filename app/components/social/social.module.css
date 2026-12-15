@@ -6034,3 +6034,39 @@
 .msgHubPage .bubbleTheirs .bubbleMeta {
   color: rgba(239, 248, 255, 0.76) !important;
 }
+
+
+/* Chat header overflow menu: uniform full-width actions and even vertical rhythm. */
+.msgHubPage .chatActionsSheet {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 12px;
+}
+.msgHubPage .chatActionsSheet .modalTitle {
+  margin-bottom: 2px;
+  text-align: center;
+}
+.msgHubPage .chatActionsSheet .chatActionItem {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 46px;
+  margin: 0 !important;
+  padding: 11px 14px;
+  border-radius: 12px;
+  text-align: center;
+  line-height: 1.3;
+}
+.msgHubPage .chatActionsSheet .chatReportInput {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 84px;
+  margin: 0 !important;
+  padding: 12px 13px;
+  border-radius: 12px;
+  resize: vertical;
+}
