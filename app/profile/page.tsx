@@ -1032,9 +1032,7 @@ function ProfilePageContent() {
   const [isUploadModalOpen, setIsUploadModalOpen] = useState(false);
   const [isGiftModalOpen, setIsGiftModalOpen] = useState(false);
   const [newPostTitle, setNewPostTitle] = useState('');
-  const [showPostEmojiPicker, setShowPostEmojiPicker] = useState(false);
   const postTitleTextareaRef = useRef<HTMLTextAreaElement>(null);
-  const postTitleCaretRef = useRef(0);
   const [newPostType, setNewPostType] = useState<'video' | 'image'>('image');
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
@@ -1272,8 +1270,6 @@ function ProfilePageContent() {
 
   const handleOpenUploadModal = () => {
     setNewPostTitle('');
-    setShowPostEmojiPicker(false);
-    postTitleCaretRef.current = 0;
     setSelectedFile(null);
     setSelectedFiles([]);
     setUploadReadyFile(null);
