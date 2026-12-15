@@ -6,8 +6,6 @@ import { useUser } from '@/context/UserContext';
 import { useAllianceBrain } from './AllianceBrainContext';
 import { useAppStrings } from '@/app/lib/useAppStrings';
 import AppLink from '@/app/components/AppLink';
-import AllianceFlagPreview from './AllianceFlagPreview';
-import { normalizeAllianceFlag } from './allianceFlagConfig';
 import styles from './alliance.module.css';
 import type { XpLeaderboardRow } from '@/app/lib/leaderboard/xpLeaderboardService';
 import type { AllianceData } from './types';
@@ -92,7 +90,7 @@ function Podium({ items, allianceMode, onAllianceClick }: { items: RankItem[]; a
         <div className={styles.rankPodiumGlow} /><div className={styles.rankEmbers} aria-hidden="true"><i/><i/><i/><i/><i/><i/></div>
         {allianceMode ? (
           <button type="button" className={styles.rankPodiumProfileLink} onClick={() => { if (item.alliance) onAllianceClick?.(item.alliance); }} aria-label={`${item.name} ittifaqına bax`}>
-            <div className={styles.rankPodiumIdentity}><span className={styles.rankInsignia}><WinnerInsignia place={place} /></span>{item.alliance ? <AllianceFlagPreview flag={normalizeAllianceFlag(item.alliance.flag)} size="md" wave pole={false} /> : <Shield size={30} />}</div>
+            <div className={styles.rankPodiumIdentity}><span className={styles.rankInsignia}><WinnerInsignia place={place} /></span>{item.alliance ? <Shield size={30} /> : <Shield size={30} />}</div>
             <strong className={styles.rankPodiumName}>{item.name}</strong>
           </button>
         ) : (
@@ -200,7 +198,7 @@ export default function AllianceLeaderboardShowcase({
             const rowContent = <>
               <span className={styles.rankShowRank}>{item.rank}</span>
               {tab === 'alliances'
-                ? (item.alliance ? <AllianceFlagPreview flag={normalizeAllianceFlag(item.alliance.flag)} size="sm" wave pole={false} /> : <Shield size={20} />)
+                ? (item.alliance ? <Shield size={20} /> : <Shield size={20} />)
                 : <PlayerAvatar item={item} />}
               <span className={styles.rankShowRowInfo}><strong>{item.name}</strong><small>{item.subtitle}</small></span>
               <b className={styles.rankShowPoints}>{item.score.toLocaleString('en-US')}<small>{tab === 'alliances' ? 'xal' : 'XP'}</small></b>
