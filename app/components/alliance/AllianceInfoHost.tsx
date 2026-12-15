@@ -2,6 +2,7 @@
 
 import { useMemo } from 'react';
 import AllianceMapSheet from './AllianceMapSheet';
+import AllianceIconAvatar from './AllianceIconAvatar';
 import { useAllianceBrain } from './AllianceBrainContext';
 import styles from './alliance.module.css';
 
@@ -40,7 +41,7 @@ export default function AllianceInfoHost({
     >
       {alliance ? (
         <section className={styles.battleTargetInfo} aria-label="İttifaq məlumatları">
-          <h3>{alliance.name}</h3>
+          <div className={styles.allianceInfoIdentity}><AllianceIconAvatar iconId={alliance.iconId} size={72} /><h3>{alliance.name}</h3></div>
           <p>📍 {alliance.region}</p>
           <p>👑 Lider: {alliance.leader}</p>
           <p>🏆 Reytinq: {rank ? `#${rank}` : 'hesablanır'}</p>
