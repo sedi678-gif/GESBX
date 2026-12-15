@@ -15,7 +15,6 @@ async function awardSoloArenaXp(uid, matchId) {
   const matchProofRef = db.doc(`solo_arena_matches/${matchId}`);
 
   const [preflightMatchSnap, preflightProofSnap] = await Promise.all([matchRef.get(), matchProofRef.get()]);
-  if (preflightProofSnap.data()?.offlineOpponentId || preflightMatchSnap.data()?.offlineOpponentId) return [];
   // Ensure all damage ticks are applied before the match is considered settled.
   const processed = await processArenaMatchXp(matchId);
   await Promise.all((processed.xpEarnedPlayerIds || []).map((playerId) =>
@@ -36,8 +35,7 @@ async function awardSoloArenaXp(uid, matchId) {
     if (!(match.participantIds || []).includes(uid) || !(proof.authUids || []).includes(uid)) {
       throw new HttpsError('permission-denied', 'Bu matçda iştirakınız təsdiqlənmir.');
     }
-    if (proof.offlineOpponentId || match.offlineOpponentId
-      || match.matchType !== 'solo_random' || match.gameMode !== '1v1'
+    if (match.matchType !== 'solo_random' || match.gameMode !== '1v1'
       || match.result?.gameMode !== '1v1' || match.status !== 'closed'
       || match.result?.status !== 'COMPLETED') {
       throw new HttpsError('failed-precondition', 'Təsadüfi 1v1 matç yekunlaşmayıb.');
@@ -93,7 +91,6 @@ exports.awardArenaMatchRewards = onCall({ region: REGION, enforceAppCheck: true 
     throw new HttpsError('failed-precondition', 'Match yekunlaşmayıb.');
   }
   if (match.matchType === 'solo_random') {
-    if (match.offlineOpponentId) return { rewards: [], xpRewards: [] };
     return { rewards: [], xpRewards: await awardSoloArenaXp(request.auth.uid, matchId) };
   }
   const recipientType = result.gameMode === '1v1' ? 'USER' : 'ALLIANCE';
