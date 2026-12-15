@@ -1,9 +1,7 @@
 "use client";
 
 import { useMemo } from 'react';
-import AllianceFlagPreview from './AllianceFlagPreview';
 import AllianceMapSheet from './AllianceMapSheet';
-import { DEFAULT_ALLIANCE_FLAG, normalizeAllianceFlag } from './allianceFlagConfig';
 import { useAllianceBrain } from './AllianceBrainContext';
 import styles from './alliance.module.css';
 
@@ -42,9 +40,6 @@ export default function AllianceInfoHost({
     >
       {alliance ? (
         <section className={styles.battleTargetInfo} aria-label="İttifaq məlumatları">
-          <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 12 }}>
-            <AllianceFlagPreview flag={normalizeAllianceFlag(alliance.flag || DEFAULT_ALLIANCE_FLAG)} size="lg" wave pole={false} />
-          </div>
           <h3>{alliance.name}</h3>
           <p>📍 {alliance.region}</p>
           <p>👑 Lider: {alliance.leader}</p>
