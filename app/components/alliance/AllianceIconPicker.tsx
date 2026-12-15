@@ -13,6 +13,7 @@ const themeMeta: Record<string, { subtitle: string; className: string; Icon: typ
   misir: { subtitle: 'Fironlar və qədim Misir', className: 'misir', Icon: Crown },
   yunan: { subtitle: 'Qədim Yunan qəhrəmanları', className: 'yunan', Icon: Landmark },
   sparta: { subtitle: 'Sparta qalxanları və döyüşçüləri', className: 'sparta', Icon: Shield },
+  doyuscu: { subtitle: 'Əfsanəvi döyüşçü nişanları', className: 'doyuscu', Icon: Swords },
 };
 
 export default function AllianceIconPicker() {
