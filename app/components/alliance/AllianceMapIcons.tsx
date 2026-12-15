@@ -36,20 +36,6 @@ export function IconMapFortress() {
   );
 }
 
-export function IconMapFlag() {
-  return (
-    <GameSvg>
-      <path d="M6.2 3.6v16.8" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
-      <path
-        d="M6.2 4.4h9.6l-1.8 3.7 1.8 3.7H6.2"
-        stroke="currentColor"
-        strokeWidth="1.7"
-        strokeLinejoin="round"
-      />
-    </GameSvg>
-  );
-}
-
 export function IconMapAttack() {
   return (
     <GameSvg>
