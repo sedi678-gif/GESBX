@@ -8,16 +8,16 @@ import type { AllianceIconId } from './types';
 import styles from './alliance.module.css';
 
 const VIKING_ICONS: { id: AllianceIconId; label: string; src: string }[] = [
-  { id: 'viking-01', label: 'Kölgə döyüşçüsü', src: '/alliance-icons/viking/viking-01.svg' },
-  { id: 'viking-02', label: 'Alov berserki', src: '/alliance-icons/viking/viking-02.svg' },
-  { id: 'viking-03', label: 'Qızıl qoruyucu', src: '/alliance-icons/viking/viking-03.svg' },
-  { id: 'viking-04', label: 'Şimal mühafizəçisi', src: '/alliance-icons/viking/viking-04.svg' },
-  { id: 'viking-05', label: 'Buz hökmdarı', src: '/alliance-icons/viking/viking-05.svg' },
-  { id: 'viking-06', label: 'Dəmir cəngavər', src: '/alliance-icons/viking/viking-06.svg' },
-  { id: 'viking-07', label: 'Qırmızı basqınçı', src: '/alliance-icons/viking/viking-07.svg' },
-  { id: 'viking-08', label: 'Bənövşəyi kölgə', src: '/alliance-icons/viking/viking-08.svg' },
-  { id: 'viking-09', label: 'Buz baltası', src: '/alliance-icons/viking/viking-09.svg' },
-  { id: 'viking-10', label: 'Zümrüd döyüşçüsü', src: '/alliance-icons/viking/viking-10.svg' },
+  { id: 'viking-01', label: 'Kölgə döyüşçüsü' },
+  { id: 'viking-02', label: 'Alov berserki' },
+  { id: 'viking-03', label: 'Qızıl qoruyucu' },
+  { id: 'viking-04', label: 'Şimal mühafizəçisi' },
+  { id: 'viking-05', label: 'Buz hökmdarı' },
+  { id: 'viking-06', label: 'Dəmir cəngavər' },
+  { id: 'viking-07', label: 'Qırmızı basqınçı' },
+  { id: 'viking-08', label: 'Bənövşəyi kölgə' },
+  { id: 'viking-09', label: 'Buz baltası' },
+  { id: 'viking-10', label: 'Zümrüd döyüşçüsü' },
 ];
 
 export default function AllianceIconPicker() {
@@ -59,7 +59,7 @@ export default function AllianceIconPicker() {
         title={canEdit ? 'İttifaq ikonunu dəyiş' : 'İttifaq ikonu'}
       >
         <span className={styles.allianceIconHeadImage}>
-          <img src={current.src} alt="" />
+          <svg viewBox="0 0 64 64" aria-hidden="true"><use href={`/alliance-icons/viking/sprite.svg#${current.id}`} /></svg>
           <span className={styles.allianceIconHeadGlow} />
         </span>
         <span className={styles.allianceIconHeadLabel}>İttifaq ikonu</span>
@@ -98,7 +98,7 @@ export default function AllianceIconPicker() {
                     aria-label={`${item.label}${selected ? ', seçilib' : ''}`}
                   >
                     <span className={styles.allianceIconOptionImage}>
-                      <img src={item.src} alt="" loading="lazy" />
+                      <svg viewBox="0 0 64 64" aria-hidden="true"><use href={`/alliance-icons/viking/sprite.svg#${item.id}`} /></svg>
                       {selected ? <span className={styles.allianceIconSelectedMark}><Check size={16} /></span> : null}
                     </span>
                     <span className={styles.allianceIconOptionName}>{item.label}</span>
