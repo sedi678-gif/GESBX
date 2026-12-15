@@ -1,12 +1,19 @@
 "use client";
 
 import { useState } from 'react';
-import { Check, ChevronDown, ChevronRight, FolderOpen, Sparkles } from 'lucide-react';
+import { Check, ChevronLeft, X, Sparkles, Shield, Crown, Landmark, Swords } from 'lucide-react';
 import { useAllianceBrain } from './AllianceBrainContext';
 import AllianceMapSheet from './AllianceMapSheet';
 import type { AllianceIconId } from './types';
 import { ALLIANCE_ICON_GROUPS, getAllianceIconSrc } from './iconCatalog';
 import styles from './alliance.module.css';
+
+const themeMeta: Record<string, { subtitle: string; className: string; Icon: typeof Shield }> = {
+  viking: { subtitle: 'Şimal döyüşçüləri', className: 'viking', Icon: Swords },
+  misir: { subtitle: 'Fironlar və qədim Misir', className: 'misir', Icon: Crown },
+  yunan: { subtitle: 'Qədim Yunan qəhrəmanları', className: 'yunan', Icon: Landmark },
+  sparta: { subtitle: 'Sparta qalxanları və döyüşçüləri', className: 'sparta', Icon: Shield },
+};
 
 export default function AllianceIconPicker() {
   const { activeAlliance, userId, myProfile, handleUpdateAllianceIcon } = useAllianceBrain();
@@ -26,6 +33,7 @@ export default function AllianceIconPicker() {
     try {
       await handleUpdateAllianceIcon(iconId);
       setOpen(false);
+      setOpenGroup(null);
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'İkon yadda saxlanmadı.');
     } finally {
@@ -48,31 +56,59 @@ export default function AllianceIconPicker() {
           <img src={getAllianceIconSrc(currentId)} alt="" draggable={false} />
           <span className={styles.allianceIconHeadGlow} />
         </span>
-        <span className={styles.allianceIconHeadLabel}>İttifaq ikonu</span>
+        <span className={styles.allianceIconHeadLabel}>İKONU DƏYİŞ</span>
       </button>
 
-      <AllianceMapSheet open={open} onClose={() => setOpen(false)} title="İttifaq ikonu" wide>
+      <AllianceMapSheet open={open} onClose={() => { setOpen(false); setOpenGroup(null); }} title="İttifaqın döyüş nişanı" wide>
         <div className={styles.allianceIconPicker}>
-          <p className={styles.allianceIconPickerIntro}>
-            İttifaqınızın profil şəklini seçin. Seçilən ikon xəritədə və ittifaq məlumatlarında görünəcək.
-          </p>
-          {ALLIANCE_ICON_GROUPS.map((group) => {
-            const expanded = openGroup === group.id;
-            return (
-              <div key={group.id}>
-                <button
-                  type="button"
-                  className={styles.allianceIconFolder}
-                  onClick={() => setOpenGroup(expanded ? null : group.id)}
-                  aria-expanded={expanded}
-                >
-                  <span className={styles.allianceIconFolderLead}>
-                    <FolderOpen size={20} />
-                    <span><strong>{group.label}</strong><small>{group.icons.length} döyüşçü ikonu</small></span>
-                  </span>
-                  {expanded ? <ChevronDown size={19} /> : <ChevronRight size={19} />}
-                </button>
-                {expanded ? (
+          <div className={styles.allianceIconPickerTop}>
+            <div className={styles.allianceIconCurrent}>
+              <span className={styles.allianceIconCurrentImage}>
+                <img src={getAllianceIconSrc(currentId)} alt="" />
+              </span>
+              <span><strong>Hazırkı ikon</strong><small>Seçilmiş nişan</small></span>
+            </div>
+            <button type="button" className={styles.allianceIconBackBtn} onClick={() => openGroup ? setOpenGroup(null) : setOpen(false)}>
+              {openGroup ? <><ChevronLeft size={16} /> Bölmələr</> : <><X size={16} /> Bağla</>}
+            </button>
+          </div>
+
+          {!openGroup ? (
+            <>
+              <p className={styles.allianceIconPickerIntro}>Öz döyüş üslubunu seç. Hər mövzunun içində ona uyğun 10 unikal ittifaq nişanı var.</p>
+              <div className={styles.allianceThemeGrid}>
+                {ALLIANCE_ICON_GROUPS.map((group) => {
+                  const meta = themeMeta[group.id] ?? themeMeta.viking;
+                  const ThemeIcon = meta.Icon;
+                  return (
+                    <button
+                      type="button"
+                      key={group.id}
+                      className={`${styles.allianceThemeCard} ${styles[`allianceTheme_${meta.className}`]}`}
+                      onClick={() => setOpenGroup(group.id)}
+                    >
+                      <span className={styles.allianceThemeArtwork}>
+                        <img src={getAllianceIconSrc(group.icons[0].id)} alt="" />
+                        <span className={styles.allianceThemeEmblem}><ThemeIcon size={19} /></span>
+                      </span>
+                      <span className={styles.allianceThemeText}>
+                        <strong>{group.label}</strong>
+                        <small>{meta.subtitle}</small>
+                        <em>{group.icons.length} nişan <span>›</span></em>
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </>
+          ) : (
+            <>
+              {ALLIANCE_ICON_GROUPS.filter((group) => group.id === openGroup).map((group) => (
+                <div key={group.id} className={styles.allianceThemeDetail}>
+                  <div className={styles.allianceThemeDetailTitle}>
+                    <strong>{group.label} nişanları</strong>
+                    <small>Seçmək üçün istədiyin şəkilə toxun</small>
+                  </div>
                   <div className={styles.allianceIconGrid}>
                     {group.icons.map((item) => {
                       const selected = currentId === item.id;
@@ -95,16 +131,14 @@ export default function AllianceIconPicker() {
                       );
                     })}
                   </div>
-                ) : null}
-              </div>
-            );
-          })}
+                </div>
+              ))}
+            </>
+          )}
           {saving ? <p className={styles.allianceIconStatus}>İkon yadda saxlanılır…</p> : null}
           {error ? <p className={styles.allianceIconError} role="alert">{error}</p> : null}
           {!canEdit ? <p className={styles.allianceIconStatus}>İkonu yalnız ittifaq lideri dəyişə bilər.</p> : null}
-          <div className={styles.allianceIconFolderHint}>
-            <Sparkles size={18} /> Döyüşçü qovluğuna şəkillər əlavə ediləndə o da burada görünəcək.
-          </div>
+          <div className={styles.allianceIconFolderHint}><Sparkles size={18} /> Seçilən nişan ittifaqın xəritədəki və profilindəki ikonunu yeniləyəcək.</div>
         </div>
       </AllianceMapSheet>
     </>
