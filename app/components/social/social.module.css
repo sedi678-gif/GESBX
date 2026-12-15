@@ -6188,3 +6188,94 @@
   .msgHubPage .chatWallpaperGrid { gap: 8px; }
   .msgHubPage .chatWallpaperOption { min-height: 94px; padding: 8px; }
 }
+
+
+
+/* Light appearance: message hub and chat surfaces */
+:global([data-theme="light"]) .msgHubPage {
+  background: linear-gradient(160deg, #f8fafc 0%, #eef2ff 52%, #f1f5f9 100%);
+  color: #172033;
+}
+:global([data-theme="light"]) .msgHubPage .msgHubHeader,
+:global([data-theme="light"]) .msgHubPage .glassHeader {
+  background: rgba(255,255,255,.94);
+  border-bottom-color: rgba(99,102,241,.18);
+  color: #172033;
+}
+:global([data-theme="light"]) .msgHubPage .msgTabBar {
+  background: rgba(226,232,240,.82);
+  border-color: rgba(99,102,241,.18);
+}
+:global([data-theme="light"]) .msgHubPage .msgTabBtn { color: #64748b; }
+:global([data-theme="light"]) .msgHubPage .msgTabBtnActive {
+  color: #3730a3;
+  background: linear-gradient(110deg, rgba(99,102,241,.16), rgba(168,85,247,.13));
+  border-color: rgba(99,102,241,.24);
+}
+:global([data-theme="light"]) .msgHubPage .msgSearchInput,
+:global([data-theme="light"]) .msgHubPage .msgSelect,
+:global([data-theme="light"]) .msgHubPage .composeInput,
+:global([data-theme="light"]) .msgHubPage .input {
+  color: #172033;
+  background: #fff;
+  border-color: rgba(100,116,139,.28);
+  box-shadow: none;
+}
+:global([data-theme="light"]) .msgHubPage .msgSearchInput::placeholder,
+:global([data-theme="light"]) .msgHubPage .composeInput::placeholder,
+:global([data-theme="light"]) .msgHubPage .input::placeholder { color: #94a3b8; }
+:global([data-theme="light"]) .msgHubPage .msgChatRow,
+:global([data-theme="light"]) .msgHubPage .msgCallRow {
+  border-bottom-color: rgba(100,116,139,.18);
+  color: #172033;
+}
+:global([data-theme="light"]) .msgHubPage .msgChatName,
+:global([data-theme="light"]) .msgHubPage .chatName,
+:global([data-theme="light"]) .msgHubPage .msgHubTitle,
+:global([data-theme="light"]) .msgHubPage .msgHubChatTitle { color: #172033; }
+:global([data-theme="light"]) .msgHubPage .msgChatPreview,
+:global([data-theme="light"]) .msgHubPage .msgHubSubtitle,
+:global([data-theme="light"]) .msgHubPage .msgHubChatSub,
+:global([data-theme="light"]) .msgHubPage .msgChatTime { color: #64748b; }
+:global([data-theme="light"]) .msgHubPage .msgHubIconBtn {
+  color: #4338a8;
+  background: #fff;
+  border-color: rgba(99,102,241,.25);
+  box-shadow: 0 2px 8px rgba(79,70,229,.08);
+}
+:global([data-theme="light"]) .msgHubPage .msgRequestBanner {
+  color: #312e81;
+  background: linear-gradient(90deg, rgba(192,132,252,.13), rgba(56,189,248,.12));
+  border-color: rgba(139,92,246,.25);
+  box-shadow: none;
+}
+:global([data-theme="light"]) .msgHubPage .msgEmpty { color: #64748b; }
+:global([data-theme="light"]) .msgHubPage .msgSettingsSheet,
+:global([data-theme="light"]) .msgHubPage .modalSheet,
+:global([data-theme="light"]) .msgHubPage .chatWallpaperSheet {
+  color: #172033;
+  background: linear-gradient(160deg, #fff 0%, #f1f5f9 100%);
+  border-color: rgba(99,102,241,.2);
+}
+:global([data-theme="light"]) .msgHubPage .msgSafetyBox,
+:global([data-theme="light"]) .msgHubPage .msgTabContent,
+:global([data-theme="light"]) .msgHubPage .msgCallsPane {
+  color: #172033;
+}
+:global([data-theme="light"]) .msgHubPage .msgSettingRow,
+:global([data-theme="light"]) .msgHubPage .messageInfoRow { color: #334155; }
+:global([data-theme="light"]) .msgHubPage .msgSettingRow span,
+:global([data-theme="light"]) .msgHubPage .messageInfoRow span { color: #64748b; }
+:global([data-theme="light"]) .msgHubPage .composeBar {
+  background: rgba(255,255,255,.96);
+  border-top-color: rgba(100,116,139,.2);
+}
+:global([data-theme="light"]) .msgHubPage .chatList,
+:global([data-theme="light"]) .msgHubPage .messageArea,
+:global([data-theme="light"]) .msgHubPage .messageScroll { color: #172033; }
+:global([data-theme="light"]) .msgHubPage .bubbleTheirs {
+  background: #e2e8f0;
+  color: #172033;
+}
+:global([data-theme="light"]) .msgHubPage .onlineDot { border-color: #fff; }
+:global([data-theme="light"]) .msgHubPage .chatWallpaperHint { color: #64748b; }
