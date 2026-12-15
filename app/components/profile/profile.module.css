@@ -503,8 +503,10 @@
   padding: 0;
   border-radius: 24px;
   overflow: hidden;
-  background: rgba(15, 23, 42, 0.55);
-  border: 1px solid rgba(148, 163, 184, 0.14);
+  background:
+    linear-gradient(rgba(15, 23, 42, 0.55), rgba(15, 23, 42, 0.55)) padding-box,
+    linear-gradient(135deg, #22d3ee, #e879f9, #818cf8) border-box;
+  border: 1px solid transparent;
   box-shadow: 0 16px 40px rgba(0, 0, 0, 0.32);
 }
 
