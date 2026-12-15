@@ -229,40 +229,28 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (typeof document === 'undefined' || !settings) return;
 
-    const storedTheme = localStorage.getItem(`gesbx_theme_preference_v1_${settings.userId}`);
-    const preferredTheme =
-      storedTheme === 'dark' || storedTheme === 'light' || storedTheme === 'system'
-        ? storedTheme
-        : settings.appearance.theme;
-    const resolved = resolveTheme(preferredTheme);
-    document.documentElement.setAttribute('data-theme', resolved);
-    document.documentElement.style.colorScheme = resolved;
-    document.body.classList.toggle('theme-light', resolved === 'light');
-    document.body.classList.toggle('theme-dark', resolved === 'dark');
-
-    const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute('content', resolved === 'light' ? '#f1f5f9' : '#020617');
-  }, [settings?.appearance.theme]);
-
-  useEffect(() => {
-    if (!settings) return;
-    const storedTheme = localStorage.getItem(`gesbx_theme_preference_v1_${settings.userId}`);
-    const preferredTheme =
-      storedTheme === 'dark' || storedTheme === 'light' || storedTheme === 'system'
-        ? storedTheme
-        : settings.appearance.theme;
-    if (preferredTheme !== 'system') return;
-    const mq = window.matchMedia('(prefers-color-scheme: dark)');
-    const onChange = () => {
-      const resolved = mq.matches ? 'dark' : 'light';
-      document.documentElement.setAttribute('data-theme', resolved);
-      document.documentElement.style.colorScheme = resolved;
+    const applyTheme = (preference: 'dark' | 'light' | 'system') => {
+      const resolved = resolveTheme(preference);
+      const root = document.documentElement;
+      root.setAttribute('data-theme', resolved);
+      root.style.colorScheme = resolved;
       document.body.classList.toggle('theme-light', resolved === 'light');
       document.body.classList.toggle('theme-dark', resolved === 'dark');
+
+      const meta = document.querySelector('meta[name="theme-color"]');
+      if (meta) meta.setAttribute('content', resolved === 'light' ? '#f1f5f9' : '#020617');
     };
-    mq.addEventListener('change', onChange);
-    return () => mq.removeEventListener('change', onChange);
-  }, [settings?.appearance.theme]);
+
+    const preference = settings.appearance.theme;
+    applyTheme(preference);
+
+    if (preference !== 'system') return;
+    const media = window.matchMedia('(prefers-color-scheme: dark)');
+    const onChange = () => applyTheme('system');
+    media.addEventListener('change', onChange);
+    return () => media.removeEventListener('change', onChange);
+  }, [settings?.userId, settings?.appearance.theme]);
+
 
   return (
     <div className="appViewport">
