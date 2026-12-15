@@ -1282,6 +1282,8 @@ function ProfilePageContent() {
     setFilePreviewUrl('');
     setIsUploadModalOpen(true);
     void ensureFirebaseAuth();
+    // Open the phone camera immediately; the composer remains available when the user returns.
+    window.setTimeout(() => postPhotoCameraInputRef.current?.click(), 220);
   };
 
   const handlePostFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -1334,8 +1336,8 @@ function ProfilePageContent() {
       alert('Paylaşım üçün əvvəlcə profil qeydiyyatını tamamlayın.');
       return;
     }
-    if (!newPostTitle.trim() || !selectedFiles.length) {
-      alert("Zəhmət olmasa başlıq daxil edin və fayl seçin.");
+    if (!selectedFiles.length) {
+      alert("Zəhmət olmasa şəkil və ya video seçin.");
       return;
     }
     if (isPreparingFile) {
@@ -2164,146 +2166,88 @@ function ProfilePageContent() {
 
       {isUploadModalOpen && (
         <div className={socialStyles.modalOverlay} onClick={() => !isUploadingPost && setIsUploadModalOpen(false)}>
-          <div className={socialStyles.modalSheet} onClick={(e) => e.stopPropagation()}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
-              <h2 className={socialStyles.modalTitle}>Yeni Paylaşım</h2>
-              <button type="button" className={profileStyles.profileModalClose} onClick={() => setIsUploadModalOpen(false)} disabled={isUploadingPost} aria-label="Bağla">✕</button>
+          <div
+            className={socialStyles.modalSheet}
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              width: 'min(94vw, 480px)',
+              maxHeight: '88dvh',
+              overflowY: 'auto',
+              padding: '18px 16px 20px',
+              borderRadius: 26,
+              background: 'linear-gradient(145deg, rgba(35, 43, 75, .96), rgba(48, 39, 82, .96))',
+              border: '1px solid rgba(167, 139, 250, .34)',
+              boxShadow: '0 18px 55px rgba(5, 8, 25, .48)',
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', position: 'relative', minHeight: 38, marginBottom: 14 }}>
+              <h2 className={socialStyles.modalTitle} style={{ margin: 0, fontSize: 19, fontWeight: 750, letterSpacing: '.1px' }}>Yeni paylaşım</h2>
+              <button type="button" className={profileStyles.profileModalClose} onClick={() => setIsUploadModalOpen(false)} disabled={isUploadingPost} aria-label="Bağla" style={{ position: 'absolute', right: 0, top: '50%', transform: 'translateY(-50%)' }}>✕</button>
             </div>
             <form onSubmit={handleCreatePost}>
-              <label style={{ fontSize: 11, fontWeight: 700, color: '#94a3b8', display: 'block', marginBottom: 6 }}>Başlıq</label>
-              <div style={{ position: 'relative', marginBottom: 12 }}>
-                <textarea
-                  ref={postTitleTextareaRef}
-                  placeholder="Paylaşım haqqında ətraflı məlumat yazın..."
-                  value={newPostTitle}
-                  onChange={(e) => {
-                    setNewPostTitle(e.target.value);
-                    postTitleCaretRef.current = e.target.selectionStart ?? e.target.value.length;
-                  }}
-                  onSelect={(e) => { postTitleCaretRef.current = e.currentTarget.selectionStart ?? 0; }}
-                  onClick={(e) => { postTitleCaretRef.current = e.currentTarget.selectionStart ?? 0; }}
-                  onKeyUp={(e) => { postTitleCaretRef.current = e.currentTarget.selectionStart ?? 0; }}
-                  className={socialStyles.input}
-                  rows={5}
-                  style={{ minHeight: 120, resize: 'vertical', lineHeight: 1.5, paddingRight: 54, paddingBottom: 48 }}
-                  required
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowPostEmojiPicker((open) => !open)}
-                  aria-label="Smaylik seç"
-                  aria-expanded={showPostEmojiPicker}
-                  title="Smaylik seç"
-                  style={{ position: 'absolute', right: 10, bottom: 10, zIndex: 2, width: 36, height: 36, display: 'grid', placeItems: 'center', padding: 0, border: '1px solid rgba(139,92,246,.45)', borderRadius: 10, color: '#e9e7ff', background: 'linear-gradient(110deg, rgba(79,70,229,.32), rgba(124,58,237,.32))', fontSize: 22, cursor: 'pointer' }}
-                >
-                  😊
-                </button>
-              </div>
-              {showPostEmojiPicker && (
-                <div role="group" aria-label="Smaylik seç" style={{ display: 'grid', gridTemplateColumns: 'repeat(8, minmax(0, 1fr))', gap: 5, padding: 10, marginBottom: 12, borderRadius: 12, border: '1px solid rgba(139,92,246,.35)', background: 'rgba(30,27,75,.45)' }}>
-                  {['😀','😃','😄','😁','😆','😂','🤣','😊','😍','🥰','😘','😎','🤩','🥳','😭','😢','😡','🤔','👍','👎','👏','🙌','🙏','💪','❤️','🧡','💛','💚','💙','💜','🖤','🤍','🔥','✨','⭐','🌟','🎉','🎊','💯','✅','❌','🌹','🌸','☀️','🌈','🐶','🐱','🦋','🍀','⚽','🏆','🚀','🎵','📸','💎','👑','☕','🍕','🎁','💰','❤️‍🔥','🫶','🤝','💫'].map((emoji) => (
-                    <button
-                      key={emoji}
-                      type="button"
-                      onClick={() => {
-                        const field = postTitleTextareaRef.current;
-                        const start = field?.selectionStart ?? postTitleCaretRef.current ?? newPostTitle.length;
-                        const end = field?.selectionEnd ?? start;
-                        const next = newPostTitle.slice(0, start) + emoji + newPostTitle.slice(end);
-                        const caret = start + emoji.length;
-                        postTitleCaretRef.current = caret;
-                        setNewPostTitle(next);
-                        // Keep the emoji panel open; do not refocus the field and reopen the phone keyboard.
-                        requestAnimationFrame(() => {
-                          if (field) field.setSelectionRange(caret, caret);
-                        });
-                      }}
-                      aria-label={emoji}
-                      style={{ minWidth: 0, height: 34, padding: 0, border: 0, borderRadius: 8, background: 'rgba(139,92,246,.13)', fontSize: 21, cursor: 'pointer' }}
-                    >
-                      {emoji}
-                    </button>
-                  ))}
+              {filePreviewUrl ? (
+                <div style={{ position: 'relative', width: '100%', maxHeight: '42dvh', minHeight: 190, overflow: 'hidden', borderRadius: 20, marginBottom: 13, background: 'rgba(8, 12, 28, .72)', border: '1px solid rgba(167, 139, 250, .24)' }}>
+                  {newPostType === 'video' ? (
+                    <video src={filePreviewUrl} style={{ width: '100%', maxHeight: '42dvh', minHeight: 190, objectFit: 'contain', display: 'block' }} controls playsInline />
+                  ) : (
+                    <img src={filePreviewUrl} alt="Paylaşım önizləməsi" style={{ width: '100%', maxHeight: '42dvh', minHeight: 190, objectFit: 'contain', display: 'block' }} />
+                  )}
                 </div>
+              ) : (
+                <button type="button" onClick={() => postPhotoCameraInputRef.current?.click()} style={{ width: '100%', minHeight: 190, display: 'grid', placeItems: 'center', gap: 8, marginBottom: 13, borderRadius: 20, border: '1px dashed rgba(167, 139, 250, .48)', background: 'linear-gradient(145deg, rgba(74, 93, 155, .20), rgba(108, 76, 159, .18))', color: '#dcd8f5', cursor: 'pointer' }}>
+                  <span style={{ fontSize: 34, lineHeight: 1 }}>＋</span>
+                  <span style={{ fontSize: 13 }}>Kamera açılır — şəkil çək</span>
+                </button>
               )}
-              <label style={{ fontSize: 11, fontWeight: 700, color: '#94a3b8', display: 'block', marginBottom: 6 }}>Media</label>
-              <div className={profileStyles.postPickRow}>
-                <button type="button" className={profileStyles.postPickBtn} onClick={() => postGalleryInputRef.current?.click()}>
+              <textarea
+                ref={postTitleTextareaRef}
+                placeholder="Nə paylaşmaq istəyirsən?"
+                value={newPostTitle}
+                onChange={(e) => setNewPostTitle(e.target.value)}
+                className={socialStyles.input}
+                rows={2}
+                style={{ minHeight: 66, maxHeight: 110, resize: 'vertical', lineHeight: 1.45, marginBottom: 13, borderRadius: 16, background: 'rgba(24, 29, 55, .62)', borderColor: 'rgba(167, 139, 250, .30)', padding: '13px 14px' }}
+              />
+              <div className={profileStyles.postPickRow} style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 10, margin: '0 0 14px' }}>
+                <button type="button" className={profileStyles.postPickBtn} onClick={() => postPhotoCameraInputRef.current?.click()} aria-label="Şəkil çək" title="Şəkil çək">
+                  <svg aria-hidden="true" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="url(#photoIconGradient)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                    <defs><linearGradient id="photoIconGradient" x1="0" y1="0" x2="24" y2="24" gradientUnits="userSpaceOnUse"><stop stopColor="#60a5fa" /><stop offset="1" stopColor="#a78bfa" /></linearGradient></defs>
+                    <path d="M5 7h3l1.5-2h5L16 7h3a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2Z" />
+                    <circle cx="12" cy="13.5" r="3.5" />
+                  </svg>
+                  <span>Şəkil</span>
+                </button>
+                <button type="button" className={profileStyles.postPickBtn} onClick={() => postVideoCameraInputRef.current?.click()} aria-label="Video çək" title="Video çək">
+                  <svg aria-hidden="true" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="url(#videoIconGradient)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                    <defs><linearGradient id="videoIconGradient" x1="0" y1="0" x2="24" y2="24" gradientUnits="userSpaceOnUse"><stop stopColor="#60a5fa" /><stop offset="1" stopColor="#a78bfa" /></linearGradient></defs>
+                    <rect x="3" y="6" width="13" height="12" rx="3" />
+                    <path d="m16 10 5-3v10l-5-3z" />
+                  </svg>
+                  <span>Video</span>
+                </button>
+                <button type="button" className={profileStyles.postPickBtn} onClick={() => postGalleryInputRef.current?.click()} aria-label="Qalereyadan seç" title="Qalereya">
                   <svg aria-hidden="true" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="url(#galleryIconGradient)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
                     <defs><linearGradient id="galleryIconGradient" x1="0" y1="0" x2="24" y2="24" gradientUnits="userSpaceOnUse"><stop stopColor="#60a5fa" /><stop offset="1" stopColor="#a78bfa" /></linearGradient></defs>
                     <rect x="3" y="3.5" width="18" height="17" rx="3" />
                     <circle cx="8.5" cy="9" r="1.5" />
                     <path d="m4 17 5-5 3 3 2-2 6 5" />
                   </svg>
-                </button>
-                <button type="button" className={profileStyles.postPickBtn} onClick={() => postPhotoCameraInputRef.current?.click()}>
-                  <svg aria-hidden="true" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="url(#photoIconGradient)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-                    <defs><linearGradient id="photoIconGradient" x1="0" y1="0" x2="24" y2="24" gradientUnits="userSpaceOnUse"><stop stopColor="#60a5fa" /><stop offset="1" stopColor="#a78bfa" /></linearGradient></defs>
-                    <path d="M5 7h3l1.5-2h5L16 7h3a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2Z" />
-                    <circle cx="12" cy="13.5" r="3.5" />
-                  </svg>
-                </button>
-                <button type="button" className={profileStyles.postPickBtn} onClick={() => postVideoCameraInputRef.current?.click()}>
-                  <svg aria-hidden="true" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="url(#videoIconGradient)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-                    <defs><linearGradient id="videoIconGradient" x1="0" y1="0" x2="24" y2="24" gradientUnits="userSpaceOnUse"><stop stopColor="#60a5fa" /><stop offset="1" stopColor="#a78bfa" /></linearGradient></defs>
-                    <rect x="3" y="6" width="13" height="12" rx="3" />
-                    <path d="m16 10 5-3v10l-5-3z" />
-                  </svg>
+                  <span>Qalereya</span>
                 </button>
               </div>
-              <input
-                ref={postGalleryInputRef}
-                type="file"
-                accept="image/*,.jpg,.jpeg,.png,.gif,.webp,.bmp,.avif,.heic,.heif,video/*"
-                multiple
-                className={profileStyles.hiddenFileInput}
-                onChange={handlePostFileChange}
-              />
-              <input
-                ref={postPhotoCameraInputRef}
-                type="file"
-                accept="image/*"
-                capture="environment"
-                className={profileStyles.hiddenFileInput}
-                onChange={handlePostFileChange}
-              />
-              <input
-                ref={postVideoCameraInputRef}
-                type="file"
-                accept="video/*"
-                capture="environment"
-                className={profileStyles.hiddenFileInput}
-                onChange={handlePostFileChange}
-              />
+              <input ref={postGalleryInputRef} type="file" accept="image/*,.jpg,.jpeg,.png,.gif,.webp,.bmp,.avif,.heic,.heif,video/*" multiple className={profileStyles.hiddenFileInput} onChange={handlePostFileChange} />
+              <input ref={postPhotoCameraInputRef} type="file" accept="image/*" capture="environment" className={profileStyles.hiddenFileInput} onChange={handlePostFileChange} />
+              <input ref={postVideoCameraInputRef} type="file" accept="video/*" capture="environment" className={profileStyles.hiddenFileInput} onChange={handlePostFileChange} />
               {selectedFiles.length > 0 && (
-                <div style={{ fontSize: 11, color: '#94a3b8', marginBottom: 8, textAlign: 'center' }}>
-                  {selectedFiles.length > 1
-                    ? `${selectedFiles.length} şəkil seçildi (maksimum 10) — bir paylaşım kimi yayımlanacaq.`
-                    : `Seçildi: ${selectedFile?.name || ''}`}
-                </div>
+                <p style={{ fontSize: 11, color: '#c9c5e5', margin: '0 0 10px', textAlign: 'center' }}>
+                  {selectedFiles.length > 1 ? `${selectedFiles.length} şəkil seçildi (maksimum 10).` : `Seçildi: ${selectedFile?.name || ''}`}
+                </p>
               )}
-              {filePreviewUrl && (
-                <div style={{ textAlign: 'center', maxHeight: 180, overflow: 'hidden', borderRadius: 12, background: '#000', marginBottom: 12 }}>
-                  {newPostType === 'video' ? (
-                    <video src={filePreviewUrl} style={{ width: '100%', maxHeight: 180, objectFit: 'contain' }} controls muted />
-                  ) : (
-                    <img src={filePreviewUrl} alt="Preview" style={{ width: '100%', maxHeight: 180, objectFit: 'contain' }} />
-                  )}
-                </div>
-              )}
-              <button type="submit" className={socialStyles.primaryBtn} disabled={isUploadingPost || isPreparingFile || !selectedFiles.length || !newPostTitle.trim()}>
-                {isUploadingPost ? 'Yüklənir...' : isPreparingFile ? 'Hazırlanır...' : 'Paylaş (24 saat)'}
+              <button type="submit" className={socialStyles.primaryBtn} disabled={isUploadingPost || isPreparingFile || !selectedFiles.length} style={{ width: '100%', minHeight: 48, borderRadius: 15 }}>
+                {isUploadingPost ? 'Yüklənir...' : isPreparingFile ? 'Hazırlanır...' : 'Paylaş'}
               </button>
-              {isPreparingFile ? (
-                <p style={{ fontSize: 11, color: '#94a3b8', textAlign: 'center', marginTop: 8 }}>
-                  Fayl optimizasiya olunur...
-                </p>
-              ) : null}
-              {isUploadingPost ? (
-                <p style={{ fontSize: 11, color: '#94a3b8', textAlign: 'center', marginTop: 8 }}>
-                  {uploadProgress || 'Paylaşım göndərilir...'}
-                </p>
-              ) : null}
+              {isPreparingFile && <p style={{ fontSize: 11, color: '#c9c5e5', textAlign: 'center', marginTop: 8 }}>Fayl hazırlanır...</p>}
+              {isUploadingPost && <p style={{ fontSize: 11, color: '#c9c5e5', textAlign: 'center', marginTop: 8 }}>{uploadProgress || 'Paylaşım göndərilir...'}</p>}
             </form>
           </div>
         </div>
