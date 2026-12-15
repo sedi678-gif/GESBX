@@ -41,7 +41,8 @@ const MAX_OFFLINE_SCAN = 12;
 const PRESENCE_STALE_MS = 45_000;
 const ENERGY = 35;
 const MAX_DEFENSE_SEQUENCE = 11;
-const ATTACK_COOLDOWN_MS = 3 * 60 * 60 * 1000;
+// Temporary test window: disable repeat-attack cooldown until public launch.
+const ATTACK_COOLDOWN_MS = 0;
 const ARENA_CARD_IDS = ['sehrbaz', '2x', 'qaya', 'casus', 'duman', 'joker', 'guzgu', 'tikanli', 'ogru', 'felaket', 'qutb'];
 const DEFAULT_DEFENSE_LOADOUT = ['ogru', 'felaket', 'qutb', 'guzgu', 'duman'];
 const ARENA_CARD_COSTS = { sehrbaz: 5, '2x': 5, qaya: 5, casus: 5, duman: 4, joker: 4, guzgu: 4, tikanli: 4, ogru: 3, felaket: 3, qutb: 3 };
@@ -89,7 +90,9 @@ function offlineDefenderCooldownRef(targetId) {
 }
 
 function cooldownActive(snapshot, now) {
-  return Boolean(snapshot?.exists && Number(snapshot.data()?.cooldownUntil) > now);
+  void snapshot;
+  void now;
+  return false;
 }
 
 function timestampMillis(value) {
