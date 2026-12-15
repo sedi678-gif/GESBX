@@ -2251,7 +2251,8 @@
 }
 
 
-/* Soft animated GESBX gradient frame around the profile cover only. */
+/* Soft animated gradient outline on the cover edges only.
+   Keep the cover image and its background-position completely untouched. */
 .heroBanner {
   isolation: isolate;
 }
@@ -2261,13 +2262,14 @@
   position: absolute;
   z-index: 2;
   inset: 0;
-  padding: 2px;
+  box-sizing: border-box;
+  border: 2px solid transparent;
   border-radius: inherit;
-  background: linear-gradient(115deg, #38bdf8 0%, #818cf8 34%, #a855f7 68%, #38bdf8 100%);
-  background-size: 220% 220%;
-  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
-  -webkit-mask-composite: xor;
-  mask-composite: exclude;
+  background:
+    linear-gradient(transparent, transparent) padding-box,
+    linear-gradient(115deg, #38bdf8 0%, #818cf8 34%, #a855f7 68%, #38bdf8 100%) border-box;
+  background-size: auto, 220% 220%;
+  background-position: 0 0, 0% 50%;
   pointer-events: none;
   animation: heroBannerGradientFlow 7s ease-in-out infinite, heroBannerEdgeGlow 3.8s ease-in-out infinite;
 }
@@ -2277,8 +2279,8 @@
 }
 
 @keyframes heroBannerGradientFlow {
-  0%, 100% { background-position: 0% 50%; }
-  50% { background-position: 100% 50%; }
+  0%, 100% { background-position: 0 0, 0% 50%; }
+  50% { background-position: 0 0, 100% 50%; }
 }
 
 @keyframes heroBannerEdgeGlow {
