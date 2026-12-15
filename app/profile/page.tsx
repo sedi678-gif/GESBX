@@ -2232,7 +2232,11 @@ function ProfilePageContent() {
                   🖼️ Qalereya
                 </button>
                 <button type="button" className={profileStyles.postPickBtn} onClick={() => postPhotoCameraInputRef.current?.click()}>
-                  📷 Şəkil çək
+                  <svg aria-hidden="true" viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" style={{ verticalAlign: 'middle', marginRight: 7 }}>
+                    <path d="M5 7h3l1.5-2h5L16 7h3a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2Z" />
+                    <circle cx="12" cy="13.5" r="3.5" />
+                  </svg>
+                  Şəkil çək
                 </button>
                 <button type="button" className={profileStyles.postPickBtn} onClick={() => postVideoCameraInputRef.current?.click()}>
                   <svg aria-hidden="true" viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" style={{ verticalAlign: 'middle', marginRight: 7 }}>
