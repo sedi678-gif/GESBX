@@ -216,7 +216,7 @@ export default function SoloArenaMatchmaking() {
             {queue.state === 'waiting' ? <div style={{ marginTop: 14, padding: 12, borderRadius: 12, background: 'rgba(15,23,42,.48)', border: '1px solid rgba(148,163,184,.2)' }}>
               <strong>Offline rəqiblər</strong>
               <p style={{ fontSize: 12, opacity: .75, margin: '5px 0 10px' }}>
-                Aktiv online rəqib tapılmadıqda burada offline oyunçunu seçib onun saxladığı müdafiə ardıcıllığına qarşı oynaya bilərsən. Nəticə qeydə alınır; offline AI döyüşü XP qazandırmır və XP çıxmır.
+                Aktiv online rəqib tapılmadıqda burada offline oyunçunu seçib onun saxladığı müdafiə ardıcıllığına qarşı oynaya bilərsən. Döyüş zamanı zərər hesablanır və XP serverdə hər iki oyunçu üzrə yenilənir.
               </p>
               {offlineLoading && offlineOpponents.length === 0 ? <p style={{ fontSize: 12 }}>Rəqiblər yüklənir…</p> : null}
               {!offlineLoading && offlineOpponents.length === 0 ? <p style={{ fontSize: 12, opacity: .7 }}>Hazırda uyğun offline rəqib yoxdur.</p> : null}
