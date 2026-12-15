@@ -27,8 +27,20 @@ interface SettingsContextType {
 const SettingsContext = createContext<SettingsContextType | undefined>(undefined);
 
 function withLanguage(base: UserSettings, language: AppLanguage): UserSettings {
-  if (base.language === language) return base;
-  return { ...base, language, updatedAt: Date.now() };
+  const storedTheme =
+    typeof window !== 'undefined'
+      ? localStorage.getItem(`gesbx_theme_preference_v1_${base.userId}`)
+      : null;
+  const theme =
+    storedTheme === 'dark' || storedTheme === 'light' || storedTheme === 'system'
+      ? storedTheme
+      : base.appearance.theme;
+  const next = {
+    ...base,
+    appearance: { ...base.appearance, theme },
+  };
+  if (next.language === language) return next;
+  return { ...next, language, updatedAt: Date.now() };
 }
 
 export function SettingsProvider({ children }: { children: React.ReactNode }) {
@@ -99,6 +111,12 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
       const effectiveId = resolvedId || 'guest';
       if (patch.language) {
         persistAppLanguage(patch.language);
+      }
+      if (patch.appearance?.theme && typeof window !== 'undefined') {
+        localStorage.setItem(
+          `gesbx_theme_preference_v1_${effectiveId}`,
+          patch.appearance.theme
+        );
       }
 
       setSettings((prev) => {
