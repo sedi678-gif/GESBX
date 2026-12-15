@@ -450,25 +450,22 @@
 .postPickBtn {
   flex: 1;
   min-width: 0;
+  height: 56px;
+  padding: 0;
   display: flex;
-  flex-direction: row;
   align-items: center;
   justify-content: center;
-  gap: 7px;
-  padding: 14px 8px;
   border-radius: 14px;
-  border: 1px dashed rgba(148, 163, 184, 0.4);
-  background: rgba(15, 23, 42, 0.6);
+  border: 1px solid rgba(139, 120, 255, 0.28);
+  background: linear-gradient(135deg, rgba(59, 130, 246, 0.12), rgba(139, 92, 246, 0.16));
   color: #cbd5e1;
-  font-size: 13px;
-  font-weight: 700;
-  line-height: 1.2;
-  white-space: nowrap;
   cursor: pointer;
 }
 .postPickBtn svg {
   display: block;
-  flex: 0 0 21px;
+  width: 24px;
+  height: 24px;
+  flex: 0 0 24px;
 }
 
 .postPickBtn:active {
