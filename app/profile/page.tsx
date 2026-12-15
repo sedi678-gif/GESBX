@@ -1708,7 +1708,7 @@ function ProfilePageContent() {
 
       {isSuperAdmin(currentUser.id) ? (
         <div className={profileStyles.adminUploadAction}>
-          <button type="button" className={profileStyles.adminUploadButton} onClick={handleOpenUploadModal} aria-label="Yeni paylaşım">＋ Yeni paylaşım</button>
+          <button type="button" className={profileStyles.adminUploadButton} onClick={handleOpenUploadModal} aria-label="Yeni paylaşım"><span className={profileStyles.adminUploadPlus}>＋</span> Yeni paylaşım</button>
         </div>
       ) : (
         <button type="button" className={profileStyles.uploadFabPremium} onClick={handleOpenUploadModal} aria-label="Paylaş">+</button>
