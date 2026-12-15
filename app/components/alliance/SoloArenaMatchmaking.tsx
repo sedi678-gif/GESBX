@@ -34,11 +34,11 @@ export default function SoloArenaMatchmaking() {
   const [spectatingMatch, setSpectatingMatch] = useState<AllianceLiveArenaMatch | null>(null);
 
   useEffect(() => {
-    if (!userId) return undefined;
+    if (!userId || localPracticeOpen) return undefined;
     return listenSoloArenaQueue(setQueue, (reason) => {
       setError(reason.message || 'Döyüş axtarışı açıla bilmədi.');
     });
-  }, [userId]);
+  }, [userId, localPracticeOpen]);
 
   const refreshOfflineOpponents = useCallback(async () => {
     if (!userId) return;
@@ -54,14 +54,14 @@ export default function SoloArenaMatchmaking() {
   }, [userId]);
 
   useEffect(() => {
-    if (!userId || queue.state !== 'waiting') return undefined;
+    if (!userId || localPracticeOpen || queue.state !== 'waiting') return undefined;
     void refreshOfflineOpponents();
     const timer = window.setInterval(() => void refreshOfflineOpponents(), 90_000);
     return () => window.clearInterval(timer);
-  }, [queue.state, refreshOfflineOpponents, userId]);
+  }, [localPracticeOpen, queue.state, refreshOfflineOpponents, userId]);
 
   useEffect(() => {
-    if (queue.state !== 'waiting' || !userId || offlineBusyId) return undefined;
+    if (localPracticeOpen || queue.state !== 'waiting' || !userId || offlineBusyId) return undefined;
     let running = false;
     const timer = window.setInterval(() => {
       if (running) return;
@@ -72,10 +72,10 @@ export default function SoloArenaMatchmaking() {
         .finally(() => { running = false; });
     }, 10_000);
     return () => window.clearInterval(timer);
-  }, [offlineBusyId, queue.state, userId]);
+  }, [localPracticeOpen, offlineBusyId, queue.state, userId]);
 
   useEffect(() => {
-    if (!queue.matchId) {
+    if (localPracticeOpen || !queue.matchId) {
       setMatch(null);
       return undefined;
     }
@@ -83,7 +83,7 @@ export default function SoloArenaMatchmaking() {
       setMatch(next);
       if (next.status !== 'closed') setTableOpen(true);
     }, (reason) => setError(reason.message || 'Döyüş məlumatı yüklənmədi.'));
-  }, [queue.matchId]);
+  }, [localPracticeOpen, queue.matchId]);
 
   const startSearch = useCallback(async () => {
     if (!userId || busy || offlineBusyId) return;
