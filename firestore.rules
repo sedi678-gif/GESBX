@@ -2014,7 +2014,7 @@ service cloud.firestore {
           && get(/databases/$(database)/documents/users/$(resource.data.leaderId)).data.firebaseUid == request.auth.uid
           && request.resource.data.leaderId == resource.data.leaderId
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
-            'name', 'previousName', 'nameUpdatedAt', 'flag'
+            'name', 'previousName', 'nameUpdatedAt', 'iconId'
           ]));
       allow delete: if false;
     }
