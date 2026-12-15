@@ -13,9 +13,7 @@ export default function AllianceIconAvatar({
   const selected = iconId ?? 'viking-01';
   return (
     <span className={styles.allianceIconAvatar} style={{ width: size, height: size }} aria-hidden="true">
-      <svg viewBox="0 0 64 64">
-        <use href={`/alliance-icons/viking/sprite.svg#${selected}`} />
-      </svg>
+      <img src={`/alliance-icons/viking/IMG-20261215-WA00${30 + Number(selected.slice(-2))}.jpg`} alt="" draggable={false} />
     </span>
   );
 }
