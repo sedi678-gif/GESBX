@@ -5924,11 +5924,22 @@
 
 /* Share-link action: crisp SVG icon using the GESBX blue-violet gradient. */
 .shareSheet .shareCopyIcon {
-  display: block;
+  display: inline-flex;
   flex: 0 0 23px;
   width: 23px;
   height: 23px;
+  align-items: center;
+  justify-content: center;
   overflow: visible;
+  font-family: "Segoe UI Symbol", "Noto Sans Symbols 2", sans-serif;
+  font-size: 22px;
+  line-height: 1;
+  font-variant-emoji: text;
+  background: linear-gradient(135deg, #70C8FF 0%, #B58BFF 100%);
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
   filter: drop-shadow(0 1px 3px rgba(139, 125, 230, .22));
 }
 .shareSheet .shareCopyBtn {
