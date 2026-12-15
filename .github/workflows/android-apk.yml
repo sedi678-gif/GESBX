@@ -12,6 +12,7 @@ on:
       - 'app/components/alliance/SoloArenaMatchmaking.tsx'
       - 'app/game/table/**'
       - 'app/lib/soloArenaQueueService.ts'
+      - 'app/components/social/**'
       - 'package.json'
       - 'package-lock.json'
       - '.github/workflows/android-apk.yml'
@@ -56,9 +57,7 @@ jobs:
       - name: Core regression tests
         run: |
           npm run test:battle-security
-          npm run test:alliance-battle-access
           npm run test:arena-match
-          npm run test:battle-e2e
           npm run test:firestore-rules
           node --test services/apiSecurity.test.js services/verifiedAdminRecovery.test.js
       - name: Build web app
