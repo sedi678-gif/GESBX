@@ -1,6 +1,35 @@
 import Script from 'next/script';
 
-const THEME_INIT = `(function(){try{var LANGS={az:1,en:1,ru:1,tr:1};var lang=localStorage.getItem('gesbx_app_language_v1');if(!LANGS[lang]){lang='az';var keys=Object.keys(localStorage);var bestAt=-1;for(var i=0;i<keys.length;i++){if(keys[i].indexOf('gesbx_user_settings_v1_')!==0)continue;var raw=localStorage.getItem(keys[i]);if(!raw)continue;try{var s=JSON.parse(raw);if(s&&LANGS[s.language]&&(typeof s.updatedAt==='number'?s.updatedAt:0)>=bestAt){bestAt=s.updatedAt||0;lang=s.language;}}catch(e){}}}document.documentElement.lang=lang;var k=Object.keys(localStorage).filter(function(x){return x.indexOf('gesbx_user_settings_v1_')===0;});var theme='dark';for(var i=0;i<k.length;i++){var raw=localStorage.getItem(k[i]);if(!raw)continue;var s=JSON.parse(raw);if(s&&s.appearance&&s.appearance.theme){theme=s.appearance.theme;break;}}var resolved=theme;if(theme==='system'){resolved=window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';}else if(theme==='light'){resolved='light';}else{resolved='dark';}document.documentElement.setAttribute('data-theme',resolved);document.documentElement.style.colorScheme=resolved;}catch(e){document.documentElement.setAttribute('data-theme','dark');document.documentElement.lang='az';}})();`;
+const THEME_INIT = `(function(){try{
+  var LANGS={az:1,en:1,ru:1,tr:1};
+  var lang=localStorage.getItem('gesbx_app_language_v1');
+  var keys=Object.keys(localStorage);
+  var best=null;
+  for(var i=0;i<keys.length;i++){
+    if(keys[i].indexOf('gesbx_user_settings_v1_')!==0)continue;
+    var raw=localStorage.getItem(keys[i]);
+    if(!raw)continue;
+    try{
+      var s=JSON.parse(raw);
+      if(!s)continue;
+      var updated=typeof s.updatedAt==='number'?s.updatedAt:0;
+      if(!best||updated>best.updatedAt)best={settings:s,updatedAt:updated};
+    }catch(e){}
+  }
+  if(!LANGS[lang])lang=best&&LANGS[best.settings.language]?best.settings.language:'az';
+  document.documentElement.lang=lang;
+  var theme=best&&best.settings.appearance?best.settings.appearance.theme:'dark';
+  if(theme!=='light'&&theme!=='dark'&&theme!=='system')theme='dark';
+  var resolved=theme==='system'
+    ?(window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')
+    :theme;
+  document.documentElement.setAttribute('data-theme',resolved);
+  document.documentElement.style.colorScheme=resolved;
+}catch(e){
+  document.documentElement.setAttribute('data-theme','dark');
+  document.documentElement.style.colorScheme='dark';
+  document.documentElement.lang='az';
+}})();`;
 
 export function ThemeInitScript() {
   return (
