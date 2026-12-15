@@ -68,16 +68,21 @@ export function onChatError(handler: (payload: { message: string }) => void): ()
 
 
 export function onUserStatusChange(
-
-  handler: (payload: { userId: string; isOnline: boolean }) => void
-
+  handler: (payload: { userId: string; isOnline: boolean; lastSeenAt?: number }) => void
 ): () => void {
-
   return bindEvent('user_status_change', handler);
-
 }
 
+export function requestUserStatus(userId: string): void {
+  const id = String(userId || '').trim();
+  if (id) getAppSocket()?.emit('get_user_status', id);
+}
 
+export function onUserStatusSnapshot(
+  handler: (payload: { userId: string; isOnline: boolean; lastSeenAt?: number }) => void
+): () => void {
+  return bindEvent('user_status_snapshot', handler);
+}
 
 export function emitChatDelete(
 
