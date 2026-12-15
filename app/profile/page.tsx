@@ -2195,7 +2195,7 @@ function ProfilePageContent() {
               )}
               <textarea
                 ref={postTitleTextareaRef}
-                placeholder="Nə paylaşmaq istəyirsən?"
+                placeholder="Açıqlama yaz"
                 value={newPostTitle}
                 onChange={(e) => setNewPostTitle(e.target.value)}
                 className={socialStyles.input}
