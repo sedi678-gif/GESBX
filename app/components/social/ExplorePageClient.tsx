@@ -886,12 +886,7 @@ playsInline
                 <span>Digər tətbiqlərdə paylaş</span>
               </button>
               <button type="button" className={`${styles.secondaryBtn} ${styles.shareCopyBtn}`} onClick={() => void copyShareLink()} style={{ minHeight: 58, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
-                <svg className={styles.shareCopyIcon} viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                  <defs><linearGradient id="shareCopyGradient" x1="3" y1="4" x2="21" y2="20" gradientUnits="userSpaceOnUse"><stop stopColor="#70C8FF" /><stop offset="1" stopColor="#B58BFF" /></linearGradient></defs>
-                  <path d="M9.5 14.5 14.5 9.5" stroke="url(#shareCopyGradient)" strokeWidth="2" strokeLinecap="round" />
-                  <path d="M8 16H6.5a4.5 4.5 0 0 1 0-9H11" stroke="url(#shareCopyGradient)" strokeWidth="2" strokeLinecap="round" />
-                  <path d="M16 8h1.5a4.5 4.5 0 0 1 0 9H13" stroke="url(#shareCopyGradient)" strokeWidth="2" strokeLinecap="round" />
-                </svg><span>Bağlantını kopyala</span>
+                <span className={styles.shareCopyIcon} aria-hidden="true">🔗︎</span><span>Bağlantını kopyala</span>
               </button>
             </div>
           </div>
