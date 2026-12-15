@@ -20,7 +20,6 @@ export function emitAllianceHubEvent(
     | 'alliance_created'
     | 'alliance_joined'
     | 'alliance_left'
-    | 'alliance_flag_updated'
     | 'alliance_renamed'
     | 'chat_message'
     | 'cards_updated'
