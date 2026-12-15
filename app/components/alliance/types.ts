@@ -12,9 +12,13 @@ export interface MessageData {
 
 export type ChatChannel = 'global' | 'alliance';
 
+export type AllianceIconId = 'viking-01' | 'viking-02' | 'viking-03' | 'viking-04' | 'viking-05' | 'viking-06' | 'viking-07' | 'viking-08' | 'viking-09' | 'viking-10';
+
 export interface AllianceData {
   id: string;
   name: string;
+  /** İttifaqın profil ikonu; bayraq məlumatlarından ayrıdır. */
+  iconId?: AllianceIconId;
   region: string;
   lat: number;
   lng: number;
