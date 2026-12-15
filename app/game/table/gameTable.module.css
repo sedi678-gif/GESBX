@@ -1079,3 +1079,13 @@
   .duelistTurn { position: absolute; right: 8px; bottom: 7px; margin: 0; }
   .table { min-height: 142px; padding: 10px; }
 }
+
+
+.duelistAllianceModalIdentity {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin: 0 auto 14px;
+}
+.duelistAllianceModalIdentity h3 { margin: 0; }
