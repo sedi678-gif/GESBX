@@ -5730,13 +5730,6 @@
     text-overflow: ellipsis;
   }
 
-  .allianceMapSidebar .allianceFlagPreview,
-  .allianceFlagHeadBtn .allianceFlagPreview {
-    width: 64px;
-    height: 44px;
-    border-radius: 4px;
-  }
-
   .allianceChatDock,
   .allianceChatStay {
     bottom: var(--map-dock-bottom);
