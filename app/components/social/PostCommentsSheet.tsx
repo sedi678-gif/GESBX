@@ -158,8 +158,8 @@ export default function PostCommentsSheet(props: PostCommentsSheetProps) {
                 <svg className={styles.commentLikeIcon} viewBox="0 0 24 24" aria-hidden="true" focusable="false">
                   <defs>
                     <linearGradient id={`commentLikeGradient-${comment.id}`} x1="0" y1="0" x2="1" y2="1">
-                      <stop offset="0%" stopColor="#70C8FF" />
-                      <stop offset="100%" stopColor="#B58BFF" />
+                      <stop offset="0%" stopColor="#36A9FF" />
+                      <stop offset="100%" stopColor="#78D0FF" />
                     </linearGradient>
                   </defs>
                   <path
