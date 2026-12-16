@@ -21,9 +21,9 @@ const Icons = {
   ),
   Shop: ({ active }: IconProps) => (
     <svg className={styles.navIcon} viewBox="0 0 28 28" fill="none" aria-hidden="true">
-      <path d="M6.1 10.4 7.3 23c.1.9.8 1.5 1.7 1.5h10c.9 0 1.6-.6 1.7-1.5l1.2-12.6H6.1Z" className={active ? styles.iconActive : styles.searchCircle} />
-      <path d="M10 11V7.9a4 4 0 0 1 8 0V11" className={active ? styles.iconActive : styles.searchCircle} />
-      <path d="M10.1 14.2c.5 1.1 1.8 1.8 3.9 1.8s3.4-.7 3.9-1.8" className={active ? styles.iconActive : styles.searchCircle} />
+      <path d="M4.8 10.4 6 22.8c.1 1 .9 1.7 1.9 1.7h12.2c1 0 1.8-.7 1.9-1.7l1.2-12.4H4.8Z" className={active ? styles.iconActive : styles.searchCircle} />
+      <path d="M9 10.8V7.7a5 5 0 0 1 10 0v3.1" className={active ? styles.iconActive : styles.searchCircle} />
+      <path d="M9.1 14.2c.7 1.2 2.3 1.9 4.9 1.9s4.2-.7 4.9-1.9" className={active ? styles.iconActive : styles.searchCircle} />
     </svg>
   ),
   Explore: ({ active }: IconProps) => (
