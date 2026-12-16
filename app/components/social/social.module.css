@@ -2842,17 +2842,20 @@
   color: #f4f3ff; font-size: 17px; font-weight: 850; letter-spacing: .1px;
 }
 .commentsTotal {
-  display: inline-grid; place-items: center; min-width: 23px; height: 23px; padding: 0 7px;
-  border-radius: 999px; color: #e9e7ff;
-  background: linear-gradient(135deg, rgba(91,125,210,.48), rgba(132,91,190,.5));
-  border: 1px solid rgba(190,180,255,.24); font-size: 11px; font-weight: 800;
+  display: inline-block; padding: 0; min-width: 0; height: auto;
+  color: transparent; background: linear-gradient(110deg, #70c8ff 0%, #a995ff 52%, #d58bff 100%);
+  -webkit-background-clip: text; background-clip: text;
+  -webkit-text-fill-color: transparent; font-size: 14px; font-weight: 900; line-height: 1;
 }
 .commentsSheetSub { margin: 9px 0 0; color: #c4c9df; font-size: 13px; line-height: 1.45; }
 .commentsCloseBtn {
   position: absolute; top: 21px; right: 16px; display: grid; place-items: center;
-  width: 38px; height: 38px; border: 1px solid rgba(184,193,232,.16); border-radius: 14px;
-  background: linear-gradient(145deg, rgba(104,121,165,.22), rgba(88,77,145,.2));
-  color: #e5e7f4; font-size: 19px; cursor: pointer; transition: background .18s ease, transform .18s ease;
+  width: 38px; height: 38px; border: 1px solid rgba(151,168,239,.34); border-radius: 14px;
+  background: linear-gradient(135deg, rgba(75,145,205,.22), rgba(132,86,196,.25));
+  color: transparent; background-clip: padding-box; font-size: 19px; cursor: pointer;
+  transition: background .18s ease, transform .18s ease;
+  text-shadow: 0 0 0 #b9a4ff;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.08), 0 3px 12px rgba(88,105,190,.12);
 }
 .commentsCloseBtn:active { transform: scale(.92); }
 .commentsList {
@@ -2881,12 +2884,14 @@
   color: #fff; font-size: 14px; font-weight: 800;
 }
 .commentBody {
-  flex: 1; min-width: 0; background: linear-gradient(120deg,rgba(48,65,101,.48),rgba(54,48,91,.42));
+  flex: 1; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center; column-gap: 10px;
+  background: linear-gradient(120deg,rgba(48,65,101,.48),rgba(54,48,91,.42));
   border: 1px solid rgba(155,169,218,.16); border-radius: 5px 17px 17px 17px;
-  padding: 10px 12px; box-shadow: inset 0 1px 0 rgba(255,255,255,.025);
+  padding: 9px 10px; box-shadow: inset 0 1px 0 rgba(255,255,255,.025);
 }
-.commentAuthor { display: inline-block; font-size: 12px; font-weight: 800; color: #c8bcff; margin-bottom: 4px; text-decoration: none; }
-.commentText { font-size: 13px; color: #edf0fa; line-height: 1.5; word-break: break-word; }
+.commentAuthor { display: inline-block; font-size: 11px; font-weight: 800; color: #c8bcff; margin-bottom: 4px; text-decoration: none; }
+.commentText { font-size: 12px; color: #edf0fa; line-height: 1.5; word-break: break-word; }
 .commentForm {
   display: flex; flex-wrap: wrap; align-items: center; gap: 9px; flex: 0 0 auto;
   padding: 13px 15px calc(13px + env(safe-area-inset-bottom, 0px));
@@ -3011,15 +3016,18 @@
 }
 
 /* Şərh reaksiyaları — telefonda rahat basılan, aydın düymələr */
-.commentActions { display: flex; align-items: center; gap: 13px; margin-top: 9px; }
+.commentActions {
+  grid-column: 2; grid-row: 1 / span 2; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; gap: 5px; margin: 0; min-width: 30px;
+}
 .commentLikeButton {
-  min-width: 30px; min-height: 38px; display: inline-flex; flex-direction: column;
-  align-items: center; justify-content: center; gap: 1px; padding: 2px 5px;
+  min-width: 28px; min-height: 30px; display: inline-flex; flex-direction: column;
+  align-items: center; justify-content: center; gap: 1px; padding: 1px 3px;
   border: 0; border-radius: 10px; background: transparent; color: #aebbd2;
   cursor: pointer; -webkit-tap-highlight-color: transparent;
 }
 .commentLikeIcon {
-  width: 19px; height: 19px; flex: 0 0 19px; display: block; fill: none;
+  width: 18px; height: 18px; flex: 0 0 18px; display: block; fill: none;
   stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round;
 }
 .commentLikeButton.commentLiked { color: #fb7185; }
@@ -3029,9 +3037,9 @@
   font-weight: 750; line-height: 1.1; text-align: center;
 }
 .commentReplyButton {
-  min-height: 30px; padding: 0 9px; border: 1px solid rgba(167,139,250,.22);
-  border-radius: 999px; background: rgba(99,102,241,.10); color: #c4b5fd;
-  font-size: 12px; font-weight: 700;
+  min-width: 28px; min-height: 26px; padding: 0 5px; border: 1px solid rgba(167,139,250,.22);
+  border-radius: 9px; background: linear-gradient(135deg, rgba(91,151,220,.12), rgba(145,112,211,.16));
+  color: #cbbcff; font-size: 13px; font-weight: 800;
 }
 .replyingToBar {
   flex: 0 0 100%;
