@@ -34,11 +34,12 @@ const Icons = {
   ),
   Messages: ({ active }: IconProps) => (
     <svg className={styles.navIcon} viewBox="0 0 28 28" fill="none" aria-hidden="true">
-      <path d="M11.5 7.5h8A3.5 3.5 0 0 1 23 11v5.2a3.5 3.5 0 0 1-3.5 3.5h-1.2l2.5 3.1-5.2-3.1h-4.1A3.5 3.5 0 0 1 8 16.2V11a3.5 3.5 0 0 1 3.5-3.5Z" className={styles.searchCircle} />
-      <path d="M7 3.5h8.8a3.5 3.5 0 0 1 3.5 3.5v6.2a3.5 3.5 0 0 1-3.5 3.5h-4.4L6 20v-3.3a3.5 3.5 0 0 1-2.5-3.3V7A3.5 3.5 0 0 1 7 3.5Z" className={styles.searchCircle} />
-      <circle cx="7.8" cy="10.1" r="1" fill="#ffffff" />
-      <circle cx="11.4" cy="10.1" r="1" fill="#ffffff" />
-      <circle cx="15" cy="10.1" r="1" fill="#ffffff" />
+      <path d="M3.2 7.2A3.7 3.7 0 0 1 6.9 3.5h5.2a3.7 3.7 0 0 1 3.7 3.7v5.1a3.7 3.7 0 0 1-3.7 3.7h-2l-4.1 3v-3.1a3.7 3.7 0 0 1-2.8-3.6V7.2Z" className={styles.searchCircle} />
+      <path d="M12.2 14.1v-.3a3.7 3.7 0 0 1 3.7-3.7h5.2a3.7 3.7 0 0 1 3.7 3.7v5.1a3.7 3.7 0 0 1-2.8 3.6v3.1l-4.1-3h-2a3.7 3.7 0 0 1-3.7-3.7v-4.8Z" className={styles.searchCircle} />
+      <circle cx="7.1" cy="9.6" r=".85" fill="#ffffff" />
+      <circle cx="10.1" cy="9.6" r=".85" fill="#ffffff" />
+      <circle cx="17.1" cy="17.1" r=".85" fill="#ffffff" />
+      <circle cx="20.1" cy="17.1" r=".85" fill="#ffffff" />
     </svg>
   ),
   Alliance: ({ active }: IconProps) => (
