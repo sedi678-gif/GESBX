@@ -15,8 +15,8 @@ type IconProps = { active?: boolean };
 const Icons = {
   Profile: ({ active }: IconProps) => (
     <svg className={styles.navIcon} viewBox="0 0 28 28" fill="none" aria-hidden="true">
-      <circle cx="14" cy="8.2" r="4.2" className={active ? styles.iconActiveFill : styles.iconFillSoft} />
-      <path d="M4.1 23.2c.6-5.1 4.3-8 9.9-8s9.3 2.9 9.9 8c.1.8-.5 1.4-1.3 1.4H5.4c-.8 0-1.4-.6-1.3-1.4Z" className={active ? styles.iconActiveFill : styles.iconFillSoft} />
+      <circle cx="14" cy="8.2" r="4.2" className={`${active ? styles.iconActiveFill : styles.iconFillSoft} ${styles.searchCircle}`} />
+      <path d="M4.1 23.2c.6-5.1 4.3-8 9.9-8s9.3 2.9 9.9 8c.1.8-.5 1.4-1.3 1.4H5.4c-.8 0-1.4-.6-1.3-1.4Z" className={`${active ? styles.iconActiveFill : styles.iconFillSoft} ${styles.searchCircle}`} />
     </svg>
   ),
   Shop: ({ active }: IconProps) => (
