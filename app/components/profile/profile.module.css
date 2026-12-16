@@ -919,9 +919,9 @@
 .postsAddButton {
   display: grid;
   place-items: center;
-  width: 30px;
-  height: 30px;
-  flex: 0 0 30px;
+  width: 34px;
+  height: 34px;
+  flex: 0 0 34px;
   padding: 0 0 2px;
   border: 1px solid rgba(129, 140, 248, .72);
   border-radius: 50%;
