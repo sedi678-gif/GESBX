@@ -20,7 +20,7 @@
 .iconAccent{stroke:#c9b8ff;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .iconFillSoft { fill: #e9eaff; }
 .iconActiveFill { fill: #ffffff; filter: drop-shadow(0 0 4px rgba(155, 170, 255, 0.42)); }
-.iconDot { fill: #303b92; }
+.iconDot { fill: none; stroke: #26336e; stroke-width: 1.5; }
 .searchCircle { stroke: #ffffff; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
 
 .navLabel{width:100%;max-width:100%;min-width:0;overflow:hidden;color:#c4c9e8;font-family:inherit;font-size:10px;font-weight:650;letter-spacing:0;line-height:1.15;padding:0 1px;text-align:center;text-overflow:ellipsis;white-space:nowrap;word-break:keep-all;transition:color .18s ease}
@@ -33,4 +33,3 @@
 @media(max-width:360px){.bottomNav{left:7px;right:7px;min-height:70px;padding-inline:4px;border-radius:22px}.navItem{min-height:55px;gap:3px}.navIcon{width:24px;height:24px}.navLabel{font-size:8px} .iconWrap,.centerIconWrap{width:40px;height:40px}}
 @media(orientation:landscape) and (max-height:430px){.bottomNav{left:8px;right:8px;bottom:max(10px,env(safe-area-inset-bottom,0px));min-height:49px;padding:4px 6px;border-radius:17px}.navItem{min-height:38px}.navLabel{display:none}.centerIconWrap{width:34px;height:34px;transform:none}}
 @media(prefers-reduced-motion:reduce){.bottomNav,.navItem,.centerIconWrap,.navLabel{transition:none}}
-
