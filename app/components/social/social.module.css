@@ -2901,7 +2901,7 @@
   background: transparent; border: 0; border-radius: 0;
   padding: 2px 0; box-shadow: none;
 }
-.commentAuthor { grid-column: 1; grid-row: 1; display: inline-block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; font-weight: 800; color: #c8bcff; margin: 0; text-decoration: none; }
+.commentAuthor { grid-column: 1; grid-row: 1; display: inline-block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; font-weight: 800; color: #55b8ff; margin: 0 0 4px; text-decoration: none; }
 .commentText { grid-column: 1; grid-row: 2; min-width: 0; margin-top: 0; font-size: 12px; font-weight: 500; color: #edf0fa; line-height: 1.5; word-break: break-word; }
 .commentForm {
   display: flex; flex-wrap: wrap; align-items: center; gap: 9px; flex: 0 0 auto;
@@ -3029,8 +3029,7 @@
 /* Şərh reaksiyaları — telefonda rahat basılan, aydın düymələr */
 .commentActions { display: contents; }
 .commentLikeButton {
-  grid-column: 3; grid-row: 2; justify-self: end; align-self: start; margin-top: 1px;
-  margin: 0;
+  grid-column: 2; grid-row: 2; justify-self: end; align-self: center; margin: 0;
 }
 .commentReplyButton {
   grid-column: 1; grid-row: 3; justify-self: start; margin-top: 5px;
