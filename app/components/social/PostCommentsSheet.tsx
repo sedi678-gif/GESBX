@@ -17,7 +17,7 @@ interface PostCommentsSheetProps {
 }
 
 export default function PostCommentsSheet(props: PostCommentsSheetProps) {
-  const { open, postId, postTitle, onClose, currentUserId, currentUserName, currentUserAvatar } = props;
+  const { open, postId, onClose, currentUserId, currentUserName, currentUserAvatar } = props;
   const [comments, setComments] = useState<PostComment[]>([]);
   const [text, setText] = useState('');
   const [replyTo, setReplyTo] = useState<PostComment | null>(null);
@@ -184,7 +184,6 @@ export default function PostCommentsSheet(props: PostCommentsSheetProps) {
       <div className={styles.modalSheet + ' ' + styles.commentsSheet} onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Şərhlər">
         <div className={styles.commentsSheetHead}>
           <h2 className={styles.commentsHeading}><span>💬 Şərhlər</span><span className={styles.commentsTotal}>{comments.length}</span></h2>
-          {postTitle ? <p className={styles.commentsSheetSub}>{postTitle}</p> : null}
           <button type="button" className={styles.commentsCloseBtn} onClick={onClose} aria-label="Bağla">✕</button>
         </div>
         <div className={styles.commentsList}>
