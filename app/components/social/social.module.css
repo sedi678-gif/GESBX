@@ -3029,7 +3029,7 @@
 /* Şərh reaksiyaları — telefonda rahat basılan, aydın düymələr */
 .commentActions { display: contents; }
 .commentLikeButton {
-  grid-column: 3; grid-row: 1; justify-self: end; align-self: center;
+  grid-column: 3; grid-row: 2; justify-self: end; align-self: center;
   margin: 0;
 }
 .commentReplyButton {
