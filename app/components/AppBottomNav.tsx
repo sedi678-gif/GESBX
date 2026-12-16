@@ -34,7 +34,7 @@ const Icons = {
   ),
   Messages: ({ active }: IconProps) => (
     <svg className={styles.navIcon} viewBox="0 0 28 28" fill="none" aria-hidden="true">
-      <path d="M4.5 8A4.5 4.5 0 0 1 9 3.5h10A4.5 4.5 0 0 1 23.5 8v7.4a4.5 4.5 0 0 1-4.5 4.5h-5.8L7 24v-4.1A4.5 4.5 0 0 1 4.5 15.4V8Z" className={active ? styles.iconActiveFill : styles.iconFillSoft} />
+      <path d="M4.5 8A4.5 4.5 0 0 1 9 3.5h10A4.5 4.5 0 0 1 23.5 8v7.4a4.5 4.5 0 0 1-4.5 4.5h-5.8L7 24v-4.1A4.5 4.5 0 0 1 4.5 15.4V8Z" className={`${active ? styles.iconActiveFill : styles.iconFillSoft} ${styles.searchCircle}`} />
       <circle cx="9.5" cy="11.5" r="1.15" className={styles.iconDot} />
       <circle cx="14" cy="11.5" r="1.15" className={styles.iconDot} />
       <circle cx="18.5" cy="11.5" r="1.15" className={styles.iconDot} />
