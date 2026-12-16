@@ -2841,6 +2841,12 @@
   display: flex; align-items: center; gap: 9px; margin: 0;
   color: #f4f3ff; font-size: 17px; font-weight: 850; letter-spacing: .1px;
 }
+.commentsHeading > span:first-child {
+  color: transparent;
+  background: linear-gradient(110deg, #70c8ff 0%, #a995ff 52%, #d58bff 100%);
+  -webkit-background-clip: text; background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
 .commentsTotal {
   display: inline-block; padding: 0; min-width: 0; height: auto;
   color: transparent; background: linear-gradient(110deg, #70c8ff 0%, #a995ff 52%, #d58bff 100%);
@@ -2849,9 +2855,9 @@
 }
 .commentsSheetSub { margin: 9px 0 0; color: #c4c9df; font-size: 13px; line-height: 1.45; }
 .commentsCloseBtn {
-  position: absolute; top: 21px; right: 16px; display: grid; place-items: center;
-  width: 38px; height: 38px; border: 1px solid rgba(151,168,239,.34); border-radius: 14px;
-  background: linear-gradient(135deg, rgba(75,145,205,.22), rgba(132,86,196,.25));
+  position: absolute; top: 8px; right: 16px; display: grid; place-items: center;
+  width: 38px; height: 38px; border: 1px solid rgba(151,168,239,.48); border-radius: 14px;
+  background: linear-gradient(135deg, rgba(91,164,224,.52), rgba(139,92,210,.58));
   color: #e5e7f4; font-size: 19px; cursor: pointer;
   transition: background .18s ease, transform .18s ease;
   text-shadow: 0 0 0 #b9a4ff;
@@ -2890,14 +2896,14 @@
   color: #fff; font-size: 14px; font-weight: 800;
 }
 .commentBody {
-  flex: 1; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center; column-gap: 10px;
+  flex: 1; min-width: 0; display: grid; grid-template-columns: max-content minmax(0, 1fr) auto;
+  align-items: center; column-gap: 7px;
   background: linear-gradient(120deg,rgba(48,65,101,.48),rgba(54,48,91,.42));
   border: 1px solid rgba(155,169,218,.16); border-radius: 5px 17px 17px 17px;
   padding: 9px 10px; box-shadow: inset 0 1px 0 rgba(255,255,255,.025);
 }
-.commentAuthor { display: inline-block; font-size: 11px; font-weight: 800; color: #c8bcff; margin-bottom: 4px; text-decoration: none; }
-.commentText { font-size: 12px; color: #edf0fa; line-height: 1.5; word-break: break-word; }
+.commentAuthor { grid-column: 1; grid-row: 1; display: inline-block; max-width: 112px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; font-weight: 800; color: #c8bcff; margin: 0; text-decoration: none; }
+.commentText { grid-column: 2; grid-row: 1; min-width: 0; font-size: 12px; color: #edf0fa; line-height: 1.5; word-break: break-word; }
 .commentForm {
   display: flex; flex-wrap: wrap; align-items: center; gap: 9px; flex: 0 0 auto;
   padding: 13px 15px calc(13px + env(safe-area-inset-bottom, 0px));
@@ -3024,7 +3030,7 @@
 /* Şərh reaksiyaları — telefonda rahat basılan, aydın düymələr */
 .commentActions { display: contents; }
 .commentLikeButton {
-  grid-column: 2; grid-row: 2; justify-self: end; align-self: center;
+  grid-column: 3; grid-row: 1; justify-self: end; align-self: center;
   margin: 0;
 }
 .commentReplyButton {
