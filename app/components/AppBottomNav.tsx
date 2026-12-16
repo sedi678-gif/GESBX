@@ -34,13 +34,11 @@ const Icons = {
   ),
   Messages: ({ active }: IconProps) => (
     <svg className={styles.navIcon} viewBox="0 0 28 28" fill="none" aria-hidden="true">
-      <g transform="translate(1.4 1.4) scale(0.9)">
       <path d="M11.8 7.1a3.2 3.2 0 0 1 3.2-3.2h6a3.2 3.2 0 0 1 3.2 3.2v5a3.2 3.2 0 0 1-3.2 3.2h-2l-3.9 2.9v-3.1a3.2 3.2 0 0 1-3.3-3.2v-4.8Z" className={styles.searchCircle} />
       <path d="M3.2 10.1a3.4 3.4 0 0 1 3.4-3.4h6.2a3.4 3.4 0 0 1 3.4 3.4v5.2a3.4 3.4 0 0 1-3.4 3.4h-2.1l-4.1 3.1v-3.3a3.4 3.4 0 0 1-3.4-3.4v-5Z" className={`${active ? styles.iconActiveFill : styles.iconFillSoft} ${styles.searchCircle}`} />
       <circle cx="7.6" cy="13" r=".9" className={styles.iconDot} />
       <circle cx="10.1" cy="13" r=".9" className={styles.iconDot} />
       <circle cx="12.6" cy="13" r=".9" className={styles.iconDot} />
-      </g>
     </svg>
   ),
   Alliance: ({ active }: IconProps) => (
