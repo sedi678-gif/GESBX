@@ -2897,12 +2897,12 @@
 }
 .commentBody {
   flex: 1; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr) auto;
-  grid-template-rows: auto auto auto; align-items: start; column-gap: 10px; row-gap: 2px;
+  grid-template-rows: auto auto auto; align-items: start; column-gap: 10px; row-gap: 0;
   background: transparent; border: 0; border-radius: 0;
   padding: 2px 0; box-shadow: none;
 }
 .commentAuthor { grid-column: 1; grid-row: 1; display: inline-block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; font-weight: 800; color: #c8bcff; margin: 0; text-decoration: none; }
-.commentText { grid-column: 1; grid-row: 2; min-width: 0; font-size: 12px; color: #edf0fa; line-height: 1.5; word-break: break-word; }
+.commentText { grid-column: 1; grid-row: 2; min-width: 0; margin-top: -3px; font-size: 12px; color: #edf0fa; line-height: 1.5; word-break: break-word; }
 .commentForm {
   display: flex; flex-wrap: wrap; align-items: center; gap: 9px; flex: 0 0 auto;
   padding: 13px 15px calc(13px + env(safe-area-inset-bottom, 0px));
@@ -3045,8 +3045,8 @@
   width: 18px; height: 18px; flex: 0 0 18px; display: block; fill: none;
   stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round;
 }
-.commentLikeButton.commentLiked { color: #b58bff; }
-.commentLikeButton.commentLiked .commentLikeIcon { fill: url(#commentLikeGradient); stroke: url(#commentLikeGradient); filter: drop-shadow(0 1px 4px rgba(139,125,230,.28)); }
+.commentLikeButton.commentLiked { color: #55b8ff; }
+.commentLikeButton.commentLiked .commentLikeIcon { filter: drop-shadow(0 1px 5px rgba(65,169,255,.48)); }
 .commentLikeCount {
   display: block; min-width: 14px; color: #cbd5e1; font-size: 10px;
   font-weight: 750; line-height: 1.1; text-align: center;
