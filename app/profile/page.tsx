@@ -1664,7 +1664,16 @@ function ProfilePageContent() {
         <section className={profileStyles.postsPanel}>
           <div className={profileStyles.postsSectionHead}>
             <h2 className={profileStyles.postsSectionTitle}>{t.postsTitle}</h2>
-            <span className={profileStyles.postsSectionCount}>{posts.length} paylaşım</span>
+            <div className={profileStyles.postsHeaderActions}>
+              <span className={profileStyles.postsSectionCount}>{posts.length} paylaşım</span>
+              <button
+                type="button"
+                className={profileStyles.postsAddButton}
+                onClick={handleOpenUploadModal}
+                aria-label="Yeni paylaşım"
+                title="Yeni paylaşım"
+              >+</button>
+            </div>
           </div>
           <p className={profileStyles.postsSectionSub}>{t.postsSubtitle}</p>
           {postsLoadError ? (
@@ -1705,14 +1714,6 @@ function ProfilePageContent() {
           )}
         </section>
       </div>
-
-      {isSuperAdmin(currentUser.id) ? (
-        <div className={profileStyles.adminUploadAction}>
-          <button type="button" className={profileStyles.adminUploadButton} onClick={handleOpenUploadModal} aria-label="Yeni paylaşım"><span className={profileStyles.adminUploadPlus}>＋</span> Yeni paylaşım</button>
-        </div>
-      ) : (
-        <button type="button" className={profileStyles.uploadFabPremium} onClick={handleOpenUploadModal} aria-label="Paylaş">+</button>
-      )}
 
       <FollowListSheet
         open={followListMode !== null}
