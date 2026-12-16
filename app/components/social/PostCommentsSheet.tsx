@@ -184,7 +184,7 @@ export default function PostCommentsSheet(props: PostCommentsSheetProps) {
       <div className={styles.modalSheet + ' ' + styles.commentsSheet} onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Şərhlər">
         <div className={styles.commentsSheetHead}>
           <h2 className={styles.commentsHeading}><span>💬 Şərhlər</span><span className={styles.commentsTotal}>{comments.length}</span></h2>
-          <button type="button" className={styles.commentsCloseBtn} onClick={onClose} aria-label="Bağla">✕</button>
+          <button type="button" className={styles.commentsCloseBtn} onClick={onClose} aria-label="Bağla"><span className={styles.commentsCloseGlyph}>✕</span></button>
         </div>
         <div className={styles.commentsList}>
           {error && <div className={styles.commentsError}>{error}</div>}
