@@ -171,7 +171,7 @@ export default function PostCommentsSheet(props: PostCommentsSheetProps) {
                 
                 {stats.count > 0 && <span className={styles.commentLikeCount}>{stats.count}</span>}
               </button>
-              <button type="button" className={styles.commentReplyButton} onClick={() => { setActiveCommentMenu(null); setEditingComment(null); setReplyTo(comment); setText(''); setError(''); }} aria-label="Cavab yaz">↩</button>
+              <button type="button" className={styles.commentReplyButton} onClick={() => { setActiveCommentMenu(null); setEditingComment(null); setReplyTo(comment); setText(''); setError(''); }} aria-label="Cavab yaz">Cavab</button>
             </div>
             {activeCommentMenu === comment.id && (
               <div className={styles.commentContextMenu} role="menu" aria-label="Şərh seçimləri">
