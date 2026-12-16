@@ -28,8 +28,8 @@ const Icons = {
   ),
   Explore: ({ active }: IconProps) => (
     <svg className={styles.navIcon} viewBox="0 0 28 28" fill="none" aria-hidden="true">
-      <circle cx="12.2" cy="12.2" r="7.3" className={styles.searchCircle} />
-      <path d="m17.6 17.6 6 6" className={styles.searchCircle} />
+      <circle cx="12.2" cy="12.2" r="7.3" className={`${styles.searchCircle} ${styles.exploreOutline}`} />
+      <path d="m17.6 17.6 6 6" className={`${styles.searchCircle} ${styles.exploreOutline}`} />
     </svg>
   ),
   Messages: ({ active }: IconProps) => (
