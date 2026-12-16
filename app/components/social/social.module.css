@@ -3023,9 +3023,10 @@
 
 /* Şərh reaksiyaları — telefonda rahat basılan, aydın düymələr */
 .commentActions {
-  grid-column: 2; grid-row: 1 / span 2; display: flex; flex-direction: column;
-  align-items: center; justify-content: center; gap: 5px; margin: 0; min-width: 30px;
+  grid-column: 1; grid-row: 2; display: flex; flex-direction: row;
+  align-items: center; justify-content: flex-start; gap: 9px; margin: 5px 0 0; min-width: 0;
 }
+.commentLikeButton { margin-left: auto; }
 .commentLikeButton {
   min-width: 28px; min-height: 30px; display: inline-flex; flex-direction: column;
   align-items: center; justify-content: center; gap: 1px; padding: 1px 3px;
