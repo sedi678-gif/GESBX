@@ -22,6 +22,7 @@
 .iconActiveFill { fill: #ffffff; filter: drop-shadow(0 0 4px rgba(155, 170, 255, 0.42)); }
 .iconDot { fill: none; stroke: #26336e; stroke-width: 1.5; }
 .searchCircle { stroke: #ffffff; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+.exploreOutline { stroke-width: 3; }
 
 .navLabel{width:100%;max-width:100%;min-width:0;overflow:hidden;color:#c4c9e8;font-family:inherit;font-size:10px;font-weight:650;letter-spacing:0;line-height:1.15;padding:0 1px;text-align:center;text-overflow:ellipsis;white-space:nowrap;word-break:keep-all;transition:color .18s ease}
 .navItemActive .navLabel{color:#fff;font-weight:750}
