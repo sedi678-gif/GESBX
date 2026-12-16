@@ -909,6 +909,38 @@
   margin-bottom: 6px;
 }
 
+.postsHeaderActions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex: 0 0 auto;
+}
+
+.postsAddButton {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  flex: 0 0 34px;
+  padding: 0 0 2px;
+  border: 1px solid rgba(129, 140, 248, .68);
+  border-radius: 11px;
+  background: linear-gradient(135deg, #06b6d4, #6366f1 58%, #8b5cf6);
+  color: #fff;
+  font-size: 25px;
+  font-weight: 400;
+  line-height: 1;
+  cursor: pointer;
+  box-shadow: 0 0 12px rgba(99, 102, 241, .24);
+}
+.postsAddButton:active {
+  transform: scale(.94);
+}
+.postsAddButton:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 3px;
+}
+
 .postsSectionTitle {
   font-size: 15px;
   font-weight: 900;
