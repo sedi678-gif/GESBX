@@ -912,33 +912,48 @@
 .postsHeaderActions {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 5px;
   flex: 0 0 auto;
 }
 
 .postsAddButton {
   display: grid;
   place-items: center;
-  width: 34px;
-  height: 34px;
-  flex: 0 0 34px;
+  width: 30px;
+  height: 30px;
+  flex: 0 0 30px;
   padding: 0 0 2px;
-  border: 1px solid rgba(129, 140, 248, .68);
-  border-radius: 11px;
-  background: linear-gradient(135deg, #06b6d4, #6366f1 58%, #8b5cf6);
+  border: 1px solid rgba(129, 140, 248, .72);
+  border-radius: 50%;
+  background: linear-gradient(115deg, #38bdf8, #818cf8 38%, #a855f7 70%, #38bdf8);
+  background-size: 240% 240%;
   color: #fff;
-  font-size: 25px;
+  font-size: 24px;
   font-weight: 400;
   line-height: 1;
   cursor: pointer;
-  box-shadow: 0 0 12px rgba(99, 102, 241, .24);
+  animation: postsAddGradientFlow 4s ease-in-out infinite, postsAddGlow 2.8s ease-in-out infinite;
+  box-shadow: 0 0 9px rgba(56, 189, 248, .28), 0 0 15px rgba(129, 140, 248, .2);
+  transition: transform .18s ease, box-shadow .18s ease;
 }
 .postsAddButton:active {
-  transform: scale(.94);
+  transform: scale(.92);
 }
 .postsAddButton:focus-visible {
   outline: 2px solid #fff;
   outline-offset: 3px;
+}
+
+@keyframes postsAddGradientFlow {
+  0%, 100% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+}
+@keyframes postsAddGlow {
+  0%, 100% { box-shadow: 0 0 7px rgba(56, 189, 248, .2), 0 0 12px rgba(129, 140, 248, .14); }
+  50% { box-shadow: 0 0 11px rgba(56, 189, 248, .34), 0 0 18px rgba(168, 85, 247, .24); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .postsAddButton { animation: none; }
 }
 
 .postsSectionTitle {
