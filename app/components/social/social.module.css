@@ -6773,3 +6773,16 @@
 @media (max-width: 390px) {
   .commentComposerRow { grid-template-columns: 38px minmax(0,1fr) 38px; gap: 7px; }
 }
+
+
+/* Align the comment total with the heading and lift the close control slightly. */
+.commentsHeading {
+  align-items: center;
+}
+.commentsHeading .commentsTotal {
+  font-size: 16px;
+  line-height: 31px;
+}
+.commentsSheetHead .commentsCloseBtn {
+  top: 22px;
+}
