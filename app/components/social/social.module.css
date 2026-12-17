@@ -6736,3 +6736,40 @@
   .commentComposerAvatar, .commentComposerAvatarFallback { width: 36px; height: 36px; min-width: 36px; }
   .commentSubmit { width: 36px; min-width: 36px; height: 36px; min-height: 36px; }
 }
+
+/* Composer row is grouped so optional reply/edit banners never leave an empty grid row. */
+.commentForm {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+}
+.commentForm .replyingToBar {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+.commentComposerRow {
+  display: grid;
+  grid-template-columns: 42px minmax(0,1fr) 42px;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+}
+.commentComposerRow .commentComposerAvatar,
+.commentComposerRow .commentComposerAvatarFallback {
+  grid-column: 1;
+  grid-row: 1;
+}
+.commentComposerRow .commentInput {
+  grid-column: 2;
+  grid-row: 1;
+}
+.commentComposerRow .commentSubmit {
+  grid-column: 3;
+  grid-row: 1;
+}
+@media (max-width: 390px) {
+  .commentComposerRow { grid-template-columns: 38px minmax(0,1fr) 38px; gap: 7px; }
+}
