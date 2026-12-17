@@ -16,6 +16,21 @@ interface PostCommentsSheetProps {
   currentUserAvatar?: string;
 }
 
+function formatCommentAge(timestamp: number) {
+  const value = timestamp < 1_000_000_000_000 ? timestamp * 1000 : timestamp;
+  const elapsed = Math.max(0, Date.now() - value);
+  const minutes = Math.floor(elapsed / 60_000);
+  if (minutes < 1) return 'indi';
+  if (minutes < 60) return `${minutes}dəq`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return `${hours}s`;
+  const days = Math.floor(hours / 24);
+  if (days < 30) return `${days}g`;
+  const months = Math.floor(days / 30);
+  if (months < 12) return `${months}ay`;
+  return `${Math.floor(days / 365)}il`;
+}
+
 export default function PostCommentsSheet(props: PostCommentsSheetProps) {
   const { open, postId, onClose, currentUserId, currentUserName, currentUserAvatar } = props;
   const [comments, setComments] = useState<PostComment[]>([]);
@@ -71,6 +86,7 @@ export default function PostCommentsSheet(props: PostCommentsSheetProps) {
       if (!grouped[parentId]) grouped[parentId] = [];
       grouped[parentId].push(comment);
     });
+    Object.values(grouped).forEach((items) => items.sort((a, b) => a.createdAt - b.createdAt));
     return grouped;
   }, [comments]);
 
@@ -121,7 +137,7 @@ export default function PostCommentsSheet(props: PostCommentsSheetProps) {
     const childComments = repliesByParent[comment.id] || [];
     return (
       <React.Fragment key={comment.id}>
-        <div className={styles.commentItem} style={depth > 0 ? { marginLeft: Math.min(depth, 4) * 24, borderLeft: '2px solid rgba(99,102,241,.35)', paddingLeft: 10 } : undefined}>
+        <div className={styles.commentItem} style={depth > 0 ? { marginLeft: Math.min(depth, 2) * 18, borderLeft: '1px solid rgba(125,112,220,.32)', paddingLeft: 9 } : undefined}>
           {comment.userAvatar ? (
             <>
               <img src={comment.userAvatar} alt="" className={styles.commentAvatar}
@@ -134,7 +150,10 @@ export default function PostCommentsSheet(props: PostCommentsSheetProps) {
             </>
           ) : <div className={styles.commentAvatarFallback}>{comment.userName.charAt(0)}</div>}
           <div className={styles.commentBody}>
-            <Link className={styles.commentAuthor} href={`/profile?user=${encodeURIComponent(comment.userId)}`}>{comment.userName}</Link>
+            <div className={styles.commentMeta}>
+              <Link className={styles.commentAuthor} href={`/profile?user=${encodeURIComponent(comment.userId)}`}>{comment.userName}</Link>
+              <span className={styles.commentAge}>{formatCommentAge(comment.createdAt)}</span>
+            </div>
             <div className={styles.commentText}
               onPointerDown={(event) => { if (event.pointerType === 'mouse' && event.button !== 0) return; clearCommentHoldTimer(); commentHoldTimerRef.current = setTimeout(() => setActiveCommentMenu(comment.id), 520); }}
               onPointerUp={clearCommentHoldTimer} onPointerCancel={clearCommentHoldTimer} onPointerLeave={clearCommentHoldTimer}
@@ -236,7 +255,7 @@ export default function PostCommentsSheet(props: PostCommentsSheetProps) {
             ? <img src={currentUserAvatar} alt="" className={styles.commentComposerAvatar} />
             : <div className={styles.commentComposerAvatarFallback}>{(currentUserName || 'S').charAt(0).toUpperCase()}</div>}
           <input type="text" value={text} onChange={(e) => setText(e.target.value)} placeholder={editingComment ? 'Şərhi düzəlt...' : replyTo ? 'Cavabını yaz...' : 'Şərh yaz...'} className={styles.commentInput} maxLength={500} disabled={loading} />
-          <button type="submit" className={styles.commentSubmit} disabled={loading || !text.trim()}>{loading ? '...' : editingComment ? 'Yadda saxla' : replyTo ? 'Cavabla' : 'Göndər'}</button>
+          <button type="submit" className={styles.commentSubmit} aria-label={editingComment ? 'Yadda saxla' : replyTo ? 'Cavabı göndər' : 'Şərhi göndər'} title={editingComment ? 'Yadda saxla' : replyTo ? 'Cavabı göndər' : 'Şərhi göndər'} disabled={loading || !text.trim()}>{loading ? '…' : '➤'}</button>
         </form>
       </div>
     </div>
