@@ -19,6 +19,7 @@ interface PostCommentsSheetProps {
 export default function PostCommentsSheet(props: PostCommentsSheetProps) {
   const { open, postId, onClose, currentUserId, currentUserName, currentUserAvatar } = props;
   const [comments, setComments] = useState<PostComment[]>([]);
+  const [activeTab, setActiveTab] = useState<'top' | 'new' | 'author'>('top');
   const [text, setText] = useState('');
   const [replyTo, setReplyTo] = useState<PostComment | null>(null);
   const [editingComment, setEditingComment] = useState<PostComment | null>(null);
@@ -56,7 +57,13 @@ export default function PostCommentsSheet(props: PostCommentsSheetProps) {
     });
   }, [open, postId, currentUserId]);
 
-  const roots = useMemo(() => comments.filter((comment) => !comment.parentCommentId), [comments]);
+  const roots = useMemo(() => {
+    const rootComments = comments.filter((comment) => !comment.parentCommentId);
+    if (activeTab === 'author') return [];
+    return [...rootComments].sort((a, b) => activeTab === 'top'
+      ? (likes[b.id]?.count || 0) - (likes[a.id]?.count || 0) || b.createdAt - a.createdAt
+      : b.createdAt - a.createdAt);
+  }, [comments, likes, activeTab]);
   const repliesByParent = useMemo(() => {
     const grouped: Record<string, PostComment[]> = {};
     comments.filter((comment) => comment.parentCommentId).forEach((comment) => {
@@ -196,9 +203,21 @@ export default function PostCommentsSheet(props: PostCommentsSheetProps) {
           <h2 className={styles.commentsHeading}><span>💬 Şərhlər</span><span className={styles.commentsTotal}>{comments.length}</span></h2>
           <button type="button" className={styles.commentsCloseBtn} onClick={onClose} aria-label="Bağla"><span className={styles.commentsCloseGlyph}>✕</span></button>
         </div>
+        <div className={styles.commentsTabs} role="tablist" aria-label="Şərhlərin sıralanması">
+          <button type="button" role="tab" aria-selected={activeTab === 'top'} className={activeTab === 'top' ? styles.commentsTabActive : ''} onClick={() => setActiveTab('top')}>Ən yaxşılar</button>
+          <button type="button" role="tab" aria-selected={activeTab === 'new'} className={activeTab === 'new' ? styles.commentsTabActive : ''} onClick={() => setActiveTab('new')}>Ən yenilər</button>
+          <button type="button" role="tab" aria-selected={activeTab === 'author'} className={activeTab === 'author' ? styles.commentsTabActive : ''} onClick={() => setActiveTab('author')}>Müəllifin seçimləri</button>
+        </div>
         <div className={styles.commentsList}>
           {error && <div className={styles.commentsError}>{error}</div>}
-          {roots.length === 0 ? <div className={styles.commentsEmpty}>İlk şərhi sən yaz!</div> : roots.map((comment) => renderComment(comment))}
+          {activeTab === 'author'
+            ? <div className={styles.commentsEmpty}>Müəllifin seçdiyi şərhlər hələ yoxdur.</div>
+            : roots.length === 0 ? <div className={styles.commentsEmpty}>İlk şərhi sən yaz!</div> : roots.map((comment) => renderComment(comment))}
+        </div>
+        <div className={styles.commentQuickReactions} aria-label="Sürətli reaksiyalar">
+          {['🔥', '😍', '💜', '👏', '🤯', '😂'].map((emoji) => (
+            <button key={emoji} type="button" onClick={() => { setText((value) => value + emoji); }}> {emoji} </button>
+          ))}
         </div>
         <form className={styles.commentForm} onSubmit={handleSubmit}>
           {editingComment && (
@@ -213,6 +232,9 @@ export default function PostCommentsSheet(props: PostCommentsSheetProps) {
               <button type="button" onClick={() => setReplyTo(null)}>Ləğv et ✕</button>
             </div>
           )}
+          {currentUserAvatar
+            ? <img src={currentUserAvatar} alt="" className={styles.commentComposerAvatar} />
+            : <div className={styles.commentComposerAvatarFallback}>{(currentUserName || 'S').charAt(0).toUpperCase()}</div>}
           <input type="text" value={text} onChange={(e) => setText(e.target.value)} placeholder={editingComment ? 'Şərhi düzəlt...' : replyTo ? 'Cavabını yaz...' : 'Şərh yaz...'} className={styles.commentInput} maxLength={500} disabled={loading} />
           <button type="submit" className={styles.commentSubmit} disabled={loading || !text.trim()}>{loading ? '...' : editingComment ? 'Yadda saxla' : replyTo ? 'Cavabla' : 'Göndər'}</button>
         </form>
