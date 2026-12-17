@@ -6826,3 +6826,39 @@
   font-size: 11px;
   line-height: 18px;
 }
+
+
+/* Keep the heart level with the author name; place the like count beneath it. */
+.commentBody {
+  position: relative;
+  grid-template-columns: minmax(0, 1fr) 30px;
+  column-gap: 5px;
+}
+.commentLikeButton {
+  position: absolute;
+  top: 0;
+  right: 0;
+  grid-column: auto;
+  grid-row: auto;
+  width: 26px;
+  min-width: 26px;
+  height: auto;
+  min-height: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 1px;
+}
+.commentLikeIcon {
+  width: 18px;
+  height: 18px;
+  flex: 0 0 18px;
+}
+.commentLikeCount {
+  display: block;
+  font-size: 11px;
+  line-height: 13px;
+  text-align: center;
+}
