@@ -6862,3 +6862,24 @@
   line-height: 13px;
   text-align: center;
 }
+
+
+/* First visual step: app-gradient top rim and sheet handle only. */
+.commentsSheet {
+  position: relative;
+}
+.commentsSheet::before {
+  content: "";
+  position: absolute;
+  top: -1px;
+  left: 22px;
+  right: 22px;
+  height: 2px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #28b9e8 0%, #8062e8 58%, #a44fe7 100%);
+  pointer-events: none;
+  z-index: 3;
+}
+.commentsSheetHead::before {
+  background: linear-gradient(90deg, #28b9e8 0%, #8062e8 58%, #a44fe7 100%);
+}
