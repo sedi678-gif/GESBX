@@ -6508,3 +6508,231 @@
 @media (prefers-reduced-motion: reduce) {
   .commentsTabs button { transition: none !important; }
 }
+
+
+/* Final responsive alignment for real, multi-line comments and nested replies. */
+.commentsSheet {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  box-sizing: border-box;
+}
+.commentsSheetHead,
+.commentsTabs,
+.commentQuickReactions,
+.commentForm { flex-shrink: 0; }
+.commentsList {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  align-items: stretch;
+}
+.commentItem {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr);
+  align-items: start;
+  column-gap: 11px;
+}
+.commentAvatar,
+.commentAvatarFallback {
+  display: block;
+  width: 42px;
+  height: 42px;
+  min-width: 42px;
+  border-radius: 50%;
+  object-fit: cover;
+  box-sizing: border-box;
+}
+.commentAvatarFallback { display: grid; place-items: center; }
+.commentBody {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 34px;
+  grid-template-rows: auto auto auto;
+  align-items: start;
+  column-gap: 8px;
+  row-gap: 5px;
+  padding: 0;
+}
+.commentMeta {
+  grid-column: 1;
+  grid-row: 1;
+  min-width: 0;
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-height: 20px;
+}
+.commentAuthor {
+  display: inline-block;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  margin: 0;
+  color: #f3f1ff;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 800;
+}
+.commentAge {
+  flex: 0 0 auto;
+  color: #9296b3;
+  font-size: 11px;
+  line-height: 18px;
+  font-weight: 500;
+}
+.commentText {
+  grid-column: 1;
+  grid-row: 2;
+  min-width: 0;
+  margin: 0;
+  color: #eceaf8;
+  font-size: 14px;
+  line-height: 1.48;
+  font-weight: 450;
+  overflow-wrap: anywhere;
+  word-break: normal;
+  white-space: pre-wrap;
+}
+.commentActions { display: contents; }
+.commentLikeButton {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  justify-self: center;
+  align-self: start;
+  width: 32px;
+  min-width: 32px;
+  min-height: 42px;
+  height: auto;
+  margin: 0;
+  padding: 1px 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 3px;
+}
+.commentLikeIcon { width: 23px; height: 23px; flex: 0 0 23px; }
+.commentLikeCount {
+  display: block;
+  color: #d99bdc;
+  font-size: 12px;
+  line-height: 15px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.commentReplyButton {
+  grid-column: 1;
+  grid-row: 3;
+  justify-self: start;
+  align-self: start;
+  min-height: 23px;
+  height: 23px;
+  margin: 2px 0 0;
+  padding: 0;
+  color: #aeb2ef;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  font-size: 12px;
+  line-height: 23px;
+  font-weight: 650;
+}
+.commentQuickReactions {
+  display: flex;
+  flex: 0 0 52px;
+  min-height: 52px;
+  align-items: center;
+  justify-content: space-around;
+  gap: 3px;
+  padding: 0 10px;
+  box-sizing: border-box;
+}
+.commentQuickReactions button {
+  flex: 0 1 38px;
+  width: 38px;
+  height: 42px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  font-size: 21px;
+}
+.commentForm {
+  display: grid;
+  grid-template-columns: 42px minmax(0, 1fr) 42px;
+  grid-template-rows: auto auto;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px calc(10px + env(safe-area-inset-bottom, 0px));
+  box-sizing: border-box;
+}
+.commentForm .replyingToBar {
+  grid-column: 1 / -1;
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+.commentComposerAvatar,
+.commentComposerAvatarFallback {
+  grid-column: 1;
+  grid-row: 2;
+  width: 40px;
+  height: 40px;
+  min-width: 40px;
+  border-radius: 50%;
+  object-fit: cover;
+  box-sizing: border-box;
+}
+.commentInput {
+  grid-column: 2;
+  grid-row: 2;
+  width: 100%;
+  min-width: 0;
+  min-height: 46px;
+  height: 46px;
+  box-sizing: border-box;
+  padding: 0 15px;
+  border-radius: 25px;
+  font-size: 14px;
+  line-height: 20px;
+}
+.commentSubmit {
+  grid-column: 3;
+  grid-row: 2;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  min-width: 40px;
+  height: 40px;
+  min-height: 40px;
+  padding: 0;
+  border: 1px solid rgba(169,153,245,.3);
+  border-radius: 50%;
+  background: linear-gradient(130deg,#28b9e8,#8062e8 58%,#a44fe7);
+  color: #fff;
+  font-size: 19px;
+  line-height: 1;
+  opacity: 1;
+  overflow: visible;
+}
+@media (max-width: 390px) {
+  .commentItem { grid-template-columns: 40px minmax(0,1fr); column-gap: 9px; }
+  .commentAvatar, .commentAvatarFallback { width: 38px; height: 38px; min-width: 38px; }
+  .commentBody { grid-template-columns: minmax(0,1fr) 30px; column-gap: 5px; }
+  .commentAuthor { font-size: 13px; }
+  .commentText { font-size: 13px; line-height: 1.48; }
+  .commentLikeButton { width: 29px; min-width: 29px; }
+  .commentForm { grid-template-columns: 38px minmax(0,1fr) 38px; gap: 7px; padding-left: 11px; padding-right: 11px; }
+  .commentComposerAvatar, .commentComposerAvatarFallback { width: 36px; height: 36px; min-width: 36px; }
+  .commentSubmit { width: 36px; min-width: 36px; height: 36px; min-height: 36px; }
+}
