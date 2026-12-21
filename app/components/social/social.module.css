@@ -7056,3 +7056,15 @@
 .commentRepliesToggle:active {
   opacity: .78;
 }
+
+
+/* Reply count follows the same GESBX gradient as its toggle label. */
+.commentRepliesCount {
+  color: #fff;
+  background: linear-gradient(100deg, #28b9e8 0%, #8062e8 55%, #a44fe7 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
