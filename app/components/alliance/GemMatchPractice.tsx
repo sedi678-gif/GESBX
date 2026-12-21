@@ -61,7 +61,7 @@ const matchedIndexes = (board: Board): Set<number> => {
       for (let x = col; x <= end; x++) found.add(row * SIZE + x);
     }
     if (row <= ROWS - 3 && board[i + SIZE]?.type === gem.type && board[i + SIZE * 2]?.type === gem.type) {
-      let end = row + 2; while (end + 1 < SIZE && board[(end + 1) * SIZE + col]?.type === gem.type) end++;
+      let end = row + 2; while (end + 1 < ROWS && board[(end + 1) * SIZE + col]?.type === gem.type) end++;
       for (let y = row; y <= end; y++) found.add(y * SIZE + col);
     }
   }
@@ -75,7 +75,7 @@ const refill = (board: Board, ids: CardId[]): Board => {
       const gem = next[row * SIZE + col];
       if (gem) kept.push(gem);
     }
-    for (let row = SIZE - 1; row >= 0; row--) {
+    for (let row = ROWS - 1; row >= 0; row--) {
       const type = kept[ROWS - 1 - row]?.type ?? ids[Math.floor(Math.random() * ids.length)];
       next[row * SIZE + col] = { id: Math.random(), type };
     }
@@ -213,7 +213,7 @@ export default function GemMatchPractice({ open, onClose }: { open: boolean; onC
     if (!started || finished || Date.now() < aiBusyUntil) return;
     let best: Board | null = null, bestScore = 0;
     for (let i = 0; i < aiBoard.length; i++) {
-      const neighbours = [i % SIZE < SIZE - 1 ? i + 1 : -1, i + SIZE < SIZE * SIZE ? i + SIZE : -1].filter((v) => v >= 0);
+      const neighbours = [i % SIZE < SIZE - 1 ? i + 1 : -1, i + SIZE < SIZE * ROWS ? i + SIZE : -1].filter((v) => v >= 0);
       for (const n of neighbours) {
         const candidate = swap(aiBoard, i, n), score = matchedIndexes(candidate).size;
         if (score > bestScore) { best = candidate; bestScore = score; }
@@ -221,7 +221,7 @@ export default function GemMatchPractice({ open, onClose }: { open: boolean; onC
     }
     if (best && bestScore) applyMatches('ai', best, aiIds);
     else {
-      const a = Math.floor(Math.random() * (SIZE * SIZE)), b = a % SIZE < SIZE - 1 ? a + 1 : a - 1;
+      const a = Math.floor(Math.random() * (SIZE * ROWS)); const neighbours = [a % SIZE < SIZE - 1 ? a + 1 : -1, a % SIZE > 0 ? a - 1 : -1, a + SIZE < SIZE * ROWS ? a + SIZE : -1, a - SIZE >= 0 ? a - SIZE : -1].filter((v) => v >= 0); const b = neighbours[Math.floor(Math.random() * neighbours.length)];
       const moved = swap(aiBoard, a, b);
       const result = resolve(moved, aiIds);
       if (result.total) { setAiBoard(result.board); setAiXP((v) => v + result.total * 10); setAiBars((old) => { const next = { ...old }; Object.entries(result.counts).forEach(([id, n]) => { next[id] = Math.min(CHARGE, (next[id] ?? 0) + (n ?? 0)); }); return next; }); }
