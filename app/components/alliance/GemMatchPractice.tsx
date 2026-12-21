@@ -119,8 +119,6 @@ export default function GemMatchPractice({ open, onClose }: { open: boolean; onC
   const [doubleUntil, setDoubleUntil] = useState(0);
   const [notice, setNotice] = useState('');
   const [choiceCard, setChoiceCard] = useState<CardId | null>(null);
-  const [wireColumn, setWireColumn] = useState<number | null>(null);
-  const [wireUntil, setWireUntil] = useState(0);
   const [finished, setFinished] = useState(false);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const aiRef = useRef<ReturnType<typeof setInterval> | null>(null);
@@ -131,7 +129,7 @@ export default function GemMatchPractice({ open, onClose }: { open: boolean; onC
     setStarted(false); setFinished(false); setPlayerSeconds(120); setAiSeconds(120); setPlayerXP(0); setAiXP(0);
     setPlayerBars({}); setAiBars({}); setPlayerBoard([]); setAiBoard([]); setSelectedCell(null);
     setAiBusyUntil(0); setSmokeUntil(0); setSpyUntil(0); setDoubleUntil(0);
-    setWireColumn(null); setWireUntil(0); setNotice(''); setChoiceCard(null);
+    setNotice(''); setChoiceCard(null);
   }, []);
 
   useEffect(() => {
@@ -180,7 +178,7 @@ export default function GemMatchPractice({ open, onClose }: { open: boolean; onC
   }, [doubleUntil]);
 
   const playerMove = (index: number) => {
-    if (!started || finished || (wireColumn === index % SIZE && Date.now() < wireUntil)) return;
+    if (!started || finished) return;
     if (selectedCell === null) { setSelectedCell(index); return; }
     const prev = selectedCell; setSelectedCell(null);
     if (Math.abs(Math.floor(prev / SIZE) - Math.floor(index / SIZE)) + Math.abs((prev % SIZE) - (index % SIZE)) !== 1) { setSelectedCell(index); return; }
