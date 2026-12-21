@@ -7013,3 +7013,31 @@
 @media (max-width: 390px) {
   .commentThreadHasReplies::before { left: 17px; }
 }
+
+
+/* GESBX custom gradient reaction icons — no platform-style emoji buttons. */
+.commentQuickReactions button {
+  border: 1px solid rgba(128, 98, 232, .16);
+  border-radius: 13px;
+  background: linear-gradient(145deg, rgba(40,185,232,.055), rgba(128,98,232,.075), rgba(164,79,231,.055));
+  transition: background .18s ease, border-color .18s ease, transform .18s ease;
+}
+.commentQuickReactions button:active {
+  transform: scale(.92);
+  background: linear-gradient(145deg, rgba(40,185,232,.16), rgba(128,98,232,.18), rgba(164,79,231,.16));
+  border-color: rgba(128, 98, 232, .38);
+}
+.commentQuickReactions .commentReactionIcon {
+  display: block;
+  width: 24px;
+  height: 24px;
+  stroke: url(#commentReactionGradient-like);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.commentQuickReactions button:nth-child(2) .commentReactionIcon { stroke: url(#commentReactionGradient-heart); }
+.commentQuickReactions button:nth-child(3) .commentReactionIcon { stroke: url(#commentReactionGradient-dislike); }
+.commentQuickReactions button:nth-child(4) .commentReactionIcon { stroke: url(#commentReactionGradient-laugh); }
+.commentQuickReactions button:nth-child(5) .commentReactionIcon { stroke: url(#commentReactionGradient-fire); }
+.commentQuickReactions button:nth-child(6) .commentReactionIcon { stroke: url(#commentReactionGradient-clap); }
