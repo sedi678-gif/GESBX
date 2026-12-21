@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { useAppConfirm } from '@/context/AppConfirmContext';
 import PostCommentsSheet from '@/app/components/social/PostCommentsSheet';
 import { listenUserLikedPostIds, recordPostView, toggleLikePost } from '@/app/lib/postsService';
 import { getReelsForYou, trackReelSignal, type ForYouFeedItem } from '@/app/lib/reelsForYou';
@@ -22,6 +23,7 @@ type ReelsVerticalFeedProps = {
 };
 
 export default function ReelsVerticalFeed({ userId }: ReelsVerticalFeedProps) {
+  const confirmAction = useAppConfirm();
   const { user } = useUser();
   const scrollerRef = useRef<HTMLDivElement | null>(null);
   const slotRefs = useRef<Map<number, HTMLElement>>(new Map());
@@ -228,7 +230,7 @@ export default function ReelsVerticalFeed({ userId }: ReelsVerticalFeedProps) {
 
   const handleDelete = async (item: ForYouFeedItem) => {
     if (!canTrack || !(item.authorId === userId || isSuperAdmin(userId))) return;
-    if (!window.confirm('Bu paylaşımı silmək istəyirsiniz?')) return;
+    if (!(await confirmAction('Bu paylaşımı silmək istəyirsiniz?', { danger: true, confirmLabel: 'Sil' }))) return;
     try {
       await deletePost(item.videoId, userId);
       setItems((previous) => previous.filter((row) => row.videoId !== item.videoId));
