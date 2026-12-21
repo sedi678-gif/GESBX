@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from 'react';
+import { useAppConfirm } from '@/context/AppConfirmContext';
 import dynamic from 'next/dynamic';
 import { Capacitor, registerPlugin } from '@capacitor/core';
 import AppLink from '@/app/components/AppLink';
@@ -107,6 +108,7 @@ const AZ_REGIONS = [
 ];
 
 export default function ExplorePageClient() {
+  const confirmAction = useAppConfirm();
   const { userId, user } = useUser();
   const t = useAppStrings();
   const myId = userId;
@@ -459,7 +461,7 @@ export default function ExplorePageClient() {
 
   const handleDeleteCurrentPost = async () => {
     if (!media || !current || !canDeleteCurrentPost || deletingPost) return;
-    if (!window.confirm('Bu paylaşımı silmək istəyirsiniz?')) return;
+    if (!(await confirmAction('Bu paylaşımı silmək istəyirsiniz?', { danger: true, confirmLabel: 'Sil' }))) return;
     const postId = media.id;
     setDeletingPost(true);
     try {
