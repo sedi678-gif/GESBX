@@ -262,9 +262,11 @@ export default function PostCommentsSheet(props: PostCommentsSheetProps) {
         </div>
         <div className={styles.commentsList}>
           {error && <div className={styles.commentsError}>{error}</div>}
-          {activeTab === 'author'
-            ? <div className={styles.commentsEmpty}>{isPostOwner ? 'Seçmək istədiyiniz əsas şərhin menyusundan “Müəllifin seçimlərinə əlavə et” seçin.' : 'Paylaşım müəllifinin seçdiyi şərhlər burada görünəcək.'}</div>
-            : roots.length === 0 ? <div className={styles.commentsEmpty}>İlk şərhi sən yaz!</div> : roots.map((comment) => renderComment(comment))}
+          {roots.length === 0
+            ? <div className={styles.commentsEmpty}>{activeTab === 'author'
+              ? (isPostOwner ? 'Seçmək istədiyiniz əsas şərhin menyusundan “Müəllifin seçimlərinə əlavə et” seçin.' : 'Paylaşım müəllifinin seçdiyi şərhlər burada görünəcək.')
+              : 'İlk şərhi sən yaz!'}</div>
+            : roots.map((comment) => renderComment(comment))}
         </div>
         <div className={styles.commentQuickReactions} aria-label="Sürətli reaksiyalar">
           {[
