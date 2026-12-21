@@ -8677,3 +8677,81 @@
   font-weight: 950;
   letter-spacing: .06em;
 }
+
+
+/* Gem Match — portrait-first split arena and playable match-3 board */
+.gemMatchBackdrop {
+  position: fixed; inset: 0; z-index: 1200; display: flex; align-items: center; justify-content: center;
+  padding: max(8px, env(safe-area-inset-top)) 8px max(8px, env(safe-area-inset-bottom));
+  background: rgba(2,6,23,.94); backdrop-filter: blur(14px);
+}
+.gemMatchShell {
+  position: relative; display: flex; flex-direction: column; width: min(100%, 620px); max-height: 100%;
+  overflow: auto; border: 1px solid rgba(125,211,252,.3); border-radius: 20px;
+  background: radial-gradient(ellipse at 50% 0%,rgba(14,116,144,.2),transparent 45%),linear-gradient(160deg,#0b1730,#10152d 65%,#211542);
+  color: #f8fafc; box-shadow: 0 24px 80px rgba(0,0,0,.65);
+}
+.gemMatchHeader { position: sticky; top: 0; z-index: 4; display:flex; align-items:center; justify-content:space-between; padding:12px 15px; background:rgba(8,16,35,.94); border-bottom:1px solid rgba(148,163,184,.17); }
+.gemMatchHeader span { color:#67e8f9; font-size:9px; font-weight:950; letter-spacing:.16em; }
+.gemMatchHeader h2 { margin:3px 0 0; font-size:19px; font-weight:950; }
+.gemMatchHeader>button { width:34px;height:34px;border:1px solid #475569;border-radius:50%;background:#17233d;color:#fff;font-size:24px; }
+.gemSelectScreen { padding:14px; }
+.gemSelectScreen h3 { margin:0;font-size:20px; }
+.gemSelectScreen>p { margin:5px 0 12px;color:#aabbd1;font-size:11px;line-height:1.45; }
+.gemSelectGrid { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px; }
+.gemSelectCard { display:flex;min-width:0;min-height:112px;flex-direction:column;align-items:flex-start;gap:4px;padding:9px;border:1px solid rgba(148,163,184,.22);border-radius:12px;background:linear-gradient(145deg,rgba(30,41,59,.96),rgba(15,23,42,.96));color:#fff;text-align:left; }
+.gemSelectCard>span { display:grid;width:28px;height:28px;place-items:center;border:1px solid color-mix(in srgb,var(--gem-color) 65%,white);border-radius:50%;background:color-mix(in srgb,var(--gem-color) 25%,#0f172a);color:var(--gem-color);font-size:18px; }
+.gemSelectCard b { font-size:11px; }
+.gemSelectCard small { min-height:27px;color:#aebbd0;font-size:8px;line-height:1.3; }
+.gemSelectCard em { margin-top:auto;color:#7dd3fc;font-size:8px;font-style:normal;font-weight:950; }
+.gemSelectCardActive { border-color:#67e8f9;background:linear-gradient(145deg,rgba(8,145,178,.3),rgba(49,46,129,.3));box-shadow:0 0 16px rgba(34,211,238,.18); }
+.gemStartButton,.gemResult button { width:100%;margin-top:12px;padding:13px;border:0;border-radius:12px;background:linear-gradient(100deg,#0891b2,#4f46e5);color:#fff;font-size:12px;font-weight:950;letter-spacing:.06em; }
+.gemStartButton:disabled { opacity:.4; }
+.gemBattleTop,.gemBattleBottom { display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 12px; }
+.gemPlayerIdentity { display:flex;min-width:0;align-items:center;gap:8px; }
+.gemPlayerIdentity>img,.gemAvatar { display:grid;flex:0 0 38px;width:38px;height:38px;place-items:center;object-fit:cover;border:1px solid rgba(125,211,252,.55);border-radius:50%;background:linear-gradient(145deg,#0e7490,#4338ca);color:#fff;font-size:17px;font-weight:950; }
+.gemPlayerIdentity>div { display:flex;min-width:0;flex-direction:column;gap:2px; }
+.gemPlayerIdentity b { overflow:hidden;max-width:170px;font-size:12px;text-overflow:ellipsis;white-space:nowrap; }
+.gemPlayerIdentity small { overflow:hidden;max-width:170px;color:#9fb1ca;font-size:9px;text-overflow:ellipsis;white-space:nowrap; }
+.gemPlayerIdentity strong { color:#67e8f9;font-size:11px;font-weight:950; }
+.gemClock { padding:6px 10px;border:1px solid rgba(103,232,249,.4);border-radius:9px;background:rgba(8,47,73,.8);color:#a5f3fc;font-size:20px;font-variant-numeric:tabular-nums;font-weight:950; }
+.gemClockUrgent { color:#fecaca;border-color:#fb7185;background:rgba(127,29,29,.45);animation:gemPulse .5s infinite alternate; }
+@keyframes gemPulse { to { opacity:.45;transform:scale(1.04); } }
+.gemHand { display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;padding:5px 8px; }
+.gemHandCard { display:flex;min-width:0;flex-direction:column;align-items:center;gap:3px;padding:5px 3px;border:1px solid rgba(148,163,184,.22);border-radius:9px;background:rgba(15,23,42,.9);color:#fff; }
+.gemHandCard:disabled { opacity:.76; }
+.gemHandCard b { overflow:hidden;width:100%;font-size:8px;text-align:center;text-overflow:ellipsis;white-space:nowrap; }
+.gemHandIcon { display:grid;width:26px;height:26px;place-items:center;border:1px solid color-mix(in srgb,var(--gem-color) 75%,white);border-radius:50%;background:color-mix(in srgb,var(--gem-color) 22%,#0f172a);color:var(--gem-color);font-size:16px;font-weight:950; }
+.gemChargeTrack { width:90%;height:4px;overflow:hidden;border-radius:9px;background:#334155; }
+.gemChargeTrack i { display:block;height:100%;border-radius:9px;background:linear-gradient(90deg,#22d3ee,#a78bfa);transition:width .2s; }
+.gemHandCard small { color:#9fb1ca;font-size:7px;font-weight:900; }
+.gemCardReady { border-color:#facc15;box-shadow:0 0 13px rgba(250,204,21,.3);animation:gemPulse .65s infinite alternate; }
+.gemBoardWrap { position:relative;width:min(100% - 26px,390px);margin:3px auto;padding:5px;border:1px solid rgba(125,211,252,.3);border-radius:12px;background:linear-gradient(145deg,rgba(8,47,73,.85),rgba(30,27,75,.9)); }
+.gemBoard { display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:3px; }
+.gemStone { display:grid;aspect-ratio:1;min-width:0;place-items:center;padding:0;border:1px solid color-mix(in srgb,var(--gem-color) 70%,white);border-radius:50%;background:radial-gradient(circle at 32% 25%,rgba(255,255,255,.42),transparent 28%),radial-gradient(circle at 50% 65%,color-mix(in srgb,var(--gem-color) 72%,#111827),#111827 85%);color:var(--gem-color);font-size:clamp(10px,3vw,17px);font-weight:950;box-shadow:inset 0 1px 3px rgba(255,255,255,.18),0 2px 4px rgba(0,0,0,.35); }
+.gemStoneSelected { outline:2px solid #fff;outline-offset:1px;transform:scale(1.08); }
+.gemMidline { display:flex;min-height:27px;align-items:center;justify-content:center;gap:8px;padding:2px 12px;color:#a5b4fc; }
+.gemMidline>span { display:grid;width:23px;height:23px;place-items:center;border:1px solid rgba(196,181,253,.55);border-radius:50%;background:#312e81;color:#fff;font-size:9px;font-weight:950; }
+.gemMidline small { overflow:hidden;max-width:85%;color:#cbd5e1;font-size:8px;text-align:center;text-overflow:ellipsis;white-space:nowrap; }
+.gemSmokeOverlay,.gemSpyOverlay { position:absolute;inset:5px;display:grid;place-items:center;border-radius:9px;background:rgba(100,116,139,.78);color:#fff;font-size:19px;font-weight:950;letter-spacing:.12em;backdrop-filter:blur(4px); }
+.gemSpyOverlay { inset:auto 8px 8px;padding:6px;border:1px solid #34d399;border-radius:8px;background:rgba(6,78,59,.92);font-size:9px; }
+.gemLocalPractice { color:#64748b;font-size:7px;font-weight:900;letter-spacing:.07em;text-align:right; }
+.gemResult { position:sticky;bottom:0;padding:12px 18px 16px;border-top:1px solid rgba(125,211,252,.3);background:rgba(8,16,35,.97);text-align:center; }
+.gemResult h3 { margin:0;color:#fde68a;font-size:22px;font-weight:1000; }
+.gemResult p { margin:4px 0;color:#cbd5e1;font-size:13px; }
+.gemChoiceBackdrop { position:absolute;inset:0;z-index:8;display:grid;place-items:center;padding:20px;background:rgba(2,6,23,.78); }
+.gemChoicePanel { width:min(100%,310px);padding:18px;border:1px solid rgba(125,211,252,.45);border-radius:16px;background:#101b35;text-align:center; }
+.gemChoicePanel h3 { margin:0;font-size:20px; }
+.gemChoicePanel p { color:#aabbd1;font-size:12px; }
+.gemChoicePanel button { width:100%;margin-top:8px;padding:11px;border:1px solid rgba(125,211,252,.3);border-radius:10px;background:#1e3a5f;color:#fff;font-size:11px;font-weight:900; }
+@media (max-width:390px) {
+  .gemMatchBackdrop { padding:3px; }
+  .gemMatchShell { border-radius:14px; }
+  .gemMatchHeader { padding:8px 11px; }
+  .gemBoardWrap { width:calc(100% - 18px);padding:4px; }
+  .gemBoard { gap:2px; }
+  .gemHand { gap:3px;padding:4px; }
+  .gemHandCard { padding:4px 2px; }
+  .gemSelectGrid { gap:6px; }
+  .gemSelectCard { min-height:106px;padding:7px; }
+}
