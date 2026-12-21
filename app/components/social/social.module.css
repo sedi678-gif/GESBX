@@ -7257,3 +7257,59 @@
   .msgHubPage .msgChatRow { margin: 5px 8px; padding: 10px; min-height: 72px; gap: 10px; }
   .msgHubPage .msgChatRow .msgHubAvatar { width: 46px; height: 46px; flex-basis: 46px; }
 }
+
+
+/* GESBX chat bubbles: apply the app's blue-purple gradient without changing chat behavior. */
+.msgHubPage .bubbleMine,
+.msgHubPage .bubbleTheirs {
+  border-radius: 19px !important;
+  padding: 10px 13px 8px !important;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  transition: background 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
+}
+
+.msgHubPage .bubbleMine {
+  border-radius: 19px 19px 6px 19px !important;
+  background: linear-gradient(135deg, #28b9e8 0%, #8062e8 58%, #a44fe7 100%) !important;
+  color: #ffffff !important;
+  border: 1px solid rgba(205, 190, 255, .42) !important;
+  box-shadow: 0 4px 13px rgba(82, 76, 190, .22) !important;
+}
+
+.msgHubPage .bubbleTheirs {
+  border-radius: 19px 19px 19px 6px !important;
+  background: linear-gradient(135deg, rgba(42, 91, 145, .88) 0%, rgba(83, 75, 145, .9) 100%) !important;
+  color: #f7f8ff !important;
+  border: 1px solid rgba(153, 177, 240, .24) !important;
+  box-shadow: 0 3px 11px rgba(19, 34, 75, .18) !important;
+}
+
+.msgHubPage .bubbleText {
+  color: inherit !important;
+  line-height: 1.52;
+}
+
+.msgHubPage .bubbleMine .bubbleTime,
+.msgHubPage .bubbleMine .bubbleMeta,
+.msgHubPage .bubbleTheirs .bubbleTime,
+.msgHubPage .bubbleTheirs .bubbleMeta {
+  color: rgba(255, 255, 255, .78) !important;
+}
+
+:global([data-theme="light"]) .msgHubPage .bubbleTheirs {
+  background: linear-gradient(135deg, #e5efff 0%, #e9e4ff 100%) !important;
+  color: #27365b !important;
+  border-color: rgba(105, 125, 202, .24) !important;
+  box-shadow: 0 3px 10px rgba(66, 82, 145, .10) !important;
+}
+
+:global([data-theme="light"]) .msgHubPage .bubbleTheirs .bubbleTime,
+:global([data-theme="light"]) .msgHubPage .bubbleTheirs .bubbleMeta {
+  color: rgba(48, 62, 102, .66) !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .msgHubPage .bubbleMine,
+  .msgHubPage .bubbleTheirs { transition: none; }
+}
