@@ -8149,3 +8149,33 @@
   margin-bottom: 7px !important;
   gap: 9px !important;
 }
+
+
+/* Chat header safe-area fix: keep the peer avatar/name and call actions below
+   Android/iOS status bars instead of letting them overlap the system icons. */
+.msgHubChatOpen > .msgHubHeader {
+  padding-top: calc(max(env(safe-area-inset-top, 0px), 24px) + 7px) !important;
+  padding-right: max(12px, env(safe-area-inset-right, 0px)) !important;
+  padding-bottom: 10px !important;
+  padding-left: max(12px, env(safe-area-inset-left, 0px)) !important;
+  min-height: calc(64px + max(env(safe-area-inset-top, 0px), 24px)) !important;
+  align-items: center !important;
+  gap: 8px !important;
+}
+.msgHubChatOpen > .msgHubHeader .androidChatIdentity {
+  min-width: 0 !important;
+}
+.msgHubChatOpen > .msgHubHeader .chatHeaderProfile {
+  min-width: 0 !important;
+}
+.msgHubChatOpen > .msgHubHeader .headerActions {
+  flex: 0 0 auto !important;
+  gap: 6px !important;
+}
+@media (max-width: 480px) {
+  .msgHubChatOpen > .msgHubHeader {
+    padding-top: calc(max(env(safe-area-inset-top, 0px), 24px) + 7px) !important;
+    padding-bottom: 10px !important;
+    min-height: calc(62px + max(env(safe-area-inset-top, 0px), 24px)) !important;
+  }
+}
