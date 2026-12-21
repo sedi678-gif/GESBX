@@ -27,11 +27,12 @@ const CARDS: CardDef[] = CARD_MODEL_MAP.flatMap((mapping) => {
   const model = MODEL_CARD_DEFS.find((item) => item.id === mapping.modelId);
   return model ? [{ id: mapping.id, name: model.title, icon: model.emoji, color: model.accent, hint: mapping.hint, image: modelCardImageUrl(model) }] : [];
 });
-const SIZE = 6;
+const SIZE = 6; // columns
+const ROWS = 5; // rows
 const CHARGE = 6;
 const makeBoard = (ids: CardId[]): Board => {
   const board: Board = [];
-  for (let i = 0; i < SIZE * SIZE; i++) {
+  for (let i = 0; i < SIZE * ROWS; i++) {
     let type = ids[Math.floor(Math.random() * ids.length)];
     let guard = 0;
     while (guard++ < 12) {
@@ -52,14 +53,14 @@ const makeBoard = (ids: CardId[]): Board => {
 };
 const matchedIndexes = (board: Board): Set<number> => {
   const found = new Set<number>();
-  for (let row = 0; row < SIZE; row++) for (let col = 0; col < SIZE; col++) {
+  for (let row = 0; row < ROWS; row++) for (let col = 0; col < SIZE; col++) {
     const i = row * SIZE + col, gem = board[i];
     if (!gem) continue;
     if (col <= SIZE - 3 && board[i + 1]?.type === gem.type && board[i + 2]?.type === gem.type) {
       let end = col + 2; while (end + 1 < SIZE && board[row * SIZE + end + 1]?.type === gem.type) end++;
       for (let x = col; x <= end; x++) found.add(row * SIZE + x);
     }
-    if (row <= SIZE - 3 && board[i + SIZE]?.type === gem.type && board[i + SIZE * 2]?.type === gem.type) {
+    if (row <= ROWS - 3 && board[i + SIZE]?.type === gem.type && board[i + SIZE * 2]?.type === gem.type) {
       let end = row + 2; while (end + 1 < SIZE && board[(end + 1) * SIZE + col]?.type === gem.type) end++;
       for (let y = row; y <= end; y++) found.add(y * SIZE + col);
     }
@@ -70,12 +71,12 @@ const refill = (board: Board, ids: CardId[]): Board => {
   const next = [...board];
   for (let col = 0; col < SIZE; col++) {
     const kept: Gem[] = [];
-    for (let row = SIZE - 1; row >= 0; row--) {
+    for (let row = ROWS - 1; row >= 0; row--) {
       const gem = next[row * SIZE + col];
       if (gem) kept.push(gem);
     }
     for (let row = SIZE - 1; row >= 0; row--) {
-      const type = kept[SIZE - 1 - row]?.type ?? ids[Math.floor(Math.random() * ids.length)];
+      const type = kept[ROWS - 1 - row]?.type ?? ids[Math.floor(Math.random() * ids.length)];
       next[row * SIZE + col] = { id: Math.random(), type };
     }
   }
