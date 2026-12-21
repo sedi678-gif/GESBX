@@ -220,6 +220,25 @@ module.exports = async function socialLikes(req, res) {
       return sendJson(res, 200, { success: true });
     }
 
+    if (kind === 'comment-feature') {
+      const commentRef = db.doc(`post_comments/${targetId}`);
+      const selected = body.selected === true || body.selected === 'true';
+      await db.runTransaction(async (tx) => {
+        const commentSnap = await tx.get(commentRef);
+        if (!commentSnap.exists) throw new ApiError(404, 'COMMENT_NOT_FOUND');
+        const comment = commentSnap.data() || {};
+        if (comment.parentCommentId) throw new ApiError(400, 'COMMENT_FEATURE_ROOT_ONLY');
+        const postRef = db.doc(`posts/${String(comment.postId || '')}`);
+        const postSnap = await tx.get(postRef);
+        if (!postSnap.exists) throw new ApiError(404, 'POST_NOT_FOUND');
+        if (String(postSnap.data()?.userId || '') !== profileId) {
+          throw new ApiError(403, 'POST_OWNER_REQUIRED');
+        }
+        tx.update(commentRef, { authorSelected: selected, authorSelectedAt: selected ? Date.now() : null });
+      });
+      return sendJson(res, 200, { success: true, selected });
+    }
+
     if (kind === 'comment-edit' || kind === 'comment-delete') {
       const commentRef = db.doc(`post_comments/${targetId}`);
       const commentSnap = await commentRef.get();
