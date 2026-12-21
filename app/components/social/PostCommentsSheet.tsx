@@ -219,7 +219,7 @@ export default function PostCommentsSheet(props: PostCommentsSheetProps) {
               <div className={styles.commentContextMenu} role="menu" aria-label="Şərh seçimləri">
                 {comment.userId === currentUserId ? <>
                   <button type="button" role="menuitem" onClick={() => { setActiveCommentMenu(null); setEditingComment(comment); setReplyTo(null); setText(comment.text); setError(''); }}>Redaktə et</button>
-                  <button type="button" role="menuitem" className={styles.commentContextDanger} onClick={async () => { setActiveCommentMenu(null); if (!window.confirm('Bu şərhi silmək istəyirsiniz?')) return; try { await deleteOwnPostComment(comment.id, currentUserId); } catch (err) { setError(err instanceof Error ? err.message : 'Şərh silinmədi.'); } }}>Sil</button>
+                  <button type="button" role="menuitem" className={styles.commentContextDanger} onClick={async () => { setActiveCommentMenu(null); try { await deleteOwnPostComment(comment.id, currentUserId); } catch (err) { setError(err instanceof Error ? err.message : 'Şərh silinmədi.'); } }}>Sil</button>
                 </> : <button type="button" role="menuitem" onClick={async () => { setActiveCommentMenu(null); const reason = window.prompt('Şikayət səbəbini yazın:'); if (!reason?.trim()) return; try { await reportPostComment(comment.id, currentUserId, reason); alert('Şikayət göndərildi.'); } catch (err) { setError(err instanceof Error ? err.message : 'Şikayət göndərilmədi.'); } }}>Şikayət et</button>}
               </div>
             )}
