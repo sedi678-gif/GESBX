@@ -8034,3 +8034,67 @@
     flex-basis: 44px !important;
   }
 }
+
+
+/* GESBX inbox refinement: remove the enclosing frame and make each conversation compact. */
+.msgHubPage:not(.msgHubChatOpen)::before {
+  display: none !important;
+  content: none !important;
+}
+.msgHubPage:not(.msgHubChatOpen) .msgHubBody {
+  margin: 2px 0 10px !important;
+  padding: 5px 0 16px !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  max-height: calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 255px) !important;
+}
+.msgHubPage:not(.msgHubChatOpen) .msgChatRow,
+.msgHubPage:not(.msgHubChatOpen) .msgChatRow:nth-child(3n + 2),
+.msgHubPage:not(.msgHubChatOpen) .msgChatRow:nth-child(3n) {
+  width: calc(100% - 34px) !important;
+  min-height: 62px !important;
+  margin: 5px auto !important;
+  padding: 8px 11px !important;
+  gap: 10px !important;
+  border: 1px solid rgba(127, 143, 226, .16) !important;
+  border-radius: 17px !important;
+  background: linear-gradient(112deg, rgba(28, 47, 104, .66), rgba(42, 30, 83, .68)) !important;
+  box-shadow: 0 4px 13px rgba(2, 7, 30, .12), inset 0 1px rgba(255,255,255,.035) !important;
+}
+.msgHubPage:not(.msgHubChatOpen) .msgChatRow.msgChatUnread,
+.msgHubPage:not(.msgHubChatOpen) .msgChatRow.msgChatActive {
+  border-color: rgba(137, 112, 255, .62) !important;
+  background: linear-gradient(112deg, rgba(37, 68, 145, .88), rgba(72, 37, 119, .88)) !important;
+  box-shadow: 0 5px 16px rgba(70, 48, 167, .18), inset 3px 0 0 #7c78ff !important;
+}
+.msgHubPage:not(.msgHubChatOpen) .msgHubAvatar {
+  width: 42px !important;
+  height: 42px !important;
+  flex: 0 0 42px !important;
+  border-width: 2px !important;
+}
+.msgHubPage:not(.msgHubChatOpen) .msgChatName { font-size: 13px !important; }
+.msgHubPage:not(.msgHubChatOpen) .msgChatPreview {
+  margin-top: 3px !important;
+  font-size: 11px !important;
+  line-height: 1.25 !important;
+}
+.msgHubPage:not(.msgHubChatOpen) .msgChatTime { font-size: 10px !important; }
+@media (max-width: 480px) {
+  .msgHubPage:not(.msgHubChatOpen) .msgChatRow,
+  .msgHubPage:not(.msgHubChatOpen) .msgChatRow:nth-child(3n + 2),
+  .msgHubPage:not(.msgHubChatOpen) .msgChatRow:nth-child(3n) {
+    width: calc(100% - 30px) !important;
+    min-height: 60px !important;
+    padding: 7px 9px !important;
+    margin: 4px auto !important;
+    border-radius: 15px !important;
+  }
+  .msgHubPage:not(.msgHubChatOpen) .msgHubAvatar {
+    width: 40px !important;
+    height: 40px !important;
+    flex-basis: 40px !important;
+  }
+}
