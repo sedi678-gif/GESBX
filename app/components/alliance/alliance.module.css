@@ -8192,3 +8192,226 @@
   right: max(8px, env(safe-area-inset-right, 0px)) !important;
   transform: none !important;
 }
+
+
+/* Gesbix XP Games — premium two-card game launcher */
+.xpGamesBackdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 12000;
+  display: grid;
+  place-items: center;
+  padding: max(18px, env(safe-area-inset-top, 0px)) 14px max(18px, env(safe-area-inset-bottom, 0px));
+  background: rgba(2, 6, 23, .82);
+  backdrop-filter: blur(13px) saturate(1.15);
+  -webkit-backdrop-filter: blur(13px) saturate(1.15);
+}
+.xpGamesPanel {
+  position: relative;
+  width: min(620px, 100%);
+  max-height: min(82dvh, 680px);
+  overflow-y: auto;
+  padding: clamp(16px, 4vw, 24px);
+  border: 1px solid rgba(129, 140, 248, .4);
+  border-radius: 24px;
+  background:
+    radial-gradient(ellipse at 8% 0%, rgba(34, 211, 238, .16), transparent 42%),
+    radial-gradient(ellipse at 100% 100%, rgba(139, 92, 246, .2), transparent 46%),
+    linear-gradient(145deg, #111b32 0%, #090f20 58%, #10112b 100%);
+  box-shadow: 0 28px 90px rgba(0,0,0,.68), inset 0 1px rgba(255,255,255,.09);
+  color: #f8fafc;
+}
+.xpGamesHeader {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+.xpGamesEyebrow {
+  color: #67e8f9;
+  font-size: 9px;
+  font-weight: 950;
+  letter-spacing: .22em;
+}
+.xpGamesHeader h2 {
+  margin: 5px 0 4px;
+  color: #fff;
+  font-size: clamp(19px, 4.8vw, 25px);
+  font-weight: 950;
+  letter-spacing: -.025em;
+}
+.xpGamesHeader p {
+  margin: 0;
+  color: #a5b4fc;
+  font-size: 11px;
+  font-weight: 650;
+}
+.xpGamesClose {
+  display: grid;
+  flex: 0 0 34px;
+  width: 34px;
+  height: 34px;
+  place-items: center;
+  border: 1px solid rgba(203,213,225,.22);
+  border-radius: 50%;
+  background: rgba(15,23,42,.78);
+  color: #e2e8f0;
+  font-size: 23px;
+  line-height: 1;
+  cursor: pointer;
+}
+.xpGamesGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.xpGameTile {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  min-height: 210px;
+  flex-direction: column;
+  overflow: hidden;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 18px;
+  color: #f8fafc;
+  text-align: left;
+  isolation: isolate;
+}
+.xpGameTile::before {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  padding: 1px;
+  border-radius: inherit;
+  background: linear-gradient(145deg, rgba(34,211,238,.9), rgba(99,102,241,.78) 48%, rgba(192,132,252,.85));
+  content: "";
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+}
+.xpGameCardTile {
+  cursor: pointer;
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(14,165,233,.25), transparent 62%),
+    linear-gradient(155deg, rgba(13,50,78,.98), rgba(17,24,52,.99) 65%, rgba(30,27,75,.98));
+  box-shadow: 0 10px 26px rgba(8,145,178,.15), inset 0 1px rgba(255,255,255,.08);
+  transition: transform .16s ease, box-shadow .16s ease, filter .16s ease;
+}
+.xpGameCardTile:active { transform: scale(.985); }
+.xpGameCardTile:disabled { opacity: .58; cursor: not-allowed; }
+.xpGameGemTile {
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(168,85,247,.2), transparent 62%),
+    linear-gradient(155deg, rgba(38,25,75,.98), rgba(17,24,52,.99) 65%, rgba(45,20,71,.98));
+  box-shadow: 0 10px 26px rgba(139,92,246,.12), inset 0 1px rgba(255,255,255,.07);
+}
+.xpGameArtwork {
+  position: relative;
+  display: grid;
+  min-height: 124px;
+  place-items: center;
+  overflow: hidden;
+  background: radial-gradient(circle at 50% 45%, rgba(125,211,252,.14), transparent 60%);
+}
+.xpGameArtwork::after {
+  position: absolute;
+  inset: 12px;
+  border: 1px solid rgba(191,219,254,.1);
+  border-radius: 13px;
+  content: "";
+  pointer-events: none;
+}
+.xpGameCardBack, .xpGameCardFront {
+  position: absolute;
+  display: grid;
+  width: 58px;
+  height: 82px;
+  place-items: center;
+  border: 1px solid rgba(253,230,138,.8);
+  border-radius: 9px;
+  background: linear-gradient(145deg,#334155,#0b1223 70%);
+  color: #fef3c7;
+  font-size: 28px;
+  font-weight: 900;
+  box-shadow: 0 8px 22px rgba(0,0,0,.45), inset 0 0 0 3px rgba(251,191,36,.1);
+}
+.xpGameCardBack { transform: translate(-19px, -3px) rotate(-13deg); color: #67e8f9; border-color: rgba(103,232,249,.7); }
+.xpGameCardFront { transform: translate(18px, 5px) rotate(12deg); }
+.xpGameSpark { position: absolute; top: 20px; right: 24%; color: #fde68a; font-size: 23px; text-shadow: 0 0 15px #f59e0b; }
+.xpGameTileText {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px 13px 13px;
+}
+.xpGameTileText strong {
+  color: #fff;
+  font-size: clamp(12px, 3vw, 15px);
+  font-weight: 950;
+  line-height: 1.2;
+}
+.xpGameTileText small {
+  min-height: 27px;
+  color: #cbd5e1;
+  font-size: 10px;
+  line-height: 1.4;
+}
+.xpGameTileText em {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-top: auto;
+  padding-top: 8px;
+  color: #67e8f9;
+  font-size: 9px;
+  font-style: normal;
+  font-weight: 950;
+  letter-spacing: .1em;
+}
+.xpGameTileText em span { font-size: 18px; line-height: 1; }
+.xpGameComingSoon { opacity: .76; }
+.xpGameGemTile .xpGameTileText em { color: #c4b5fd; }
+.xpGem {
+  position: absolute;
+  display: grid;
+  width: 35px;
+  height: 35px;
+  place-items: center;
+  border: 1px solid rgba(255,255,255,.6);
+  border-radius: 9px;
+  background: linear-gradient(145deg,#a78bfa,#5b21b6);
+  color: #f5f3ff;
+  font-size: 23px;
+  text-shadow: 0 2px 6px rgba(0,0,0,.4);
+  box-shadow: 0 5px 15px rgba(0,0,0,.38), inset 0 1px rgba(255,255,255,.45);
+}
+.gemOne { transform: translate(-37px,-19px) rotate(-8deg); background: linear-gradient(145deg,#67e8f9,#0369a1); }
+.gemTwo { transform: translate(2px,-24px) rotate(8deg); background: linear-gradient(145deg,#f9a8d4,#be185d); }
+.gemThree { transform: translate(39px,-16px) rotate(-5deg); background: linear-gradient(145deg,#fde68a,#b45309); }
+.gemFour { transform: translate(-19px,20px) rotate(7deg); background: linear-gradient(145deg,#86efac,#15803d); }
+.gemFive { transform: translate(22px,22px) rotate(-7deg); background: linear-gradient(145deg,#c4b5fd,#6d28d9); }
+.xpGamesFooter {
+  margin-top: 14px;
+  color: #64748b;
+  font-size: 9px;
+  font-weight: 750;
+  letter-spacing: .06em;
+  text-align: center;
+}
+@media (max-width: 420px) {
+  .xpGamesPanel { padding: 14px; border-radius: 20px; }
+  .xpGamesGrid { gap: 8px; }
+  .xpGameTile { min-height: 190px; border-radius: 15px; }
+  .xpGameArtwork { min-height: 108px; }
+  .xpGameTileText { padding: 10px 9px 11px; }
+  .xpGameTileText small { font-size: 9px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .xpGameCardTile { transition: none; }
+}
