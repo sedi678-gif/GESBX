@@ -7880,3 +7880,87 @@
   .msgHubPage:not(.msgHubChatOpen) .msgChatRow { min-height: 76px; padding: 10px !important; }
   .msgHubPage:not(.msgHubChatOpen) .msgHubAvatar { width: 52px !important; height: 52px !important; flex-basis: 52px !important; }
 }
+
+
+/* Responsive inbox viewport correction: Android + iOS safe areas.
+   Keep the existing app navigation untouched and keep the inbox frame inside the screen. */
+.msgHubPage:not(.msgHubChatOpen) {
+  position: relative;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 100svh;
+  min-height: 100dvh;
+  padding-top: calc(env(safe-area-inset-top, 0px) + 8px) !important;
+  padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 88px) !important;
+  overflow-x: clip;
+  background:
+    radial-gradient(ellipse at 10% 0%, rgba(55, 91, 196, .25), transparent 42%),
+    radial-gradient(ellipse at 100% 100%, rgba(125, 55, 183, .24), transparent 46%),
+    linear-gradient(145deg, #101d4c 0%, #172653 42%, #24143f 100%) !important;
+}
+.msgHubPage:not(.msgHubChatOpen)::before {
+  position: fixed;
+  top: calc(env(safe-area-inset-top, 0px) + 104px);
+  right: 4vw;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 82px);
+  left: 4vw;
+  inset: auto 4vw calc(env(safe-area-inset-bottom, 0px) + 82px) 4vw;
+  min-height: 280px;
+  border-radius: clamp(22px, 5vw, 34px);
+  border-color: rgba(104, 126, 221, .42);
+  background: linear-gradient(150deg, rgba(33, 53, 112, .26), rgba(55, 29, 91, .32));
+  box-shadow: inset 0 0 28px rgba(78, 94, 199, .13), 0 0 22px rgba(68, 57, 157, .14);
+}
+.msgHubPage:not(.msgHubChatOpen) .msgHubHeader {
+  padding-top: 12px !important;
+  padding-bottom: 12px !important;
+}
+.msgHubPage:not(.msgHubChatOpen) .msgHubBody {
+  margin-bottom: 12px;
+  padding-bottom: 18px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  max-height: calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 270px);
+  background: linear-gradient(155deg, rgba(27, 42, 91, .82), rgba(38, 24, 68, .88));
+}
+.msgHubPage:not(.msgHubChatOpen) .msgTabBar,
+.msgHubPage:not(.msgHubChatOpen) .msgSearchInput,
+.msgHubPage:not(.msgHubChatOpen) .msgFilterBar {
+  position: relative;
+  z-index: 1;
+}
+.msgHubPage:not(.msgHubChatOpen) .msgChatRow.msgChatUnread,
+.msgHubPage:not(.msgHubChatOpen) .msgChatRow.msgChatActive {
+  background: linear-gradient(115deg, rgba(43, 68, 143, .96), rgba(76, 39, 119, .96)) !important;
+  border-color: rgba(139, 119, 235, .72) !important;
+}
+@supports (height: 100dvh) {
+  .msgHubPage:not(.msgHubChatOpen) .msgHubBody {
+    max-height: calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 270px);
+  }
+}
+@media (max-width: 480px) {
+  .msgHubPage:not(.msgHubChatOpen) {
+    padding-top: calc(env(safe-area-inset-top, 0px) + 6px) !important;
+    padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 82px) !important;
+  }
+  .msgHubPage:not(.msgHubChatOpen)::before {
+    top: calc(env(safe-area-inset-top, 0px) + 100px);
+    right: 4vw;
+    bottom: calc(env(safe-area-inset-bottom, 0px) + 82px);
+    left: 4vw;
+    inset: calc(env(safe-area-inset-top, 0px) + 100px) 4vw calc(env(safe-area-inset-bottom, 0px) + 82px) 4vw;
+  }
+  .msgHubPage:not(.msgHubChatOpen) .msgHubHeader { padding: 10px 7vw !important; }
+  .msgHubPage:not(.msgHubChatOpen) .msgHubBody {
+    max-height: calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 255px);
+    margin-bottom: 8px;
+  }
+}
+@media (max-height: 700px) {
+  .msgHubPage:not(.msgHubChatOpen) .msgHubBody {
+    max-height: calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 235px);
+  }
+}
