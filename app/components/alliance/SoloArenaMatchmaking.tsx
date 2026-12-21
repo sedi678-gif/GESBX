@@ -17,6 +17,7 @@ import {
 } from '@/app/lib/soloArenaQueueService';
 import AllianceMapRoundBtn from './AllianceMapRoundBtn';
 import styles from './alliance.module.css';
+import GemMatchPractice from './GemMatchPractice';
 
 const IDLE_QUEUE: SoloArenaQueueState = { state: 'idle', matchId: null, opponentName: null, updatedAt: 0 };
 
@@ -35,6 +36,7 @@ export default function SoloArenaMatchmaking() {
   const [offlineBusyId, setOfflineBusyId] = useState<string | null>(null);
   const [spectatingMatch, setSpectatingMatch] = useState<AllianceLiveArenaMatch | null>(null);
   const [gamePickerOpen, setGamePickerOpen] = useState(false);
+  const [gemMatchOpen, setGemMatchOpen] = useState(false);
 
   useEffect(() => {
     if (!userId || !searchEnabled || localPracticeOpen) return undefined;
@@ -250,7 +252,12 @@ export default function SoloArenaMatchmaking() {
                     <em>OYUNA DAXİL OL <span>→</span></em>
                   </span>
                 </button>
-                <div className={styles.xpGameTile + ' ' + styles.xpGameGemTile + ' ' + styles.xpGameComingSoon} aria-label="Gesbix Gem Match — tezliklə">
+                <button
+                  type="button"
+                  className={styles.xpGameTile + ' ' + styles.xpGameGemTile}
+                  onClick={() => { setGamePickerOpen(false); setGemMatchOpen(true); }}
+                  aria-label="Gesbix Gem Match oyununu aç"
+                >
                   <span className={styles.xpGameArtwork} aria-hidden="true">
                     <span className={styles.xpGem + ' ' + styles.gemOne}>◆</span>
                     <span className={styles.xpGem + ' ' + styles.gemTwo}>◆</span>
@@ -263,7 +270,7 @@ export default function SoloArenaMatchmaking() {
                     <small>Daşları uyğunlaşdır və birləşdir</small>
                     <em>TEZLİKLƏ <span>✦</span></em>
                   </span>
-                </div>
+                </button>
               </div>
               <div className={styles.xpGamesFooter}>İki fərqli oyun dünyası · Bir Gesbix təcrübəsi</div>
             </div>
@@ -306,6 +313,8 @@ export default function SoloArenaMatchmaking() {
 
 
 
+
+      <GemMatchPractice open={gemMatchOpen} onClose={() => setGemMatchOpen(false)} />
 
       <GameTable
         open={localPracticeOpen || tableOpen || Boolean(spectatingMatch)}
