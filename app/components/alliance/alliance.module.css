@@ -8896,9 +8896,9 @@
 .gemHandCard small { font-size: 6px; line-height: 1; }
 .gemBoardWrap {
   box-sizing: border-box;
-  width: min(100%, 19dvh, 76vw);
+  width: min(100%, 27dvh, 76vw);
   height: auto;
-  max-width: min(100%, 19dvh, 76vw);
+  max-width: min(100%, 27dvh, 76vw);
   max-height: 100%;
   aspect-ratio: 1 / 1;
   justify-self: center;
@@ -8954,14 +8954,14 @@
 @media (max-height: 740px) {
   .gemMatchHeader { flex-basis: 48px; min-height: 48px; }
   .gemMatchHeader h2 { font-size: 15px; }
-  .gemBoardWrap { width: min(100%, 17dvh, 72vw); max-width: min(100%, 17dvh, 72vw); }
+  .gemBoardWrap { width: min(100%, 24dvh, 72vw); max-width: min(100%, 24dvh, 72vw); }
   .gemHandCard { max-height: 64px; }
   .gemHandIcon { width: 24px; height: 24px; flex-basis: 24px; }
   .gemBattleTop,.gemBattleBottom { padding-top: 1px; padding-bottom: 1px; }
 }
 @media (max-height: 620px) {
   .gemMatchHeader { flex-basis: 42px; min-height: 42px; }
-  .gemBoardWrap { width: min(100%, 15dvh, 68vw); max-width: min(100%, 15dvh, 68vw); }
+  .gemBoardWrap { width: min(100%, 21dvh, 68vw); max-width: min(100%, 21dvh, 68vw); }
   .gemHandCard { max-height: 54px; }
   .gemHandIcon { width: 20px; height: 20px; flex-basis: 20px; }
   .gemPlayerIdentity>img,.gemAvatar { width: 28px; height: 28px; flex-basis: 28px; }
