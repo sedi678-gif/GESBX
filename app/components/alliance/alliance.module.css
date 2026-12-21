@@ -8594,3 +8594,86 @@
 .worldCastleHub .allianceHubStats b { font-size: 10px; }
 .worldCastleHub .allianceHubStats strong { font-size: 12px; }
 @media (max-width: 380px) { .worldCastleHub .allianceHubIdentity { grid-template-columns: 112px minmax(0, 1fr); } .worldCastleHub .allianceHubEmblemColumn .allianceIconHeadBtn { width: 107px; height: 107px; } }
+
+
+/* Alliance hub: member count opens the real members list; keep stat widths unchanged. */
+.worldCastleHub .allianceHubStats .allianceHubMembersButton {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  padding: 7px 5px;
+  border: 1px solid rgba(147,197,253,.24);
+  border-radius: 7px;
+  background: rgba(2, 6, 23, .68);
+  box-shadow: inset 0 1px rgba(255,255,255,.05);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.worldCastleHub .allianceHubStats > span {
+  padding-top: 7px;
+  padding-bottom: 7px;
+}
+.worldCastleHub .allianceHubNameColumn .allianceMapSidebarMeta {
+  margin-top: 3px;
+}
+.allianceHubMembersList {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: min(66dvh, 560px);
+  overflow-y: auto;
+  padding: 2px 2px 8px;
+}
+.allianceHubMemberRow {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-height: 54px;
+  padding: 7px 10px;
+  border: 1px solid rgba(125,211,252,.2);
+  border-radius: 12px;
+  background: linear-gradient(110deg, rgba(14,45,72,.82), rgba(30,27,75,.72));
+}
+.allianceHubMemberAvatar {
+  display: grid;
+  flex: 0 0 38px;
+  width: 38px;
+  height: 38px;
+  place-items: center;
+  overflow: hidden;
+  border: 1px solid rgba(125,211,252,.5);
+  border-radius: 50%;
+  background: linear-gradient(145deg,#0e7490,#312e81);
+  color: #e0f2fe;
+  font-size: 15px;
+  font-weight: 900;
+}
+.allianceHubMemberAvatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.allianceHubMemberName {
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+  color: #f8fafc;
+  font-size: 14px;
+  font-weight: 800;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.allianceHubMemberRole {
+  flex: 0 0 auto;
+  color: #fbbf24;
+  font-size: 9px;
+  font-weight: 950;
+  letter-spacing: .06em;
+}
