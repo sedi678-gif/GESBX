@@ -145,7 +145,6 @@ export default function ExplorePageClient() {
   const [commentPostTitle, setCommentPostTitle] = useState('');
   const [showShareSheet, setShowShareSheet] = useState(false);
   const [soundEnabled, setSoundEnabled] = useState(false);
-  const [isVideoPlaying, setIsVideoPlaying] = useState(true);
   const [playbackFeedback, setPlaybackFeedback] = useState<'play' | 'pause' | null>(null);
   const playbackFeedbackTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const singleVideoTapTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -409,12 +408,10 @@ export default function ExplorePageClient() {
             if (!video) return;
             if (video.paused) {
               void video.play().then(() => {
-                setIsVideoPlaying(true);
                 setPlaybackFeedback('play');
               }).catch((error) => console.warn('[Explore] playback could not start:', error));
             } else {
               video.pause();
-              setIsVideoPlaying(false);
               setPlaybackFeedback('pause');
             }
             if (playbackFeedbackTimer.current) clearTimeout(playbackFeedbackTimer.current);
@@ -582,17 +579,6 @@ export default function ExplorePageClient() {
     }
   };
 
-  const toggleVideoPlayback = () => {
-    const video = videoRef.current;
-    if (!video) return;
-    if (video.paused) {
-      void video.play().then(() => setIsVideoPlaying(true)).catch((error) => console.warn('[Explore] playback could not start:', error));
-    } else {
-      video.pause();
-      setIsVideoPlaying(false);
-    }
-  };
-
   const toggleVideoSound = () => {
     const video = videoRef.current;
     if (!video) return;
@@ -718,8 +704,6 @@ playsInline
                   disablePictureInPicture
                   disableRemotePlayback
                   controlsList="nodownload noplaybackrate noremoteplayback"
-                  onPlay={() => setIsVideoPlaying(true)}
-                  onPause={() => setIsVideoPlaying(false)}
                   onError={() => console.warn('[Explore] video source could not be decoded or loaded:', media.mediaUrl)}
                 />
                 {playbackFeedback && (
