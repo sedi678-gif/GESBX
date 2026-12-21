@@ -34,7 +34,6 @@ function formatCommentAge(timestamp: number) {
 
 export default function PostCommentsSheet(props: PostCommentsSheetProps) {
   const { open, postId, postOwnerId, onClose, currentUserId, currentUserName, currentUserAvatar } = props;
-  const isPostOwner = Boolean(postOwnerId && currentUserId === postOwnerId);
   const [comments, setComments] = useState<PostComment[]>([]);
   const [activeTab, setActiveTab] = useState<'top' | 'new' | 'author'>('top');
   const [text, setText] = useState('');
