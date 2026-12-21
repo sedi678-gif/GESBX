@@ -167,9 +167,6 @@ export default function SoloArenaMatchmaking() {
             <button type="button" className={styles.soloArenaCancel} disabled={busy || Boolean(offlineBusyId)} onClick={() => void cancelSearch()}>
               Axtarışı dayandır
             </button>
-            <button type="button" className={styles.soloArenaButton} onClick={() => setLocalPracticeOpen(true)}>
-              AI ilə masa sınağı
-            </button>
           </div>
         ) : queue.state === 'invite_pending' ? (
           <div className={styles.soloArenaPanel}>
@@ -199,7 +196,7 @@ export default function SoloArenaMatchmaking() {
           <div className={styles.soloArenaIdle}>
             <AllianceMapRoundBtn
               icon={<span aria-hidden="true">⚔️</span>}
-              label="HÜCUM"
+              label="XP SAVAŞLARI"
               disabled={!userId || busy || Boolean(offlineBusyId)}
               onClick={() => void startSearch()}
               title="1-ə 1 döyüş axtar"
