@@ -146,6 +146,9 @@ export default function ExplorePageClient() {
   const [showShareSheet, setShowShareSheet] = useState(false);
   const [soundEnabled, setSoundEnabled] = useState(false);
   const [isVideoPlaying, setIsVideoPlaying] = useState(true);
+  const [playbackFeedback, setPlaybackFeedback] = useState<'play' | 'pause' | null>(null);
+  const playbackFeedbackTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const singleVideoTapTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [currentUserAvatar, setCurrentUserAvatar] = useState<string | undefined>(undefined);
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const [tapHeartNonce, setTapHeartNonce] = useState<number | null>(null);
@@ -155,6 +158,8 @@ export default function ExplorePageClient() {
 
   useEffect(() => () => {
     if (tapHeartTimer.current) clearTimeout(tapHeartTimer.current);
+    if (playbackFeedbackTimer.current) clearTimeout(playbackFeedbackTimer.current);
+    if (singleVideoTapTimer.current) clearTimeout(singleVideoTapTimer.current);
   }, []);
 
   const touchStart = useRef({ x: 0, y: 0 });
@@ -391,12 +396,30 @@ export default function ExplorePageClient() {
         const now = Date.now();
         if (now - lastVideoTapAt.current <= 320) {
           lastVideoTapAt.current = 0;
+          if (singleVideoTapTimer.current) clearTimeout(singleVideoTapTimer.current);
           setTapHeartNonce(++tapHeartCounter.current);
           if (tapHeartTimer.current) clearTimeout(tapHeartTimer.current);
           tapHeartTimer.current = setTimeout(() => setTapHeartNonce(null), 900);
           void handleLike();
         } else {
           lastVideoTapAt.current = now;
+          if (singleVideoTapTimer.current) clearTimeout(singleVideoTapTimer.current);
+          singleVideoTapTimer.current = setTimeout(() => {
+            const video = videoRef.current;
+            if (!video) return;
+            if (video.paused) {
+              void video.play().then(() => {
+                setIsVideoPlaying(true);
+                setPlaybackFeedback('play');
+              }).catch((error) => console.warn('[Explore] playback could not start:', error));
+            } else {
+              video.pause();
+              setIsVideoPlaying(false);
+              setPlaybackFeedback('pause');
+            }
+            if (playbackFeedbackTimer.current) clearTimeout(playbackFeedbackTimer.current);
+            playbackFeedbackTimer.current = setTimeout(() => setPlaybackFeedback(null), 700);
+          }, 320);
         }
       }
       return;
@@ -699,19 +722,20 @@ playsInline
                   onPause={() => setIsVideoPlaying(false)}
                   onError={() => console.warn('[Explore] video source could not be decoded or loaded:', media.mediaUrl)}
                 />
-                <button
-                  type="button"
-                  className={styles.videoPlaybackControl}
-                  onClick={toggleVideoPlayback}
-                  aria-label={isVideoPlaying ? 'Videonu pauza et' : 'Videonu oynat'}
-                  title={isVideoPlaying ? 'Pauza' : 'Oynat'}
-                >
-                  {isVideoPlaying ? (
-                    <svg viewBox="0 0 24 24" width="27" height="27" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" aria-hidden="true"><path d="M9 5v14M15 5v14" /></svg>
-                  ) : (
-                    <svg viewBox="0 0 24 24" width="29" height="29" fill="currentColor" aria-hidden="true"><path d="M8 5.8c0-.8.9-1.3 1.6-.9l10 6.2a1.1 1.1 0 0 1 0 1.8l-10 6.2c-.7.4-1.6-.1-1.6-.9V5.8Z" /></svg>
-                  )}
-                </button>
+                {playbackFeedback && (
+                  <div className={styles.videoPlaybackFeedback} key={playbackFeedback} aria-hidden="true">
+                    {playbackFeedback === 'pause' ? (
+                      <svg viewBox="0 0 32 32" width="34" height="34" aria-hidden="true">
+                        <rect x="8" y="6" width="5.5" height="20" rx="2" fill="currentColor" />
+                        <rect x="18.5" y="6" width="5.5" height="20" rx="2" fill="currentColor" />
+                      </svg>
+                    ) : (
+                      <svg viewBox="0 0 32 32" width="36" height="36" aria-hidden="true">
+                        <path d="M10 6.8c0-1.5 1.7-2.4 3-1.6l15 9.2a1.9 1.9 0 0 1 0 3.2l-15 9.2c-1.3.8-3-.1-3-1.6V6.8Z" fill="currentColor" stroke="rgba(255,255,255,.8)" strokeWidth="1" strokeLinejoin="round" />
+                      </svg>
+                    )}
+                  </div>
+                )}
               </>
             ) : (
               <img src={media.mediaUrl} alt={media.title} className={styles.mediaFullPremium} loading="eager" fetchPriority="high" decoding="async" />
