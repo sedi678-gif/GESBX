@@ -221,7 +221,18 @@ export default function PostCommentsSheet(props: PostCommentsSheetProps) {
       <div className={styles.modalSheet + ' ' + styles.commentsSheet} onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Şərhlər">
         <div className={styles.commentsSheetHead}>
           <h2 className={styles.commentsHeading}><span>💬 Şərhlər</span><span className={styles.commentsTotal}>{comments.length}</span></h2>
-          <button type="button" className={styles.commentsCloseBtn} onClick={onClose} aria-label="Bağla"><span className={styles.commentsCloseGlyph}>✕</span></button>
+          <button type="button" className={styles.commentsCloseBtn} onClick={onClose} aria-label="Bağla">
+            <svg className={styles.commentsCloseGlyph} viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              <defs>
+                <linearGradient id="commentsCloseGradient" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0%" stopColor="#28b9e8" />
+                  <stop offset="55%" stopColor="#8062e8" />
+                  <stop offset="100%" stopColor="#a44fe7" />
+                </linearGradient>
+              </defs>
+              <path d="M7 7L17 17M17 7L7 17" fill="none" stroke="url(#commentsCloseGradient)" strokeWidth="2.4" strokeLinecap="round" />
+            </svg>
+          </button>
         </div>
         <div className={styles.commentsTabs} role="tablist" aria-label="Şərhlərin sıralanması">
           <button type="button" role="tab" aria-selected={activeTab === 'top'} className={activeTab === 'top' ? styles.commentsTabActive : ''} onClick={() => setActiveTab('top')}>Ən yaxşılar</button>
