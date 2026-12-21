@@ -8584,3 +8584,13 @@
   .worldCastleHub .allianceHubIdentity { grid-template-columns: 104px minmax(0, 1fr); gap: 8px; }
   .worldCastleHub .allianceHubEmblemColumn .allianceIconHeadBtn { width: 97px; height: 97px; }
 }
+
+
+/* Final alliance hub sizing pass */
+.worldCastleHub .allianceHubEmblemColumn .allianceIconHeadBtn { width: 107px; height: 107px; }
+.worldCastleHub .allianceHubEmblemColumn .allianceIconHeadImage { width: 99px; height: 99px; }
+.worldCastleHub .allianceHubIdentity { grid-template-columns: 120px minmax(0, 1fr); }
+.worldCastleHub .allianceHubNameColumn .allianceMapSidebarMeta { font-size: 14px; line-height: 1.3; font-weight: 700; }
+.worldCastleHub .allianceHubStats b { font-size: 10px; }
+.worldCastleHub .allianceHubStats strong { font-size: 12px; }
+@media (max-width: 380px) { .worldCastleHub .allianceHubIdentity { grid-template-columns: 112px minmax(0, 1fr); } .worldCastleHub .allianceHubEmblemColumn .allianceIconHeadBtn { width: 107px; height: 107px; } }
