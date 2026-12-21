@@ -100,21 +100,6 @@ const resolve = (source: Board, ids: CardId[]) => {
 const swap = (board: Board, a: number, b: number): Board => {
   const next = [...board]; [next[a], next[b]] = [next[b], next[a]]; return next;
 };
-const resolveDraggedPath = (source: Board, ids: CardId[], path: number[]) => {
-  const board = [...source];
-  const counts: Partial<Record<CardId, number>> = {};
-  for (const index of path) {
-    const type = board[index]?.type;
-    if (type) counts[type] = (counts[type] ?? 0) + 1;
-    board[index] = null;
-  }
-  const cascades = resolve(refill(board, ids), ids);
-  const merged: Partial<Record<CardId, number>> = { ...counts };
-  Object.entries(cascades.counts).forEach(([id, amount]) => {
-    merged[id as CardId] = (merged[id as CardId] ?? 0) + (amount ?? 0);
-  });
-  return { board: cascades.board, total: path.length + cascades.total, counts: merged };
-};
 const emptyBars = (ids: CardId[]) => Object.fromEntries(ids.map((id) => [id, 0])) as Record<CardId, number>;
 const fmt = (n: number) => String(Math.max(0, n)).padStart(2, '0');
 
@@ -141,8 +126,6 @@ export default function GemMatchPractice({ open, onClose }: { open: boolean; onC
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const aiRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const dragStartRef = useRef<number | null>(null);
-  const dragPathRef = useRef<number[]>([]);
-  const dragTypeRef = useRef<CardId | null>(null);
   const suppressClickRef = useRef(false);
   const aiIds = useMemo(() => CARDS.filter((c) => !selected.includes(c.id)).slice(0, 5).map((c) => c.id), [selected]);
 
@@ -198,42 +181,31 @@ export default function GemMatchPractice({ open, onClose }: { open: boolean; onC
     }
   }, [doubleUntil]);
 
-  const finishDragPath = () => {
-    const path = [...dragPathRef.current];
-    dragStartRef.current = null;
-    dragPathRef.current = [];
-    dragTypeRef.current = null;
-    if (path.length < 3 || !started || finished) { setSelectedCell(null); return; }
-    const result = resolveDraggedPath(playerBoard, selected, path);
-    setPlayerBoard(result.board);
-    const gain = result.total * 10 * (Date.now() < doubleUntil ? 2 : 1);
-    setPlayerXP((value) => value + gain);
-    setPlayerBars((old) => {
-      const next = { ...old };
-      Object.entries(result.counts).forEach(([id, amount]) => { next[id] = Math.min(CHARGE, (next[id] ?? 0) + (amount ?? 0)); });
-      return next;
-    });
-    setSelectedCell(null);
-    setNotice(`${path.length} eyni rəngli daş silindi!`);
-  };
-  const extendDragPath = (index: number) => {
-    const path = dragPathRef.current;
-    if (!started || finished || !path.length) return;
-    const last = path[path.length - 1];
-    if (index === last || path.includes(index)) return;
-    const adjacent = Math.abs(Math.floor(last / SIZE) - Math.floor(index / SIZE)) + Math.abs((last % SIZE) - (index % SIZE)) === 1;
-    if (adjacent && playerBoard[index]?.type === dragTypeRef.current) {
-      dragPathRef.current = [...path, index];
-      setSelectedCell(index);
+  const trySwap = (from: number, to: number) => {
+    if (!started || finished || from === to) return;
+    const adjacent = Math.abs(Math.floor(from / SIZE) - Math.floor(to / SIZE)) + Math.abs((from % SIZE) - (to % SIZE)) === 1;
+    if (!adjacent) return;
+    const candidate = swap(playerBoard, from, to);
+    if (!matchedIndexes(candidate).size) {
+      setNotice('Ən azı 3 eyni rəng bir sırada düzülməlidir.');
+      setSelectedCell(null);
+      return;
     }
+    setSelectedCell(null);
+    setNotice('');
+    applyMatches('player', candidate, selected);
   };
   const finishBoardDrag = (event: ReactPointerEvent<HTMLDivElement>) => {
-    if (dragStartRef.current === null) return;
+    const from = dragStartRef.current;
+    dragStartRef.current = null;
+    if (from === null) return;
     const hit = document.elementFromPoint(event.clientX, event.clientY)?.closest<HTMLElement>('[data-gem-index]');
-    if (hit) extendDragPath(Number(hit.dataset.gemIndex));
-    finishDragPath();
-    suppressClickRef.current = true;
-    window.setTimeout(() => { suppressClickRef.current = false; }, 180);
+    const to = hit ? Number(hit.dataset.gemIndex) : from;
+    if (to !== from) {
+      trySwap(from, to);
+      suppressClickRef.current = true;
+      window.setTimeout(() => { suppressClickRef.current = false; }, 180);
+    }
   };
 
   const aiMove = useCallback(() => {
@@ -303,12 +275,7 @@ export default function GemMatchPractice({ open, onClose }: { open: boolean; onC
   const aiName = 'GESBIX AI';
   const renderBoard = (board: Board, side: Side) => (
     <div className={styles.gemBoardWrap}>
-      <div className={styles.gemBoard} aria-label={side === 'player' ? 'Sənin daşların' : 'AI daşları'} onPointerMove={side === 'player' ? (event) => {
-        if (dragStartRef.current === null) return;
-        const hit = document.elementFromPoint(event.clientX, event.clientY)?.closest<HTMLElement>('[data-gem-index]');
-        if (hit) extendDragPath(Number(hit.dataset.gemIndex));
-      } : undefined}
-        onPointerUp={side === 'player' ? finishBoardDrag : undefined}
+      <div className={styles.gemBoard} aria-label={side === 'player' ? 'Sənin daşların' : 'AI daşları'} onPointerUp={side === 'player' ? finishBoardDrag : undefined}
         onPointerCancel={side === 'player' ? finishBoardDrag : undefined}>
         {board.map((gem, index) => {
           const def = gem ? CARDS.find((card) => card.id === gem.type) : undefined;
@@ -317,13 +284,16 @@ export default function GemMatchPractice({ open, onClose }: { open: boolean; onC
             onPointerDown={side === 'player' ? (event) => {
               if (!started || finished || !gem) return;
               dragStartRef.current = index;
-              dragPathRef.current = [index];
-              dragTypeRef.current = gem.type;
-              setSelectedCell(index);
               event.preventDefault();
             } : undefined}
             style={{ '--gem-color': def?.color ?? '#64748b' } as CSSProperties}
-            onClick={() => { /* Gem Match uses same-color swipe paths, not two-tile swaps. */ }} disabled={side === 'ai' || !started || finished}>
+            onClick={() => {
+              if (side !== 'player' || suppressClickRef.current) return;
+              if (selectedCell === null) { setSelectedCell(index); return; }
+              const from = selectedCell;
+              if (from === index) { setSelectedCell(null); return; }
+              trySwap(from, index);
+            }} disabled={side === 'ai' || !started || finished}>
             <span>{def?.icon ?? '◆'}</span>
           </button>;
         })}
