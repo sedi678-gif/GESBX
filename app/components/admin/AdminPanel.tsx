@@ -611,13 +611,19 @@ export default function AdminPanel({ userId, displayName }: AdminPanelProps) {
 
                 </button>
 
-                <button type="button" className={styles.secondaryBtn} style={{ width: 'auto', padding: '4px 8px', fontSize: 10, margin: 0 }} onClick={() => void banUser(userId, u.id, !u.banned).then(async () => { setUsers(await listAllUsers()); alert(u.banned ? 'Ban götürüldü.' : 'İstifadəçi banlandı.'); }).catch((error) => alert(error instanceof Error ? error.message : 'Ban əməliyyatı alınmadı.'))}>
+                <button type="button" className={styles.secondaryBtn} style={{ width: 'auto', padding: '4px 8px', fontSize: 10, margin: 0 }} onClick={async () => {
+                  if (!u.banned && !(await confirmAction('Bu istifadəçini banlamaq istəyirsiniz?', { danger: true, confirmLabel: 'Ban et' }))) return;
+                  void banUser(userId, u.id, !u.banned).then(async () => { setUsers(await listAllUsers()); alert(u.banned ? 'Ban götürüldü.' : 'İstifadəçi banlandı.'); }).catch((error) => alert(error instanceof Error ? error.message : 'Ban əməliyyatı alınmadı.'));
+                }}>
 
                   {u.banned ? 'Ban aç' : 'Ban'}
 
                 </button>
 
-                <button type="button" className={styles.secondaryBtn} style={{ width: 'auto', padding: '4px 8px', fontSize: 10, margin: 0 }} onClick={() => void punishUser(userId, u.id, 7, 'Admin cəzası').then(() => alert('İstifadəçi 7 gün cəzalandırıldı.')).catch((error) => alert(error instanceof Error ? error.message : 'Cəza tətbiq edilmədi.'))}>
+                <button type="button" className={styles.secondaryBtn} style={{ width: 'auto', padding: '4px 8px', fontSize: 10, margin: 0 }} onClick={async () => {
+                  if (!(await confirmAction('Bu istifadəçiyə 7 günlük cəza tətbiq etmək istəyirsiniz?', { danger: true, confirmLabel: 'Cəzanı tətbiq et' }))) return;
+                  void punishUser(userId, u.id, 7, 'Admin cəzası').then(() => alert('İstifadəçi 7 gün cəzalandırıldı.')).catch((error) => alert(error instanceof Error ? error.message : 'Cəza tətbiq edilmədi.'));
+                }}>
 
                   7g cəza
 
