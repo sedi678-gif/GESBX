@@ -1643,6 +1643,10 @@ export default function MessagesPageClient() {
   const handleBlock = async () => {
     if (!selectedChat) return;
     const blockedId = selectedChat.id;
+    if (!(await confirmAction(
+      `${selectedChat.name} istifadəçisini bloklamaq istəyirsiniz?`,
+      { title: 'İstifadəçini blokla', danger: true, confirmLabel: 'Blokla' },
+    ))) return;
     try {
       await blockMessageUser(myId, blockedId);
       setBlockedIds((prev) => prev.includes(blockedId) ? prev : [...prev, blockedId]);
