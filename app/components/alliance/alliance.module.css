@@ -8762,3 +8762,45 @@
 .gemStone { animation:gemStoneDrop .22s ease-out; }
 @keyframes gemStoneDrop { from { opacity:.35;transform:translateY(-9px) scale(.82); } to { opacity:1;transform:translateY(0) scale(1); } }
 .gemSmokeOverlay { inset:5px auto auto 5px;width:calc(50% - 2px);height:calc(50% - 2px);border:1px solid rgba(226,232,240,.45);font-size:12px; }
+
+
+/* Gem Match: fixed viewport, 6x6 board, touch drag, no page scrolling. */
+.gemMatchBackdrop { position:fixed; inset:0; padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom); overflow:hidden; }
+.gemMatchShell { width:100vw; height:100dvh; max-height:100dvh; min-height:0; overflow:hidden; border-radius:0; }
+.gemMatchHeader { flex:0 0 46px; min-height:46px; padding:5px 12px; }
+.gemMatchHeader h2 { font-size:16px; }
+.gemBattleScreen { display:flex; flex:1 1 auto; min-height:0; flex-direction:column; justify-content:space-around; overflow:hidden; padding:1px 0 3px; }
+.gemBattleTop,.gemBattleBottom { flex:0 0 auto; min-height:36px; padding:3px 9px; }
+.gemPlayerIdentity>img,.gemAvatar { width:32px; height:32px; flex-basis:32px; }
+.gemPlayerIdentity b { font-size:11px; }
+.gemPlayerIdentity small { font-size:8px; }
+.gemPlayerIdentity strong { font-size:10px; }
+.gemHand { flex:0 0 auto; gap:4px; padding:3px 6px; }
+.gemHandCard { min-height:42px; gap:2px; padding:3px 2px; }
+.gemHandIcon { width:25px; height:25px; overflow:hidden; }
+.gemHandIcon img { width:100%; height:100%; object-fit:contain; }
+.gemHandCard b { font-size:7px; }
+.gemHandCard small { font-size:6px; }
+.gemBoardWrap { flex:0 0 auto; width:min(calc(100vw - 18px), 28dvh); aspect-ratio:1; max-height:28dvh; margin:1px auto; padding:4px; display:flex; align-items:center; }
+.gemBoard { width:100%; grid-template-columns:repeat(6,minmax(0,1fr)); gap:3px; touch-action:none; user-select:none; -webkit-user-select:none; }
+.gemStone { width:100%; min-width:0; aspect-ratio:1; font-size:clamp(10px,3.3vw,16px); touch-action:none; -webkit-user-drag:none; }
+.gemMidline { flex:0 0 20px; min-height:20px; padding:0 8px; }
+.gemMidline>span { width:18px; height:18px; font-size:8px; }
+.gemMidline small { font-size:7px; }
+.gemLocalPractice { max-width:120px; font-size:6px; }
+.gemResult { position:absolute; inset:auto 0 0; z-index:7; }
+.gemSelectScreen { flex:1; min-height:0; overflow:hidden; display:flex; flex-direction:column; padding:10px; }
+.gemSelectGrid { flex:1; min-height:0; overflow:hidden; grid-template-columns:repeat(2,minmax(0,1fr)); grid-auto-rows:minmax(0,1fr); gap:6px; }
+.gemSelectCard { min-height:0; padding:6px; gap:2px; }
+.gemSelectCard small { min-height:0; font-size:7px; }
+.gemSelectArt { display:block; width:100%; height:54px; overflow:hidden; }
+.gemSelectArt img { width:100%; height:100%; object-fit:contain; }
+.gemSelectCard b { font-size:9px; }
+.gemSelectCard em { font-size:7px; }
+.gemStartButton { flex:0 0 auto; margin-top:7px; padding:10px; }
+@media (max-height:700px) {
+  .gemBoardWrap { width:min(calc(100vw - 18px), 25dvh); max-height:25dvh; }
+  .gemBattleTop,.gemBattleBottom { min-height:31px; }
+  .gemHandCard { min-height:36px; }
+  .gemHandIcon { width:21px; height:21px; }
+}

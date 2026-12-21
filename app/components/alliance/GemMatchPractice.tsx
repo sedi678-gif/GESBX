@@ -1,7 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import type { CSSProperties } from 'react';
+import type { CSSProperties, PointerEvent as ReactPointerEvent } from 'react';
+import { MODEL_CARD_DEFS, modelCardImageUrl } from './modelCardsCatalog';
 import { useAllianceBrain } from './AllianceBrainContext';
 import styles from './alliance.module.css';
 
@@ -9,22 +10,24 @@ type CardId = 'smoke' | 'earthquake' | 'tsunami' | 'fire' | 'ice' | 'thief' | 'j
 type Gem = { id: number; type: CardId };
 type Board = Array<Gem | null>;
 type Side = 'player' | 'ai';
-type CardDef = { id: CardId; name: string; icon: string; color: string; hint: string };
-const CARDS: CardDef[] = [
-  { id: 'smoke', name: 'Duman', icon: '☁', color: '#94a3b8', hint: 'Rəqib sahəsinin 1/4 hissəsini 2 saniyə örtür.' },
-  { id: 'earthquake', name: 'Zəlzələ', icon: 'ϟ', color: '#f97316', hint: 'Rəqibin daşlarını 2 saniyə hərəkətsiz saxlayır.' },
-  { id: 'tsunami', name: 'Sunami', icon: '♒', color: '#38bdf8', hint: 'XP və ya 4 saniyə vaxt oğurlayır.' },
-  { id: 'fire', name: 'Yanğın', icon: '♨', color: '#fb7185', hint: 'Rəqibin XP-sini azaldır.' },
-  { id: 'ice', name: 'Buz', icon: '❄', color: '#67e8f9', hint: 'Rəqibin sahəsini qısa müddətə ləngidir.' },
-  { id: 'thief', name: 'Oğru', icon: '♟', color: '#c084fc', hint: 'Rəqibin XP-sinin bir hissəsini özünə keçirir.' },
-  { id: 'joker', name: 'Joker', icon: '★', color: '#facc15', hint: 'Rəqibin dolmuş barını oğurlayıb öz kartına verir.' },
-  { id: 'wizard', name: 'Sehrbaz', icon: '✧', color: '#a78bfa', hint: 'Rəqibin daşlarını yenidən qarışdırır.' },
-  { id: 'wire', name: 'Tikanlı məftil', icon: '⌁', color: '#a3e635', hint: 'Rəqibin bir sütununu 2 saniyə bağlayır.' },
-  { id: 'double', name: '2X', icon: '2×', color: '#fbbf24', hint: '15 saniyə XP-ni ikiqat hesablayır.' },
-  { id: 'mirror', name: 'Güzgü', icon: '◈', color: '#e2e8f0', hint: 'Sənə əlavə 5 saniyə verir.' },
-  { id: 'spy', name: 'Casus', icon: '◎', color: '#34d399', hint: 'Rəqibin kart barlarının doluluğunu göstərir.' },
+type CardDef = { id: CardId; name: string; icon: string; color: string; hint: string; image: string };
+const CARD_MODEL_MAP: Array<{ modelId: string; id: CardId; hint: string }> = [
+  { modelId: 'duman', id: 'smoke', hint: 'Rəqib sahəsinin bir hissəsini qısa müddət örtür.' },
+  { modelId: 'felaket', id: 'earthquake', hint: 'XP və ya rəqibin vaxtına təsir edir.' },
+  { modelId: 'qutb', id: 'fire', hint: 'Od və buz təsirlərindən istifadə edir.' },
+  { modelId: 'ogru', id: 'thief', hint: 'Rəqibin XP-sinin bir hissəsini özünə keçirir.' },
+  { modelId: 'joker', id: 'joker', hint: 'Rəqibin dolmuş kart gücünü öz kartına ötürür.' },
+  { modelId: 'sehrbaz', id: 'wizard', hint: 'Rəqibin daşlarını yenidən qarışdırır.' },
+  { modelId: 'tikanli', id: 'wire', hint: 'Rəqibin gedişini müvəqqəti dayandırır.' },
+  { modelId: '2x', id: 'double', hint: '15 saniyə XP-ni ikiqat hesablayır.' },
+  { modelId: 'guzgu', id: 'mirror', hint: 'Sənə əlavə 5 saniyə verir.' },
+  { modelId: 'casus', id: 'spy', hint: 'Rəqibin kart barlarının doluluğunu göstərir.' },
 ];
-const SIZE = 8;
+const CARDS: CardDef[] = CARD_MODEL_MAP.flatMap((mapping) => {
+  const model = MODEL_CARD_DEFS.find((item) => item.id === mapping.modelId);
+  return model ? [{ id: mapping.id, name: model.title, icon: model.emoji, color: model.accent, hint: mapping.hint, image: modelCardImageUrl(model) }] : [];
+});
+const SIZE = 6;
 const CHARGE = 6;
 const makeBoard = (ids: CardId[]): Board => {
   const board: Board = [];
@@ -122,6 +125,8 @@ export default function GemMatchPractice({ open, onClose }: { open: boolean; onC
   const [finished, setFinished] = useState(false);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const aiRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const dragStartRef = useRef<number | null>(null);
+  const suppressClickRef = useRef(false);
   const aiIds = useMemo(() => CARDS.filter((c) => !selected.includes(c.id)).slice(0, 5).map((c) => c.id), [selected]);
 
   const reset = useCallback(() => {
@@ -176,14 +181,33 @@ export default function GemMatchPractice({ open, onClose }: { open: boolean; onC
     }
   }, [doubleUntil]);
 
+  const moveCells = (from: number, to: number) => {
+    if (!started || finished || from === to) return;
+    const adjacent = Math.abs(Math.floor(from / SIZE) - Math.floor(to / SIZE)) + Math.abs((from % SIZE) - (to % SIZE)) === 1;
+    if (!adjacent) { setSelectedCell(to); return; }
+    const moved = swap(playerBoard, from, to);
+    if (!matchedIndexes(moved).size) { setSelectedCell(null); setNotice('Uyğun daş alınmadı — başqa daşları yoxla.'); return; }
+    setSelectedCell(null);
+    applyMatches('player', moved, selected);
+  };
   const playerMove = (index: number) => {
     if (!started || finished) return;
     if (selectedCell === null) { setSelectedCell(index); return; }
-    const prev = selectedCell; setSelectedCell(null);
-    if (Math.abs(Math.floor(prev / SIZE) - Math.floor(index / SIZE)) + Math.abs((prev % SIZE) - (index % SIZE)) !== 1) { setSelectedCell(index); return; }
-    const moved = swap(playerBoard, prev, index);
-    if (!matchedIndexes(moved).size) { setNotice('Uyğun daş alınmadı — başqa daşları yoxla.'); return; }
-    applyMatches('player', moved, selected);
+    const previous = selectedCell;
+    if (previous === index) { setSelectedCell(null); return; }
+    moveCells(previous, index);
+  };
+  const finishBoardDrag = (event: ReactPointerEvent<HTMLDivElement>) => {
+    const from = dragStartRef.current;
+    dragStartRef.current = null;
+    if (from === null) return;
+    const hit = document.elementFromPoint(event.clientX, event.clientY)?.closest<HTMLElement>('[data-gem-index]');
+    const to = hit ? Number(hit.dataset.gemIndex) : -1;
+    if (to >= 0 && to !== from) {
+      suppressClickRef.current = true;
+      moveCells(from, to);
+      window.setTimeout(() => { suppressClickRef.current = false; }, 180);
+    }
   };
 
   const aiMove = useCallback(() => {
@@ -198,7 +222,7 @@ export default function GemMatchPractice({ open, onClose }: { open: boolean; onC
     }
     if (best && bestScore) applyMatches('ai', best, aiIds);
     else {
-      const a = Math.floor(Math.random() * 64), b = a % SIZE < 7 ? a + 1 : a - 1;
+      const a = Math.floor(Math.random() * (SIZE * SIZE)), b = a % SIZE < SIZE - 1 ? a + 1 : a - 1;
       const moved = swap(aiBoard, a, b);
       const result = resolve(moved, aiIds);
       if (result.total) { setAiBoard(result.board); setAiXP((v) => v + result.total * 10); setAiBars((old) => { const next = { ...old }; Object.entries(result.counts).forEach(([id, n]) => { next[id] = Math.min(CHARGE, (next[id] ?? 0) + (n ?? 0)); }); return next; }); }
@@ -253,12 +277,14 @@ export default function GemMatchPractice({ open, onClose }: { open: boolean; onC
   const aiName = 'GESBIX AI';
   const renderBoard = (board: Board, side: Side) => (
     <div className={styles.gemBoardWrap}>
-      <div className={styles.gemBoard} aria-label={side === 'player' ? 'Sənin daşların' : 'AI daşları'}>
+      <div className={styles.gemBoard} aria-label={side === 'player' ? 'Sənin daşların' : 'AI daşları'} onPointerUp={side === 'player' ? finishBoardDrag : undefined}>
         {board.map((gem, index) => {
           const def = gem ? CARDS.find((card) => card.id === gem.type) : undefined;
           return <button type="button" key={gem?.id ?? index} className={styles.gemStone + (side === 'player' && selectedCell === index ? ' ' + styles.gemStoneSelected : '')}
+            data-gem-index={index}
+            onPointerDown={side === 'player' ? () => { dragStartRef.current = index; setSelectedCell(index); } : undefined}
             style={{ '--gem-color': def?.color ?? '#64748b' } as CSSProperties}
-            onClick={() => side === 'player' && playerMove(index)} disabled={side === 'ai' || !started || finished}>
+            onClick={() => { if (side === 'player' && !suppressClickRef.current) playerMove(index); }} disabled={side === 'ai' || !started || finished}>
             <span>{def?.icon ?? '◆'}</span>
           </button>;
         })}
@@ -274,7 +300,7 @@ export default function GemMatchPractice({ open, onClose }: { open: boolean; onC
         const card = CARDS.find((c) => c.id === id)!; const value = bars[id] ?? 0;
         return <button type="button" key={id} className={styles.gemHandCard + (side === 'player' && value >= CHARGE ? ' ' + styles.gemCardReady : '')}
           onClick={() => side === 'player' && activate(id)} disabled={side !== 'player' || !started || finished || value < CHARGE}>
-          <span className={styles.gemHandIcon} style={{ '--gem-color': card.color } as CSSProperties}>{card.icon}</span>
+          <span className={styles.gemHandIcon} style={{ '--gem-color': card.color } as CSSProperties}><img src={card.image} alt="" draggable={false} /></span>
           <b>{card.name}</b>
           <span className={styles.gemChargeTrack}><i style={{ width: `${Math.min(100, value / CHARGE * 100)}%` }} /></span>
           <small>{side === 'player' ? (value >= CHARGE ? 'İSTİFADƏ ET' : `${value}/${CHARGE}`) : Date.now() < spyUntil ? `${value}/${CHARGE}` : 'GİZLİ'}</small>
@@ -293,10 +319,10 @@ export default function GemMatchPractice({ open, onClose }: { open: boolean; onC
         <h3>5 kartını seç</h3><p>Seçdiyin kartların daşlarını birləşdirərək onların gücünü doldur. Daş adam kartı bu oyunda yoxdur.</p>
         <div className={styles.gemSelectGrid}>{CARDS.map((card) => <button type="button" key={card.id} onClick={() => setSelected((old) => old.includes(card.id) ? old.filter((id) => id !== card.id) : old.length < 5 ? [...old, card.id] : old)}
           className={styles.gemSelectCard + (selected.includes(card.id) ? ' ' + styles.gemSelectCardActive : '')} style={{ '--gem-color': card.color } as CSSProperties}>
-          <span>{card.icon}</span><b>{card.name}</b><small>{card.hint}</small><em>{selected.includes(card.id) ? 'SEÇİLİB' : 'SEÇ'}</em>
+          <span className={styles.gemSelectArt}><img src={card.image} alt="" draggable={false} /></span><b>{card.name}</b><small>{card.hint}</small><em>{selected.includes(card.id) ? 'SEÇİLİB' : 'SEÇ'}</em>
         </button>)}</div>
         <button type="button" className={styles.gemStartButton} disabled={selected.length !== 5} onClick={start}>AI İLƏ OYNA · {selected.length}/5</button>
-      </div> : <>
+      </div> : <div className={styles.gemBattleScreen}>
         <div className={styles.gemBattleTop}>
           <div className={styles.gemPlayerIdentity}>
             <span className={styles.gemAvatar}>{aiName.slice(0, 1)}</span>
@@ -316,7 +342,7 @@ export default function GemMatchPractice({ open, onClose }: { open: boolean; onC
           <span className={styles.gemLocalPractice}>AI MƏŞQİ · REAL XP-YƏ TƏSİR ETMİR</span>
         </div>
         {finished ? <div className={styles.gemResult}><h3>{playerXP > aiXP ? 'QƏLƏBƏ!' : playerXP < aiXP ? 'MƏĞLUBİYYƏT' : 'HEÇ-HEÇƏ'}</h3><p>{playerXP.toLocaleString('en-US')} XP — {aiXP.toLocaleString('en-US')} XP</p><button type="button" onClick={reset}>YENİDƏN BAŞLA</button></div> : null}
-      </>}
+      </div>}
       {choiceCard ? <div className={styles.gemChoiceBackdrop}><div className={styles.gemChoicePanel}><h3>{CARDS.find((c) => c.id === choiceCard)?.name}</h3><p>Hansını etmək istəyirsən?</p><button type="button" onClick={() => applyChoice('xp')}>Rəqibin XP-sini oğurla</button><button type="button" onClick={() => applyChoice('time')}>4 saniyə vaxt əldə et</button></div></div> : null}
     </section>
   </div>;
