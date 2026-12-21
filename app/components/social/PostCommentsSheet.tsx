@@ -275,7 +275,7 @@ export default function PostCommentsSheet(props: PostCommentsSheetProps) {
             { label: 'Alqış', emoji: '👏', icon: 'clap' },
           ].map((reaction) => (
             <button key={reaction.icon} type="button" aria-label={reaction.label} title={reaction.label}
-              onClick={() => { setText((value) => value + reaction.emoji); }}>
+              onClick={() => { setText((value) => (value + reaction.emoji).slice(0, 500)); }}>
               <svg className={styles.commentReactionIcon} viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false">
                 <defs>
                   <linearGradient id={`commentReactionGradient-${reaction.icon}`} x1="0" y1="0" x2="1" y2="1">
@@ -306,9 +306,10 @@ export default function PostCommentsSheet(props: PostCommentsSheetProps) {
             {currentUserAvatar
               ? <img src={currentUserAvatar} alt="" className={styles.commentComposerAvatar} />
               : <div className={styles.commentComposerAvatarFallback}>{(currentUserName || 'S').charAt(0).toUpperCase()}</div>}
-            <input ref={commentInputRef} type="text" value={text} onChange={(e) => setText(e.target.value)} placeholder={editingComment ? 'Şərhi düzəlt...' : replyTo ? 'Cavabını yaz...' : 'Şərh yaz...'} className={styles.commentInput} maxLength={500} disabled={loading} />
+            <input ref={commentInputRef} type="text" value={text} onChange={(e) => setText(e.target.value.slice(0, 500))} placeholder={editingComment ? 'Şərhi düzəlt...' : replyTo ? 'Cavabını yaz...' : 'Şərh yaz...'} className={styles.commentInput} maxLength={500} disabled={loading} />
             <button type="submit" className={styles.commentSubmit} aria-label={editingComment ? 'Yadda saxla' : replyTo ? 'Cavabı göndər' : 'Şərhi göndər'} title={editingComment ? 'Yadda saxla' : replyTo ? 'Cavabı göndər' : 'Şərhi göndər'} disabled={loading || !text.trim()}>{loading ? '…' : '➤'}</button>
           </div>
+          <div className={styles.commentCharacterCount}>{text.length}/500</div>
         </form>
       </div>
     </div>
