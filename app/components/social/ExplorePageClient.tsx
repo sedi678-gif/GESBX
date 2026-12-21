@@ -145,6 +145,7 @@ export default function ExplorePageClient() {
   const [commentPostTitle, setCommentPostTitle] = useState('');
   const [showShareSheet, setShowShareSheet] = useState(false);
   const [soundEnabled, setSoundEnabled] = useState(false);
+  const [isVideoPlaying, setIsVideoPlaying] = useState(true);
   const [currentUserAvatar, setCurrentUserAvatar] = useState<string | undefined>(undefined);
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const [tapHeartNonce, setTapHeartNonce] = useState<number | null>(null);
@@ -558,6 +559,17 @@ export default function ExplorePageClient() {
     }
   };
 
+  const toggleVideoPlayback = () => {
+    const video = videoRef.current;
+    if (!video) return;
+    if (video.paused) {
+      void video.play().then(() => setIsVideoPlaying(true)).catch((error) => console.warn('[Explore] playback could not start:', error));
+    } else {
+      video.pause();
+      setIsVideoPlaying(false);
+    }
+  };
+
   const toggleVideoSound = () => {
     const video = videoRef.current;
     if (!video) return;
@@ -683,8 +695,23 @@ playsInline
                   disablePictureInPicture
                   disableRemotePlayback
                   controlsList="nodownload noplaybackrate noremoteplayback"
+                  onPlay={() => setIsVideoPlaying(true)}
+                  onPause={() => setIsVideoPlaying(false)}
                   onError={() => console.warn('[Explore] video source could not be decoded or loaded:', media.mediaUrl)}
                 />
+                <button
+                  type="button"
+                  className={styles.videoPlaybackControl}
+                  onClick={toggleVideoPlayback}
+                  aria-label={isVideoPlaying ? 'Videonu pauza et' : 'Videonu oynat'}
+                  title={isVideoPlaying ? 'Pauza' : 'Oynat'}
+                >
+                  {isVideoPlaying ? (
+                    <svg viewBox="0 0 24 24" width="27" height="27" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" aria-hidden="true"><path d="M9 5v14M15 5v14" /></svg>
+                  ) : (
+                    <svg viewBox="0 0 24 24" width="29" height="29" fill="currentColor" aria-hidden="true"><path d="M8 5.8c0-.8.9-1.3 1.6-.9l10 6.2a1.1 1.1 0 0 1 0 1.8l-10 6.2c-.7.4-1.6-.1-1.6-.9V5.8Z" /></svg>
+                  )}
+                </button>
               </>
             ) : (
               <img src={media.mediaUrl} alt={media.title} className={styles.mediaFullPremium} loading="eager" fetchPriority="high" decoding="async" />
