@@ -18,12 +18,6 @@ export default function AllianceInfoHost({
     () => alliances.find((item) => item.id === selectedAllianceId) ?? null,
     [alliances, selectedAllianceId]
   );
-  const rank = useMemo(() => {
-    if (!alliance) return null;
-    const ordered = [...alliances].sort((a, b) => (Number(b.score) || 0) - (Number(a.score) || 0));
-    const index = ordered.findIndex((item) => item.id === alliance.id);
-    return index >= 0 ? index + 1 : null;
-  }, [alliance, alliances]);
   const members = useMemo(() => {
     if (!alliance) return [];
     return (alliance.members ?? []).map((id) => ({
@@ -41,13 +35,16 @@ export default function AllianceInfoHost({
     >
       {alliance ? (
         <section className={styles.battleTargetInfo} aria-label="İttifaq məlumatları">
-          <div className={styles.allianceInfoIdentity}><AllianceIconAvatar iconId={alliance.iconId} size={72} /><h3>{alliance.name}</h3></div>
-          <p>📍 {alliance.region}</p>
-          <p>👑 Lider: {alliance.leader}</p>
-          <p>🏆 Reytinq: {rank ? `#${rank}` : 'hesablanır'}</p>
-          <p>⭐ İttifaq xalı: {(Number(alliance.score) || 0).toLocaleString('az-AZ')}</p>
-          <p>👥 Üzvlər: {(alliance.members ?? []).length}/50</p>
-          <p>🏰 Qala səviyyəsi: Lv.{alliance.fortressLevel ?? 1}</p>
+          <div className={styles.allianceInfoIdentity}>
+            <AllianceIconAvatar iconId={alliance.iconId} size={86} />
+            <div className={styles.allianceInfoDetails}>
+              <h3>{alliance.name}</h3>
+              <p>⭐ İttifaq səviyyəsi: Lv.{Math.max(1, Number((alliance as typeof alliance & { level?: number }).level) || 1)}</p>
+              <p>🏰 Qala səviyyəsi: Lv.{alliance.fortressLevel ?? 1}</p>
+              <p>👥 İstifadəçi sayı: {(alliance.members ?? []).length}/50</p>
+              <p>⚡ XP: {(Number(alliance.score) || 0).toLocaleString('az-AZ')}</p>
+            </div>
+          </div>
           <h4>İttifaq üzvləri</h4>
           {members.length ? (
             <ul>
