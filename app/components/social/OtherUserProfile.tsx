@@ -445,6 +445,7 @@ export default function OtherUserProfile({ targetUserId, myId }: OtherUserProfil
         open={showPostComments && Boolean(selectedPost)}
         postId={selectedPost?.id || null}
         postTitle={selectedPost?.title}
+        postOwnerId={selectedPost?.userId}
         onClose={() => setShowPostComments(false)}
         currentUserId={myId}
         currentUserName={`${viewerProfile?.name || 'İstifadəçi'} ${viewerProfile?.surname || ''}`.trim()}
