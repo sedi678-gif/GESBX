@@ -225,7 +225,7 @@ export default function PostCommentsSheet(props: PostCommentsSheetProps) {
             aria-expanded={repliesExpanded}
             onClick={() => setExpandedReplyThreads((previous) => ({ ...previous, [comment.id]: !previous[comment.id] }))}
           >
-            {repliesExpanded ? 'Cavabları gizlət' : 'Cavabları göstər (' + childComments.length + ')'}
+            {repliesExpanded ? 'Cavabları gizlət' : <>Cavabları göstər (<span className={styles.commentRepliesCount}>{childComments.length}</span>)</>}
           </button>
         )}
         {repliesExpanded && childComments.map((child) => renderComment(child, depth + 1))}
