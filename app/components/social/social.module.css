@@ -8098,3 +8098,30 @@
     flex-basis: 40px !important;
   }
 }
+
+
+/* GESBX inbox: matte navy conversation cards with a restrained blue-violet edge glow. */
+.msgHubPage:not(.msgHubChatOpen) .msgChatRow,
+.msgHubPage:not(.msgHubChatOpen) .msgChatRow:nth-child(3n + 2),
+.msgHubPage:not(.msgHubChatOpen) .msgChatRow:nth-child(3n) {
+  background: linear-gradient(155deg, #171d35 0%, #151a30 58%, #1b1934 100%) padding-box,
+              linear-gradient(115deg, rgba(66, 132, 255, .62), rgba(129, 76, 226, .58)) border-box !important;
+  border: 1px solid transparent !important;
+  box-shadow: 0 5px 14px rgba(2, 6, 24, .22), inset 0 1px 0 rgba(255,255,255,.035) !important;
+  transition: box-shadow .2s ease, transform .18s ease, background .2s ease !important;
+}
+.msgHubPage:not(.msgHubChatOpen) .msgChatRow:active {
+  transform: scale(.985);
+}
+.msgHubPage:not(.msgHubChatOpen) .msgChatRow.msgChatActive {
+  background: linear-gradient(155deg, #1b2342 0%, #191b38 58%, #21183c 100%) padding-box,
+              linear-gradient(110deg, #438bff, #a45cf4) border-box !important;
+  border: 1px solid transparent !important;
+  box-shadow: 0 0 0 1px rgba(91, 116, 255, .12), 0 0 17px rgba(104, 77, 236, .2), inset 0 1px 0 rgba(255,255,255,.05) !important;
+}
+.msgHubPage:not(.msgHubChatOpen) .msgChatRow.msgChatUnread {
+  background: linear-gradient(155deg, #1a2038 0%, #181b32 58%, #211a35 100%) padding-box,
+              linear-gradient(110deg, rgba(229, 181, 76, .72), rgba(139, 91, 224, .58)) border-box !important;
+  border: 1px solid transparent !important;
+  box-shadow: 0 4px 14px rgba(2, 6, 24, .22), inset 0 1px 0 rgba(255,255,255,.04) !important;
+}
