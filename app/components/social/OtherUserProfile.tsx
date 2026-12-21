@@ -232,6 +232,7 @@ export default function OtherUserProfile({ targetUserId, myId }: OtherUserProfil
       alert('Takib etmək üçün hesabınıza daxil olun.');
       return;
     }
+    if (isFollowing && !(await confirmAction('Bu istifadəçini izləmədən çıxarmaq istəyirsiniz?', { title: 'İzləmədən çıx', confirmLabel: 'Bəli' }))) return;
     setFollowBusy(true);
     try {
       if (isFollowing) await unfollowUser(myId, targetUserId);
