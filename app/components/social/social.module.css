@@ -7964,3 +7964,73 @@
     max-height: calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 235px);
   }
 }
+
+
+/* Inbox spacing refinement requested: lower the header/tabs into the frame and compact rows. */
+.msgHubPage:not(.msgHubChatOpen) .msgHubHeader {
+  margin-top: 24px !important;
+  padding-top: 14px !important;
+  padding-bottom: 14px !important;
+}
+.msgHubPage:not(.msgHubChatOpen) .msgTabBar {
+  margin-top: 10px !important;
+  margin-bottom: 10px !important;
+}
+.msgHubPage:not(.msgHubChatOpen) .msgSearchInput {
+  margin-top: 12px !important;
+  margin-bottom: 10px !important;
+  min-height: 44px !important;
+}
+.msgHubPage:not(.msgHubChatOpen) .msgFilterBar {
+  margin-top: 4px !important;
+  margin-bottom: 8px !important;
+  padding-bottom: 8px !important;
+}
+.msgHubPage:not(.msgHubChatOpen) .msgFilterChip {
+  min-height: 37px !important;
+  padding: 6px 8px !important;
+  font-size: 12px !important;
+}
+.msgHubPage:not(.msgHubChatOpen) .msgHubBody {
+  margin-top: 4px !important;
+  padding-top: 6px !important;
+}
+.msgHubPage:not(.msgHubChatOpen) .msgChatRow {
+  min-height: 68px !important;
+  margin: 5px 9px !important;
+  padding: 8px 10px !important;
+  gap: 10px !important;
+  border-radius: 16px !important;
+}
+.msgHubPage:not(.msgHubChatOpen) .msgHubAvatar {
+  width: 46px !important;
+  height: 46px !important;
+  flex-basis: 46px !important;
+}
+.msgHubPage:not(.msgHubChatOpen) .msgChatName {
+  font-size: 14px !important;
+  line-height: 1.2 !important;
+}
+.msgHubPage:not(.msgHubChatOpen) .msgChatPreview {
+  margin-top: 4px !important;
+  font-size: 11px !important;
+}
+@media (max-width: 480px) {
+  .msgHubPage:not(.msgHubChatOpen) .msgHubHeader {
+    margin-top: 22px !important;
+    padding: 12px 7vw !important;
+  }
+  .msgHubPage:not(.msgHubChatOpen) .msgTabBar {
+    margin-top: 8px !important;
+    margin-bottom: 8px !important;
+  }
+  .msgHubPage:not(.msgHubChatOpen) .msgChatRow {
+    min-height: 64px !important;
+    padding: 7px 9px !important;
+  }
+  .msgHubPage:not(.msgHubChatOpen) .msgHubAvatar {
+    width: 44px !important;
+    height: 44px !important;
+    flex-basis: 44px !important;
+  }
+}
