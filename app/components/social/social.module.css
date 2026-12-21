@@ -7161,7 +7161,8 @@
   background: linear-gradient(135deg, rgba(40,185,232,.94) 0%, rgba(128,98,232,.96) 58%, rgba(164,79,231,.96) 100%);
   box-shadow: 0 5px 22px rgba(87, 82, 210, .42), inset 0 1px 0 rgba(255,255,255,.28);
   pointer-events: none;
-  animation: explorePlaybackFeedback 700ms ease-out forwards;
+  /* Pause indicator stays visible until the user resumes playback. */
+  animation: none;
 }
 @keyframes explorePlaybackFeedback {
   0% { opacity: 0; scale: .78; }
