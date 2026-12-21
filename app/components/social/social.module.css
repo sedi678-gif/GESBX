@@ -6968,3 +6968,48 @@
   width: 21px;
   height: 21px;
 }
+
+
+/* Subtle gradient thread connector: links a reply to its parent comment. */
+.commentThread,
+.commentThreadHasReplies {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  width: 100%;
+}
+.commentThreadHasReplies::before {
+  content: "";
+  position: absolute;
+  z-index: 0;
+  left: 18px;
+  top: 42px;
+  bottom: 8px;
+  width: 2px;
+  border-radius: 999px;
+  background: linear-gradient(
+    to bottom,
+    rgba(40,185,232,0) 0%,
+    rgba(40,185,232,.30) 16%,
+    rgba(128,98,232,.62) 58%,
+    rgba(164,79,231,.20) 100%
+  );
+  pointer-events: none;
+}
+.commentThread > .commentItem,
+.commentThreadHasReplies > .commentItem {
+  position: relative;
+  z-index: 1;
+}
+.commentThread > .commentThread,
+.commentThread > .commentThreadHasReplies,
+.commentThreadHasReplies > .commentThread,
+.commentThreadHasReplies > .commentThreadHasReplies {
+  position: relative;
+  z-index: 1;
+}
+@media (max-width: 390px) {
+  .commentThreadHasReplies::before { left: 17px; }
+}
