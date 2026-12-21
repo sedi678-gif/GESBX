@@ -162,7 +162,7 @@ module.exports = async function socialLikes(req, res) {
     const profileId = String(body.userId || '').trim();
     const kind = String(body.kind || '');
     const targetId = String(body.targetId || '').trim();
-    if (!profileId || !['post', 'comment', 'comment-create', 'post-delete', 'comment-edit', 'comment-delete', 'comment-report', 'likes-recount'].includes(kind)
+    if (!profileId || !['post', 'comment', 'comment-create', 'post-delete', 'comment-edit', 'comment-delete', 'comment-report', 'comment-feature', 'likes-recount'].includes(kind)
       || (!['comment-create', 'likes-recount'].includes(kind) && !targetId)) {
       throw new ApiError(400, 'LIKE_FIELDS_INVALID');
     }
