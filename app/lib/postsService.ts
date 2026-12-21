@@ -1242,12 +1242,11 @@ async function runOwnedSocialAction(
     const messages: Record<string, string> = {
       POST_NOT_FOUND: 'Paylaşım tapılmadı.',
       COMMENT_NOT_FOUND: 'Şərh tapılmadı.',
-      POST_OWNER_REQUIRED: 'Bu paylaşımı silmək icazəniz yoxdur.',
+      POST_OWNER_REQUIRED: 'Yalnız paylaşım müəllifi bu əməliyyatı edə bilər.',
       COMMENT_OWNER_REQUIRED: 'Yalnız öz şərhinizi dəyişə və ya silə bilərsiniz.',
       PROFILE_ACCOUNT_MISMATCH: 'Profil bu hesaba bağlı deyil. Yenidən daxil olun.',
       COMMENT_FIELDS_INVALID: 'Şərh boş ola bilməz və 500 simvoldan uzun ola bilməz.',
       REPORT_FIELDS_INVALID: 'Şikayət səbəbini yazın.',
-      POST_OWNER_REQUIRED: 'Bu seçim yalnız paylaşım müəllifinə açıqdır.',
       COMMENT_FEATURE_ROOT_ONLY: 'Yalnız əsas şərhləri seçmək mümkündür.',
     };
     throw new Error(messages[String(payload.error || '')] || 'Əməliyyat yerinə yetirilmədi. Bir az sonra yenidən yoxlayın.');
