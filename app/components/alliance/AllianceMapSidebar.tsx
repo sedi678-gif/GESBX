@@ -41,6 +41,7 @@ export default function AllianceMapSidebar() {
       <div className={styles.allianceMapSidebarHead}>
         <div className={styles.allianceMapSidebarTitleBlock}>
           <div className={styles.allianceMapSidebarTitleRow}>
+            {activeAlliance ? <AllianceIconPicker /> : null}
             <h1 className={styles.allianceMapSidebarTitle}>{hubVisuals.allianceName}</h1>
             {activeAlliance ? (
               <button
@@ -53,7 +54,6 @@ export default function AllianceMapSidebar() {
                 <Pencil size={14} />
               </button>
             ) : null}
-            {activeAlliance ? <AllianceIconPicker /> : null}
           </div>
           {activeAlliance ? (
             <p className={styles.allianceMapSidebarMeta}>
