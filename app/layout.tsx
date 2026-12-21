@@ -5,6 +5,7 @@ import { SettingsProvider } from '@/context/SettingsContext';
 import AppShell from '@/app/components/AppShell';
 import AppBrainProvider from '@/app/components/AppBrainProvider';
 import { ThemeInitScript } from '@/app/components/ThemeInitScript';
+import { AppConfirmProvider } from '@/context/AppConfirmContext';
 
 export const viewport: Viewport = {
   width: 'device-width',
@@ -38,13 +39,15 @@ export default function RootLayout({
     <html lang="az" suppressHydrationWarning>
       <body className="antialiased">
         <ThemeInitScript />
-        <UserProvider>
-          <SettingsProvider>
-            <AppBrainProvider>
-              <AppShell>{children}</AppShell>
-            </AppBrainProvider>
-          </SettingsProvider>
-        </UserProvider>
+        <AppConfirmProvider>
+          <UserProvider>
+            <SettingsProvider>
+              <AppBrainProvider>
+                <AppShell>{children}</AppShell>
+              </AppBrainProvider>
+            </SettingsProvider>
+          </UserProvider>
+        </AppConfirmProvider>
         <div id="call-overlay-root" aria-hidden="true" />
       </body>
     </html>
