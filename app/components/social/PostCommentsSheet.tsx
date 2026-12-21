@@ -60,8 +60,11 @@ export default function PostCommentsSheet(props: PostCommentsSheetProps) {
   }, [postId, currentUserId]);
 
   useEffect(() => {
-    if (replyTo) commentInputRef.current?.focus();
-  }, [replyTo]);
+    if (replyTo || editingComment) {
+      commentInputRef.current?.focus();
+      commentInputRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+  }, [replyTo, editingComment]);
 
   useEffect(() => {
     if (!open || !postId) return;
@@ -218,7 +221,7 @@ export default function PostCommentsSheet(props: PostCommentsSheetProps) {
             {activeCommentMenu === comment.id && (
               <div className={styles.commentContextMenu} role="menu" aria-label="Şərh seçimləri">
                 {comment.userId === currentUserId ? <>
-                  <button type="button" role="menuitem" onClick={() => { setActiveCommentMenu(null); setEditingComment(comment); setReplyTo(null); setText(comment.text); setError(''); }}>Redaktə et</button>
+                  <button type="button" role="menuitem" onClick={() => { setActiveCommentMenu(null); setReplyTo(null); setText(comment.text); setError(''); setEditingComment(comment); }}>Redaktə et</button>
                   <button type="button" role="menuitem" className={styles.commentContextDanger} onClick={async () => { setActiveCommentMenu(null); try { await deleteOwnPostComment(comment.id, currentUserId); } catch (err) { setError(err instanceof Error ? err.message : 'Şərh silinmədi.'); } }}>Sil</button>
                 </> : <button type="button" role="menuitem" onClick={async () => { setActiveCommentMenu(null); const reason = window.prompt('Şikayət səbəbini yazın:'); if (!reason?.trim()) return; try { await reportPostComment(comment.id, currentUserId, reason); alert('Şikayət göndərildi.'); } catch (err) { setError(err instanceof Error ? err.message : 'Şikayət göndərilmədi.'); } }}>Şikayət et</button>}
               </div>
@@ -305,7 +308,7 @@ export default function PostCommentsSheet(props: PostCommentsSheetProps) {
           {editingComment && (
             <div className={styles.replyingToBar}>
               <span className={styles.replyingToName}>Şərhi düzəlt</span>
-              <button type="button" onClick={() => { setEditingComment(null); setText(''); }}>Ləğv et ✕</button>
+              <button type="button" onClick={() => { setEditingComment(null); setText(''); setError(''); }}>Ləğv et ✕</button>
             </div>
           )}
           <div className={styles.commentComposerRow}>
