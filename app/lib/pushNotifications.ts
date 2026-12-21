@@ -4,7 +4,7 @@ import { Capacitor, registerPlugin } from '@capacitor/core';
 import { ensureFirebaseAuth } from './firebaseAuth';
 import { apiBaseUrl } from '@/firebase';
 
-const PUSH_API = apiBaseUrl + '/api/paypal';
+const PUSH_API = apiBaseUrl + '/api/push-notifications';
 
 // Avoid writing the same FCM token to Firestore on every app focus/resume.
 // A rotated token naturally misses this cache and is registered immediately.
@@ -65,7 +65,7 @@ export async function registerNativePushDevice(
 
   const user = await ensureFirebaseAuth();
   if (!user) return false;
-  const response = await fetch(PUSH_API + '?handler=push-register', {
+  const response = await fetch(PUSH_API + '?action=register', {
     method: 'POST',
     headers: {
       Authorization: `Bearer ${await user.getIdToken()}`,
@@ -105,7 +105,7 @@ export async function sendPushNotification(input: {
   for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
     let response: Response;
     try {
-      response = await fetch(PUSH_API + '?handler=push-send', {
+      response = await fetch(PUSH_API + '?action=send', {
         method: 'POST',
         headers: { Authorization: 'Bearer ' + await user.getIdToken(), 'Content-Type': 'application/json' },
         body: requestBody,
@@ -155,7 +155,7 @@ export interface AppNotification {
 async function authenticatedPushRequest(path: string, profileId: string, method: 'GET' | 'POST', body?: Record<string, unknown>) {
   const user = await ensureFirebaseAuth();
   if (!user) throw new Error('Bildirişləri görmək üçün Firebase sessiyası lazımdır.');
-  const url = PUSH_API + '?handler=' + encodeURIComponent(path) + (method === 'GET' ? '&profileId=' + encodeURIComponent(profileId) : '');
+  const url = PUSH_API + '?action=' + encodeURIComponent(path) + (method === 'GET' ? '&profileId=' + encodeURIComponent(profileId) : '');
   return fetch(url, {
     method,
     headers: { Authorization: 'Bearer ' + await user.getIdToken(), 'Content-Type': 'application/json' },
@@ -165,7 +165,7 @@ async function authenticatedPushRequest(path: string, profileId: string, method:
 }
 
 export async function fetchNotificationInbox(profileId: string): Promise<AppNotification[]> {
-  const response = await authenticatedPushRequest('push-inbox', profileId, 'GET');
+  const response = await authenticatedPushRequest('inbox', profileId, 'GET');
   const payload = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(String(payload.error || 'PUSH_INBOX_FAILED'));
   return Array.isArray(payload.notifications) ? payload.notifications as AppNotification[] : [];
@@ -173,7 +173,7 @@ export async function fetchNotificationInbox(profileId: string): Promise<AppNoti
 
 export async function markNotificationsRead(profileId: string, notificationIds: string[]): Promise<void> {
   if (!notificationIds.length) return;
-  const response = await authenticatedPushRequest('push-read', profileId, 'POST', { notificationIds });
+  const response = await authenticatedPushRequest('read', profileId, 'POST', { notificationIds });
   if (!response.ok) {
     const payload = await response.json().catch(() => ({}));
     throw new Error(String(payload.error || 'PUSH_MARK_READ_FAILED'));

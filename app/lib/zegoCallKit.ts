@@ -79,7 +79,7 @@ const mediaTokenCache = new Map<string, { promise: Promise<string>; expiresAt: n
 // ZEGO ZIM user registration is persistent. Cache successful registrations so
 // every call does not wait for another Firebase -> Vercel -> ZEGO round trip.
 const inviteeRegistrationPromises = new Map<string, Promise<void>>();
-const ZEGO_SERVER_API = `${apiBaseUrl}/api/paypal`;
+const ZEGO_SERVER_API = `${apiBaseUrl}/api/zego`;
 
 function inviteeRegistrationCacheKey(appUserId: string): string {
   return `gesbx_zego_registered_v1:${getZegoAppId()}:${toZegoUserId(appUserId)}`;
@@ -236,7 +236,7 @@ async function fetchZegoTokenFromServer(input: {
     if (!user) throw new Error('Firebase istifadəçi sessiyası tapılmadı.');
     const idToken = await user.getIdToken();
     const zimLogin = !input.roomId;
-    const response = await fetch(`${ZEGO_SERVER_API}?handler=zego-token`, {
+    const response = await fetch(`${ZEGO_SERVER_API}/token`, {
       method: 'POST',
       headers: {
         Authorization: `Bearer ${idToken}`,
@@ -1030,7 +1030,7 @@ async function ensureZegoInviteeRegistered(
     const user = auth.currentUser;
     if (!user) throw new Error('Firebase istifadəçi sessiyası tapılmadı.');
     const idToken = await user.getIdToken();
-    const response = await fetch(`${ZEGO_SERVER_API}?handler=zego-register-user`, {
+    const response = await fetch(`${ZEGO_SERVER_API}/register-user`, {
       method: 'POST',
       headers: {
         Authorization: `Bearer ${idToken}`,

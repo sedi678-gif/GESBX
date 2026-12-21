@@ -66,12 +66,12 @@ export function listenAccountStatus(
 
 export async function freezeOwnAccount(userId: string): Promise<void> {
   if (!isRealAccountId(userId)) throw new Error('Hesab tapılmadı');
-  await callSecureApi<{ action: string }, { frozen: boolean }>('/api/paypal?handler=account-lifecycle', 'accountLifecycle', { action: 'freeze' });
+  await callSecureApi<{ action: string }, { frozen: boolean }>('/api/account-lifecycle', 'accountLifecycle', { action: 'freeze' });
 }
 
 export async function unfreezeOwnAccount(userId: string): Promise<void> {
   if (!isRealAccountId(userId)) throw new Error('Hesab tapılmadı');
-  await callSecureApi<{ action: string }, { frozen: boolean }>('/api/paypal?handler=account-lifecycle', 'accountLifecycle', { action: 'unfreeze' });
+  await callSecureApi<{ action: string }, { frozen: boolean }>('/api/account-lifecycle', 'accountLifecycle', { action: 'unfreeze' });
 }
 
 export function clearLocalAccountSession() {
@@ -91,6 +91,6 @@ export async function deleteOwnAccount(userId: string): Promise<void> {
   if (!auth.currentUser || auth.currentUser.isAnonymous) {
     throw new Error('Hesab silmək üçün e-poçt hesabına daxil olun.');
   }
-  await callSecureApi<{ action: string }, { deleted: boolean }>('/api/paypal?handler=account-lifecycle', 'accountLifecycle', { action: 'delete' });
+  await callSecureApi<{ action: string }, { deleted: boolean }>('/api/account-lifecycle', 'accountLifecycle', { action: 'delete' });
   clearLocalAccountSession();
 }

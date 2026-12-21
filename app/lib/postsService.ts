@@ -793,7 +793,7 @@ export async function reconcileUserLikesReceived(userId: string): Promise<number
   if (!userId) return 0;
   const firebaseUser = await ensureFirebaseAuth();
   if (!firebaseUser || firebaseUser.isAnonymous) return 0;
-  const response = await fetch(`${apiBaseUrl}/api/paypal?handler=social-likes`, {
+  const response = await fetch(`${apiBaseUrl}/api/social-likes`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
@@ -904,7 +904,7 @@ async function sendSocialLikeRequest(
     throw new Error('Bəyənmək üçün qeydiyyatdan keçmiş hesaba daxil olun.');
   }
   const token = await firebaseUser.getIdToken();
-  const response = await fetch(`${apiBaseUrl}/api/paypal?handler=social-likes`, {
+  const response = await fetch(`${apiBaseUrl}/api/social-likes`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
@@ -1115,7 +1115,7 @@ export async function addPostComment(
     throw new Error('Şərh yazmaq üçün qeydiyyatdan keçmiş hesaba daxil olun.');
   }
   const token = await firebaseUser.getIdToken();
-  const response = await fetch(`${apiBaseUrl}/api/paypal?handler=social-likes`, {
+  const response = await fetch(`${apiBaseUrl}/api/social-likes`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
     body: JSON.stringify({
@@ -1229,7 +1229,7 @@ async function runOwnedSocialAction(
   if (!firebaseUser || firebaseUser.isAnonymous) {
     throw new Error('Bu əməliyyat üçün qeydiyyatdan keçmiş hesaba daxil olun.');
   }
-  const response = await fetch(`${apiBaseUrl}/api/paypal?handler=social-likes`, {
+  const response = await fetch(`${apiBaseUrl}/api/social-likes`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',

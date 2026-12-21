@@ -70,7 +70,7 @@ export async function privateMessagesRequest<T = any>(
 ): Promise<T> {
   const user = await ensureFirebaseAuth();
   if (!user || user.isAnonymous) throw new Error('Mesaj serverinə qoşulmaq üçün qeydiyyatdan keçmiş hesaba daxil olun.');
-  const params = new URLSearchParams({ handler: 'messages', action, profileId: String(profileId) });
+  const params = new URLSearchParams({ action, profileId: String(profileId) });
   if (method === 'GET') {
     Object.entries(payload).forEach(([key, value]) => {
       if (value !== undefined && value !== null) params.set(key, String(value));
@@ -80,7 +80,7 @@ export async function privateMessagesRequest<T = any>(
 
   const send = async (forceRefresh: boolean) => {
     const token = await user.getIdToken(forceRefresh);
-    return fetch(`/api/paypal?${params.toString()}`, {
+    return fetch(`/api/messages?${params.toString()}`, {
       method,
       headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
       body,
