@@ -2198,9 +2198,9 @@ function ProfilePageContent() {
                         onClick={() => setPostPreviewMuted((muted) => !muted)}
                         aria-label={postPreviewMuted ? 'Videonun səsini aç' : 'Videonu səssiz et'}
                         title={postPreviewMuted ? 'Səsi aç' : 'Səsi bağla'}
-                        style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: 34, height: 30, margin: '7px auto 0', padding: 0, border: '1px solid rgba(167, 139, 250, .38)', borderRadius: 10, background: 'rgba(91, 75, 145, .30)', color: '#e5e7ff', cursor: 'pointer' }}
+                        style={{ position: 'absolute', top: 12, right: 12, zIndex: 2, display: 'grid', placeItems: 'center', width: 40, height: 40, padding: 0, border: '1px solid rgba(167, 139, 250, .62)', borderRadius: '50%', background: 'linear-gradient(135deg, rgba(40, 185, 232, .94), rgba(128, 98, 232, .96), rgba(164, 79, 231, .94))', color: '#fff', cursor: 'pointer', boxShadow: '0 3px 14px rgba(20, 18, 55, .42)' }}
                       >
-                        <svg aria-hidden="true" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+                        <svg aria-hidden="true" viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
                           <path d="M11 5 6 9H3v6h3l5 4V5Z" />
                           {postPreviewMuted ? <><path d="m16 9 5 6" /><path d="m21 9-5 6" /></> : <><path d="M15.5 8.5a5 5 0 0 1 0 7" /><path d="M18.5 5.5a9 9 0 0 1 0 13" /></>}
                         </svg>
