@@ -408,14 +408,14 @@ export default function ExplorePageClient() {
             if (!video) return;
             if (video.paused) {
               void video.play().then(() => {
-                setPlaybackFeedback('play');
+                if (playbackFeedbackTimer.current) clearTimeout(playbackFeedbackTimer.current);
+                setPlaybackFeedback(null);
               }).catch((error) => console.warn('[Explore] playback could not start:', error));
             } else {
               video.pause();
+              if (playbackFeedbackTimer.current) clearTimeout(playbackFeedbackTimer.current);
               setPlaybackFeedback('pause');
             }
-            if (playbackFeedbackTimer.current) clearTimeout(playbackFeedbackTimer.current);
-            playbackFeedbackTimer.current = setTimeout(() => setPlaybackFeedback(null), 700);
           }, 320);
         }
       }
