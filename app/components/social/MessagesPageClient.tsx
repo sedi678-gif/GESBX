@@ -447,6 +447,7 @@ export default function MessagesPageClient() {
   const chatSwipeStartRef = useRef<{ id: string; x: number; width: number } | null>(null);
   const [callFriends, setCallFriends] = useState<AppUserProfile[]>([]);
   const [listSearch, setListSearch] = useState('');
+  const [listFilter, setListFilter] = useState<'all' | 'unread' | 'online'>('all');
   const [showArchived, setShowArchived] = useState(false);
   const [isAndroidApp, setIsAndroidApp] = useState(false);
 
@@ -1610,6 +1611,8 @@ export default function MessagesPageClient() {
   );
   const mainChats = chats.filter((c) => {
     if (isBlocked(blockedIds, c.id)) return false;
+    if (listFilter === 'unread' && !(c.unreadCount && c.unreadCount > 0 && c.lastMessageSenderId !== String(myId))) return false;
+    if (listFilter === 'online' && !c.isOnline) return false;
     if (listSearch.trim()) {
       const q = listSearch.toLowerCase();
       return c.name.toLowerCase().includes(q) || c.username.toLowerCase().includes(q);
@@ -2092,12 +2095,27 @@ export default function MessagesPageClient() {
             ))}
           </div>
           {inboxTab !== 'calls' ? (
-            <input
-              className={styles.msgSearchInput}
-              placeholder="Axtar..."
-              value={listSearch}
-              onChange={(e) => setListSearch(e.target.value)}
-            />
+            <>
+              <input
+                className={styles.msgSearchInput}
+                placeholder="Söhbətlərdə axtar..."
+                value={listSearch}
+                onChange={(e) => setListSearch(e.target.value)}
+              />
+              <div className={styles.msgFilterBar} role="group" aria-label="Söhbət filtrləri">
+                {([{ id: 'all', label: 'Hamısı' }, { id: 'unread', label: 'Oxunmamış' }, { id: 'online', label: 'Onlayn' }] as const).map((filter) => (
+                  <button
+                    key={filter.id}
+                    type="button"
+                    className={`${styles.msgFilterChip} ${listFilter === filter.id ? styles.msgFilterChipActive : ''}`}
+                    onClick={() => setListFilter(filter.id)}
+                    aria-pressed={listFilter === filter.id}
+                  >
+                    {filter.label}
+                  </button>
+                ))}
+              </div>
+            </>
           ) : null}
         </>
       )}
