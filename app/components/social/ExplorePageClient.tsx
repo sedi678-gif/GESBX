@@ -263,6 +263,16 @@ export default function ExplorePageClient() {
   };
 
   useEffect(() => {
+    // A playback icon belongs only to the video where the tap happened.
+    // Clear it immediately when the user swipes to another video or post.
+    if (playbackFeedbackTimer.current) {
+      clearTimeout(playbackFeedbackTimer.current);
+      playbackFeedbackTimer.current = null;
+    }
+    setPlaybackFeedback(null);
+  }, [media?.id]);
+
+  useEffect(() => {
     setCaptionExpanded(false);
   }, [media?.id]);
 
