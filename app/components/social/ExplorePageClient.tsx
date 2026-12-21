@@ -243,6 +243,7 @@ export default function ExplorePageClient() {
       return;
     }
     const wasFollowing = isFollowingAuthor;
+    if (wasFollowing && !(await confirmAction(`${current.userName} istifadəçisini izləmədən çıxarmaq istəyirsiniz?`, { title: 'İzləmədən çıx', confirmLabel: 'Bəli' }))) return;
     setFollowBusy(true);
     setIsFollowingAuthor(!wasFollowing);
     try {
