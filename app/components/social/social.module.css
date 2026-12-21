@@ -7144,26 +7144,31 @@
 }
 
 
-/* Branded play/pause control for Explore videos. */
-.videoPlaybackControl {
+/* Brief branded playback feedback, shown only after tapping a video. */
+.videoPlaybackFeedback {
   position: absolute;
   z-index: 12;
   left: 50%;
   top: 50%;
-  transform: translate(-50%, -50%);
-  width: 58px;
-  height: 58px;
+  width: 70px;
+  height: 70px;
   display: grid;
   place-items: center;
-  padding: 0;
-  border: 1px solid rgba(190, 190, 255, .72);
+  transform: translate(-50%, -50%);
+  border: 1px solid rgba(190, 190, 255, .62);
   border-radius: 50%;
   color: #fff;
-  background: linear-gradient(135deg, #28b9e8 0%, #8062e8 58%, #a44fe7 100%);
+  background: linear-gradient(135deg, rgba(40,185,232,.94) 0%, rgba(128,98,232,.96) 58%, rgba(164,79,231,.96) 100%);
   box-shadow: 0 5px 22px rgba(87, 82, 210, .42), inset 0 1px 0 rgba(255,255,255,.28);
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
+  pointer-events: none;
+  animation: explorePlaybackFeedback 700ms ease-out forwards;
 }
-.videoPlaybackControl:active {
-  transform: translate(-50%, -50%) scale(.94);
+@keyframes explorePlaybackFeedback {
+  0% { opacity: 0; scale: .78; }
+  18% { opacity: 1; scale: 1; }
+  68% { opacity: 1; scale: 1; }
+  100% { opacity: 0; scale: .92; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .videoPlaybackFeedback { animation-duration: 450ms; }
 }
