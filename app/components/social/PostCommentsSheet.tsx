@@ -44,6 +44,7 @@ export default function PostCommentsSheet(props: PostCommentsSheetProps) {
   const [likeBusy, setLikeBusy] = useState<string | null>(null);
   const [activeCommentMenu, setActiveCommentMenu] = useState<string | null>(null);
   const commentHoldTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const commentInputRef = useRef<HTMLInputElement | null>(null);
   const likeActionAtRef = useRef<Record<string, number>>({});
   const pendingCommentLikesRef = useRef<Set<string>>(new Set());
 
@@ -55,6 +56,10 @@ export default function PostCommentsSheet(props: PostCommentsSheetProps) {
   useEffect(() => {
     setLikes({});
   }, [postId, currentUserId]);
+
+  useEffect(() => {
+    if (replyTo) commentInputRef.current?.focus();
+  }, [replyTo]);
 
   useEffect(() => {
     if (!open || !postId) return;
@@ -267,7 +272,7 @@ export default function PostCommentsSheet(props: PostCommentsSheetProps) {
             {currentUserAvatar
               ? <img src={currentUserAvatar} alt="" className={styles.commentComposerAvatar} />
               : <div className={styles.commentComposerAvatarFallback}>{(currentUserName || 'S').charAt(0).toUpperCase()}</div>}
-            <input type="text" value={text} onChange={(e) => setText(e.target.value)} placeholder={editingComment ? 'Şərhi düzəlt...' : replyTo ? 'Cavabını yaz...' : 'Şərh yaz...'} className={styles.commentInput} maxLength={500} disabled={loading} />
+            <input ref={commentInputRef} type="text" value={text} onChange={(e) => setText(e.target.value)} placeholder={editingComment ? 'Şərhi düzəlt...' : replyTo ? 'Cavabını yaz...' : 'Şərh yaz...'} className={styles.commentInput} maxLength={500} disabled={loading} />
             <button type="submit" className={styles.commentSubmit} aria-label={editingComment ? 'Yadda saxla' : replyTo ? 'Cavabı göndər' : 'Şərhi göndər'} title={editingComment ? 'Yadda saxla' : replyTo ? 'Cavabı göndər' : 'Şərhi göndər'} disabled={loading || !text.trim()}>{loading ? '…' : '➤'}</button>
           </div>
         </form>
