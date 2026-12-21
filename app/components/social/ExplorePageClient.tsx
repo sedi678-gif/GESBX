@@ -897,6 +897,7 @@ playsInline
         open={commentsOpen}
         postId={commentPostId}
         postTitle={commentPostTitle}
+        postOwnerId={current?.userId}
         onClose={closeComments}
         currentUserId={myId}
         currentUserName={displayName}
