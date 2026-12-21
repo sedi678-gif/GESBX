@@ -409,7 +409,8 @@ export default function ExplorePageClient() {
             if (video.paused) {
               void video.play().then(() => {
                 if (playbackFeedbackTimer.current) clearTimeout(playbackFeedbackTimer.current);
-                setPlaybackFeedback(null);
+                setPlaybackFeedback('play');
+                playbackFeedbackTimer.current = setTimeout(() => setPlaybackFeedback(null), 900);
               }).catch((error) => console.warn('[Explore] playback could not start:', error));
             } else {
               video.pause();
