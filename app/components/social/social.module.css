@@ -7068,3 +7068,29 @@
   font-weight: 800;
   font-variant-numeric: tabular-nums;
 }
+
+
+/* Müəllifin seçdiyi şərhlər üçün GESBX gradient vurğusu. */
+.commentAuthorSelected {
+  position: relative;
+  padding: 9px 10px !important;
+  margin: 3px 0;
+  border: 1px solid transparent;
+  border-radius: 13px;
+  background: linear-gradient(rgba(24, 29, 54, .94), rgba(24, 29, 54, .94)) padding-box,
+    linear-gradient(110deg, #28b9e8, #8062e8, #a44fe7) border-box;
+  box-shadow: 0 0 13px rgba(128, 98, 232, .12);
+}
+.commentAuthorChoiceBadge {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  justify-self: start;
+  margin-top: 1px;
+  padding: 2px 7px;
+  border-radius: 20px;
+  color: #d9d0ff;
+  background: linear-gradient(100deg, rgba(40,185,232,.16), rgba(128,98,232,.2), rgba(164,79,231,.18));
+  border: 1px solid rgba(150,125,235,.34);
+  font-size: 9px;
+  font-weight: 800;
+}
