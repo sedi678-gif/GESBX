@@ -122,7 +122,6 @@ export default function GemMatchPractice({ open, onClose }: { open: boolean; onC
   const [finished, setFinished] = useState(false);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const aiRef = useRef<ReturnType<typeof setInterval> | null>(null);
-  const playerIds = selected;
   const aiIds = useMemo(() => CARDS.filter((c) => !selected.includes(c.id)).slice(0, 5).map((c) => c.id), [selected]);
 
   const reset = useCallback(() => {
@@ -301,7 +300,7 @@ export default function GemMatchPractice({ open, onClose }: { open: boolean; onC
         <div className={styles.gemBattleTop}>
           <div className={styles.gemPlayerIdentity}>
             <span className={styles.gemAvatar}>{aiName.slice(0, 1)}</span>
-            <div><b>{aiName}</b><small>AI rəqib · {activeAlliance?.name || 'İttifaqsız'}</small><strong>{aiXP.toLocaleString('en-US')} XP</strong><small className={styles.gemPlayerTimer + (aiSeconds <= 10 ? ' ' + styles.gemClockUrgent : '')}>Vaxt: {fmt(Math.floor(aiSeconds / 60))}:{fmt(aiSeconds % 60)}</small></div>
+            <div><b>{aiName}</b><small>Süni rəqib · GESBIX</small><strong>{aiXP.toLocaleString('en-US')} XP</strong><small className={styles.gemPlayerTimer + (aiSeconds <= 10 ? ' ' + styles.gemClockUrgent : '')}>Vaxt: {fmt(Math.floor(aiSeconds / 60))}:{fmt(aiSeconds % 60)}</small></div>
           </div>
         </div>
         {renderCards(aiIds, aiBars, 'ai')}
