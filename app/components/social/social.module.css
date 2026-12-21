@@ -3970,6 +3970,15 @@
   animation: videoPlaybackFeedbackIn .75s ease-out both;
 }
 
+.videoPlaybackFeedbackPause {
+  animation: none;
+  opacity: 1;
+}
+
+.videoPlaybackFeedbackPlay {
+  animation: videoPlaybackFeedbackIn .9s ease-out both;
+}
+
 .videoPlaybackFeedback svg {
   display: block;
   filter: drop-shadow(0 2px 5px rgba(0, 0, 0, .35));
