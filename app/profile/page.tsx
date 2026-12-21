@@ -319,7 +319,6 @@ function ProfileBootSkeleton() {
 }
 
 export default function ProfilePage() {
-  const confirmAction = useAppConfirm();
   return (
     <Suspense fallback={<ProfileBootSkeleton />}>
       <ProfilePageContent />
@@ -328,6 +327,7 @@ export default function ProfilePage() {
 }
 
 function ProfilePageContent() {
+  const confirmAction = useAppConfirm();
   const searchParams = useSearchParams();
   const viewUserId = searchParams.get('user');
   const viewPostId = searchParams.get('post');
@@ -962,6 +962,10 @@ function ProfilePageContent() {
       setWithdrawMessage('Minimum çıxarış məbləği 10 AZN-dir.');
       return;
     }
+    if (!(await confirmAction(
+      `${amount} AZN məbləğində çıxarış sorğusu yaratmaq istəyirsiniz? Məbləğ balansdan ayrılacaq və sorğu 48 saatlıq yoxlamaya keçəcək.`,
+      { title: 'Pul çıxarışını təsdiqlə', confirmLabel: 'Sorğu yarat' },
+    ))) return;
     setWithdrawBusy(true);
     setWithdrawMessage('');
     try {
