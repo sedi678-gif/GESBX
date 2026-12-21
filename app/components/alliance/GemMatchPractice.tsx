@@ -113,7 +113,6 @@ export default function GemMatchPractice({ open, onClose }: { open: boolean; onC
   const [playerSeconds, setPlayerSeconds] = useState(120);
   const [aiSeconds, setAiSeconds] = useState(120);
   const [selectedCell, setSelectedCell] = useState<number | null>(null);
-  const [playerBusyUntil, setPlayerBusyUntil] = useState(0);
   const [aiBusyUntil, setAiBusyUntil] = useState(0);
   const [smokeUntil, setSmokeUntil] = useState(0);
   const [spyUntil, setSpyUntil] = useState(0);
@@ -131,7 +130,7 @@ export default function GemMatchPractice({ open, onClose }: { open: boolean; onC
   const reset = useCallback(() => {
     setStarted(false); setFinished(false); setPlayerSeconds(120); setAiSeconds(120); setPlayerXP(0); setAiXP(0);
     setPlayerBars({}); setAiBars({}); setPlayerBoard([]); setAiBoard([]); setSelectedCell(null);
-    setPlayerBusyUntil(0); setAiBusyUntil(0); setSmokeUntil(0); setSpyUntil(0); setDoubleUntil(0);
+    setAiBusyUntil(0); setSmokeUntil(0); setSpyUntil(0); setDoubleUntil(0);
     setWireColumn(null); setWireUntil(0); setNotice(''); setChoiceCard(null);
   }, []);
 
@@ -181,7 +180,7 @@ export default function GemMatchPractice({ open, onClose }: { open: boolean; onC
   }, [doubleUntil]);
 
   const playerMove = (index: number) => {
-    if (!started || finished || Date.now() < playerBusyUntil || (wireColumn === index % SIZE && Date.now() < wireUntil)) return;
+    if (!started || finished || (wireColumn === index % SIZE && Date.now() < wireUntil)) return;
     if (selectedCell === null) { setSelectedCell(index); return; }
     const prev = selectedCell; setSelectedCell(null);
     if (Math.abs(Math.floor(prev / SIZE) - Math.floor(index / SIZE)) + Math.abs((prev % SIZE) - (index % SIZE)) !== 1) { setSelectedCell(index); return; }
@@ -231,7 +230,7 @@ export default function GemMatchPractice({ open, onClose }: { open: boolean; onC
         else setNotice('Joker: rəqibdə dolmuş bar yoxdur.'); break;
       }
       case 'wizard': setAiBoard(makeBoard(aiIds)); setNotice('Sehrbaz: rəqibin daşları qarışdırıldı.'); break;
-      case 'wire': setWireColumn(Math.floor(Math.random() * SIZE)); setWireUntil(Date.now() + 2000); setNotice('Tikanlı məftil: sənin seçdiyin sütun 2 saniyə bağlandı.'); break;
+      case 'wire': setAiBusyUntil(Date.now() + 3000); setNotice('Tikanlı məftil: rəqibin bir zolağı 3 saniyə bağlandı.'); break;
       case 'double': setDoubleUntil(Date.now() + 15000); setNotice('2X aktivdir: növbəti 15 saniyə XP ikiqatdır.'); break;
       case 'mirror': setPlayerSeconds((v) => v + 5); setNotice('Güzgü: sənə 5 saniyə əlavə olundu.'); break;
       case 'spy': setSpyUntil(Date.now() + 7000); setNotice('Casus: rəqibin kart barları 7 saniyə görünür.'); break;
@@ -262,7 +261,7 @@ export default function GemMatchPractice({ open, onClose }: { open: boolean; onC
           const def = gem ? CARDS.find((card) => card.id === gem.type) : undefined;
           return <button type="button" key={gem?.id ?? index} className={styles.gemStone + (side === 'player' && selectedCell === index ? ' ' + styles.gemStoneSelected : '')}
             style={{ '--gem-color': def?.color ?? '#64748b' } as CSSProperties}
-            onClick={() => side === 'player' && playerMove(index)} disabled={side === 'ai' || !started || finished || Date.now() < playerBusyUntil}>
+            onClick={() => side === 'player' && playerMove(index)} disabled={side === 'ai' || !started || finished}>
             <span>{def?.icon ?? '◆'}</span>
           </button>;
         })}
@@ -303,8 +302,6 @@ export default function GemMatchPractice({ open, onClose }: { open: boolean; onC
       </div> : <>
         <div className={styles.gemBattleTop}>
           <div className={styles.gemPlayerIdentity}>
-            {null}
-            {null}
             <span className={styles.gemAvatar}>{aiName.slice(0, 1)}</span>
             <div><b>{aiName}</b><small>AI rəqib · {activeAlliance?.name || 'İttifaqsız'}</small><strong>{aiXP.toLocaleString('en-US')} XP</strong><small className={styles.gemPlayerTimer + (aiSeconds <= 10 ? ' ' + styles.gemClockUrgent : '')}>Vaxt: {fmt(Math.floor(aiSeconds / 60))}:{fmt(aiSeconds % 60)}</small></div>
           </div>
