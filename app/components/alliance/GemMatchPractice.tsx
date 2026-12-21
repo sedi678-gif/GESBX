@@ -277,7 +277,7 @@ export default function GemMatchPractice({ open, onClose }: { open: boolean; onC
   const renderBoard = (board: Board, side: Side) => (
     <div className={styles.gemBoardWrap}>
       <div className={styles.gemBoard} aria-label={side === 'player' ? 'Sənin daşların' : 'AI daşları'} onPointerUp={side === 'player' ? finishBoardDrag : undefined}
-        onPointerCancel={side === 'player' ? finishBoardDrag : undefined}>
+        onPointerCancel={side === 'player' ? () => { dragStartRef.current = null; } : undefined}>
         {board.map((gem, index) => {
           const def = gem ? CARDS.find((card) => card.id === gem.type) : undefined;
           return <button type="button" key={gem?.id ?? index} className={styles.gemStone + (side === 'player' && selectedCell === index ? ' ' + styles.gemStoneSelected : '')}
@@ -285,6 +285,7 @@ export default function GemMatchPractice({ open, onClose }: { open: boolean; onC
             onPointerDown={side === 'player' ? (event) => {
               if (!started || finished || !gem) return;
               dragStartRef.current = index;
+              event.currentTarget.parentElement?.setPointerCapture?.(event.pointerId);
               event.preventDefault();
             } : undefined}
             style={{ '--gem-color': def?.color ?? '#64748b' } as CSSProperties}
