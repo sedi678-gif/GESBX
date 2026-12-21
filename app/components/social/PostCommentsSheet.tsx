@@ -135,9 +135,10 @@ export default function PostCommentsSheet(props: PostCommentsSheetProps) {
     const stats = likes[comment.id] || { count: 0, liked: false };
     // Cavabların da öz cavabları ola bilər: bütün səviyyələri göstər.
     const childComments = repliesByParent[comment.id] || [];
+    const replyIndent = Math.min(depth, 2) * 18;
     return (
       <React.Fragment key={comment.id}>
-        <div className={styles.commentItem} style={depth > 0 ? { marginLeft: Math.min(depth, 2) * 18, borderLeft: '1px solid rgba(125,112,220,.32)', paddingLeft: 9 } : undefined}>
+        <div className={styles.commentItem} style={depth > 0 ? { marginLeft: replyIndent, width: `calc(100% - ${replyIndent}px)`, boxSizing: 'border-box', borderLeft: '1px solid rgba(125,112,220,.32)', paddingLeft: 9 } : undefined}>
           {comment.userAvatar ? (
             <>
               <img src={comment.userAvatar} alt="" className={styles.commentAvatar}
