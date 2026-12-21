@@ -2,7 +2,7 @@
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
-import { addPostComment, listenPostComments, listenPostCommentLikes, togglePostCommentLike, editOwnPostComment, deleteOwnPostComment, reportPostComment, setPostCommentAuthorSelection } from '@/app/lib/postsService';
+import { addPostComment, listenPostComments, listenPostCommentLikes, togglePostCommentLike, editOwnPostComment, deleteOwnPostComment, reportPostComment } from '@/app/lib/postsService';
 import type { PostComment } from '@/app/lib/socialTypes';
 import styles from './social.module.css';
 
@@ -212,7 +212,6 @@ export default function PostCommentsSheet(props: PostCommentsSheetProps) {
             </div>
             {activeCommentMenu === comment.id && (
               <div className={styles.commentContextMenu} role="menu" aria-label="Şərh seçimləri">
-                {isPostOwner && !comment.parentCommentId && <button type="button" role="menuitem" onClick={async () => { setActiveCommentMenu(null); try { await setPostCommentAuthorSelection(comment.id, currentUserId, !comment.authorSelected); } catch (err) { setError(err instanceof Error ? err.message : 'Seçim yadda saxlanmadı.'); } }}>{comment.authorSelected ? 'Seçimlərdən çıxar' : 'Müəllifin seçimlərinə əlavə et'}</button>}
                 {comment.userId === currentUserId ? <>
                   <button type="button" role="menuitem" onClick={() => { setActiveCommentMenu(null); setEditingComment(comment); setReplyTo(null); setText(comment.text); setError(''); }}>Redaktə et</button>
                   <button type="button" role="menuitem" className={styles.commentContextDanger} onClick={async () => { setActiveCommentMenu(null); if (!window.confirm('Bu şərhi silmək istəyirsiniz?')) return; try { await deleteOwnPostComment(comment.id, currentUserId); } catch (err) { setError(err instanceof Error ? err.message : 'Şərh silinmədi.'); } }}>Sil</button>
@@ -263,7 +262,7 @@ export default function PostCommentsSheet(props: PostCommentsSheetProps) {
           {error && <div className={styles.commentsError}>{error}</div>}
           {roots.length === 0
             ? <div className={styles.commentsEmpty}>{activeTab === 'author'
-              ? (isPostOwner ? 'Seçmək istədiyiniz əsas şərhin menyusundan “Müəllifin seçimlərinə əlavə et” seçin.' : 'Paylaşım müəllifinin seçdiyi şərhlər burada görünəcək.')
+              ? ('Paylaşım müəllifinin bəyəndiyi şərhlər burada görünəcək.')
               : 'İlk şərhi sən yaz!'}</div>
             : roots.map((comment) => renderComment(comment))}
         </div>
