@@ -1171,6 +1171,7 @@ function ProfilePageContent() {
   const handleDeleteOwnPost = async (postId: string) => {
     const postToRestore = posts.find((post) => post.id === postId);
     if (!postToRestore) return;
+    if (!(await confirmAction('Bu paylaşımı silmək istəyirsiniz?', { danger: true, confirmLabel: 'Sil' }))) return;
 
     // Optimistic UI: paylaşımı server cavabını gözləmədən dərhal gizlət.
     setPosts((current) => current.filter((post) => post.id !== postId));
