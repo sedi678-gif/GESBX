@@ -2147,7 +2147,7 @@ export default function MessagesPageClient() {
                 mainChats.map((chat) => (
                   <div
                     key={chat.chatId}
-                    className={`${styles.msgChatRow} ${(chat.unreadCount || 0) > 0 ? styles.msgChatUnread : ""} ${selectedChat?.chatId === chat.chatId ? styles.msgChatActive : ""}`}
+                    className={`${styles.msgChatRow} ${(chat.unreadCount || 0) > 0 ? styles.msgChatUnread : ""} ${(selectedChat as ChatItem | null)?.chatId === chat.chatId ? styles.msgChatActive : ""}`}
                    
                     onTouchStart={(event) => {
                       const touch = event.touches[0];
