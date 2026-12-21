@@ -11,6 +11,9 @@ on:
       - 'public/alliance-icons/**'
       - 'public/Misir/**'
       - 'app/components/alliance/**'
+      - 'app/lib/**'
+      - 'api/**'
+      - 'services/**'
       - '.github/workflows/android-apk.yml'
 
 # Do not cancel a running build when the button is pressed again.
@@ -46,6 +49,14 @@ jobs:
           node --check api/post-media.js
           node --check api/admin-moderate-post.js
           node --check api/mint-mobile-app-check-token.js
+          node --check api/messages.js
+          node --check api/social-likes.js
+          node --check api/account-lifecycle.js
+          node --check api/push-notifications.js
+          node --check api/zego/token.js
+          node --check api/zego/register-user.js
+          node --check services/zegoTokenApi.js
+          node --check services/pushNotifications.js
           node --check services/apiSecurity.js
           node --check services/privateMessages.js
       - name: TypeScript check
