@@ -8503,3 +8503,84 @@
   transform: scale(1.08);
   transform-origin: center;
 }
+
+
+/* Alliance hub identity: emblem + compact stats on the left, larger name on the right. */
+.worldCastleHub .allianceHubIdentity {
+  display: grid;
+  grid-template-columns: 112px minmax(0, 1fr);
+  align-items: start;
+  gap: 12px;
+  width: 100%;
+}
+.worldCastleHub .allianceHubEmblemColumn {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+}
+.worldCastleHub .allianceHubNameColumn {
+  min-width: 0;
+  padding-top: 8px;
+}
+.worldCastleHub .allianceHubNameColumn .allianceMapSidebarTitleRow {
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-start;
+  gap: 5px;
+}
+.worldCastleHub .allianceHubNameColumn .allianceMapSidebarTitle {
+  font-size: clamp(18px, 5vw, 23px);
+  line-height: 1.12;
+  font-weight: 950;
+  overflow-wrap: anywhere;
+}
+.worldCastleHub .allianceHubNameColumn .allianceMapSidebarMeta {
+  margin-top: 7px;
+  font-size: 11px;
+}
+.worldCastleHub .allianceHubEmblemColumn .allianceIconHeadBtn {
+  width: 97px;
+  height: 97px;
+  margin: 0;
+  padding: 0;
+}
+.worldCastleHub .allianceHubEmblemColumn .allianceIconHeadImage {
+  width: 89px;
+  height: 89px;
+}
+.worldCastleHub .allianceHubStats {
+  display: flex;
+  width: 100%;
+  flex-direction: column;
+  gap: 5px;
+}
+.worldCastleHub .allianceHubStats span {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  padding: 4px 5px;
+  border: 1px solid rgba(147,197,253,.24);
+  border-radius: 7px;
+  background: rgba(2, 6, 23, .68);
+  box-shadow: inset 0 1px rgba(255,255,255,.05);
+}
+.worldCastleHub .allianceHubStats b {
+  color: #93c5fd;
+  font-size: 8px;
+  font-weight: 900;
+  letter-spacing: .04em;
+}
+.worldCastleHub .allianceHubStats strong {
+  color: #f8fafc;
+  font-size: 10px;
+  font-weight: 950;
+  text-align: right;
+  white-space: nowrap;
+}
+@media (max-width: 380px) {
+  .worldCastleHub .allianceHubIdentity { grid-template-columns: 104px minmax(0, 1fr); gap: 8px; }
+  .worldCastleHub .allianceHubEmblemColumn .allianceIconHeadBtn { width: 97px; height: 97px; }
+}
