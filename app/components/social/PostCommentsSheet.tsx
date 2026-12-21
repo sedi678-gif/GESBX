@@ -2,7 +2,7 @@
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
-import { addPostComment, listenPostComments, listenPostCommentLikes, togglePostCommentLike, editOwnPostComment, deleteOwnPostComment, reportPostComment } from '@/app/lib/postsService';
+import { addPostComment, listenPostComments, listenPostCommentLikes, togglePostCommentLike, editOwnPostComment, deleteOwnPostComment, reportPostComment, setPostCommentAuthorSelection } from '@/app/lib/postsService';
 import type { PostComment } from '@/app/lib/socialTypes';
 import styles from './social.module.css';
 
@@ -10,6 +10,7 @@ interface PostCommentsSheetProps {
   open: boolean;
   postId: string | null;
   postTitle?: string;
+  postOwnerId?: string;
   onClose: () => void;
   currentUserId: string;
   currentUserName: string;
@@ -32,7 +33,8 @@ function formatCommentAge(timestamp: number) {
 }
 
 export default function PostCommentsSheet(props: PostCommentsSheetProps) {
-  const { open, postId, onClose, currentUserId, currentUserName, currentUserAvatar } = props;
+  const { open, postId, postOwnerId, onClose, currentUserId, currentUserName, currentUserAvatar } = props;
+  const isPostOwner = Boolean(postOwnerId && currentUserId === postOwnerId);
   const [comments, setComments] = useState<PostComment[]>([]);
   const [activeTab, setActiveTab] = useState<'top' | 'new' | 'author'>('top');
   const [text, setText] = useState('');
@@ -80,7 +82,7 @@ export default function PostCommentsSheet(props: PostCommentsSheetProps) {
 
   const roots = useMemo(() => {
     const rootComments = comments.filter((comment) => !comment.parentCommentId);
-    if (activeTab === 'author') return [];
+    if (activeTab === 'author') return rootComments.filter((comment) => comment.authorSelected);
     return [...rootComments].sort((a, b) => activeTab === 'top'
       ? (likes[b.id]?.count || 0) - (likes[a.id]?.count || 0) || b.createdAt - a.createdAt
       : b.createdAt - a.createdAt);
@@ -145,7 +147,7 @@ export default function PostCommentsSheet(props: PostCommentsSheetProps) {
     const replyIndent = Math.min(depth, 2) * 18;
     return (
       <div key={comment.id} className={childComments.length ? styles.commentThreadHasReplies : styles.commentThread}>
-        <div className={styles.commentItem} style={depth > 0 ? { marginLeft: replyIndent, width: `calc(100% - ${replyIndent}px)`, boxSizing: 'border-box', paddingLeft: 9 } : undefined}>
+        <div className={styles.commentItem + (comment.authorSelected ? ' ' + styles.commentAuthorSelected : '')} style={depth > 0 ? { marginLeft: replyIndent, width: `calc(100% - ${replyIndent}px)`, boxSizing: 'border-box', paddingLeft: 9 } : undefined}>
           {comment.userAvatar ? (
             <>
               <img src={comment.userAvatar} alt="" className={styles.commentAvatar}
@@ -161,6 +163,7 @@ export default function PostCommentsSheet(props: PostCommentsSheetProps) {
             <div className={styles.commentMeta}>
               <Link className={styles.commentAuthor} href={`/profile?user=${encodeURIComponent(comment.userId)}`}>{comment.userName}</Link>
               <span className={styles.commentAge}>{formatCommentAge(comment.createdAt)}</span>
+              {comment.authorSelected && <span className={styles.commentAuthorChoiceBadge}>Müəllif seçimi</span>}
             </div>
             <div className={styles.commentText}
               onPointerDown={(event) => { if (event.pointerType === 'mouse' && event.button !== 0) return; clearCommentHoldTimer(); commentHoldTimerRef.current = setTimeout(() => setActiveCommentMenu(comment.id), 520); }}
@@ -209,6 +212,7 @@ export default function PostCommentsSheet(props: PostCommentsSheetProps) {
             </div>
             {activeCommentMenu === comment.id && (
               <div className={styles.commentContextMenu} role="menu" aria-label="Şərh seçimləri">
+                {isPostOwner && !comment.parentCommentId && <button type="button" role="menuitem" onClick={async () => { setActiveCommentMenu(null); try { await setPostCommentAuthorSelection(comment.id, currentUserId, !comment.authorSelected); } catch (err) { setError(err instanceof Error ? err.message : 'Seçim yadda saxlanmadı.'); } }}>{comment.authorSelected ? 'Seçimlərdən çıxar' : 'Müəllifin seçimlərinə əlavə et'}</button>}
                 {comment.userId === currentUserId ? <>
                   <button type="button" role="menuitem" onClick={() => { setActiveCommentMenu(null); setEditingComment(comment); setReplyTo(null); setText(comment.text); setError(''); }}>Düzənlə</button>
                   <button type="button" role="menuitem" className={styles.commentContextDanger} onClick={async () => { setActiveCommentMenu(null); if (!window.confirm('Bu şərhi silmək istəyirsiniz?')) return; try { await deleteOwnPostComment(comment.id, currentUserId); } catch (err) { setError(err instanceof Error ? err.message : 'Şərh silinmədi.'); } }}>Şərhi sil</button>
@@ -259,7 +263,7 @@ export default function PostCommentsSheet(props: PostCommentsSheetProps) {
         <div className={styles.commentsList}>
           {error && <div className={styles.commentsError}>{error}</div>}
           {activeTab === 'author'
-            ? <div className={styles.commentsEmpty}>Müəllifin seçdiyi şərhlər hələ yoxdur.</div>
+            ? <div className={styles.commentsEmpty}>{isPostOwner ? 'Seçmək istədiyiniz əsas şərhin menyusundan “Müəllifin seçimlərinə əlavə et” seçin.' : 'Paylaşım müəllifinin seçdiyi şərhlər burada görünəcək.'}</div>
             : roots.length === 0 ? <div className={styles.commentsEmpty}>İlk şərhi sən yaz!</div> : roots.map((comment) => renderComment(comment))}
         </div>
         <div className={styles.commentQuickReactions} aria-label="Sürətli reaksiyalar">
