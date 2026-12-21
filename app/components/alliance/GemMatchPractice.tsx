@@ -110,7 +110,8 @@ export default function GemMatchPractice({ open, onClose }: { open: boolean; onC
   const [aiBars, setAiBars] = useState<Record<string, number>>({});
   const [playerXP, setPlayerXP] = useState(0);
   const [aiXP, setAiXP] = useState(0);
-  const [seconds, setSeconds] = useState(120);
+  const [playerSeconds, setPlayerSeconds] = useState(120);
+  const [aiSeconds, setAiSeconds] = useState(120);
   const [selectedCell, setSelectedCell] = useState<number | null>(null);
   const [playerBusyUntil, setPlayerBusyUntil] = useState(0);
   const [aiBusyUntil, setAiBusyUntil] = useState(0);
@@ -128,7 +129,7 @@ export default function GemMatchPractice({ open, onClose }: { open: boolean; onC
   const aiIds = useMemo(() => CARDS.filter((c) => !selected.includes(c.id)).slice(0, 5).map((c) => c.id), [selected]);
 
   const reset = useCallback(() => {
-    setStarted(false); setFinished(false); setSeconds(120); setPlayerXP(0); setAiXP(0);
+    setStarted(false); setFinished(false); setPlayerSeconds(120); setAiSeconds(120); setPlayerXP(0); setAiXP(0);
     setPlayerBars({}); setAiBars({}); setPlayerBoard([]); setAiBoard([]); setSelectedCell(null);
     setPlayerBusyUntil(0); setAiBusyUntil(0); setSmokeUntil(0); setSpyUntil(0); setDoubleUntil(0);
     setWireColumn(null); setWireUntil(0); setNotice(''); setChoiceCard(null);
@@ -144,17 +145,19 @@ export default function GemMatchPractice({ open, onClose }: { open: boolean; onC
     setPlayerBoard(makeBoard(selected));
     setAiBoard(makeBoard(aiIds.length === 5 ? aiIds : CARDS.slice(0, 5).map((c) => c.id)));
     setPlayerBars(emptyBars(selected)); setAiBars(emptyBars(aiIds.length === 5 ? aiIds : CARDS.slice(0, 5).map((c) => c.id)));
-    setSeconds(120); setPlayerXP(0); setAiXP(0); setFinished(false); setStarted(true); setNotice('İki dəqiqə başladı. Daşları sürüşdür və üç və daha çox eyni daşı birləşdir.');
+    setPlayerSeconds(120); setAiSeconds(120); setPlayerXP(0); setAiXP(0); setFinished(false); setStarted(true); setNotice('İki dəqiqə başladı. Daşları sürüşdür və üç və daha çox eyni daşı birləşdir.');
   };
 
   useEffect(() => {
     if (!started || finished) return;
-    timerRef.current = setInterval(() => setSeconds((v) => {
-      if (v <= 1) { setFinished(true); return 0; }
-      return v - 1;
-    }), 1000);
+    timerRef.current = setInterval(() => {
+      setPlayerSeconds((v) => Math.max(0, v - 1));
+      setAiSeconds((v) => Math.max(0, v - 1));
+    }, 1000);
     return () => { if (timerRef.current) clearInterval(timerRef.current); };
   }, [started, finished]);
+
+  useEffect(() => { if (started && (playerSeconds <= 0 || aiSeconds <= 0)) setFinished(true); }, [started, playerSeconds, aiSeconds]);
 
   const applyMatches = useCallback((side: Side, board: Board, ids: CardId[]) => {
     const result = resolve(board, ids);
@@ -230,7 +233,7 @@ export default function GemMatchPractice({ open, onClose }: { open: boolean; onC
       case 'wizard': setAiBoard(makeBoard(aiIds)); setNotice('Sehrbaz: rəqibin daşları qarışdırıldı.'); break;
       case 'wire': setWireColumn(Math.floor(Math.random() * SIZE)); setWireUntil(Date.now() + 2000); setNotice('Tikanlı məftil: sənin seçdiyin sütun 2 saniyə bağlandı.'); break;
       case 'double': setDoubleUntil(Date.now() + 15000); setNotice('2X aktivdir: növbəti 15 saniyə XP ikiqatdır.'); break;
-      case 'mirror': setSeconds((v) => v + 5); setNotice('Güzgü: sənə 5 saniyə əlavə olundu.'); break;
+      case 'mirror': setPlayerSeconds((v) => v + 5); setNotice('Güzgü: sənə 5 saniyə əlavə olundu.'); break;
       case 'spy': setSpyUntil(Date.now() + 7000); setNotice('Casus: rəqibin kart barları 7 saniyə görünür.'); break;
     }
   };
@@ -242,8 +245,9 @@ export default function GemMatchPractice({ open, onClose }: { open: boolean; onC
       setAiXP((v) => Math.max(0, v - stolen)); setPlayerXP((v) => v + stolen);
       setNotice(`${id === 'earthquake' ? 'Zəlzələ' : 'Sunami'}: ${stolen} XP oğurlandı.`);
     } else {
-      setSeconds((v) => v + 4);
-      setAiBusyUntil(Date.now() + 4000); setNotice(`${id === 'earthquake' ? 'Zəlzələ' : 'Sunami'}: rəqibin gedişi 4 saniyə dayandırıldı.`);
+      setAiSeconds((v) => Math.max(0, v - 4));
+      if (id === 'earthquake') setAiBusyUntil(Date.now() + 2000);
+      setNotice(`${id === 'earthquake' ? 'Zəlzələ' : 'Sunami'}: rəqibdən 4 saniyə vaxt oğurlandı.`);
     }
   };
 
@@ -302,9 +306,8 @@ export default function GemMatchPractice({ open, onClose }: { open: boolean; onC
             {null}
             {null}
             <span className={styles.gemAvatar}>{aiName.slice(0, 1)}</span>
-            <div><b>{aiName}</b><small>AI rəqib · {activeAlliance?.name || 'İttifaqsız'}</small><strong>{aiXP.toLocaleString('en-US')} XP</strong></div>
+            <div><b>{aiName}</b><small>AI rəqib · {activeAlliance?.name || 'İttifaqsız'}</small><strong>{aiXP.toLocaleString('en-US')} XP</strong><small className={styles.gemPlayerTimer + (aiSeconds <= 10 ? ' ' + styles.gemClockUrgent : '')}>Vaxt: {fmt(Math.floor(aiSeconds / 60))}:{fmt(aiSeconds % 60)}</small></div>
           </div>
-          <div className={styles.gemClock + (seconds <= 10 ? ' ' + styles.gemClockUrgent : '')}>{fmt(Math.floor(seconds / 60))}:{fmt(seconds % 60)}</div>
         </div>
         {renderCards(aiIds, aiBars, 'ai')}
         {renderBoard(aiBoard, 'ai')}
@@ -314,7 +317,7 @@ export default function GemMatchPractice({ open, onClose }: { open: boolean; onC
         <div className={styles.gemBattleBottom}>
           <div className={styles.gemPlayerIdentity}>
             {playerAvatar ? <img src={playerAvatar} alt="" /> : <span className={styles.gemAvatar}>{playerName.slice(0, 1).toUpperCase()}</span>}
-            <div><b>{playerName}</b><small>{activeAlliance?.name || 'İttifaqsız'}</small><strong>{playerXP.toLocaleString('en-US')} XP</strong></div>
+            <div><b>{playerName}</b><small>{activeAlliance?.name || 'İttifaqsız'}</small><strong>{playerXP.toLocaleString('en-US')} XP</strong><small className={styles.gemPlayerTimer + (playerSeconds <= 10 ? ' ' + styles.gemClockUrgent : '')}>Vaxt: {fmt(Math.floor(playerSeconds / 60))}:{fmt(playerSeconds % 60)}</small></div>
           </div>
           <span className={styles.gemLocalPractice}>AI MƏŞQİ · REAL XP-YƏ TƏSİR ETMİR</span>
         </div>
