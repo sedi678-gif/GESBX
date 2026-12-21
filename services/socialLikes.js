@@ -409,9 +409,17 @@ module.exports = async function socialLikes(req, res) {
       const likeRef = db.doc(`post_comment_likes/${targetId}_${profileId}`);
       const [commentSnap, likeSnap] = await Promise.all([tx.get(commentRef), tx.get(likeRef)]);
       if (!commentSnap.exists) throw new ApiError(404, 'COMMENT_NOT_FOUND');
-      const comment = commentSnap.data();
+      const comment = commentSnap.data() || {};
+      const postRef = db.doc(`posts/${String(comment.postId || '')}`);
+      const postSnap = await tx.get(postRef);
+      const isPostOwner = postSnap.exists && String(postSnap.data()?.userId || '') === profileId;
+      const canFeature = isPostOwner && !comment.parentCommentId && String(comment.userId || '') !== profileId;
+
       if (likeSnap.exists) {
         tx.delete(likeRef);
+        if (isPostOwner && !comment.parentCommentId) {
+          tx.update(commentRef, { authorSelected: canFeature ? false : false, authorSelectedAt: null });
+        }
         return { liked: false, postId: String(comment.postId || '') };
       }
       tx.create(likeRef, {
@@ -420,6 +428,12 @@ module.exports = async function socialLikes(req, res) {
         userId: profileId,
         createdAt: Date.now(),
       });
+      if (isPostOwner && !comment.parentCommentId) {
+        tx.update(commentRef, {
+          authorSelected: canFeature,
+          authorSelectedAt: canFeature ? Date.now() : null,
+        });
+      }
       return { liked: true, postId: String(comment.postId || '') };
     });
     if (result.postId) commentLikesCache.delete(profileId + ':' + result.postId);
