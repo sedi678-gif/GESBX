@@ -7,6 +7,7 @@ export interface PostComment {
   text: string;
   createdAt: number;
   parentCommentId?: string;
+  authorSelected?: boolean;
 }
 
 export interface SocialPost {
