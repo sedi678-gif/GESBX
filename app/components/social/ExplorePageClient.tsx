@@ -740,7 +740,7 @@ playsInline
                   </p>
                 </AppLink>
               </div>
-              {media.title?.trim() ? (
+              {media.title?.trim() && !/^(video|şəkil) paylaşımı$/i.test(media.title.trim()) ? (
                 <button
                   type="button"
                   className={`${styles.explorePostCaption} ${captionExpanded ? styles.explorePostCaptionExpanded : ''}`}
