@@ -8755,3 +8755,6 @@
   .gemSelectGrid { gap:6px; }
   .gemSelectCard { min-height:106px;padding:7px; }
 }
+
+.gemPlayerTimer { display:block;padding-top:2px;color:#a5f3fc!important;font-size:10px!important;font-variant-numeric:tabular-nums;font-weight:950!important; }
+.gemPlayerTimer.gemClockUrgent { animation:gemPulse .45s infinite alternate;color:#fecaca!important; }
