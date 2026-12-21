@@ -146,7 +146,17 @@ export default function PostCommentsSheet(props: PostCommentsSheetProps) {
     const replyIndent = Math.min(depth, 2) * 18;
     return (
       <div key={comment.id} className={childComments.length ? styles.commentThreadHasReplies : styles.commentThread}>
-        <div className={styles.commentItem + (comment.authorSelected ? ' ' + styles.commentAuthorSelected : '')} style={depth > 0 ? { marginLeft: replyIndent, width: `calc(100% - ${replyIndent}px)`, boxSizing: 'border-box', paddingLeft: 9 } : undefined}>
+        <div className={styles.commentItem + (comment.authorSelected ? ' ' + styles.commentAuthorSelected : '')} style={depth > 0 ? { marginLeft: replyIndent, width: `calc(100% - ${replyIndent}px)`, boxSizing: 'border-box', paddingLeft: 9 } : undefined}
+          onPointerDown={(event) => {
+            if ((event.target as HTMLElement).closest('button, a, input')) return;
+            if (event.pointerType === 'mouse' && event.button !== 0) return;
+            clearCommentHoldTimer();
+            commentHoldTimerRef.current = setTimeout(() => setActiveCommentMenu(comment.id), 520);
+          }}
+          onPointerUp={clearCommentHoldTimer}
+          onPointerCancel={clearCommentHoldTimer}
+          onPointerLeave={clearCommentHoldTimer}
+          onContextMenu={(event) => { event.preventDefault(); clearCommentHoldTimer(); setActiveCommentMenu(comment.id); }}>
           {comment.userAvatar ? (
             <>
               <img src={comment.userAvatar} alt="" className={styles.commentAvatar}
@@ -164,11 +174,7 @@ export default function PostCommentsSheet(props: PostCommentsSheetProps) {
               <span className={styles.commentAge}>{formatCommentAge(comment.createdAt)}</span>
               {comment.authorSelected && <span className={styles.commentAuthorChoiceBadge}>Müəllif seçimi</span>}
             </div>
-            <div className={styles.commentText}
-              onPointerDown={(event) => { if (event.pointerType === 'mouse' && event.button !== 0) return; clearCommentHoldTimer(); commentHoldTimerRef.current = setTimeout(() => setActiveCommentMenu(comment.id), 520); }}
-              onPointerUp={clearCommentHoldTimer} onPointerCancel={clearCommentHoldTimer} onPointerLeave={clearCommentHoldTimer}
-              onContextMenu={(event) => { event.preventDefault(); clearCommentHoldTimer(); setActiveCommentMenu(comment.id); }}
-            >{comment.text}</div>
+            <div className={styles.commentText}>{comment.text}</div>
             <div className={styles.commentActions}>
               <button
                 type="button"
