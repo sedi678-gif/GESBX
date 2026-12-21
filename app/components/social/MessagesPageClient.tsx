@@ -2120,7 +2120,7 @@ export default function MessagesPageClient() {
                 <>
                   <div className={styles.msgChatTop}><strong>Arxivləşdirilmiş</strong><button type="button" className={styles.secondaryBtn} onClick={() => { setShowArchived(false); }}>Geri</button></div>
                   {archivedChats.length === 0 ? <div className={styles.msgEmpty}><p>Arxiv boşdur</p></div> : archivedChats.map((chat) => (
-                    <div key={chat.chatId} className={styles.msgChatRow} style={{ background: "linear-gradient(115deg, #3b1d5e 0%, #65359a 52%, #482477 100%)", border: "1px solid rgba(196, 150, 255, 0.58)", boxShadow: "0 6px 20px rgba(0, 0, 0, 0.24), inset 0 1px 0 rgba(245, 230, 255, 0.16)" }} onClick={() => { setSelectedChatForDelete(null); setSelectedChat(chat); setShowArchived(false); }}> 
+                    <div key={chat.chatId} className={styles.msgChatRow} onClick={() => { setSelectedChatForDelete(null); setSelectedChat(chat); setShowArchived(false); }}> 
 
                       <div className={styles.msgChatBody}>
                         <div className={styles.msgChatTop}><span className={styles.msgChatName}>{chat.name}</span><span className={styles.msgChatTime}>{chat.time}</span></div>
@@ -2147,8 +2147,8 @@ export default function MessagesPageClient() {
                 mainChats.map((chat) => (
                   <div
                     key={chat.chatId}
-                    className={`${styles.msgChatRow} ${(chat.unreadCount || 0) > 0 ? styles.msgChatUnread : ""}`}
-                    style={{ background: "linear-gradient(115deg, #3b1d5e 0%, #65359a 52%, #482477 100%)", border: "1px solid rgba(196, 150, 255, 0.58)", boxShadow: "0 6px 20px rgba(0, 0, 0, 0.24), inset 0 1px 0 rgba(245, 230, 255, 0.16)" }}
+                    className={`${styles.msgChatRow} ${(chat.unreadCount || 0) > 0 ? styles.msgChatUnread : ""} ${selectedChat?.chatId === chat.chatId ? styles.msgChatActive : ""}`}
+                   
                     onTouchStart={(event) => {
                       const touch = event.touches[0];
                       if (!touch) return;
