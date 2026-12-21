@@ -7599,10 +7599,7 @@
   pointer-events: none;
   z-index: 0;
 }
-.msgHubPage:not(.msgHubChatOpen) > * {
-  position: relative;
-  z-index: 1;
-}
+/* Keep existing child positioning intact, including the app navigation bar. */
 .msgHubHeader {
   background: linear-gradient(115deg, rgba(10, 25, 76, .92), rgba(31, 16, 79, .92));
   border-bottom: 1px solid rgba(111, 102, 255, .24);
