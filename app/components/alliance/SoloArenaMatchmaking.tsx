@@ -201,9 +201,6 @@ export default function SoloArenaMatchmaking() {
               onClick={() => void startSearch()}
               title="1-ə 1 döyüş axtar"
             />
-            <button type="button" className={styles.soloArenaButton} onClick={() => setLocalPracticeOpen(true)}>
-              AI ilə masa sınağı
-            </button>
           </div>
         )}
         {error ? <p className={styles.soloArenaError}>{error}</p> : null}
