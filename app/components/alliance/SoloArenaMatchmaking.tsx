@@ -196,8 +196,7 @@ export default function SoloArenaMatchmaking() {
           <div className={styles.soloArenaIdle}>
             <AllianceMapRoundBtn
               icon={<span aria-hidden="true">⚔️</span>}
-              {/* XP matchmaking entry point; keep its existing search behavior. */}
-          label="XP SAVAŞLARI"
+              label="XP SAVAŞLARI"
               disabled={!userId || busy || Boolean(offlineBusyId)}
               onClick={() => void startSearch()}
               title="1-ə 1 döyüş axtar"
