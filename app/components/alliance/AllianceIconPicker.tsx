@@ -57,7 +57,6 @@ export default function AllianceIconPicker() {
           <img src={getAllianceIconSrc(currentId)} alt="" draggable={false} />
           <span className={styles.allianceIconHeadGlow} />
         </span>
-        <span className={styles.allianceIconHeadLabel}>İKONU DƏYİŞ</span>
       </button>
 
       <AllianceMapSheet open={open} onClose={() => { setOpen(false); setOpenGroup(null); }} title="İttifaqın döyüş nişanı" wide>
