@@ -3158,6 +3158,9 @@
 .commentText { -webkit-touch-callout: none; touch-action: pan-y; }
 .commentContextMenu {
   grid-column: 1 / -1;
+  justify-self: start;
+  width: max-content;
+  max-width: 100%;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -3170,6 +3173,8 @@
   box-shadow: none;
 }
 .commentContextMenu button {
+  flex: 0 0 auto;
+  width: auto;
   min-height: 33px;
   padding: 0 12px;
   border: 1px solid rgba(255,255,255,.13);
@@ -5479,7 +5484,6 @@
 /* Delete actions: icon-free labels with clear red text. */
 .selectionBarDanger { color: #ff5b64; }
 .contextMenuDanger { color: #ff5b64; }
-.commentContextMenu .commentContextDanger { color: #ff5b64; }
 .msgCallDeleteBtn,
 .msgHubPage .msgCallDeleteBtn { color: #ff5b64; border-color: rgba(248, 113, 113, .5); }
 .msgHubPage .voiceTrashBtn { flex: 0 0 auto; width: auto; min-width: 34px; padding: 0 8px; border-radius: 8px; color: #ff5b64; font-size: 12px; font-weight: 800; }
