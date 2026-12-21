@@ -708,7 +708,7 @@ playsInline
                   onError={() => console.warn('[Explore] video source could not be decoded or loaded:', media.mediaUrl)}
                 />
                 {playbackFeedback && (
-                  <div className={styles.videoPlaybackFeedback} key={playbackFeedback} aria-hidden="true">
+                  <div className={`${styles.videoPlaybackFeedback} ${playbackFeedback === 'pause' ? styles.videoPlaybackFeedbackPause : styles.videoPlaybackFeedbackPlay}`} key={playbackFeedback} aria-hidden="true">
                     {playbackFeedback === 'pause' ? (
                       <svg viewBox="0 0 32 32" width="34" height="34" aria-hidden="true">
                         <rect x="8" y="6" width="5.5" height="20" rx="2" fill="currentColor" />
