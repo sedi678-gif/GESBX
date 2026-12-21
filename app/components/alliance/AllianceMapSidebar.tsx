@@ -40,25 +40,32 @@ export default function AllianceMapSidebar() {
     <aside className={styles.allianceMapSidebar}>
       <div className={styles.allianceMapSidebarHead}>
         <div className={styles.allianceMapSidebarTitleBlock}>
-          <div className={styles.allianceMapSidebarTitleRow}>
-            {activeAlliance ? <AllianceIconPicker /> : null}
-            <h1 className={styles.allianceMapSidebarTitle}>{hubVisuals.allianceName}</h1>
-            {activeAlliance ? (
-              <button
-                type="button"
-                className={styles.allianceRenameBtn}
-                onClick={openRename}
-                aria-label="İttifaq adını dəyiş"
-                title="İttifaq adını dəyiş"
-              >
-                <Pencil size={14} />
-              </button>
-            ) : null}
-          </div>
           {activeAlliance ? (
-            <p className={styles.allianceMapSidebarMeta}>
-              {activeAlliance.region} · {activeAlliance.members?.length ?? 0}/50 üzv
-            </p>
+            <div className={styles.allianceHubIdentity}>
+              <div className={styles.allianceHubEmblemColumn}>
+                <AllianceIconPicker />
+                <div className={styles.allianceHubStats} aria-label="İttifaq məlumatları">
+                  <span><b>ÜZVLƏR</b><strong>{Math.min(50, activeAlliance.members?.length ?? 0)}/50</strong></span>
+                  <span><b>REYTİNQ</b><strong>{Math.max(0, Number(activeAlliance.score) || 0).toLocaleString('az-AZ')}</strong></span>
+                  <span><b>QALA</b><strong>Səviyyə {Math.max(1, Number(activeAlliance.fortressLevel) || 1)}</strong></span>
+                </div>
+              </div>
+              <div className={styles.allianceHubNameColumn}>
+                <div className={styles.allianceMapSidebarTitleRow}>
+                  <h1 className={styles.allianceMapSidebarTitle}>{hubVisuals.allianceName}</h1>
+                  <button
+                    type="button"
+                    className={styles.allianceRenameBtn}
+                    onClick={openRename}
+                    aria-label="İttifaq adını dəyiş"
+                    title="İttifaq adını dəyiş"
+                  >
+                    <Pencil size={14} />
+                  </button>
+                </div>
+                <p className={styles.allianceMapSidebarMeta}>{activeAlliance.region}</p>
+              </div>
+            </div>
           ) : (
             <p className={styles.allianceMapSidebarMeta}>İttifaq seçilməyib</p>
           )}
