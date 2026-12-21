@@ -201,7 +201,7 @@ export default function PostCommentsSheet(props: PostCommentsSheetProps) {
                     likeActionAtRef.current[comment.id] = Date.now();
                     setLikes((prev) => ({ ...prev, [comment.id]: { count: confirmed.count, liked: confirmed.liked } }));
                     // Paylaşım müəllifi öz paylaşımındakı şərhi bəyənəndə onu avtomatik müəllif seçimi et.
-                    if (confirmed.liked && postOwnerId && currentUserId === postOwnerId && !comment.authorSelected) {
+                    if (confirmed.liked && postOwnerId && currentUserId === postOwnerId && comment.userId !== currentUserId && !comment.authorSelected) {
                       try {
                         await setPostCommentAuthorSelection(comment.id, currentUserId, true);
                         setComments((previous) => previous.map((item) => item.id === comment.id ? { ...item, authorSelected: true } : item));
