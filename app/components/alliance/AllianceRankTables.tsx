@@ -365,7 +365,7 @@ interface AlliancePlayerRankTableProps {
   variant?: 'inline' | 'sheet';
 }
 
-function useServerLeaderboards() {
+export function useServerLeaderboards() {
   const [period, setPeriod] = useState<{ dayKey: string; weekKey: string } | null>(null);
   const [xpPlayers, setXpPlayers] = useState<RankRow[]>([]);
   const [xpAlliances, setXpAlliances] = useState<Array<{ id: string; rank: number; name: string; score: number; activeUsers?: number }>>([]);
