@@ -8125,3 +8125,27 @@
   border: 1px solid transparent !important;
   box-shadow: 0 4px 14px rgba(2, 6, 24, .22), inset 0 1px 0 rgba(255,255,255,.04) !important;
 }
+
+
+/* GESBX inbox: lift the top controls slightly and give them more horizontal room. */
+.msgHubPage:not(.msgHubChatOpen) .msgHubHeader {
+  margin-top: 8px !important;
+  padding: 12px 4vw 12px !important;
+}
+.msgHubPage:not(.msgHubChatOpen) .msgTabBar {
+  margin-left: 4vw !important;
+  margin-right: 4vw !important;
+  margin-top: 7px !important;
+  margin-bottom: 8px !important;
+}
+.msgHubPage:not(.msgHubChatOpen) .msgSearchInput {
+  width: calc(100% - 8vw) !important;
+  margin: 8px 4vw 10px !important;
+}
+.msgHubPage:not(.msgHubChatOpen) .msgFilterBar {
+  margin-left: 4vw !important;
+  margin-right: 4vw !important;
+  margin-top: 2px !important;
+  margin-bottom: 7px !important;
+  gap: 9px !important;
+}
