@@ -8966,3 +8966,116 @@
   .gemHandIcon { width: 20px; height: 20px; flex-basis: 20px; }
   .gemPlayerIdentity>img,.gemAvatar { width: 28px; height: 28px; flex-basis: 28px; }
 }
+
+/* Gem Match responsive full-width battle arena — final override */
+.gemMatchBackdrop {
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 2147483000 !important;
+  width: 100vw !important;
+  height: 100vh !important;
+  height: 100dvh !important;
+  min-height: 0 !important;
+  max-height: 100dvh !important;
+  padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom) !important;
+  margin: 0 !important;
+  overflow: hidden !important;
+  display: flex !important;
+  align-items: stretch !important;
+  justify-content: stretch !important;
+  overscroll-behavior: none;
+}
+.gemMatchShell {
+  width: 100% !important;
+  max-width: none !important;
+  height: 100% !important;
+  max-height: 100% !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  border-radius: 0 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  overflow: hidden !important;
+}
+.gemMatchHeader {
+  flex: 0 0 clamp(44px, 6.5dvh, 58px) !important;
+  min-height: 0 !important;
+  padding: 4px clamp(12px, 3vw, 24px) !important;
+}
+.gemBattleScreen {
+  flex: 1 1 0 !important;
+  min-height: 0 !important;
+  width: 100% !important;
+  padding: 2px clamp(8px, 2vw, 18px) max(2px, env(safe-area-inset-bottom)) !important;
+  grid-template-rows: min-content min-content minmax(0,1fr) min-content minmax(0,1fr) min-content min-content !important;
+  gap: clamp(1px, .35dvh, 4px) !important;
+  overflow: hidden !important;
+}
+.gemBattleTop,.gemBattleBottom {
+  width: 100% !important;
+  padding: 1px clamp(4px, 1vw, 12px) !important;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.gemBoardWrap {
+  width: 100% !important;
+  max-width: none !important;
+  height: 100% !important;
+  max-height: 100% !important;
+  aspect-ratio: auto !important;
+  min-height: 0 !important;
+  min-width: 0 !important;
+  justify-self: stretch !important;
+  align-self: stretch !important;
+  margin: 0 !important;
+  padding: clamp(3px, .8vw, 7px) !important;
+  overflow: hidden !important;
+}
+.gemBoard {
+  width: 100% !important;
+  height: 100% !important;
+  grid-template-columns: repeat(6, minmax(0, 1fr)) !important;
+  grid-template-rows: repeat(6, minmax(0, 1fr)) !important;
+  gap: clamp(2px, .65vw, 6px) !important;
+}
+.gemStone {
+  width: 100% !important;
+  height: 100% !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  aspect-ratio: auto !important;
+  border-radius: 999px !important;
+}
+.gemHand {
+  width: 100% !important;
+  padding: 1px 0 !important;
+  gap: clamp(3px, .7vw, 8px) !important;
+  min-height: 0 !important;
+}
+.gemHandCard {
+  flex: 1 1 0 !important;
+  width: 0 !important;
+  max-width: none !important;
+  min-width: 0 !important;
+  max-height: clamp(48px, 7.5dvh, 72px) !important;
+  padding: 2px !important;
+}
+.gemHandIcon { width: clamp(20px, 4.8vw, 34px) !important; height: clamp(20px, 4.8vw, 34px) !important; flex-basis: clamp(20px, 4.8vw, 34px) !important; }
+.gemHandCard b { font-size: clamp(6px, 1.8vw, 10px) !important; }
+.gemPlayerIdentity { min-width: 0; }
+.gemPlayerIdentity b { font-size: clamp(10px, 2.5vw, 14px) !important; }
+.gemPlayerIdentity small,.gemPlayerIdentity strong { font-size: clamp(8px, 2vw, 11px) !important; }
+.gemMidline { min-height: 18px !important; height: 18px !important; }
+.gemLocalPractice { max-width: 30vw !important; font-size: clamp(5px, 1.5vw, 8px) !important; }
+.gemSelectScreen { width: 100%; max-width: none; overflow-y: auto; }
+@media (max-height: 700px) {
+  .gemMatchHeader { flex-basis: 40px !important; }
+  .gemHandCard { max-height: 48px !important; }
+  .gemHandIcon { width: 20px !important; height: 20px !important; flex-basis: 20px !important; }
+  .gemPlayerIdentity>img,.gemAvatar { width: 28px !important; height: 28px !important; flex-basis: 28px !important; }
+}
+@media (min-width: 700px) {
+  .gemMatchShell { max-width: 100vw !important; }
+  .gemBattleScreen { padding-left: 16px !important; padding-right: 16px !important; }
+}
