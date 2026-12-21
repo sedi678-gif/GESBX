@@ -8179,3 +8179,72 @@
     min-height: calc(62px + max(env(safe-area-inset-top, 0px), 24px)) !important;
   }
 }
+
+
+/* GESBX chat header polish: slightly higher, tighter and balanced on phones. */
+.msgHubChatOpen > .msgHubHeader {
+  padding-top: calc(max(env(safe-area-inset-top, 0px), 24px) + 3px) !important;
+  padding-bottom: 8px !important;
+  min-height: calc(60px + max(env(safe-area-inset-top, 0px), 24px)) !important;
+  position: relative !important;
+  isolation: isolate;
+}
+.msgHubChatOpen > .msgHubHeader::after {
+  content: "";
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  bottom: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(75, 210, 255, .55), rgba(151, 91, 255, .62), transparent);
+  pointer-events: none;
+}
+.msgHubChatOpen > .msgHubHeader .chatHeaderProfile {
+  display: flex !important;
+  align-items: center !important;
+  gap: 9px !important;
+  min-height: 42px !important;
+}
+.msgHubChatOpen > .msgHubHeader .msgHubAvatarSm {
+  width: 42px !important;
+  height: 42px !important;
+  flex: 0 0 42px !important;
+}
+.msgHubChatOpen > .msgHubHeader .msgHubChatTitle {
+  font-size: clamp(14px, 3.8vw, 16px) !important;
+  line-height: 1.2 !important;
+  font-weight: 700 !important;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.msgHubChatOpen > .msgHubHeader .msgHubChatSub {
+  margin-top: 3px !important;
+  font-size: 11px !important;
+  line-height: 1.15 !important;
+}
+.msgHubChatOpen > .msgHubHeader .headerActions .msgHubIconBtn {
+  width: 42px !important;
+  height: 42px !important;
+  min-width: 42px !important;
+  border-radius: 15px !important;
+}
+@media (max-width: 380px) {
+  .msgHubChatOpen > .msgHubHeader {
+    gap: 5px !important;
+    padding-left: max(8px, env(safe-area-inset-left, 0px)) !important;
+    padding-right: max(8px, env(safe-area-inset-right, 0px)) !important;
+  }
+  .msgHubChatOpen > .msgHubHeader .chatHeaderProfile { gap: 7px !important; }
+  .msgHubChatOpen > .msgHubHeader .msgHubAvatarSm {
+    width: 38px !important;
+    height: 38px !important;
+    flex-basis: 38px !important;
+  }
+  .msgHubChatOpen > .msgHubHeader .headerActions { gap: 4px !important; }
+  .msgHubChatOpen > .msgHubHeader .headerActions .msgHubIconBtn {
+    width: 38px !important;
+    height: 38px !important;
+    min-width: 38px !important;
+  }
+}
