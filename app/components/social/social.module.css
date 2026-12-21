@@ -7182,3 +7182,78 @@
 @media (prefers-reduced-motion: reduce) {
   .videoPlaybackFeedback { animation-duration: 450ms; }
 }
+
+
+/* Refined inbox cards inspired by the supplied blue-indigo-violet glass design. */
+.msgHubPage .msgChatRow {
+  min-height: 76px;
+  margin: 6px 10px;
+  padding: 11px 12px;
+  gap: 12px;
+  position: relative;
+  border: 1px solid rgba(128, 98, 232, .22);
+  border-radius: 17px;
+  background: linear-gradient(128deg, rgba(24, 43, 73, .82) 0%, rgba(35, 35, 78, .82) 52%, rgba(55, 35, 83, .78) 100%);
+  box-shadow: 0 5px 17px rgba(4, 8, 28, .16), inset 0 1px 0 rgba(255,255,255,.055);
+  transition: background .2s ease, border-color .2s ease, box-shadow .2s ease, transform .2s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+.msgHubPage .msgChatRow:active {
+  transform: scale(.993);
+  border-color: rgba(128, 98, 232, .52);
+  background: linear-gradient(128deg, rgba(40,185,232,.16), rgba(128,98,232,.2), rgba(164,79,231,.17));
+}
+.msgHubPage .msgChatRow.msgChatUnread {
+  border-color: rgba(128, 98, 232, .48);
+  background: linear-gradient(128deg, rgba(25, 65, 94, .9) 0%, rgba(49, 43, 98, .9) 54%, rgba(67, 40, 96, .86) 100%);
+  box-shadow: 0 6px 20px rgba(70, 68, 180, .16), inset 0 1px 0 rgba(255,255,255,.09);
+}
+.msgHubPage .msgChatRow.msgChatUnread::before {
+  top: 13px;
+  bottom: 13px;
+  width: 3px;
+  border-radius: 0 5px 5px 0;
+  background: linear-gradient(180deg, #28b9e8 0%, #8062e8 55%, #a44fe7 100%);
+}
+.msgHubPage .msgChatRow.msgChatActive {
+  border-color: rgba(128, 98, 232, .72);
+  background: linear-gradient(128deg, rgba(40,185,232,.2) 0%, rgba(128,98,232,.25) 55%, rgba(164,79,231,.22) 100%);
+  box-shadow: 0 7px 23px rgba(82, 72, 190, .2), inset 0 1px 0 rgba(255,255,255,.12);
+}
+.msgHubPage .msgChatRow .msgHubAvatar {
+  width: 50px;
+  height: 50px;
+  flex: 0 0 50px;
+  border: 2px solid rgba(128, 98, 232, .65);
+  box-shadow: 0 0 0 3px rgba(128,98,232,.09), 0 4px 13px rgba(0,0,0,.2);
+}
+.msgHubPage .msgChatUnread .msgHubAvatar,
+.msgHubPage .msgChatActive .msgHubAvatar {
+  border-color: rgba(40,185,232,.88);
+  box-shadow: 0 0 0 3px rgba(40,185,232,.12), 0 0 14px rgba(128,98,232,.2);
+}
+.msgHubPage .msgChatName {
+  color: #f7f8ff;
+  font-size: 14px;
+  font-weight: 750;
+  letter-spacing: .08px;
+}
+.msgHubPage .msgChatTime {
+  color: #b8b7f4;
+  font-size: 10px;
+  font-weight: 650;
+}
+.msgHubPage .msgChatPreview {
+  margin-top: 5px;
+  color: #b5bfd4;
+  font-size: 12px;
+  line-height: 1.4;
+}
+.msgHubPage .msgChatUnread .msgChatPreview {
+  color: #e0e6fa;
+  font-weight: 600;
+}
+@media (max-width: 420px) {
+  .msgHubPage .msgChatRow { margin: 5px 8px; padding: 10px; min-height: 72px; gap: 10px; }
+  .msgHubPage .msgChatRow .msgHubAvatar { width: 46px; height: 46px; flex-basis: 46px; }
+}
