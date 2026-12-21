@@ -2,7 +2,7 @@
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
-import { addPostComment, listenPostComments, listenPostCommentLikes, togglePostCommentLike, editOwnPostComment, deleteOwnPostComment, reportPostComment } from '@/app/lib/postsService';
+import { addPostComment, listenPostComments, listenPostCommentLikes, togglePostCommentLike, editOwnPostComment, deleteOwnPostComment, reportPostComment, setPostCommentAuthorSelection } from '@/app/lib/postsService';
 import type { PostComment } from '@/app/lib/socialTypes';
 import styles from './social.module.css';
 import { useAppConfirm } from '@/context/AppConfirmContext';
@@ -200,6 +200,16 @@ export default function PostCommentsSheet(props: PostCommentsSheetProps) {
                     const confirmed = await togglePostCommentLike(comment, currentUserId);
                     likeActionAtRef.current[comment.id] = Date.now();
                     setLikes((prev) => ({ ...prev, [comment.id]: { count: confirmed.count, liked: confirmed.liked } }));
+                    // Paylaşım müəllifi öz paylaşımındakı şərhi bəyənəndə onu avtomatik müəllif seçimi et.
+                    if (confirmed.liked && postOwnerId && currentUserId === postOwnerId && !comment.authorSelected) {
+                      try {
+                        await setPostCommentAuthorSelection(comment.id, currentUserId, true);
+                        setComments((previous) => previous.map((item) => item.id === comment.id ? { ...item, authorSelected: true } : item));
+                      } catch (selectionError) {
+                        console.error('Müəllif seçimi yenilənmədi:', selectionError);
+                        setError(selectionError instanceof Error ? selectionError.message : 'Şərh müəllif seçiminə əlavə edilmədi.');
+                      }
+                    }
                   } catch (err) {
                     delete likeActionAtRef.current[comment.id];
                     console.error('Şərh bəyənmə xətası:', err);
