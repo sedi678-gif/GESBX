@@ -7094,3 +7094,14 @@
   font-size: 9px;
   font-weight: 800;
 }
+
+
+/* Character counter for the 500-character comment limit. */
+.commentCharacterCount {
+  align-self: flex-end;
+  margin: -3px 4px 0 0;
+  color: #aaa8d5;
+  font-size: 11px;
+  line-height: 15px;
+  font-variant-numeric: tabular-nums;
+}
