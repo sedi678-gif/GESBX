@@ -418,7 +418,7 @@ module.exports = async function socialLikes(req, res) {
       if (likeSnap.exists) {
         tx.delete(likeRef);
         if (isPostOwner && !comment.parentCommentId) {
-          tx.update(commentRef, { authorSelected: canFeature ? false : false, authorSelectedAt: null });
+          tx.update(commentRef, { authorSelected: false, authorSelectedAt: null });
         }
         return { liked: false, postId: String(comment.postId || '') };
       }
