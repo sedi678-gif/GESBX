@@ -282,7 +282,7 @@ export default function GemMatchPractice({ open, onClose }: { open: boolean; onC
           const def = gem ? CARDS.find((card) => card.id === gem.type) : undefined;
           return <button type="button" key={gem?.id ?? index} className={styles.gemStone + (side === 'player' && selectedCell === index ? ' ' + styles.gemStoneSelected : '')}
             data-gem-index={index}
-            onPointerDown={side === 'player' ? () => { dragStartRef.current = index; setSelectedCell(index); } : undefined}
+            onPointerDown={side === 'player' ? () => { dragStartRef.current = index; } : undefined}
             style={{ '--gem-color': def?.color ?? '#64748b' } as CSSProperties}
             onClick={() => { if (side === 'player' && !suppressClickRef.current) playerMove(index); }} disabled={side === 'ai' || !started || finished}>
             <span>{def?.icon ?? '◆'}</span>
