@@ -6884,3 +6884,48 @@
 .commentsSheetHead::before {
   background: linear-gradient(90deg, #28b9e8 0%, #8062e8 52%, #a44fe7 100%);
 }
+
+
+/* Final comment-sheet safeguards: nested replies stay inside the scroll area;
+   the reaction/composer controls remain fixed while only comments scroll. */
+.commentsSheet {
+  overflow: hidden;
+}
+.commentsSheetHead {
+  position: relative;
+  flex: 0 0 auto;
+}
+.commentsSheetHead::before {
+  content: "";
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  width: 48px;
+  height: 5px;
+  border-radius: 999px;
+  transform: translateX(-50%);
+  background: linear-gradient(90deg, #28b9e8 0%, #8062e8 52%, #a44fe7 100%);
+}
+.commentsList {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 0;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+.commentItem {
+  max-width: 100%;
+  min-width: 0;
+}
+.commentQuickReactions,
+.commentForm {
+  position: relative;
+  z-index: 1;
+  flex: 0 0 auto;
+}
+.commentForm {
+  padding-bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+}
