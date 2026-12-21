@@ -32,6 +32,7 @@ export default function SoloArenaMatchmaking() {
   const [offlineLoading, setOfflineLoading] = useState(false);
   const [offlineBusyId, setOfflineBusyId] = useState<string | null>(null);
   const [spectatingMatch, setSpectatingMatch] = useState<AllianceLiveArenaMatch | null>(null);
+  const [gamePickerOpen, setGamePickerOpen] = useState(false);
 
   useEffect(() => {
     if (!userId || localPracticeOpen) return undefined;
@@ -195,15 +196,66 @@ export default function SoloArenaMatchmaking() {
         ) : (
           <div className={styles.soloArenaIdle}>
             <AllianceMapRoundBtn
-              icon={<span aria-hidden="true">⚔️</span>}
-              label="XP SAVAŞLARI"
+              icon={<span aria-hidden="true">✦</span>}
+              label="XP OYUNLARI"
               disabled={!userId || busy || Boolean(offlineBusyId)}
-              onClick={() => void startSearch()}
-              title="1-ə 1 döyüş axtar"
+              onClick={() => setGamePickerOpen(true)}
+              title="Gesbix XP oyunlarını aç"
             />
           </div>
         )}
         {error ? <p className={styles.soloArenaError}>{error}</p> : null}
+        {gamePickerOpen && queue.state === 'idle' ? (
+          <div className={styles.xpGamesBackdrop} role="dialog" aria-modal="true" aria-label="Gesbix XP oyunları">
+            <div className={styles.xpGamesPanel}>
+              <div className={styles.xpGamesHeader}>
+                <div>
+                  <span className={styles.xpGamesEyebrow}>GESBIX ARCADE</span>
+                  <h2>Gesbix XP oyunları</h2>
+                  <p>Oynamaq istədiyin bölməni seç.</p>
+                </div>
+                <button type="button" className={styles.xpGamesClose} onClick={() => setGamePickerOpen(false)} aria-label="Bağla">×</button>
+              </div>
+              <div className={styles.xpGamesGrid}>
+                <button
+                  type="button"
+                  className={styles.xpGameTile + ' ' + styles.xpGameCardTile}
+                  disabled={!userId || busy || Boolean(offlineBusyId)}
+                  onClick={() => {
+                    setGamePickerOpen(false);
+                    void startSearch();
+                  }}
+                >
+                  <span className={styles.xpGameArtwork} aria-hidden="true">
+                    <span className={styles.xpGameCardBack}>♜</span>
+                    <span className={styles.xpGameCardFront}>⚔</span>
+                    <span className={styles.xpGameSpark}>✦</span>
+                  </span>
+                  <span className={styles.xpGameTileText}>
+                    <strong>Gesbix kart oyunu</strong>
+                    <small>Kartlar · Qalalar · AI rəqib</small>
+                    <em>OYUNA DAXİL OL <span>→</span></em>
+                  </span>
+                </button>
+                <div className={styles.xpGameTile + ' ' + styles.xpGameGemTile + ' ' + styles.xpGameComingSoon} aria-label="Gesbix Gem Match — tezliklə">
+                  <span className={styles.xpGameArtwork} aria-hidden="true">
+                    <span className={styles.xpGem + ' ' + styles.gemOne}>◆</span>
+                    <span className={styles.xpGem + ' ' + styles.gemTwo}>◆</span>
+                    <span className={styles.xpGem + ' ' + styles.gemThree}>◆</span>
+                    <span className={styles.xpGem + ' ' + styles.gemFour}>◆</span>
+                    <span className={styles.xpGem + ' ' + styles.gemFive}>◆</span>
+                  </span>
+                  <span className={styles.xpGameTileText}>
+                    <strong>Gesbix Gem Match</strong>
+                    <small>Daşları uyğunlaşdır və birləşdir</small>
+                    <em>TEZLİKLƏ <span>✦</span></em>
+                  </span>
+                </div>
+              </div>
+              <div className={styles.xpGamesFooter}>İki fərqli oyun dünyası · Bir Gesbix təcrübəsi</div>
+            </div>
+          </div>
+        ) : null}
         {userId ? (
           <>
 
