@@ -2185,7 +2185,7 @@ function ProfilePageContent() {
           >
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', position: 'relative', minHeight: 38, marginBottom: 14 }}>
               <h2 className={socialStyles.modalTitle} style={{ margin: 0, fontSize: 19, fontWeight: 750, letterSpacing: '.1px' }}>Yeni paylaşım</h2>
-              <button type="button" className={profileStyles.profileModalClose} onClick={() => setIsUploadModalOpen(false)} disabled={isUploadingPost} aria-label="Bağla" style={{ position: 'absolute', right: 0, top: '50%', transform: 'translateY(-50%)' }}>✕</button>
+              <button type="button" className={profileStyles.profileModalClose} onClick={() => setIsUploadModalOpen(false)} disabled={isUploadingPost} aria-label="Bağla" style={{ position: 'absolute', right: 0, top: '50%', transform: 'translateY(-50%)', background: 'linear-gradient(135deg, #28b9e8 0%, #8062e8 55%, #a44fe7 100%)', color: '#fff', border: '1px solid rgba(255,255,255,.18)', boxShadow: '0 3px 12px rgba(128,98,232,.28)' }}>✕</button>
             </div>
             <form onSubmit={handleCreatePost}>
               {filePreviewUrl ? (
