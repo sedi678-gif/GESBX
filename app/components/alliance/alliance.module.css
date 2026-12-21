@@ -9125,3 +9125,40 @@
   .gemHandCard { max-height: 58px !important; }
   .gemHandIcon { flex-basis: 20px !important; width: 20px !important; height: 20px !important; }
 }
+
+
+/* Gem Match: Candy-Crush style adjacent tile swipe, square-corner gem tiles. */
+.gemBoardWrap {
+  width: min(100%, calc(100vw - 24px)) !important;
+  max-width: none !important;
+  aspect-ratio: 6 / 5 !important;
+  height: auto !important;
+  max-height: 32dvh !important;
+  padding: clamp(4px, 1vw, 8px) !important;
+}
+.gemBoard {
+  display: grid !important;
+  width: 100% !important;
+  height: 100% !important;
+  grid-template-columns: repeat(6, minmax(0, 1fr)) !important;
+  grid-template-rows: repeat(5, minmax(0, 1fr)) !important;
+  gap: clamp(3px, .8vw, 7px) !important;
+  touch-action: none !important;
+  overscroll-behavior: contain !important;
+}
+.gemStone {
+  display: grid !important;
+  width: 100% !important;
+  height: 100% !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  aspect-ratio: auto !important;
+  border-radius: clamp(8px, 2vw, 15px) !important;
+  touch-action: none !important;
+  user-select: none !important;
+  -webkit-user-select: none !important;
+  -webkit-touch-callout: none !important;
+}
+@media (max-height: 720px) {
+  .gemBoardWrap { max-height: 28dvh !important; }
+}
