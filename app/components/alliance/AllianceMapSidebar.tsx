@@ -9,9 +9,15 @@ import AllianceIconPicker from './AllianceIconPicker';
 import styles from './alliance.module.css';
 
 export default function AllianceMapSidebar() {
-  const { activeAlliance, hubVisuals, handleRenameAlliance } = useAllianceBrain();
+  const { activeAlliance, hubVisuals, handleRenameAlliance, players } = useAllianceBrain();
   const { xpAlliances } = useServerLeaderboards();
   const allianceXpRank = activeAlliance ? xpAlliances.find((row) => row.id === activeAlliance.id)?.rank : undefined;
+  const [membersOpen, setMembersOpen] = useState(false);
+  const allianceMembers = activeAlliance?.members?.map((memberId) => players.find((player) => player.odId === memberId) ?? {
+    odId: memberId,
+    displayName: `Oyunçu ${memberId.slice(0, 6)}`,
+    avatarUrl: undefined,
+  }) ?? [];
   const [renameOpen, setRenameOpen] = useState(false);
   const [renameValue, setRenameValue] = useState('');
   const [renameBusy, setRenameBusy] = useState(false);
@@ -47,7 +53,7 @@ export default function AllianceMapSidebar() {
               <div className={styles.allianceHubEmblemColumn}>
                 <AllianceIconPicker />
                 <div className={styles.allianceHubStats} aria-label="İttifaq məlumatları">
-                  <span><b>ÜZVLƏR</b><strong>{Math.min(50, activeAlliance.members?.length ?? 0)}/50</strong></span>
+                  <button type="button" className={styles.allianceHubMembersButton} onClick={() => setMembersOpen(true)} aria-label="İttifaq üzvlərini göstər"><b>ÜZVLƏR</b><strong>{Math.min(50, activeAlliance.members?.length ?? 0)}/50</strong></button>
                   <span><b>REYTİNQ</b><strong>{allianceXpRank ? `#${allianceXpRank}` : '—'}</strong></span>
                   <span><b>QALA</b><strong>Səviyyə {Math.max(1, Number(activeAlliance.fortressLevel) || 1)}</strong></span>
                 </div>
@@ -77,6 +83,24 @@ export default function AllianceMapSidebar() {
       <div className={styles.mapRoundBtnRow}>
         <AllianceCombinedRankButton />
       </div>
+
+      <AllianceMapSheet
+        open={membersOpen}
+        onClose={() => setMembersOpen(false)}
+        title={`İttifaq üzvləri · ${allianceMembers.length}/50`}
+      >
+        <div className={styles.allianceHubMembersList}>
+          {allianceMembers.length ? allianceMembers.map((member) => (
+            <div className={styles.allianceHubMemberRow} key={member.odId}>
+              <span className={styles.allianceHubMemberAvatar}>
+                {member.avatarUrl ? <img src={member.avatarUrl} alt="" /> : member.displayName.trim().slice(0, 1).toUpperCase()}
+              </span>
+              <span className={styles.allianceHubMemberName}>{member.displayName}</span>
+              {member.odId === activeAlliance?.leaderId ? <b className={styles.allianceHubMemberRole}>LİDER</b> : null}
+            </div>
+          )) : <p className={styles.rankTableEmpty}>İttifaqda hələ üzv yoxdur.</p>}
+        </div>
+      </AllianceMapSheet>
 
       <AllianceMapSheet
         open={renameOpen}
