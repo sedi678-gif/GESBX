@@ -323,7 +323,7 @@ export default function GemMatchPractice({ open, onClose }: { open: boolean; onC
               event.preventDefault();
             } : undefined}
             style={{ '--gem-color': def?.color ?? '#64748b' } as CSSProperties}
-            onClick={() => { if (side === 'player' && !suppressClickRef.current) playerMove(index); }} disabled={side === 'ai' || !started || finished}>
+            onClick={() => { /* Gem Match uses same-color swipe paths, not two-tile swaps. */ }} disabled={side === 'ai' || !started || finished}>
             <span>{def?.icon ?? '◆'}</span>
           </button>;
         })}
