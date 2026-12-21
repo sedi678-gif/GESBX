@@ -7041,3 +7041,18 @@
 .commentQuickReactions button:nth-child(4) .commentReactionIcon { stroke: url(#commentReactionGradient-laugh); }
 .commentQuickReactions button:nth-child(5) .commentReactionIcon { stroke: url(#commentReactionGradient-fire); }
 .commentQuickReactions button:nth-child(6) .commentReactionIcon { stroke: url(#commentReactionGradient-clap); }
+
+
+/* Reply expand/collapse control uses the GESBX blue-purple gradient. */
+.commentRepliesToggle {
+  color: #fff;
+  background: linear-gradient(100deg, #28b9e8 0%, #8062e8 55%, #a44fe7 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  font-weight: 750;
+  text-shadow: 0 0 12px rgba(128, 98, 232, .16);
+}
+.commentRepliesToggle:active {
+  opacity: .78;
+}
