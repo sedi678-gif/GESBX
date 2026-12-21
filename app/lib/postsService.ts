@@ -996,6 +996,7 @@ function mapCommentDoc(id: string, raw: Record<string, unknown>): PostComment | 
     text: String(raw.text),
     createdAt,
     parentCommentId: raw.parentCommentId ? String(raw.parentCommentId) : undefined,
+    authorSelected: raw.authorSelected === true,
   };
 }
 
@@ -1218,7 +1219,7 @@ export function listenPostCommentLikes(postId: string, userId: string, callback:
 
 
 async function runOwnedSocialAction(
-  kind: 'post-delete' | 'comment-edit' | 'comment-delete' | 'comment-report',
+  kind: 'post-delete' | 'comment-edit' | 'comment-delete' | 'comment-report' | 'comment-feature',
   userId: string,
   targetId: string,
   extra: Record<string, string> = {},
@@ -1246,6 +1247,8 @@ async function runOwnedSocialAction(
       PROFILE_ACCOUNT_MISMATCH: 'Profil bu hesaba bağlı deyil. Yenidən daxil olun.',
       COMMENT_FIELDS_INVALID: 'Şərh boş ola bilməz və 500 simvoldan uzun ola bilməz.',
       REPORT_FIELDS_INVALID: 'Şikayət səbəbini yazın.',
+      POST_OWNER_REQUIRED: 'Bu seçim yalnız paylaşım müəllifinə açıqdır.',
+      COMMENT_FEATURE_ROOT_ONLY: 'Yalnız əsas şərhləri seçmək mümkündür.',
     };
     throw new Error(messages[String(payload.error || '')] || 'Əməliyyat yerinə yetirilmədi. Bir az sonra yenidən yoxlayın.');
   }
@@ -1267,6 +1270,10 @@ export async function editOwnPostComment(commentId: string, userId: string, text
 
 export async function deleteOwnPostComment(commentId: string, userId: string): Promise<void> {
   await runOwnedSocialAction('comment-delete', userId, commentId);
+}
+
+export async function setPostCommentAuthorSelection(commentId: string, userId: string, selected: boolean): Promise<void> {
+  await runOwnedSocialAction('comment-feature', userId, commentId, { selected: selected ? 'true' : 'false' });
 }
 
 export async function reportPostComment(commentId: string, userId: string, reason: string): Promise<void> {
