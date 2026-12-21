@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, Suspense, useRef, useCallback } from 'react';
+import { useAppConfirm } from '@/context/AppConfirmContext';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import AllianceProfileCard from '@/app/components/alliance/AllianceProfileCard';
@@ -318,6 +319,7 @@ function ProfileBootSkeleton() {
 }
 
 export default function ProfilePage() {
+  const confirmAction = useAppConfirm();
   return (
     <Suspense fallback={<ProfileBootSkeleton />}>
       <ProfilePageContent />
@@ -655,7 +657,7 @@ function ProfilePageContent() {
   };
 
   const removeProfilePhoto = async (kind: 'avatar' | 'banner') => {
-    if (!currentUser.id || !window.confirm(kind === 'avatar' ? 'Profil şəklini silmək istəyirsiniz?' : 'Qapaq şəklini silmək istəyirsiniz?')) return;
+    if (!currentUser.id || !(await confirmAction(kind === 'avatar' ? 'Profil şəklini silmək istəyirsiniz?' : 'Qapaq şəklini silmək istəyirsiniz?', { danger: true, confirmLabel: 'Sil' }))) return;
     const previous = kind === 'avatar' ? currentUser.avatar : currentUser.bannerImage;
     if (kind === 'avatar') setUploadingAvatar(true); else setUploadingBanner(true);
     mediaSyncPausedRef.current = true;
