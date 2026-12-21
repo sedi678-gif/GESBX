@@ -1,0 +1,325 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useAllianceBrain } from './AllianceBrainContext';
+import styles from './alliance.module.css';
+
+type CardId = 'smoke' | 'earthquake' | 'tsunami' | 'fire' | 'ice' | 'thief' | 'joker' | 'wizard' | 'wire' | 'double' | 'mirror' | 'spy';
+type Gem = { id: number; type: CardId };
+type Board = Array<Gem | null>;
+type Side = 'player' | 'ai';
+type CardDef = { id: CardId; name: string; icon: string; color: string; hint: string };
+const CARDS: CardDef[] = [
+  { id: 'smoke', name: 'Duman', icon: '☁', color: '#94a3b8', hint: 'Rəqib sahəsinin 1/4 hissəsini 2 saniyə örtür.' },
+  { id: 'earthquake', name: 'Zəlzələ', icon: 'ϟ', color: '#f97316', hint: 'Rəqibin daşlarını 2 saniyə hərəkətsiz saxlayır.' },
+  { id: 'tsunami', name: 'Sunami', icon: '♒', color: '#38bdf8', hint: 'XP və ya 4 saniyə vaxt oğurlayır.' },
+  { id: 'fire', name: 'Yanğın', icon: '♨', color: '#fb7185', hint: 'Rəqibin XP-sini azaldır.' },
+  { id: 'ice', name: 'Buz', icon: '❄', color: '#67e8f9', hint: 'Rəqibin sahəsini qısa müddətə ləngidir.' },
+  { id: 'thief', name: 'Oğru', icon: '♟', color: '#c084fc', hint: 'Rəqibin XP-sinin bir hissəsini özünə keçirir.' },
+  { id: 'joker', name: 'Joker', icon: '★', color: '#facc15', hint: 'Rəqibin dolmuş barını oğurlayıb öz kartına verir.' },
+  { id: 'wizard', name: 'Sehrbaz', icon: '✧', color: '#a78bfa', hint: 'Rəqibin daşlarını yenidən qarışdırır.' },
+  { id: 'wire', name: 'Tikanlı məftil', icon: '⌁', color: '#a3e635', hint: 'Rəqibin bir sütununu 2 saniyə bağlayır.' },
+  { id: 'double', name: '2X', icon: '2×', color: '#fbbf24', hint: '15 saniyə XP-ni ikiqat hesablayır.' },
+  { id: 'mirror', name: 'Güzgü', icon: '◈', color: '#e2e8f0', hint: 'Sənə əlavə 5 saniyə verir.' },
+  { id: 'spy', name: 'Casus', icon: '◎', color: '#34d399', hint: 'Rəqibin kart barlarının doluluğunu göstərir.' },
+];
+const SIZE = 8;
+const CHARGE = 6;
+const makeBoard = (ids: CardId[]): Board => {
+  const board: Board = [];
+  for (let i = 0; i < SIZE * SIZE; i++) {
+    let type = ids[Math.floor(Math.random() * ids.length)];
+    let guard = 0;
+    while (guard++ < 12) {
+      const row = Math.floor(i / SIZE), col = i % SIZE;
+      if (col >= 2 && board[i - 1]?.type === type && board[i - 2]?.type === type) {
+        type = ids[(ids.indexOf(type) + 1 + Math.floor(Math.random() * (ids.length - 1))) % ids.length];
+        continue;
+      }
+      if (row >= 2 && board[i - SIZE]?.type === type && board[i - SIZE * 2]?.type === type) {
+        type = ids[(ids.indexOf(type) + 1 + Math.floor(Math.random() * (ids.length - 1))) % ids.length];
+        continue;
+      }
+      break;
+    }
+    board.push({ id: i + Math.random(), type });
+  }
+  return board;
+};
+const matchedIndexes = (board: Board): Set<number> => {
+  const found = new Set<number>();
+  for (let row = 0; row < SIZE; row++) for (let col = 0; col < SIZE; col++) {
+    const i = row * SIZE + col, gem = board[i];
+    if (!gem) continue;
+    if (col <= SIZE - 3 && board[i + 1]?.type === gem.type && board[i + 2]?.type === gem.type) {
+      let end = col + 2; while (end + 1 < SIZE && board[row * SIZE + end + 1]?.type === gem.type) end++;
+      for (let x = col; x <= end; x++) found.add(row * SIZE + x);
+    }
+    if (row <= SIZE - 3 && board[i + SIZE]?.type === gem.type && board[i + SIZE * 2]?.type === gem.type) {
+      let end = row + 2; while (end + 1 < SIZE && board[(end + 1) * SIZE + col]?.type === gem.type) end++;
+      for (let y = row; y <= end; y++) found.add(y * SIZE + col);
+    }
+  }
+  return found;
+};
+const refill = (board: Board, ids: CardId[]): Board => {
+  const next = [...board];
+  for (let col = 0; col < SIZE; col++) {
+    const kept: Gem[] = [];
+    for (let row = SIZE - 1; row >= 0; row--) {
+      const gem = next[row * SIZE + col];
+      if (gem) kept.push(gem);
+    }
+    for (let row = SIZE - 1; row >= 0; row--) {
+      const type = kept[SIZE - 1 - row]?.type ?? ids[Math.floor(Math.random() * ids.length)];
+      next[row * SIZE + col] = { id: Math.random(), type };
+    }
+  }
+  return next;
+};
+const resolve = (source: Board, ids: CardId[]) => {
+  let board = [...source], total = 0;
+  const counts: Partial<Record<CardId, number>> = {};
+  for (let step = 0; step < 5; step++) {
+    const matches = matchedIndexes(board);
+    if (!matches.size) break;
+    total += matches.size;
+    matches.forEach((index) => {
+      const type = board[index]?.type;
+      if (type) counts[type] = (counts[type] ?? 0) + 1;
+      board[index] = null;
+    });
+    board = refill(board, ids);
+  }
+  return { board, total, counts };
+};
+const swap = (board: Board, a: number, b: number): Board => {
+  const next = [...board]; [next[a], next[b]] = [next[b], next[a]]; return next;
+};
+const emptyBars = (ids: CardId[]) => Object.fromEntries(ids.map((id) => [id, 0])) as Record<CardId, number>;
+const fmt = (n: number) => String(Math.max(0, n)).padStart(2, '0');
+
+export default function GemMatchPractice({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const { myProfile, activeAlliance, userId } = useAllianceBrain();
+  const [selected, setSelected] = useState<CardId[]>([]);
+  const [started, setStarted] = useState(false);
+  const [playerBoard, setPlayerBoard] = useState<Board>([]);
+  const [aiBoard, setAiBoard] = useState<Board>([]);
+  const [playerBars, setPlayerBars] = useState<Record<string, number>>({});
+  const [aiBars, setAiBars] = useState<Record<string, number>>({});
+  const [playerXP, setPlayerXP] = useState(0);
+  const [aiXP, setAiXP] = useState(0);
+  const [seconds, setSeconds] = useState(120);
+  const [selectedCell, setSelectedCell] = useState<number | null>(null);
+  const [playerBusyUntil, setPlayerBusyUntil] = useState(0);
+  const [aiBusyUntil, setAiBusyUntil] = useState(0);
+  const [smokeUntil, setSmokeUntil] = useState(0);
+  const [spyUntil, setSpyUntil] = useState(0);
+  const [doubleUntil, setDoubleUntil] = useState(0);
+  const [notice, setNotice] = useState('');
+  const [choiceCard, setChoiceCard] = useState<CardId | null>(null);
+  const [wireColumn, setWireColumn] = useState<number | null>(null);
+  const [wireUntil, setWireUntil] = useState(0);
+  const [finished, setFinished] = useState(false);
+  const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const aiRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const playerIds = selected;
+  const aiIds = useMemo(() => CARDS.filter((c) => !selected.includes(c.id)).slice(0, 5).map((c) => c.id), [selected]);
+
+  const reset = useCallback(() => {
+    setStarted(false); setFinished(false); setSeconds(120); setPlayerXP(0); setAiXP(0);
+    setPlayerBars({}); setAiBars({}); setPlayerBoard([]); setAiBoard([]); setSelectedCell(null);
+    setPlayerBusyUntil(0); setAiBusyUntil(0); setSmokeUntil(0); setSpyUntil(0); setDoubleUntil(0);
+    setWireColumn(null); setWireUntil(0); setNotice(''); setChoiceCard(null);
+  }, []);
+
+  useEffect(() => {
+    if (!open) { if (timerRef.current) clearInterval(timerRef.current); if (aiRef.current) clearInterval(aiRef.current); reset(); }
+    return () => { if (timerRef.current) clearInterval(timerRef.current); if (aiRef.current) clearInterval(aiRef.current); };
+  }, [open, reset]);
+
+  const start = () => {
+    if (selected.length !== 5) return;
+    setPlayerBoard(makeBoard(selected));
+    setAiBoard(makeBoard(aiIds.length === 5 ? aiIds : CARDS.slice(0, 5).map((c) => c.id)));
+    setPlayerBars(emptyBars(selected)); setAiBars(emptyBars(aiIds.length === 5 ? aiIds : CARDS.slice(0, 5).map((c) => c.id)));
+    setSeconds(120); setPlayerXP(0); setAiXP(0); setFinished(false); setStarted(true); setNotice('İki dəqiqə başladı. Daşları sürüşdür və üç və daha çox eyni daşı birləşdir.');
+  };
+
+  useEffect(() => {
+    if (!started || finished) return;
+    timerRef.current = setInterval(() => setSeconds((v) => {
+      if (v <= 1) { setFinished(true); return 0; }
+      return v - 1;
+    }), 1000);
+    return () => { if (timerRef.current) clearInterval(timerRef.current); };
+  }, [started, finished]);
+
+  const applyMatches = useCallback((side: Side, board: Board, ids: CardId[]) => {
+    const result = resolve(board, ids);
+    if (!result.total) return;
+    const gain = result.total * 10 * (side === 'player' && Date.now() < doubleUntil ? 2 : side === 'ai' && Date.now() < 0 ? 2 : 1);
+    if (side === 'player') {
+      setPlayerBoard(result.board); setPlayerXP((v) => v + gain);
+      setPlayerBars((old) => {
+        const next = { ...old };
+        Object.entries(result.counts).forEach(([id, amount]) => { next[id] = Math.min(CHARGE, (next[id] ?? 0) + (amount ?? 0)); });
+        return next;
+      });
+    } else {
+      setAiBoard(result.board); setAiXP((v) => v + result.total * 10);
+      setAiBars((old) => {
+        const next = { ...old };
+        Object.entries(result.counts).forEach(([id, amount]) => { next[id] = Math.min(CHARGE, (next[id] ?? 0) + (amount ?? 0)); });
+        return next;
+      });
+    }
+  }, [doubleUntil]);
+
+  const playerMove = (index: number) => {
+    if (!started || finished || Date.now() < playerBusyUntil || (wireColumn === index % SIZE && Date.now() < wireUntil)) return;
+    if (selectedCell === null) { setSelectedCell(index); return; }
+    const prev = selectedCell; setSelectedCell(null);
+    if (Math.abs(Math.floor(prev / SIZE) - Math.floor(index / SIZE)) + Math.abs((prev % SIZE) - (index % SIZE)) !== 1) { setSelectedCell(index); return; }
+    const moved = swap(playerBoard, prev, index);
+    if (!matchedIndexes(moved).size) { setNotice('Uyğun daş alınmadı — başqa daşları yoxla.'); return; }
+    applyMatches('player', moved, selected);
+  };
+
+  const aiMove = useCallback(() => {
+    if (!started || finished || Date.now() < aiBusyUntil) return;
+    let best: Board | null = null, bestScore = 0;
+    for (let i = 0; i < aiBoard.length; i++) {
+      const neighbours = [i % SIZE < SIZE - 1 ? i + 1 : -1, i + SIZE < SIZE * SIZE ? i + SIZE : -1].filter((v) => v >= 0);
+      for (const n of neighbours) {
+        const candidate = swap(aiBoard, i, n), score = matchedIndexes(candidate).size;
+        if (score > bestScore) { best = candidate; bestScore = score; }
+      }
+    }
+    if (best && bestScore) applyMatches('ai', best, aiIds);
+    else {
+      const a = Math.floor(Math.random() * 64), b = a % SIZE < 7 ? a + 1 : a - 1;
+      const moved = swap(aiBoard, a, b);
+      const result = resolve(moved, aiIds);
+      if (result.total) { setAiBoard(result.board); setAiXP((v) => v + result.total * 10); setAiBars((old) => { const next = { ...old }; Object.entries(result.counts).forEach(([id, n]) => { next[id] = Math.min(CHARGE, (next[id] ?? 0) + (n ?? 0)); }); return next; }); }
+    }
+  }, [aiBoard, aiBusyUntil, aiIds, applyMatches, finished, started]);
+  useEffect(() => {
+    if (!started || finished) return;
+    aiRef.current = setInterval(aiMove, 1450);
+    return () => { if (aiRef.current) clearInterval(aiRef.current); };
+  }, [started, finished, aiMove]);
+
+  const activate = (id: CardId) => {
+    if (!started || finished || (playerBars[id] ?? 0) < CHARGE) return;
+    setPlayerBars((old) => ({ ...old, [id]: 0 }));
+    switch (id) {
+      case 'smoke': setSmokeUntil(Date.now() + 2000); setNotice('Duman: rəqib sahəsinin bir hissəsi 2 saniyə örtüldü.'); break;
+      case 'earthquake': setAiBusyUntil(Date.now() + 2000); setNotice('Zəlzələ: rəqib 2 saniyə daş oynada bilmir.'); break;
+      case 'tsunami': case 'fire': setChoiceCard(id); break;
+      case 'ice': setAiBusyUntil(Date.now() + 2500); setNotice('Buz: rəqibin gedişi 2,5 saniyə ləngidildi.'); break;
+      case 'thief': {
+        const stolen = Math.max(30, Math.floor(aiXP * .12)); setAiXP((v) => Math.max(0, v - stolen)); setPlayerXP((v) => v + stolen); setNotice(`Oğru: ${stolen} XP rəqibdən alındı.`); break;
+      }
+      case 'joker': {
+        const full = Object.entries(aiBars).find(([, value]) => value >= CHARGE);
+        if (full) { const [target] = full; setAiBars((old) => ({ ...old, [target]: 0 })); const next = selected.find((card) => card !== id) ?? selected[0]; setPlayerBars((old) => ({ ...old, [next]: CHARGE })); setNotice(`Joker: rəqibin ${CARDS.find((c) => c.id === target)?.name} barını oğurladı və ${CARDS.find((c) => c.id === next)?.name} kartını doldurdu.`); }
+        else setNotice('Joker: rəqibdə dolmuş bar yoxdur.'); break;
+      }
+      case 'wizard': setAiBoard(makeBoard(aiIds)); setNotice('Sehrbaz: rəqibin daşları qarışdırıldı.'); break;
+      case 'wire': setWireColumn(Math.floor(Math.random() * SIZE)); setWireUntil(Date.now() + 2000); setNotice('Tikanlı məftil: sənin seçdiyin sütun 2 saniyə bağlandı.'); break;
+      case 'double': setDoubleUntil(Date.now() + 15000); setNotice('2X aktivdir: növbəti 15 saniyə XP ikiqatdır.'); break;
+      case 'mirror': setSeconds((v) => v + 5); setNotice('Güzgü: sənə 5 saniyə əlavə olundu.'); break;
+      case 'spy': setSpyUntil(Date.now() + 7000); setNotice('Casus: rəqibin kart barları 7 saniyə görünür.'); break;
+    }
+  };
+
+  const applyChoice = (choice: 'xp' | 'time') => {
+    const id = choiceCard; setChoiceCard(null);
+    if (choice === 'xp') {
+      const stolen = Math.max(40, Math.floor(aiXP * .15));
+      setAiXP((v) => Math.max(0, v - stolen)); setPlayerXP((v) => v + stolen);
+      setNotice(`${id === 'fire' ? 'Yanğın' : 'Sunami'}: ${stolen} XP oğurlandı.`);
+    } else {
+      setSeconds((v) => v + 4);
+      setNotice(`${id === 'fire' ? 'Yanğın' : 'Sunami'}: sənə 4 saniyə vaxt verildi.`);
+    }
+  };
+
+  if (!open) return null;
+  const playerName = myProfile?.displayName || 'Sən';
+  const playerAvatar = myProfile?.avatarUrl;
+  const aiName = 'GESBIX AI';
+  const renderBoard = (board: Board, side: Side, ids: CardId[]) => (
+    <div className={styles.gemBoardWrap}>
+      <div className={styles.gemBoard} aria-label={side === 'player' ? 'Sənin daşların' : 'AI daşları'}>
+        {board.map((gem, index) => {
+          const def = gem ? CARDS.find((card) => card.id === gem.type) : undefined;
+          return <button type="button" key={gem?.id ?? index} className={styles.gemStone + (side === 'player' && selectedCell === index ? ' ' + styles.gemStoneSelected : '')}
+            style={{ '--gem-color': def?.color ?? '#64748b' } as React.CSSProperties}
+            onClick={() => side === 'player' && playerMove(index)} disabled={side === 'ai' || !started || finished || Date.now() < playerBusyUntil}>
+            <span>{def?.icon ?? '◆'}</span>
+          </button>;
+        })}
+      </div>
+      {side === 'ai' && Date.now() < smokeUntil ? <div className={styles.gemSmokeOverlay}>☁ DUMAN</div> : null}
+      {side === 'ai' && Date.now() < spyUntil ? <div className={styles.gemSpyOverlay}>CASUS AKTİVDİR</div> : null}
+    </div>
+  );
+
+  const renderCards = (ids: CardId[], bars: Record<string, number>, side: Side) => (
+    <div className={styles.gemHand}>
+      {ids.map((id) => {
+        const card = CARDS.find((c) => c.id === id)!; const value = bars[id] ?? 0;
+        return <button type="button" key={id} className={styles.gemHandCard + (side === 'player' && value >= CHARGE ? ' ' + styles.gemCardReady : '')}
+          onClick={() => side === 'player' && activate(id)} disabled={side !== 'player' || !started || finished || value < CHARGE}>
+          <span className={styles.gemHandIcon} style={{ '--gem-color': card.color } as React.CSSProperties}>{card.icon}</span>
+          <b>{card.name}</b>
+          <span className={styles.gemChargeTrack}><i style={{ width: `${Math.min(100, value / CHARGE * 100)}%` }} /></span>
+          <small>{side === 'player' ? (value >= CHARGE ? 'İSTİFADƏ ET' : `${value}/${CHARGE}`) : Date.now() < spyUntil ? `${value}/${CHARGE}` : 'GİZLİ'}</small>
+        </button>;
+      })}
+    </div>
+  );
+
+  return <div className={styles.gemMatchBackdrop} role="dialog" aria-modal="true" aria-label="Gesbix Gem Match">
+    <section className={styles.gemMatchShell}>
+      <header className={styles.gemMatchHeader}>
+        <div><span>GESBIX ARCADE · GEM MATCH</span><h2>Daşları birləşdir</h2></div>
+        <button type="button" onClick={onClose} aria-label="Oyunu bağla">×</button>
+      </header>
+      {!started ? <div className={styles.gemSelectScreen}>
+        <h3>5 kartını seç</h3><p>Seçdiyin kartların daşlarını birləşdirərək onların gücünü doldur. Daş adam kartı bu oyunda yoxdur.</p>
+        <div className={styles.gemSelectGrid}>{CARDS.map((card) => <button type="button" key={card.id} onClick={() => setSelected((old) => old.includes(card.id) ? old.filter((id) => id !== card.id) : old.length < 5 ? [...old, card.id] : old)}
+          className={styles.gemSelectCard + (selected.includes(card.id) ? ' ' + styles.gemSelectCardActive : '')} style={{ '--gem-color': card.color } as React.CSSProperties}>
+          <span>{card.icon}</span><b>{card.name}</b><small>{card.hint}</small><em>{selected.includes(card.id) ? 'SEÇİLİB' : 'SEÇ'}</em>
+        </button>)}</div>
+        <button type="button" className={styles.gemStartButton} disabled={selected.length !== 5} onClick={start}>AI İLƏ OYNA · {selected.length}/5</button>
+      </div> : <>
+        <div className={styles.gemBattleTop}>
+          <div className={styles.gemPlayerIdentity}>
+            {null}
+            {null}
+            <span className={styles.gemAvatar}>{aiName.slice(0, 1)}</span>
+            <div><b>{aiName}</b><small>AI rəqib · {activeAlliance?.name || 'İttifaqsız'}</small><strong>{aiXP.toLocaleString('en-US')} XP</strong></div>
+          </div>
+          <div className={styles.gemClock + (seconds <= 10 ? ' ' + styles.gemClockUrgent : '')}>{fmt(Math.floor(seconds / 60))}:{fmt(seconds % 60)}</div>
+        </div>
+        {renderCards(aiIds, aiBars, 'ai')}
+        {renderBoard(aiBoard, 'ai', aiIds)}
+        <div className={styles.gemMidline}><span>VS</span><small>{notice}</small></div>
+        {renderBoard(playerBoard, 'player', selected)}
+        {renderCards(selected, playerBars, 'player')}
+        <div className={styles.gemBattleBottom}>
+          <div className={styles.gemPlayerIdentity}>
+            {playerAvatar ? <img src={playerAvatar} alt="" /> : <span className={styles.gemAvatar}>{playerName.slice(0, 1).toUpperCase()}</span>}
+            <div><b>{playerName}</b><small>{activeAlliance?.name || 'İttifaqsız'}</small><strong>{playerXP.toLocaleString('en-US')} XP</strong></div>
+          </div>
+          <span className={styles.gemLocalPractice}>AI MƏŞQİ · REAL XP-YƏ TƏSİR ETMİR</span>
+        </div>
+        {finished ? <div className={styles.gemResult}><h3>{playerXP > aiXP ? 'QƏLƏBƏ!' : playerXP < aiXP ? 'MƏĞLUBİYYƏT' : 'HEÇ-HEÇƏ'}</h3><p>{playerXP.toLocaleString('en-US')} XP — {aiXP.toLocaleString('en-US')} XP</p><button type="button" onClick={reset}>YENİDƏN BAŞLA</button></div> : null}
+      </>}
+      {choiceCard ? <div className={styles.gemChoiceBackdrop}><div className={styles.gemChoicePanel}><h3>{CARDS.find((c) => c.id === choiceCard)?.name}</h3><p>Hansını etmək istəyirsən?</p><button type="button" onClick={() => applyChoice('xp')}>Rəqibin XP-sini oğurla</button><button type="button" onClick={() => applyChoice('time')}>4 saniyə vaxt əldə et</button></div></div> : null}
+    </section>
+  </div>;
+}
