@@ -332,7 +332,7 @@ async function createPostInternal(
     userGender: user.gender || '',
     userRegion: user.region || '',
     ...(calcAge(user.birthDate) !== undefined ? { userAge: calcAge(user.birthDate) } : {}),
-    title: title.trim().slice(0, 500) || (mediaType === 'video' ? 'Video paylaşımı' : 'Şəkil paylaşımı'),
+    title: title.trim().slice(0, 500),
     mediaUrl,
     mediaPath,
     mediaStorage: 'r2',
