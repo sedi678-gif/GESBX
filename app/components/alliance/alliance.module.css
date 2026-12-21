@@ -8758,3 +8758,7 @@
 
 .gemPlayerTimer { display:block;padding-top:2px;color:#a5f3fc!important;font-size:10px!important;font-variant-numeric:tabular-nums;font-weight:950!important; }
 .gemPlayerTimer.gemClockUrgent { animation:gemPulse .45s infinite alternate;color:#fecaca!important; }
+
+.gemStone { animation:gemStoneDrop .22s ease-out; }
+@keyframes gemStoneDrop { from { opacity:.35;transform:translateY(-9px) scale(.82); } to { opacity:1;transform:translateY(0) scale(1); } }
+.gemSmokeOverlay { inset:5px auto auto 5px;width:calc(50% - 2px);height:calc(50% - 2px);border:1px solid rgba(226,232,240,.45);font-size:12px; }
