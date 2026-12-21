@@ -263,8 +263,33 @@ export default function PostCommentsSheet(props: PostCommentsSheetProps) {
             : roots.length === 0 ? <div className={styles.commentsEmpty}>İlk şərhi sən yaz!</div> : roots.map((comment) => renderComment(comment))}
         </div>
         <div className={styles.commentQuickReactions} aria-label="Sürətli reaksiyalar">
-          {['🔥', '😍', '💜', '👏', '🤯', '😂'].map((emoji) => (
-            <button key={emoji} type="button" onClick={() => { setText((value) => value + emoji); }}> {emoji} </button>
+          {[
+            { label: 'Bəyən', emoji: '👍', icon: 'like' },
+            { label: 'Ürək', emoji: '❤️', icon: 'heart' },
+            { label: 'Bəyənmə', emoji: '👎', icon: 'dislike' },
+            { label: 'Gülüş', emoji: '😂', icon: 'laugh' },
+            { label: 'Alov', emoji: '🔥', icon: 'fire' },
+            { label: 'Alqış', emoji: '👏', icon: 'clap' },
+          ].map((reaction) => (
+            <button key={reaction.icon} type="button" aria-label={reaction.label} title={reaction.label}
+              onClick={() => { setText((value) => value + reaction.emoji); }}>
+              <svg className={styles.commentReactionIcon} viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false">
+                <defs>
+                  <linearGradient id={`commentReactionGradient-${reaction.icon}`} x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0%" stopColor="#28b9e8" />
+                    <stop offset="55%" stopColor="#8062e8" />
+                    <stop offset="100%" stopColor="#a44fe7" />
+                  </linearGradient>
+                </defs>
+                {reaction.icon === 'like' && <path d="M7 10v11H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3Zm0 0 4-8c1.7 0 2.5 1.2 2 3l-1 5h6.5a2 2 0 0 1 2 2l-1.5 7a2 2 0 0 1-2 2H7" />}
+                {reaction.icon === 'heart' && <path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1-1.1a5.5 5.5 0 0 0 0-7.8Z" />}
+                {reaction.icon === 'dislike' && <path d="M7 14V3H4a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h3Zm0 0 4 8c1.7 0 2.5-1.2 2-3l-1-5h6.5a2 2 0 0 0 2-2l-1.5-7a2 2 0 0 0-2-2H7" />}
+                {reaction.icon === 'laugh' && <><circle cx="12" cy="12" r="9" /><path d="M8 14s1.3 3 4 3 4-3 4-3M9 9h.01M15 9h.01" /></>}
+                {reaction.icon === 'fire' && <path d="M12 22c4.2 0 7-2.9 7-7 0-3-1.8-5.3-4.5-8-.1 2.1-1.1 3.2-2.1 3.8C12.8 7.1 10.8 3.9 8 2c.5 4.2-3 6.5-3 11.5C5 18.3 7.8 22 12 22Zm0-3a3 3 0 0 1-3-3c0-1.4.8-2.6 2.1-4 .2 1.5 1 2.2 1.8 2.7.8-1 1-1.7 1-2.5 1 1.1 1.1 2 1.1 3.1A3 3 0 0 1 12 19Z" />}
+                {reaction.icon === 'clap' && <path d="m8 12 3-7a1.6 1.6 0 0 1 3 1.2l-1.3 3.1 1.1-2.1a1.6 1.6 0 0 1 2.9 1.4l-.7 1.5.7-1a1.5 1.5 0 0 1 2.6 1.6l-3.1 5.7a6 6 0 0 1-8.1 2.4L5 16.7a1.7 1.7 0 0 1 1.7-2.9l2.1 1.2L6 13.3A1.6 1.6 0 0 1 8 12Z" />}
+                <path d="M0 0" stroke="none" />
+              </svg>
+            </button>
           ))}
         </div>
         <form className={styles.commentForm} onSubmit={handleSubmit}>
