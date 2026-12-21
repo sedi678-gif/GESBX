@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { addPostComment, listenPostComments, listenPostCommentLikes, togglePostCommentLike, editOwnPostComment, deleteOwnPostComment, reportPostComment } from '@/app/lib/postsService';
 import type { PostComment } from '@/app/lib/socialTypes';
 import styles from './social.module.css';
+import { useAppConfirm } from '@/context/AppConfirmContext';
 
 interface PostCommentsSheetProps {
   open: boolean;
@@ -34,6 +35,7 @@ function formatCommentAge(timestamp: number) {
 
 export default function PostCommentsSheet(props: PostCommentsSheetProps) {
   const { open, postId, postOwnerId, onClose, currentUserId, currentUserName, currentUserAvatar } = props;
+  const confirmAction = useAppConfirm();
   const [comments, setComments] = useState<PostComment[]>([]);
   const [activeTab, setActiveTab] = useState<'top' | 'new' | 'author'>('top');
   const [text, setText] = useState('');
@@ -222,7 +224,7 @@ export default function PostCommentsSheet(props: PostCommentsSheetProps) {
               <div className={styles.commentContextMenu} role="menu" aria-label="Şərh seçimləri">
                 {comment.userId === currentUserId ? <>
                   <button type="button" role="menuitem" onClick={() => { setActiveCommentMenu(null); setReplyTo(null); setText(comment.text); setError(''); setEditingComment(comment); }}>Redaktə et</button>
-                  <button type="button" role="menuitem" className={styles.commentContextDanger} onClick={async () => { setActiveCommentMenu(null); try { await deleteOwnPostComment(comment.id, currentUserId); } catch (err) { setError(err instanceof Error ? err.message : 'Şərh silinmədi.'); } }}>Sil</button>
+                  <button type="button" role="menuitem" className={styles.commentContextDanger} onClick={async () => { setActiveCommentMenu(null); if (!(await confirmAction('Bu şərhi silmək istəyirsiniz?', { danger: true, confirmLabel: 'Sil' }))) return; try { await deleteOwnPostComment(comment.id, currentUserId); } catch (err) { setError(err instanceof Error ? err.message : 'Şərh silinmədi.'); } }}>Sil</button>
                 </> : <button type="button" role="menuitem" onClick={async () => { setActiveCommentMenu(null); const reason = window.prompt('Şikayət səbəbini yazın:'); if (!reason?.trim()) return; try { await reportPostComment(comment.id, currentUserId, reason); alert('Şikayət göndərildi.'); } catch (err) { setError(err instanceof Error ? err.message : 'Şikayət göndərilmədi.'); } }}>Şikayət et</button>}
               </div>
             )}
