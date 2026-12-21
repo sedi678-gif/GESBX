@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { useAppConfirm } from '@/context/AppConfirmContext';
 import { Capacitor, registerPlugin } from '@capacitor/core';
 import { useSearchParams } from 'next/navigation';
 import AppBottomNav from '@/app/components/AppBottomNav';
@@ -399,6 +400,7 @@ function MessageBubble({
 }
 
 export default function MessagesPageClient() {
+  const confirmAction = useAppConfirm();
   const searchParams = useSearchParams();
   const { userId, playerProfile } = useUser();
   const { startCall } = useCall();
@@ -1706,7 +1708,7 @@ export default function MessagesPageClient() {
 
   const deleteSelected = useCallback(async () => {
     if (!selectedChat || selectedIds.length === 0) return;
-    if (!window.confirm(`${selectedIds.length} mesaj silinsin?`)) return;
+    if (!(await confirmAction(`${selectedIds.length} mesaj silinsin?`, { danger: true, confirmLabel: 'Sil' }))) return;
     ensureAppSocket();
     for (const id of selectedIds) {
       const m = messages.find((x) => x.id === id);
@@ -1720,7 +1722,7 @@ export default function MessagesPageClient() {
     }
     setMessages((prev) => prev.filter((m) => !selectedIds.includes(m.id)));
     clearSelection();
-  }, [selectedChat, selectedIds, messages, ensureAppSocket, clearSelection]);
+  }, [selectedChat, selectedIds, messages, ensureAppSocket, clearSelection, confirmAction]);
 
   const handleDeleteMessage = async (m: StoredMessage) => {
     if (!selectedChat) return;
@@ -1750,7 +1752,7 @@ export default function MessagesPageClient() {
 
   const handleClearChat = async () => {
     if (!selectedChat) return;
-    if (!window.confirm('Bütün mesajlar silinsin? Bu geri qaytarıla bilməz.')) return;
+    if (!(await confirmAction('Bütün mesajlar silinsin? Bu geri qaytarıla bilməz.', { danger: true, confirmLabel: 'Hamısını sil' }))) return;
     try {
       ensureAppSocket();
       await clearChat(selectedChat.chatId, String(myId));
