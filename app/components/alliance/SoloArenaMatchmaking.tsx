@@ -23,6 +23,8 @@ const IDLE_QUEUE: SoloArenaQueueState = { state: 'idle', matchId: null, opponent
 export default function SoloArenaMatchmaking() {
   const { userId, activeAlliance, myProfile } = useAllianceBrain();
   const [queue, setQueue] = useState<SoloArenaQueueState>(IDLE_QUEUE);
+  // Matchmaking is opt-in: opening the alliance page must never resume a saved queue.
+  const [searchEnabled, setSearchEnabled] = useState(false);
   const [match, setMatch] = useState<ArenaMatchState | null>(null);
   const [tableOpen, setTableOpen] = useState(false);
   const [localPracticeOpen, setLocalPracticeOpen] = useState(false);
@@ -35,11 +37,11 @@ export default function SoloArenaMatchmaking() {
   const [gamePickerOpen, setGamePickerOpen] = useState(false);
 
   useEffect(() => {
-    if (!userId || localPracticeOpen) return undefined;
+    if (!userId || !searchEnabled || localPracticeOpen) return undefined;
     return listenSoloArenaQueue(setQueue, (reason) => {
       setError(reason.message || 'Döyüş axtarışı açıla bilmədi.');
     });
-  }, [userId, localPracticeOpen]);
+  }, [userId, searchEnabled, localPracticeOpen]);
 
   const refreshOfflineOpponents = useCallback(async () => {
     if (!userId) return;
@@ -55,14 +57,14 @@ export default function SoloArenaMatchmaking() {
   }, [userId]);
 
   useEffect(() => {
-    if (!userId || localPracticeOpen || queue.state !== 'waiting') return undefined;
+    if (!userId || !searchEnabled || localPracticeOpen || queue.state !== 'waiting') return undefined;
     void refreshOfflineOpponents();
     const timer = window.setInterval(() => void refreshOfflineOpponents(), 90_000);
     return () => window.clearInterval(timer);
-  }, [localPracticeOpen, queue.state, refreshOfflineOpponents, userId]);
+  }, [localPracticeOpen, searchEnabled, queue.state, refreshOfflineOpponents, userId]);
 
   useEffect(() => {
-    if (localPracticeOpen || queue.state !== 'waiting' || !userId || offlineBusyId) return undefined;
+    if (!searchEnabled || localPracticeOpen || queue.state !== 'waiting' || !userId || offlineBusyId) return undefined;
     let running = false;
     const timer = window.setInterval(() => {
       if (running) return;
@@ -73,10 +75,10 @@ export default function SoloArenaMatchmaking() {
         .finally(() => { running = false; });
     }, 10_000);
     return () => window.clearInterval(timer);
-  }, [localPracticeOpen, offlineBusyId, queue.state, userId]);
+  }, [localPracticeOpen, offlineBusyId, queue.state, searchEnabled, userId]);
 
   useEffect(() => {
-    if (localPracticeOpen || !queue.matchId) {
+    if (!searchEnabled || localPracticeOpen || !queue.matchId) {
       setMatch(null);
       return undefined;
     }
@@ -84,10 +86,11 @@ export default function SoloArenaMatchmaking() {
       setMatch(next);
       if (next.status !== 'closed') setTableOpen(true);
     }, (reason) => setError(reason.message || 'Döyüş məlumatı yüklənmədi.'));
-  }, [localPracticeOpen, queue.matchId]);
+  }, [localPracticeOpen, queue.matchId, searchEnabled]);
 
   const startSearch = useCallback(async () => {
     if (!userId || busy || offlineBusyId) return;
+    setSearchEnabled(true);
     setBusy(true);
     setError(null);
     try {
@@ -106,6 +109,7 @@ export default function SoloArenaMatchmaking() {
     setError(null);
     try {
       await cancelSoloArenaQueue(userId);
+      setSearchEnabled(false);
       setQueue(IDLE_QUEUE);
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'Axtarış dayandırılmadı.');
@@ -124,6 +128,7 @@ export default function SoloArenaMatchmaking() {
 
   const challengeOffline = useCallback(async (opponentPlayerId: string) => {
     if (!userId || busy || offlineBusyId) return;
+    setSearchEnabled(true);
     setOfflineBusyId(opponentPlayerId);
     setError(null);
     try {
@@ -141,6 +146,7 @@ export default function SoloArenaMatchmaking() {
     const onWatchArena = (event: Event) => {
       const detail = (event as CustomEvent<{ matchId?: string }>).detail;
       if (!userId || !detail?.matchId) return;
+      setSearchEnabled(true);
       void listAllianceArenaMatches(userId).then((rows) => {
         const current = rows.find((row) => row.matchId === detail.matchId);
         if (!current) {
