@@ -7710,3 +7710,173 @@
   .msgHubPage:not(.msgHubChatOpen)::before { inset: 6px 6px 8px; border-radius: 26px; }
   .msgHubPage .msgChatRow { margin: 8px 9px; padding: 12px 11px; border-radius: 20px; }
 }
+
+
+/* GESBX inbox — match the user's blue-violet reference image.
+   Scope is limited to the inbox view; chat logic and app navigation remain untouched. */
+.msgHubPage:not(.msgHubChatOpen) {
+  background:
+    radial-gradient(ellipse at 8% 0%, rgba(38, 67, 158, .22), transparent 38%),
+    radial-gradient(ellipse at 94% 100%, rgba(111, 40, 157, .18), transparent 42%),
+    linear-gradient(150deg, #080d27 0%, #111632 48%, #1b1234 100%) !important;
+  color: #f6f5ff;
+}
+.msgHubPage:not(.msgHubChatOpen)::before {
+  position: fixed;
+  inset: 12vh 4vw 5vh;
+  border: 1px solid rgba(75, 101, 221, .55);
+  border-radius: 34px;
+  background: linear-gradient(145deg, rgba(31, 49, 105, .18), rgba(65, 27, 91, .22));
+  box-shadow: inset 0 0 26px rgba(64, 82, 202, .12), 0 0 22px rgba(65, 62, 177, .16);
+  pointer-events: none;
+  z-index: -1;
+}
+.msgHubPage:not(.msgHubChatOpen) .msgHubHeader {
+  background: transparent !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  padding: 18px 7vw 12px !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+.msgHubPage:not(.msgHubChatOpen) .msgHubTitle {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: #fff !important;
+  background: none !important;
+  -webkit-text-fill-color: #fff !important;
+  font-size: 20px;
+  font-weight: 850;
+  letter-spacing: -.35px;
+}
+.msgHubPage .msgHubCount {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 25px;
+  height: 25px;
+  padding: 0 7px;
+  border-radius: 50%;
+  color: #fff;
+  background: linear-gradient(135deg, #4e75ff, #963ce8);
+  box-shadow: 0 0 15px rgba(126, 68, 238, .45);
+  font-size: 12px;
+  font-weight: 800;
+  -webkit-text-fill-color: #fff;
+}
+.msgHubPage:not(.msgHubChatOpen) .msgHubSubtitle,
+.msgHubPage:not(.msgHubChatOpen) .msgSafetyStrip { display: none !important; }
+.msgHubPage:not(.msgHubChatOpen) .msgTabBar {
+  margin: 0 7vw 8px !important;
+  padding: 4px !important;
+  gap: 6px !important;
+  border: 1px solid rgba(126, 137, 203, .18) !important;
+  border-radius: 15px !important;
+  background: rgba(24, 29, 61, .72) !important;
+  box-shadow: inset 0 1px rgba(255,255,255,.035);
+}
+.msgHubPage:not(.msgHubChatOpen) .msgTabBtn {
+  border: 0 !important;
+  border-radius: 12px !important;
+  color: #b9c2e1 !important;
+  background: transparent !important;
+}
+.msgHubPage:not(.msgHubChatOpen) .msgTabBtnActive {
+  color: #fff !important;
+  background: linear-gradient(110deg, #4779f5, #913ee7) !important;
+  box-shadow: 0 4px 13px rgba(103, 70, 226, .28) !important;
+}
+.msgHubPage:not(.msgHubChatOpen) .msgSearchInput {
+  width: calc(100% - 14vw) !important;
+  margin: 10px 7vw 14px !important;
+  min-height: 48px;
+  padding: 0 16px 0 42px !important;
+  border: 1px solid rgba(133, 146, 207, .22) !important;
+  border-radius: 17px !important;
+  background: rgba(37, 44, 78, .72) !important;
+  color: #f7f7ff !important;
+  box-shadow: inset 0 1px 3px rgba(0,0,0,.12) !important;
+}
+.msgHubPage:not(.msgHubChatOpen) .msgSearchInput::placeholder { color: #9da8c8 !important; }
+.msgHubPage:not(.msgHubChatOpen) .msgFilterBar {
+  margin: 0 7vw 12px !important;
+  padding: 0 0 12px !important;
+  gap: 8px !important;
+}
+.msgHubPage:not(.msgHubChatOpen) .msgFilterChip {
+  flex: 1 1 0;
+  min-height: 42px;
+  padding: 8px 10px !important;
+  border: 1px solid rgba(133, 146, 207, .2) !important;
+  border-radius: 999px !important;
+  background: rgba(35, 42, 75, .68) !important;
+  color: #c5cce4 !important;
+  font-size: 13px !important;
+  font-weight: 650 !important;
+}
+.msgHubPage:not(.msgHubChatOpen) .msgFilterChipActive {
+  border-color: transparent !important;
+  color: #fff !important;
+  background: linear-gradient(110deg, #4779f5, #923fe7) !important;
+  box-shadow: 0 5px 14px rgba(103, 70, 226, .24) !important;
+}
+.msgHubPage:not(.msgHubChatOpen) .msgHubBody {
+  margin: 0 6vw 4vh;
+  padding: 8px 0 22px;
+  min-height: 0;
+  border: 1px solid rgba(109, 119, 192, .18);
+  border-radius: 0 0 25px 25px;
+  background: linear-gradient(155deg, rgba(25, 30, 65, .78), rgba(31, 22, 58, .82));
+  box-shadow: inset 0 1px rgba(255,255,255,.025);
+}
+.msgHubPage:not(.msgHubChatOpen) .msgChatRow {
+  margin: 7px 10px !important;
+  padding: 12px 13px !important;
+  min-height: 82px;
+  gap: 13px !important;
+  border: 1px solid transparent !important;
+  border-radius: 20px !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+.msgHubPage:not(.msgHubChatOpen) .msgChatRow.msgChatUnread,
+.msgHubPage:not(.msgHubChatOpen) .msgChatRow.msgChatActive {
+  border-color: rgba(133, 104, 237, .68) !important;
+  background: linear-gradient(115deg, rgba(36, 55, 119, .94), rgba(57, 34, 103, .94)) !important;
+  box-shadow: 0 6px 19px rgba(82, 56, 177, .22), inset 0 1px rgba(255,255,255,.07) !important;
+}
+.msgHubPage:not(.msgHubChatOpen) .msgHubAvatar {
+  width: 56px !important;
+  height: 56px !important;
+  flex: 0 0 56px !important;
+  border: 3px solid #d9def5 !important;
+  box-shadow: 0 0 0 3px rgba(102, 119, 213, .12) !important;
+}
+.msgHubPage:not(.msgHubChatOpen) .msgChatName {
+  color: #f8f7ff !important;
+  font-size: 15px !important;
+  font-weight: 750 !important;
+}
+.msgHubPage:not(.msgHubChatOpen) .msgChatTime {
+  color: #aeb7da !important;
+  font-size: 11px !important;
+}
+.msgHubPage:not(.msgHubChatOpen) .msgChatPreview {
+  color: #aeb8d4 !important;
+  font-size: 12px !important;
+  margin-top: 6px !important;
+}
+.msgHubPage:not(.msgHubChatOpen) .msgChatUnreadText { color: #e3d5ff !important; }
+.msgHubPage:not(.msgHubChatOpen) .unreadMessageBadge {
+  background: linear-gradient(135deg, #4d79ff, #963de9) !important;
+  box-shadow: 0 0 13px rgba(132, 64, 229, .42) !important;
+}
+@media (max-width: 480px) {
+  .msgHubPage:not(.msgHubChatOpen)::before { inset: 12vh 4vw 5vh; border-radius: 30px; }
+  .msgHubPage:not(.msgHubChatOpen) .msgHubHeader { padding: 16px 7vw 10px !important; }
+  .msgHubPage:not(.msgHubChatOpen) .msgHubBody { margin-left: 6vw; margin-right: 6vw; }
+  .msgHubPage:not(.msgHubChatOpen) .msgChatRow { min-height: 76px; padding: 10px !important; }
+  .msgHubPage:not(.msgHubChatOpen) .msgHubAvatar { width: 52px !important; height: 52px !important; flex-basis: 52px !important; }
+}
