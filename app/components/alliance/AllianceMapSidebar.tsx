@@ -3,13 +3,15 @@
 import React, { useState } from 'react';
 import { Pencil } from 'lucide-react';
 import { useAllianceBrain } from './AllianceBrainContext';
-import { AllianceCombinedRankButton } from './AllianceRankTables';
+import { AllianceCombinedRankButton, useServerLeaderboards } from './AllianceRankTables';
 import AllianceMapSheet from './AllianceMapSheet';
 import AllianceIconPicker from './AllianceIconPicker';
 import styles from './alliance.module.css';
 
 export default function AllianceMapSidebar() {
   const { activeAlliance, hubVisuals, handleRenameAlliance } = useAllianceBrain();
+  const { xpAlliances } = useServerLeaderboards();
+  const allianceXpRank = activeAlliance ? xpAlliances.find((row) => row.id === activeAlliance.id)?.rank : undefined;
   const [renameOpen, setRenameOpen] = useState(false);
   const [renameValue, setRenameValue] = useState('');
   const [renameBusy, setRenameBusy] = useState(false);
@@ -46,7 +48,7 @@ export default function AllianceMapSidebar() {
                 <AllianceIconPicker />
                 <div className={styles.allianceHubStats} aria-label="İttifaq məlumatları">
                   <span><b>ÜZVLƏR</b><strong>{Math.min(50, activeAlliance.members?.length ?? 0)}/50</strong></span>
-                  <span><b>REYTİNQ</b><strong>{Math.max(0, Number(activeAlliance.score) || 0).toLocaleString('az-AZ')}</strong></span>
+                  <span><b>REYTİNQ</b><strong>{allianceXpRank ? `#${allianceXpRank}` : '—'}</strong></span>
                   <span><b>QALA</b><strong>Səviyyə {Math.max(1, Number(activeAlliance.fortressLevel) || 1)}</strong></span>
                 </div>
               </div>
