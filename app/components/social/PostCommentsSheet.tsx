@@ -43,6 +43,7 @@ export default function PostCommentsSheet(props: PostCommentsSheetProps) {
   const [likes, setLikes] = useState<Record<string, { count: number; liked: boolean }>>({});
   const [likeBusy, setLikeBusy] = useState<string | null>(null);
   const [activeCommentMenu, setActiveCommentMenu] = useState<string | null>(null);
+  const [expandedReplyThreads, setExpandedReplyThreads] = useState<Record<string, boolean>>({});
   const commentHoldTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const commentInputRef = useRef<HTMLInputElement | null>(null);
   const likeActionAtRef = useRef<Record<string, number>>({});
@@ -140,6 +141,7 @@ export default function PostCommentsSheet(props: PostCommentsSheetProps) {
     const stats = likes[comment.id] || { count: 0, liked: false };
     // Cavabların da öz cavabları ola bilər: bütün səviyyələri göstər.
     const childComments = repliesByParent[comment.id] || [];
+    const repliesExpanded = Boolean(expandedReplyThreads[comment.id]);
     const replyIndent = Math.min(depth, 2) * 18;
     return (
       <div key={comment.id} className={childComments.length ? styles.commentThreadHasReplies : styles.commentThread}>
@@ -216,7 +218,17 @@ export default function PostCommentsSheet(props: PostCommentsSheetProps) {
             )}
           </div>
         </div>
-        {childComments.map((child) => renderComment(child, depth + 1))}
+        {childComments.length > 0 && (
+          <button
+            type="button"
+            className={styles.commentRepliesToggle}
+            aria-expanded={repliesExpanded}
+            onClick={() => setExpandedReplyThreads((previous) => ({ ...previous, [comment.id]: !previous[comment.id] }))}
+          >
+            {repliesExpanded ? 'Cavabları gizlət' : 'Cavabları göstər (' + childComments.length + ')'}
+          </button>
+        )}
+        {repliesExpanded && childComments.map((child) => renderComment(child, depth + 1))}
       </div>
     );
   };
