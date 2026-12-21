@@ -6927,7 +6927,17 @@
   flex: 0 0 auto;
 }
 .commentForm {
+  position: relative;
+  z-index: 4;
+  pointer-events: auto;
   padding-bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+}
+.commentComposerRow,
+.commentComposerRow .commentInput,
+.commentComposerRow .commentSubmit {
+  position: relative;
+  z-index: 4;
+  pointer-events: auto;
 }
 
 
