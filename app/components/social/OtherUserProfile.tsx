@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from 'react';
+import { useAppConfirm } from '@/context/AppConfirmContext';
 import { doc, getDoc } from 'firebase/firestore';
 import { db } from '@/firebase';
 import Link from 'next/link';
@@ -47,6 +48,7 @@ interface OtherUserProfileProps {
 }
 
 export default function OtherUserProfile({ targetUserId, myId }: OtherUserProfileProps) {
+  const confirmAction = useAppConfirm();
   const { activeCall, startCall, inviteUser } = useCall();
   const [profile, setProfile] = useState<{
     name: string;
@@ -244,7 +246,7 @@ export default function OtherUserProfile({ targetUserId, myId }: OtherUserProfil
 
   const handleDeleteSelectedPost = async () => {
     if (!selectedPost || !(myId === targetUserId || isSuperAdmin(myId)) || deletingPost) return;
-    if (!window.confirm('Bu paylaşımı silmək istəyirsiniz?')) return;
+    if (!(await confirmAction('Bu paylaşımı silmək istəyirsiniz?', { danger: true, confirmLabel: 'Sil' }))) return;
     setDeletingPost(true);
     try {
       await deletePost(selectedPost.id, myId);
