@@ -14,6 +14,7 @@ import { IconMapCrown, IconMapRank, IconMapShield } from './AllianceMapIcons';
 import { useAllianceBrain } from './AllianceBrainContext';
 import styles from './alliance.module.css';
 import AllianceLeaderboardShowcase from './AllianceLeaderboardShowcase';
+import AllianceIconAvatar from './AllianceIconAvatar';
 
 export interface RankRow {
   id: string;
@@ -21,6 +22,7 @@ export interface RankRow {
   name: string;
   score: number;
   subtitle?: string;
+  allianceIconId?: AllianceData['iconId'];
 }
 
 interface RankTableContentProps {
@@ -69,6 +71,7 @@ export function RankTableContent({
               }
             >
               <span className={styles.rankTableRank}>#{row.rank}</span>
+              {row.allianceIconId ? <AllianceIconAvatar iconId={row.allianceIconId} size={38} /> : null}
               <div className={styles.rankTableInfo}>
                 <span className={styles.rankTableName}>{row.name}</span>
                 {row.subtitle && <span className={styles.rankTableSub}>{row.subtitle}</span>}
@@ -85,6 +88,7 @@ export function RankTableContent({
             <span className={styles.rankTableFooterLabel}>{userRankLabel}</span>
             <div className={`${styles.rankTableRow} ${styles.rankTableRowMe}`}>
               <span className={styles.rankTableRank}>#{userRankRow.rank}</span>
+              {userRankRow.allianceIconId ? <AllianceIconAvatar iconId={userRankRow.allianceIconId} size={38} /> : null}
               <div className={styles.rankTableInfo}>
                 <span className={styles.rankTableName}>{userRankRow.name}</span>
                 {userRankRow.subtitle && (
@@ -252,6 +256,7 @@ export default function AllianceRankTables({
       name: p.displayName,
       score: p.score,
       subtitle: p.allianceName ? `🛡️ ${p.allianceName}` : undefined,
+      allianceIconId: alliances.find((item) => item.id === p.allianceId)?.iconId,
     }));
 
     let userAllianceRank: RankRow | null = null;
