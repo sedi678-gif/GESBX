@@ -8453,3 +8453,53 @@
 @media (prefers-reduced-motion: reduce) {
   .xpGameCardTile { transition: none; }
 }
+
+
+/* Final alliance hub alignment: XP Games sits directly above Kartlar with the same 8px gap. */
+.worldCastleHub .soloArenaDock:not(:has(.soloArenaPanel)) {
+  position: fixed !important;
+  top: auto !important;
+  left: auto !important;
+  right: max(8px, env(safe-area-inset-right, 0px)) !important;
+  bottom: calc(
+    var(--map-dock-bottom, calc(var(--alliance-map-nav, 68px) + 8px)) +
+    (3 * var(--map-btn-size, 76px)) +
+    (3 * var(--alliance-hub-btn-gap, 8px))
+  ) !important;
+  width: var(--alliance-hub-btn-width, 88px) !important;
+  min-width: var(--alliance-hub-btn-width, 88px) !important;
+  max-width: var(--alliance-hub-btn-width, 88px) !important;
+  height: var(--map-btn-size, 76px) !important;
+  min-height: var(--map-btn-size, 76px) !important;
+  transform: none !important;
+  z-index: 963 !important;
+}
+.worldCastleHub .soloArenaDock:not(:has(.soloArenaPanel)) .soloArenaIdle,
+.worldCastleHub .soloArenaDock:not(:has(.soloArenaPanel)) .mapRoundBtn {
+  width: var(--alliance-hub-btn-width, 88px) !important;
+  min-width: var(--alliance-hub-btn-width, 88px) !important;
+  max-width: var(--alliance-hub-btn-width, 88px) !important;
+  height: var(--map-btn-size, 76px) !important;
+  min-height: var(--map-btn-size, 76px) !important;
+}
+
+/* Put the alliance emblem on the left of its name and enlarge it by 5px. */
+.worldCastleHub .allianceMapSidebarTitleRow {
+  flex-direction: row;
+  justify-content: flex-start;
+}
+.worldCastleHub .allianceIconHeadBtn {
+  order: -1;
+  width: 87px;
+  height: 87px;
+  margin: 0 8px 0 0;
+  padding: 0;
+}
+.worldCastleHub .allianceIconHeadImage {
+  width: 79px;
+  height: 79px;
+}
+.worldCastleHub .allianceIconHeadImage img {
+  transform: scale(1.08);
+  transform-origin: center;
+}
