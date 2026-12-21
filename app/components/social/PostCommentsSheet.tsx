@@ -179,7 +179,12 @@ export default function PostCommentsSheet(props: PostCommentsSheetProps) {
               <span className={styles.commentAge}>{formatCommentAge(comment.createdAt)}</span>
               {comment.authorSelected && <span className={styles.commentAuthorChoiceBadge}>Müəllif seçimi</span>}
             </div>
-            <div className={styles.commentText}>{comment.text}</div>
+            {editingComment?.id === comment.id ? (
+              <form className={styles.commentComposerRow} onSubmit={handleSubmit}>
+                <input ref={commentInputRef} type="text" value={text} onChange={(e) => setText(e.target.value.slice(0, 500))} className={styles.commentInput} maxLength={500} disabled={loading} aria-label="Şərhi redaktə et" />
+                <button type="submit" className={styles.commentSubmit} aria-label="Yadda saxla" title="Yadda saxla" disabled={loading || !text.trim()}>{loading ? '…' : '➤'}</button>
+              </form>
+            ) : <div className={styles.commentText}>{comment.text}</div>}
             <div className={styles.commentActions}>
               <button
                 type="button"
@@ -306,22 +311,18 @@ export default function PostCommentsSheet(props: PostCommentsSheetProps) {
             </button>
           ))}
         </div>
-        <form className={styles.commentForm} onSubmit={handleSubmit}>
-          {editingComment && (
-            <div className={styles.replyingToBar}>
-              <span className={styles.replyingToName}>Şərhi düzəlt</span>
-              <button type="button" onClick={() => { setEditingComment(null); setText(''); setError(''); }}>Ləğv et ✕</button>
+        {!editingComment && (
+          <form className={styles.commentForm} onSubmit={handleSubmit}>
+            <div className={styles.commentComposerRow}>
+              {currentUserAvatar
+                ? <img src={currentUserAvatar} alt="" className={styles.commentComposerAvatar} />
+                : <div className={styles.commentComposerAvatarFallback}>{(currentUserName || 'S').charAt(0).toUpperCase()}</div>}
+              <input ref={commentInputRef} type="text" value={text} onChange={(e) => setText(e.target.value.slice(0, 500))} placeholder={replyTo ? 'Cavabını yaz...' : 'Şərh yaz...'} className={styles.commentInput} maxLength={500} disabled={loading} />
+              <button type="submit" className={styles.commentSubmit} aria-label={replyTo ? 'Cavabı göndər' : 'Şərhi göndər'} title={replyTo ? 'Cavabı göndər' : 'Şərhi göndər'} disabled={loading || !text.trim()}>{loading ? '…' : '➤'}</button>
             </div>
-          )}
-          <div className={styles.commentComposerRow}>
-            {currentUserAvatar
-              ? <img src={currentUserAvatar} alt="" className={styles.commentComposerAvatar} />
-              : <div className={styles.commentComposerAvatarFallback}>{(currentUserName || 'S').charAt(0).toUpperCase()}</div>}
-            <input ref={commentInputRef} type="text" value={text} onChange={(e) => setText(e.target.value.slice(0, 500))} placeholder={editingComment ? 'Şərhi düzəlt...' : replyTo ? 'Cavabını yaz...' : 'Şərh yaz...'} className={styles.commentInput} maxLength={500} disabled={loading} />
-            <button type="submit" className={styles.commentSubmit} aria-label={editingComment ? 'Yadda saxla' : replyTo ? 'Cavabı göndər' : 'Şərhi göndər'} title={editingComment ? 'Yadda saxla' : replyTo ? 'Cavabı göndər' : 'Şərhi göndər'} disabled={loading || !text.trim()}>{loading ? '…' : '➤'}</button>
-          </div>
-          <div className={styles.commentCharacterCount}>{text.length}/500</div>
-        </form>
+            <div className={styles.commentCharacterCount}>{text.length}/500</div>
+          </form>
+        )}
       </div>
     </div>
   );
