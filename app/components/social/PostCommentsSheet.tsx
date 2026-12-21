@@ -203,7 +203,7 @@ export default function PostCommentsSheet(props: PostCommentsSheetProps) {
                 
                 {stats.count > 0 && <span className={styles.commentLikeCount}>{stats.count}</span>}
               </button>
-              <button type="button" className={styles.commentReplyButton} onClick={() => { setActiveCommentMenu(null); setEditingComment(null); setReplyTo(comment); setText(''); setError(''); }} aria-label="Cavabla cavab yaz">Cavabla</button>
+              <button type="button" className={styles.commentReplyButton} onClick={() => { setActiveCommentMenu(null); setEditingComment(null); setReplyTo(comment); setText(`@${comment.userName} `); setError(''); }} aria-label="Cavabla cavab yaz">Cavabla</button>
             </div>
             {activeCommentMenu === comment.id && (
               <div className={styles.commentContextMenu} role="menu" aria-label="Şərh seçimləri">
@@ -260,12 +260,6 @@ export default function PostCommentsSheet(props: PostCommentsSheetProps) {
             <div className={styles.replyingToBar}>
               <span className={styles.replyingToName}>Şərhi düzəlt</span>
               <button type="button" onClick={() => { setEditingComment(null); setText(''); }}>Ləğv et ✕</button>
-            </div>
-          )}
-          {replyTo && (
-            <div className={styles.replyingToBar}>
-              <span className={styles.replyingToName}>{replyTo.userName}</span>
-              <button type="button" onClick={() => setReplyTo(null)}>Ləğv et ✕</button>
             </div>
           )}
           <div className={styles.commentComposerRow}>
