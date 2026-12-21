@@ -168,6 +168,13 @@ export default function SoloArenaMatchmaking() {
             <button type="button" className={styles.soloArenaCancel} disabled={busy || Boolean(offlineBusyId)} onClick={() => void cancelSearch()}>
               Axtarışı dayandır
             </button>
+            <button
+              type="button"
+              className={styles.soloArenaButton}
+              onClick={() => setLocalPracticeOpen(true)}
+            >
+              AI ilə döyüş
+            </button>
           </div>
         ) : queue.state === 'invite_pending' ? (
           <div className={styles.soloArenaPanel}>
