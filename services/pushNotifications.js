@@ -230,7 +230,7 @@ async function send(req, res) {
       console.warn(hasAnyDevice
         ? '[Push] recipient device exists but Android notifications are disabled:'
         : '[Push] no registered Android/iOS device for recipient:',
-        { recipientId: targetId, type, registeredDevices: devices.docs.length });
+        { recipientId: targetId, type, registeredDevices: devices.length });
       return res.status(200).json({
         sent: false,
         saved: !isIncomingCall,
