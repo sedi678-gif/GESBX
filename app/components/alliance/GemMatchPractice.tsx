@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { CSSProperties, PointerEvent as ReactPointerEvent } from 'react';
 import { MODEL_CARD_DEFS, modelCardImageUrl } from './modelCardsCatalog';
 import { useAllianceBrain } from './AllianceBrainContext';
+import { useAllianceScreenHold } from './AllianceScreenBusy';
 import styles from './alliance.module.css';
 
 type CardId = 'smoke' | 'earthquake' | 'tsunami' | 'fire' | 'ice' | 'thief' | 'joker' | 'wizard' | 'wire' | 'double' | 'mirror' | 'spy';
@@ -106,6 +107,8 @@ const fmt = (n: number) => String(Math.max(0, n)).padStart(2, '0');
 
 export default function GemMatchPractice({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { myProfile, activeAlliance } = useAllianceBrain();
+  // Hide the floating alliance chat preview while this full-screen game page is open.
+  useAllianceScreenHold(open);
   const [selected, setSelected] = useState<CardId[]>([]);
   const [started, setStarted] = useState(false);
   const [playerBoard, setPlayerBoard] = useState<Board>([]);
