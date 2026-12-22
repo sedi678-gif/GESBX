@@ -303,7 +303,7 @@ export default function GemMatchPractice({ open, onClose }: { open: boolean; onC
               event.currentTarget.parentElement?.setPointerCapture?.(event.pointerId);
               event.preventDefault();
             } : undefined}
-            style={{ '--gem-color': def?.color ?? '#64748b', '--gem-focus-y': GEM_FOCAL_Y[def?.id ?? ''] ?? '50%' } as CSSProperties}
+            style={{ '--gem-color': def?.color ?? '#64748b', '--gem-focus-y': def?.id ? (GEM_FOCAL_Y[def.id] ?? '50%') : '50%' } as CSSProperties}
             onClick={() => {
               if (side !== 'player' || suppressClickRef.current) return;
               if (selectedCell === null) { setSelectedCell(index); return; }
