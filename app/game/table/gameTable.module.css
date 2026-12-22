@@ -1089,3 +1089,75 @@
   margin: 0 auto 14px;
 }
 .duelistAllianceModalIdentity h3 { margin: 0; }
+
+/* Arena 1v1 loadout picker: square card art left, readable details right. */
+.loadoutGrid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.loadoutCard {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr);
+  grid-template-rows: auto auto;
+  grid-template-areas:
+    "art name"
+    "art cost";
+  align-items: center;
+  column-gap: 9px;
+  min-height: 76px;
+  padding: 6px;
+}
+.loadoutArt {
+  grid-area: art;
+  width: 64px;
+  height: 64px;
+  min-width: 64px;
+  overflow: hidden;
+  border-radius: 8px;
+  align-self: center;
+}
+.loadoutArt img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 8px;
+}
+.loadoutArt span {
+  width: 100%;
+  font-size: 25px;
+}
+.loadoutName {
+  grid-area: name;
+  min-width: 0;
+  padding: 0;
+  overflow: visible;
+  text-overflow: clip;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  font-size: 10px;
+  line-height: 1.25;
+}
+.loadoutCost {
+  grid-area: cost;
+  padding: 0;
+  font-size: 9px;
+  line-height: 1.2;
+}
+@media (max-width: 480px) {
+  .loadoutGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 7px;
+  }
+  .loadoutCard {
+    grid-template-columns: 58px minmax(0, 1fr);
+    column-gap: 7px;
+    min-height: 72px;
+    padding: 5px;
+  }
+  .loadoutArt {
+    width: 58px;
+    height: 58px;
+    min-width: 58px;
+  }
+}
