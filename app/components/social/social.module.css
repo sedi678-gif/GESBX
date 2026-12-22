@@ -8374,3 +8374,15 @@
   min-height: 38px !important;
   border-radius: 9999px !important;
 }
+
+
+/* Inbox preview: improve the readability of the latest-message snippet without resizing its row. */
+.msgHubPage:not(.msgHubChatOpen) .msgChatPreview {
+  font-size: 13px !important;
+  line-height: 1.35 !important;
+  font-weight: 600 !important;
+  color: #f0eaff !important;
+}
+.msgHubPage:not(.msgHubChatOpen) .msgChatUnread .msgChatPreview {
+  color: #ffffff !important;
+}
