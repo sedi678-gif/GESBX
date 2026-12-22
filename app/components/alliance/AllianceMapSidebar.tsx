@@ -8,7 +8,11 @@ import AllianceMapSheet from './AllianceMapSheet';
 import AllianceIconPicker from './AllianceIconPicker';
 import styles from './alliance.module.css';
 
-export default function AllianceMapSidebar() {
+interface AllianceMapSidebarProps {
+  onOpenAllianceLocation: (allianceId: string) => void;
+}
+
+export default function AllianceMapSidebar({ onOpenAllianceLocation }: AllianceMapSidebarProps) {
   const { activeAlliance, hubVisuals, handleRenameAlliance, players } = useAllianceBrain();
   const { xpAlliances } = useServerLeaderboards();
   const allianceXpRank = activeAlliance ? xpAlliances.find((row) => row.id === activeAlliance.id)?.rank : undefined;
@@ -71,7 +75,16 @@ export default function AllianceMapSidebar() {
                     <Pencil size={14} />
                   </button>
                 </div>
-                <p className={styles.allianceMapSidebarMeta}>{activeAlliance.region}</p>
+                <button
+                  type="button"
+                  className={styles.allianceMapSidebarMeta}
+                  onClick={() => onOpenAllianceLocation(activeAlliance.id)}
+                  title={`${activeAlliance.region} — xəritədə ittifaq qalasını göstər`}
+                  aria-label={`${activeAlliance.region} lokasiyasını xəritədə aç`}
+                  style={{ display: 'block', marginTop: 2, padding: 0, border: 0, background: 'transparent', textAlign: 'left', cursor: 'pointer', font: 'inherit', color: 'inherit' }}
+                >
+                  {activeAlliance.region}
+                </button>
               </div>
             </div>
           ) : (
