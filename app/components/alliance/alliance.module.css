@@ -9329,12 +9329,12 @@
 }
 .gemStoneArt img {
   position: absolute !important;
-  width: 136% !important;
-  height: 136% !important;
+  width: 180% !important;
+  height: 180% !important;
   max-width: none !important;
   max-height: none !important;
-  left: -18% !important;
-  top: -18% !important;
+  left: -40% !important;
+  top: -40% !important;
   display: block !important;
   object-fit: cover !important;
   object-position: center 52% !important;
