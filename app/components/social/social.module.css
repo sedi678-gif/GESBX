@@ -8405,11 +8405,11 @@
 
 .msgHubPage:not(.msgHubChatOpen) > .msgHubHeader .headerActions > .msgHubNewChatBtn {
   box-sizing: border-box !important;
-  flex: 0 0 48px !important;
-  width: 48px !important;
-  height: 38px !important;
-  min-width: 48px !important;
-  min-height: 38px !important;
+  flex: 0 0 38px !important;
+  width: 38px !important;
+  height: 48px !important;
+  min-width: 38px !important;
+  min-height: 48px !important;
   padding: 0 !important;
   border-radius: 999px !important;
   rotate: 0deg !important;
