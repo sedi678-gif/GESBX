@@ -9348,3 +9348,9 @@
 .gemStoneSelected .gemStoneArt {
   filter: brightness(1.18) saturate(1.12) !important;
 }
+
+
+/* Hide the app tab bar only inside the full-screen Gem Match battle/selection dialog. */
+:global(body.gem-match-open) .epBottomNav {
+  display: none !important;
+}
