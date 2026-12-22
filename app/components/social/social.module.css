@@ -8435,3 +8435,22 @@
 .msgHubPage:not(.msgHubChatOpen) .msgChatUnread .msgChatPreview {
   color: #ffffff !important;
 }
+
+
+/* Match the New Chat control exactly to the Settings control in the inbox header. */
+.msgHubPage:not(.msgHubChatOpen) > .msgHubHeader .headerActions > .msgHubNewChatBtn {
+  box-sizing: border-box !important;
+  flex: 0 0 42px !important;
+  width: 42px !important;
+  height: 42px !important;
+  min-width: 42px !important;
+  min-height: 42px !important;
+  padding: 0 !important;
+  border-radius: 14px !important;
+  rotate: 0deg !important;
+}
+.msgHubPage:not(.msgHubChatOpen) > .msgHubHeader .headerActions > .msgHubNewChatBtn svg {
+  width: 22px !important;
+  height: 22px !important;
+  stroke-width: 1.8 !important;
+}
