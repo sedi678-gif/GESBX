@@ -5,6 +5,7 @@ import AllianceMapSheet from './AllianceMapSheet';
 import ModelCardsGrid from './ModelCardsGrid';
 import AllianceMapRoundBtn from './AllianceMapRoundBtn';
 import ArenaDefensePicker from './ArenaDefensePicker';
+import SoloArenaMatchmaking from './SoloArenaMatchmaking';
 import { useAllianceBrain } from './AllianceBrainContext';
 import { IconMapFortress, IconMapGlobe } from './AllianceMapIcons';
 import styles from './alliance.module.css';
@@ -38,6 +39,7 @@ export default function AllianceMapRightPanel({
           title={mapOpen ? 'Qalaya qayıt' : 'Xəritəni aç'}
         />
         {userId ? <ArenaDefensePicker playerId={userId} /> : null}
+        <SoloArenaMatchmaking />
       </div>
       <AllianceMapSheet open={cardsOpen} onClose={() => setCardsOpen(false)} title="Döyüş kartları" wide>
         <ModelCardsGrid />
