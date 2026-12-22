@@ -8493,3 +8493,9 @@
     min-height: 32px !important;
   }
 }
+
+
+/* Give chat call actions a little more separation without enlarging them. */
+.msgHubChatOpen > .msgHubHeader .headerActions {
+  gap: 6px !important;
+}
