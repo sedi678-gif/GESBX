@@ -9116,53 +9116,49 @@
 }
 
 
-/* Keep XP Games aligned with the right-side controls; widen the background without increasing its height. */
+/* XP Oyunları: eyni ölçü və eyni vizual sahə ilə sağ panel düymələri. */
 .worldCastleHub .allianceMapRight .mapRoundBtnRow > .soloArenaDock {
   position: static !important;
   inset: auto !important;
   display: flex !important;
-  flex: 0 0 var(--alliance-hub-btn-width, 88px) !important;
-  width: var(--alliance-hub-btn-width, 88px) !important;
-  min-width: var(--alliance-hub-btn-width, 88px) !important;
-  max-width: var(--alliance-hub-btn-width, 88px) !important;
+  flex: 0 0 88px !important;
+  width: 88px !important;
+  min-width: 88px !important;
+  max-width: 88px !important;
   height: 44px !important;
   min-height: 44px !important;
   max-height: 44px !important;
   margin: 0 !important;
   padding: 0 !important;
-  transform: translateX(-6px) !important;
+  transform: none !important;
+  box-sizing: border-box !important;
   z-index: auto !important;
 }
-.worldCastleHub .allianceMapRight .mapRoundBtnRow > .soloArenaDock .soloArenaIdle,
-.worldCastleHub .allianceMapRight .mapRoundBtnRow > .soloArenaDock .mapRoundBtn {
-  width: 100% !important;
-  min-width: 100% !important;
-  max-width: 100% !important;
+.worldCastleHub .allianceMapRight .mapRoundBtnRow > .soloArenaDock .soloArenaIdle {
+  display: flex !important;
+  flex: 0 0 88px !important;
+  width: 88px !important;
+  min-width: 88px !important;
+  max-width: 88px !important;
   height: 44px !important;
   min-height: 44px !important;
   max-height: 44px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  align-items: stretch !important;
+  justify-content: stretch !important;
   box-sizing: border-box !important;
 }
-
-/* Keep the idle XP Games background wider, while restoring its previous height. */
-.worldCastleHub .allianceMapRight .mapRoundBtnRow > .soloArenaDock:not(:has(.soloArenaPanel)) {
-  flex: 0 0 var(--alliance-hub-btn-width, 88px) !important;
-  width: var(--alliance-hub-btn-width, 88px) !important;
-  min-width: var(--alliance-hub-btn-width, 88px) !important;
-  max-width: var(--alliance-hub-btn-width, 88px) !important;
+.worldCastleHub .allianceMapRight .mapRoundBtnRow > .soloArenaDock .mapRoundBtn {
+  display: flex !important;
+  flex: 0 0 88px !important;
+  width: 88px !important;
+  min-width: 88px !important;
+  max-width: 88px !important;
   height: 44px !important;
   min-height: 44px !important;
   max-height: 44px !important;
-}
-.worldCastleHub .allianceMapRight .mapRoundBtnRow > .soloArenaDock:not(:has(.soloArenaPanel)) .soloArenaIdle,
-.worldCastleHub .allianceMapRight .mapRoundBtnRow > .soloArenaDock:not(:has(.soloArenaPanel)) .mapRoundBtn {
-  flex: 1 1 100% !important;
-  width: 100% !important;
-  min-width: 100% !important;
-  max-width: 100% !important;
-  height: 44px !important;
-  min-height: 44px !important;
-  max-height: 44px !important;
+  margin: 0 !important;
   box-sizing: border-box !important;
 }
 
