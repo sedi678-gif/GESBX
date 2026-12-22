@@ -8249,6 +8249,11 @@
   }
 }
 
+/* The inbox header owns the status-bar inset; do not add a second inset to the page wrapper. */
+.msgHubPage:not(.msgHubChatOpen) {
+  padding-top: 0 !important;
+}
+
 /* Main inbox: reserve Android/iOS status-bar space and align title/actions below it. */
 .msgHubPage:not(.msgHubChatOpen) > .msgHubHeader {
   position: sticky !important;
