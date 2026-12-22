@@ -9121,10 +9121,10 @@
   position: static !important;
   inset: auto !important;
   display: flex !important;
-  flex: 0 0 100px !important;
-  width: 100px !important;
-  min-width: 100px !important;
-  max-width: 100px !important;
+  flex: 0 0 var(--alliance-hub-btn-width, 88px) !important;
+  width: var(--alliance-hub-btn-width, 88px) !important;
+  min-width: var(--alliance-hub-btn-width, 88px) !important;
+  max-width: var(--alliance-hub-btn-width, 88px) !important;
   height: 44px !important;
   min-height: 44px !important;
   max-height: 44px !important;
@@ -9156,7 +9156,10 @@
 }
 .worldCastleHub .allianceMapRight .mapRoundBtnRow > .soloArenaDock:not(:has(.soloArenaPanel)) .soloArenaIdle,
 .worldCastleHub .allianceMapRight .mapRoundBtnRow > .soloArenaDock:not(:has(.soloArenaPanel)) .mapRoundBtn {
-  flex: 0 0 44px !important;
+  flex: 1 1 100% !important;
+  width: 100% !important;
+  min-width: 100% !important;
+  max-width: 100% !important;
   height: 44px !important;
   min-height: 44px !important;
   max-height: 44px !important;
