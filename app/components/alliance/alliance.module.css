@@ -9138,21 +9138,17 @@
   box-sizing: border-box !important;
 }
 
-/* XP Games shortcut: keep its existing position and width, but match the
-   44px height of the neighboring Kartlar/Xəritə/Müdafiə controls. */
-.worldCastleHub .soloArenaDock:not(:has(.soloArenaPanel)) {
-  bottom: calc(
-    var(--map-dock-bottom, calc(var(--alliance-map-nav, 68px) + 8px)) +
-    (4 * var(--map-btn-size, 76px)) +
-    (4 * var(--alliance-hub-btn-gap, 8px)) +
-    16px
-  ) !important;
+/* XP Games must use the same compact 44px height as the adjacent hub controls.
+   Override the legacy 76px flex slot without changing its current position or width. */
+.worldCastleHub .allianceMapRight .mapRoundBtnRow > .soloArenaDock:not(:has(.soloArenaPanel)) {
+  flex: 0 0 44px !important;
   height: 44px !important;
   min-height: 44px !important;
   max-height: 44px !important;
 }
-.worldCastleHub .soloArenaDock:not(:has(.soloArenaPanel)) .soloArenaIdle,
-.worldCastleHub .soloArenaDock:not(:has(.soloArenaPanel)) .mapRoundBtn {
+.worldCastleHub .allianceMapRight .mapRoundBtnRow > .soloArenaDock:not(:has(.soloArenaPanel)) .soloArenaIdle,
+.worldCastleHub .allianceMapRight .mapRoundBtnRow > .soloArenaDock:not(:has(.soloArenaPanel)) .mapRoundBtn {
+  flex: 0 0 44px !important;
   height: 44px !important;
   min-height: 44px !important;
   max-height: 44px !important;
