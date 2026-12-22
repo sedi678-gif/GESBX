@@ -170,9 +170,6 @@ export default function AzerbaijanAllianceMap({
   return (
     <div className={styles.allianceMapShell}>
       <div ref={mapRef} className={styles.allianceMapCanvas} />
-      <div className={styles.mapCountryBadge}>
-        🇦🇿 {mapAlliances.length} ittifaq qalası
-      </div>
     </div>
   );
 }
