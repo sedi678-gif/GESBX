@@ -8317,3 +8317,33 @@
   border: 1px solid transparent !important;
   box-shadow: 0 0 0 1px rgba(130, 151, 255, .16), 0 6px 18px rgba(75, 67, 174, .24), inset 0 1px 0 rgba(255, 255, 255, .09) !important;
 }
+
+
+/* Inbox conversation list: remove individual card surfaces and separate rows
+   with a single understated blue-violet gradient rule. */
+.msgHubPage:not(.msgHubChatOpen) .msgChatRow,
+.msgHubPage:not(.msgHubChatOpen) .msgChatRow:nth-child(3n + 2),
+.msgHubPage:not(.msgHubChatOpen) .msgChatRow:nth-child(3n),
+.msgHubPage:not(.msgHubChatOpen) .msgChatRow.msgChatUnread,
+.msgHubPage:not(.msgHubChatOpen) .msgChatRow.msgChatActive {
+  position: relative !important;
+  background: transparent !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+
+.msgHubPage:not(.msgHubChatOpen) .msgChatRow::after {
+  content: "";
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent 0%, rgba(104, 151, 255, .48) 22%, rgba(157, 119, 238, .58) 78%, transparent 100%);
+  pointer-events: none;
+}
+
+.msgHubPage:not(.msgHubChatOpen) .msgChatRow:last-child::after {
+  opacity: .35;
+}
