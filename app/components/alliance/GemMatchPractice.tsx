@@ -347,7 +347,7 @@ export default function GemMatchPractice({ open, onClose }: { open: boolean; onC
               event.currentTarget.parentElement?.setPointerCapture?.(event.pointerId);
               event.preventDefault();
             } : undefined}
-            style={{ '--gem-color': def?.color ?? '#64748b', '--gem-focus-y': def?.id ? (GEM_FOCAL_Y[def.id] ?? '50%') : '50%', '--drag-x': dragOffset?.index === index ? `${dragOffset.x}px` : '0px', '--drag-y': dragOffset?.index === index ? `${dragOffset.y}px` : '0px', '--fall-rows': gem?.fallRows ?? 0 } as CSSProperties}
+            style={{ '--gem-color': def?.color ?? '#64748b', '--gem-focus-y': def?.id ? (GEM_FOCAL_Y[def.id] ?? '50%') : '50%', '--drag-x': dragOffset?.index === index ? `${dragOffset.x}px` : '0px', '--drag-y': dragOffset?.index === index ? `${dragOffset.y}px` : '0px', '--fall-y': `${(gem?.fallRows ?? 0) * -100}%` } as CSSProperties}
             onClick={() => {
               if (side !== 'player' || suppressClickRef.current) return;
               if (selectedCell === null) { setSelectedCell(index); return; }
