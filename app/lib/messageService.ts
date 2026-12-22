@@ -537,7 +537,22 @@ export function listenUserChats(userId: string, callback: (chats: ChatSummary[])
     recoveredChats.forEach((chat) => merged.set(chat.otherUserId, chat));
     realtimeChats.forEach((chat) => {
       const recovered = merged.get(chat.otherUserId);
-      merged.set(chat.otherUserId, recovered ? { ...recovered, ...chat } : chat);
+      if (!recovered) {
+        merged.set(chat.otherUserId, chat);
+        return;
+      }
+      const realtimeHasRealPreview = Boolean(chat.lastMessage && chat.lastMessage !== 'Yeni söhbət');
+      merged.set(chat.otherUserId, {
+        ...recovered,
+        ...chat,
+        ...(!realtimeHasRealPreview ? {
+          lastMessage: recovered.lastMessage || chat.lastMessage,
+          lastMessageAt: recovered.lastMessageAt || chat.lastMessageAt,
+          lastMessageSenderId: recovered.lastMessageSenderId || chat.lastMessageSenderId,
+          lastMessageDeliveredAt: recovered.lastMessageDeliveredAt || chat.lastMessageDeliveredAt,
+          lastMessageReadAt: recovered.lastMessageReadAt || chat.lastMessageReadAt,
+        } : {}),
+      });
     });
     callback([...merged.values()].sort((a, b) => b.lastMessageAt - a.lastMessageAt));
   };
