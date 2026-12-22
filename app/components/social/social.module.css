@@ -8394,8 +8394,9 @@
 }
 
 
-/* Messages inbox header controls: restore the settings surface and make the compose control oval-orange. */
-.msgHubPage:not(.msgHubChatOpen) > .msgHubHeader .headerActions > .msgHubIconBtnPrimary:first-child {
+/* Messages inbox header controls: same purple surface on both icons; compose button is distinctly oval. */
+.msgHubPage:not(.msgHubChatOpen) > .msgHubHeader .headerActions > .msgHubIconBtnPrimary:first-child,
+.msgHubPage:not(.msgHubChatOpen) > .msgHubHeader .headerActions > .msgHubNewChatBtn {
   background: linear-gradient(135deg, #4f46e5, #7c3aed 58%, #9333ea) !important;
   border: 1px solid rgba(196, 181, 253, .72) !important;
   color: #fff !important;
@@ -8404,17 +8405,13 @@
 
 .msgHubPage:not(.msgHubChatOpen) > .msgHubHeader .headerActions > .msgHubNewChatBtn {
   box-sizing: border-box !important;
-  flex: 0 0 44px !important;
-  width: 44px !important;
+  flex: 0 0 48px !important;
+  width: 48px !important;
   height: 38px !important;
-  min-width: 44px !important;
+  min-width: 48px !important;
   min-height: 38px !important;
   padding: 0 !important;
-  border: 1px solid rgba(253, 186, 116, .88) !important;
-  border-radius: 50% !important;
-  background: linear-gradient(135deg, #f59e0b, #f97316) !important;
-  color: #fff !important;
-  box-shadow: 0 0 12px rgba(249, 115, 22, .28), inset 0 1px 3px rgba(255, 255, 255, .16) !important;
+  border-radius: 999px !important;
   rotate: 0deg !important;
 }
 
