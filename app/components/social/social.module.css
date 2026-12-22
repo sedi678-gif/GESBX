@@ -8455,3 +8455,11 @@
   stroke-width: 1.8 !important;
 }
 
+
+/* Slightly strengthen the white outline of the New Chat plus only. */
+.msgHubPage:not(.msgHubChatOpen) > .msgHubHeader .headerActions > .msgHubNewChatBtn svg {
+  stroke: #fff !important;
+  stroke-width: 2.6 !important;
+  stroke-linecap: round !important;
+  stroke-linejoin: round !important;
+}
