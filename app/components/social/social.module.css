@@ -8394,6 +8394,40 @@
 }
 
 
+/* Messages inbox header controls: restore the settings surface and make the compose control oval-orange. */
+.msgHubPage:not(.msgHubChatOpen) > .msgHubHeader .headerActions > .msgHubIconBtnPrimary:first-child {
+  background: linear-gradient(135deg, #4f46e5, #7c3aed 58%, #9333ea) !important;
+  border: 1px solid rgba(196, 181, 253, .72) !important;
+  color: #fff !important;
+  box-shadow: 0 0 12px rgba(99, 102, 241, .24), 0 0 16px rgba(147, 51, 234, .16) !important;
+}
+
+.msgHubPage:not(.msgHubChatOpen) > .msgHubHeader .headerActions > .msgHubNewChatBtn {
+  box-sizing: border-box !important;
+  flex: 0 0 44px !important;
+  width: 44px !important;
+  height: 38px !important;
+  min-width: 44px !important;
+  min-height: 38px !important;
+  padding: 0 !important;
+  border: 1px solid rgba(253, 186, 116, .88) !important;
+  border-radius: 50% !important;
+  background: linear-gradient(135deg, #f59e0b, #f97316) !important;
+  color: #fff !important;
+  box-shadow: 0 0 12px rgba(249, 115, 22, .28), inset 0 1px 3px rgba(255, 255, 255, .16) !important;
+  rotate: 0deg !important;
+}
+
+.msgHubPage:not(.msgHubChatOpen) > .msgHubHeader .headerActions > .msgHubNewChatBtn svg {
+  display: block !important;
+  width: 22px !important;
+  height: 22px !important;
+  stroke: #fff !important;
+  stroke-width: 2.2 !important;
+  transform: none !important;
+  rotate: 0deg !important;
+}
+
 /* Inbox preview: improve the readability of the latest-message snippet without resizing its row. */
 .msgHubPage:not(.msgHubChatOpen) .msgChatPreview {
   font-size: 13px !important;
