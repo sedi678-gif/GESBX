@@ -61,17 +61,35 @@ const makeBoard = (ids: CardId[]): Board => {
 };
 const matchedIndexes = (board: Board): Set<number> => {
   const found = new Set<number>();
-  for (let row = 0; row < ROWS; row++) for (let col = 0; col < SIZE; col++) {
-    const i = row * SIZE + col, gem = board[i];
-    if (!gem) continue;
-    if (col <= SIZE - 3 && board[i + 1]?.type === gem.type && board[i + 2]?.type === gem.type) {
-      let end = col + 2; while (end + 1 < SIZE && board[row * SIZE + end + 1]?.type === gem.type) end++;
-      for (let x = col; x <= end; x++) found.add(row * SIZE + x);
+  const visited = new Set<number>();
+  // Match any orthogonally connected cluster of 3+ identical tiles.
+  // This supports straight lines, L, T, U, zig-zag and larger 4/5/6+ groups.
+  for (let start = 0; start < board.length; start++) {
+    const first = board[start];
+    if (!first || visited.has(start)) continue;
+    const type = first.type;
+    const stack = [start];
+    const component: number[] = [];
+    visited.add(start);
+    while (stack.length) {
+      const index = stack.pop()!;
+      component.push(index);
+      const row = Math.floor(index / SIZE);
+      const col = index % SIZE;
+      const neighbours = [
+        col > 0 ? index - 1 : -1,
+        col < SIZE - 1 ? index + 1 : -1,
+        row > 0 ? index - SIZE : -1,
+        row < ROWS - 1 ? index + SIZE : -1,
+      ];
+      for (const neighbour of neighbours) {
+        if (neighbour < 0 || visited.has(neighbour)) continue;
+        if (board[neighbour]?.type !== type) continue;
+        visited.add(neighbour);
+        stack.push(neighbour);
+      }
     }
-    if (row <= ROWS - 3 && board[i + SIZE]?.type === gem.type && board[i + SIZE * 2]?.type === gem.type) {
-      let end = row + 2; while (end + 1 < ROWS && board[(end + 1) * SIZE + col]?.type === gem.type) end++;
-      for (let y = row; y <= end; y++) found.add(y * SIZE + col);
-    }
+    if (component.length >= 3) component.forEach((index) => found.add(index));
   }
   return found;
 };
