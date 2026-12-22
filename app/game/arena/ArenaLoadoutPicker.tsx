@@ -79,6 +79,8 @@ export default function ArenaLoadoutPicker({
               type="button"
               onClick={() => toggle(card.id)}
               className={`${styles.loadoutCard} ${on ? styles.loadoutCardOn : ''}`}
+              aria-pressed={on}
+              disabled={busy}
             >
               <div className={styles.loadoutArt}>
                 {card.image ? (
