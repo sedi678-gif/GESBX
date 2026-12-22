@@ -9312,7 +9312,7 @@
   isolation: isolate !important;
   padding: 0 !important;
   border: 1px solid color-mix(in srgb, var(--gem-color) 72%, #dbeafe) !important;
-  border-radius: clamp(8px, 1.8vw, 14px) !important;
+  border-radius: clamp(15px, 3.2vw, 22px) !important;
   background:
     radial-gradient(circle at 50% 42%, color-mix(in srgb, var(--gem-color) 42%, #172554) 0%, #101b3b 58%, #080f27 100%) !important;
   box-shadow:
@@ -9329,15 +9329,16 @@
 }
 .gemStoneArt img {
   position: absolute !important;
-  width: 180% !important;
-  height: 180% !important;
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
   max-width: none !important;
   max-height: none !important;
-  left: -40% !important;
-  top: -40% !important;
   display: block !important;
   object-fit: cover !important;
-  object-position: center 52% !important;
+  object-position: center var(--gem-focus-y, 50%) !important;
+  transform: scale(1.12) !important;
+  transform-origin: center var(--gem-focus-y, 50%) !important;
   user-select: none !important;
   -webkit-user-drag: none !important;
 }
