@@ -8319,8 +8319,7 @@
 }
 
 
-/* Inbox conversation list: remove individual card surfaces and separate rows
-   with a single understated blue-violet gradient rule. */
+/* Inbox conversation list: clean rows with a slightly stronger, softly rounded divider. */
 .msgHubPage:not(.msgHubChatOpen) .msgChatRow,
 .msgHubPage:not(.msgHubChatOpen) .msgChatRow:nth-child(3n + 2),
 .msgHubPage:not(.msgHubChatOpen) .msgChatRow:nth-child(3n),
@@ -8339,13 +8338,14 @@
   left: 12px;
   right: 12px;
   bottom: 0;
-  height: 1px;
-  background: linear-gradient(90deg, transparent 0%, rgba(104, 151, 255, .48) 22%, rgba(157, 119, 238, .58) 78%, transparent 100%);
+  height: 1.5px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, transparent 0%, rgba(79, 125, 224, .62) 22%, rgba(126, 88, 196, .68) 78%, transparent 100%);
   pointer-events: none;
 }
 
 .msgHubPage:not(.msgHubChatOpen) .msgChatRow:last-child::after {
-  opacity: .35;
+  opacity: .4;
 }
 
 
