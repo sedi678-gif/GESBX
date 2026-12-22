@@ -8455,11 +8455,15 @@
 }
 
 
-/* Final alliance hub alignment: XP Games is raised to 490px from the viewport top. */
+/* Final alliance hub alignment: XP Games sits directly above the Kartlar button. */
 .worldCastleHub .soloArenaDock:not(:has(.soloArenaPanel)) {
   position: fixed !important;
-  top: 490px !important;
-  bottom: auto !important;
+  top: auto !important;
+  bottom: calc(
+    var(--map-dock-bottom, calc(var(--alliance-map-nav, 68px) + 8px)) +
+    (3 * var(--map-btn-size, 76px)) +
+    (3 * var(--alliance-hub-btn-gap, 8px))
+  ) !important;
   left: auto !important;
   right: max(8px, env(safe-area-inset-right, 0px)) !important;
   width: var(--alliance-hub-btn-width, 88px) !important;
