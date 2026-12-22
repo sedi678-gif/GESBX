@@ -153,6 +153,8 @@ export default function GemMatchPractice({ open, onClose }: { open: boolean; onC
   const [playerSeconds, setPlayerSeconds] = useState(120);
   const [aiSeconds, setAiSeconds] = useState(120);
   const [selectedCell, setSelectedCell] = useState<number | null>(null);
+  const [dragOffset, setDragOffset] = useState<{ index: number; x: number; y: number } | null>(null);
+  const dragOriginRef = useRef<{ x: number; y: number } | null>(null);
   const [aiBusyUntil, setAiBusyUntil] = useState(0);
   const [smokeUntil, setSmokeUntil] = useState(0);
   const [spyUntil, setSpyUntil] = useState(0);
@@ -235,6 +237,8 @@ export default function GemMatchPractice({ open, onClose }: { open: boolean; onC
   const finishBoardDrag = (event: ReactPointerEvent<HTMLDivElement>) => {
     const from = dragStartRef.current;
     dragStartRef.current = null;
+    setDragOffset(null);
+    dragOriginRef.current = null;
     if (from === null) return;
     const hit = document.elementFromPoint(event.clientX, event.clientY)?.closest<HTMLElement>('[data-gem-index]');
     const to = hit ? Number(hit.dataset.gemIndex) : from;
@@ -313,7 +317,15 @@ export default function GemMatchPractice({ open, onClose }: { open: boolean; onC
   const renderBoard = (board: Board, side: Side) => (
     <div className={styles.gemBoardWrap}>
       <div className={styles.gemBoard} aria-label={side === 'player' ? 'Sənin daşların' : 'AI daşları'} onPointerUp={side === 'player' ? finishBoardDrag : undefined}
-        onPointerCancel={side === 'player' ? () => { dragStartRef.current = null; } : undefined}>
+        onPointerMove={side === 'player' ? (event) => {
+          const from = dragStartRef.current;
+          const origin = dragOriginRef.current;
+          if (from === null || !origin) return;
+          const dx = event.clientX - origin.x;
+          const dy = event.clientY - origin.y;
+          if (Math.hypot(dx, dy) > 5) setDragOffset({ index: from, x: dx, y: dy });
+        } : undefined}
+        onPointerCancel={side === 'player' ? () => { dragStartRef.current = null; dragOriginRef.current = null; setDragOffset(null); } : undefined}>
         {board.map((gem, index) => {
           const def = gem ? CARDS.find((card) => card.id === gem.type) : undefined;
           return <button type="button" key={gem?.id ?? index} className={styles.gemStone + (side === 'player' && selectedCell === index ? ' ' + styles.gemStoneSelected : '')}
@@ -321,10 +333,12 @@ export default function GemMatchPractice({ open, onClose }: { open: boolean; onC
             onPointerDown={side === 'player' ? (event) => {
               if (!started || finished || !gem) return;
               dragStartRef.current = index;
+              dragOriginRef.current = { x: event.clientX, y: event.clientY };
+              setDragOffset({ index, x: 0, y: 0 });
               event.currentTarget.parentElement?.setPointerCapture?.(event.pointerId);
               event.preventDefault();
             } : undefined}
-            style={{ '--gem-color': def?.color ?? '#64748b', '--gem-focus-y': def?.id ? (GEM_FOCAL_Y[def.id] ?? '50%') : '50%' } as CSSProperties}
+            style={{ '--gem-color': def?.color ?? '#64748b', '--gem-focus-y': def?.id ? (GEM_FOCAL_Y[def.id] ?? '50%') : '50%', '--drag-x': dragOffset?.index === index ? `${dragOffset.x}px` : '0px', '--drag-y': dragOffset?.index === index ? `${dragOffset.y}px` : '0px' } as CSSProperties}
             onClick={() => {
               if (side !== 'player' || suppressClickRef.current) return;
               if (selectedCell === null) { setSelectedCell(index); return; }
