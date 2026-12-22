@@ -218,7 +218,7 @@ async function listChats(db, profileId) {
       .orderBy('createdAt', 'desc').limit(100).get(),
     db.collection('private_messages').where('senderId', '==', value)
       .select('senderId', 'recipientId', 'chatId', 'readAt', 'createdAt', 'type', 'text', 'fileName', 'deliveredAt')
-      .limit(100).get(),
+      .orderBy('createdAt', 'desc').limit(100).get(),
   ]);
   const messageResults = await Promise.allSettled(messageQueries);
   messageResults.forEach((outcome) => {
@@ -274,42 +274,57 @@ async function listChats(db, profileId) {
     });
   });
 
-  // If a chat index document is missing, rebuild only its list entry from the
-  // messages belonging to this account. Existing hidden/deleted chats remain hidden.
-  const recovered = new Map();
+  // Rebuild the latest preview from actual message records. This also repairs
+  // older chat index rows that were accidentally replaced by the "Yeni söhbət"
+  // placeholder when an existing conversation was opened.
+  const latestMessageByOther = new Map();
   messageRows.forEach((message) => {
     const senderId = String(message.senderId || '');
     const recipientId = String(message.recipientId || '');
     const otherId = senderId === String(profileId) ? recipientId
       : recipientId === String(profileId) ? senderId : '';
-    if (!/^\d{1,20}$/.test(otherId) || otherId === String(profileId) || knownOtherIds.has(otherId) || hiddenOtherIds.has(otherId)) return;
+    if (!/^\d{1,20}$/.test(otherId) || otherId === String(profileId)) return;
+    const createdAt = Number(message.createdAt) || 0;
+    const current = latestMessageByOther.get(otherId);
+    if (!current || createdAt >= (Number(current.createdAt) || 0)) {
+      latestMessageByOther.set(otherId, message);
+    }
+  });
+
+  // A stale placeholder must never hide the actual last message in an existing chat.
+  result.forEach((chat) => {
+    if (chat.lastMessage && chat.lastMessage !== 'Yeni söhbət') return;
+    const latest = latestMessageByOther.get(chat.otherUserId);
+    if (!latest) return;
+    chat.lastMessage = messagePreview(latest);
+    chat.lastMessageSenderId = String(latest.senderId || '');
+    chat.lastMessageAt = Number(latest.createdAt) || chat.lastMessageAt;
+    chat.lastMessageDeliveredAt = Number(latest.deliveredAt) || 0;
+    chat.lastMessageReadAt = Number(latest.readAt) || 0;
+  });
+
+  // If a chat index document is missing, rebuild only its list entry from the
+  // messages belonging to this account. Existing hidden/deleted chats remain hidden.
+  const recovered = new Map();
+  latestMessageByOther.forEach((message, otherId) => {
+    if (knownOtherIds.has(otherId) || hiddenOtherIds.has(otherId)) return;
+    const senderId = String(message.senderId || '');
     const chatId = String(message.chatId || chatIdFor(profileId, otherId));
     const createdAt = Number(message.createdAt) || 0;
-    const current = recovered.get(otherId);
-    if (!current) {
-      recovered.set(otherId, {
-        chatId,
-        otherUserId: otherId,
-        otherUserName: 'İstifadəçi',
-        otherUserHandle: '',
-        otherUserAvatar: '',
-        lastMessage: messagePreview(message),
-        lastMessageSenderId: senderId,
-        lastMessageAt: createdAt,
-        lastMessageDeliveredAt: Number(message.deliveredAt) || 0,
-        lastMessageReadAt: Number(message.readAt) || 0,
-        unreadCount: unreadByChat.get(chatId) || 0,
-        archived: false,
-      });
-    } else if (createdAt >= current.lastMessageAt) {
-      current.chatId = chatId;
-      current.lastMessage = messagePreview(message);
-      current.lastMessageSenderId = senderId;
-      current.lastMessageAt = createdAt;
-      current.lastMessageDeliveredAt = Number(message.deliveredAt) || 0;
-      current.lastMessageReadAt = Number(message.readAt) || 0;
-      current.unreadCount = unreadByChat.get(chatId) || 0;
-    }
+    recovered.set(otherId, {
+      chatId,
+      otherUserId: otherId,
+      otherUserName: 'İstifadəçi',
+      otherUserHandle: '',
+      otherUserAvatar: '',
+      lastMessage: messagePreview(message),
+      lastMessageSenderId: senderId,
+      lastMessageAt: createdAt,
+      lastMessageDeliveredAt: Number(message.deliveredAt) || 0,
+      lastMessageReadAt: Number(message.readAt) || 0,
+      unreadCount: unreadByChat.get(chatId) || 0,
+      archived: false,
+    });
   });
   result.push(...recovered.values());
   result.sort((a, b) => b.lastMessageAt - a.lastMessageAt);
@@ -630,10 +645,14 @@ async function handlePost(req, res, db, profileId, action, identity) {
     };
     if (action === 'ensure-chat') {
       const previous = existing.exists ? existing.data() : {};
-      await updateChat(db, senderId, recipientId, meta,
-        text(body.lastMessage, 2000) || text(previous.lastMessage, 2000) || 'Yeni söhbət',
-        Number(body.lastMessageAt) || Number(previous.lastMessageAt) || now,
-        previous);
+      // Opening an existing conversation only refreshes participant metadata.
+      // Never replace its last real message with the new-chat placeholder.
+      const previousPreview = text(previous.lastMessage, 2000);
+      const preview = previousPreview || text(body.lastMessage, 2000) || 'Yeni söhbət';
+      const previewAt = previousPreview
+        ? (Number(previous.lastMessageAt) || now)
+        : (Number(body.lastMessageAt) || Number(previous.lastMessageAt) || now);
+      await updateChat(db, senderId, recipientId, meta, preview, previewAt, previous);
       return sendJson(res, 200, { chatId, created: !existing.exists });
     }
 
