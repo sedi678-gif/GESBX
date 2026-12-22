@@ -8294,3 +8294,26 @@
     min-height: 40px !important;
   }
 }
+
+
+/* Inbox conversation cards: clearer separation from the page background, with a soft blue-violet finish. */
+.msgHubPage:not(.msgHubChatOpen) .msgChatRow,
+.msgHubPage:not(.msgHubChatOpen) .msgChatRow:nth-child(3n + 2),
+.msgHubPage:not(.msgHubChatOpen) .msgChatRow:nth-child(3n) {
+  background: linear-gradient(135deg, #29375f 0%, #2d3158 56%, #35294f 100%) padding-box,
+              linear-gradient(115deg, rgba(112, 157, 255, .62), rgba(170, 126, 239, .58)) border-box !important;
+  border: 1px solid transparent !important;
+  box-shadow: 0 5px 15px rgba(3, 8, 29, .22), inset 0 1px 0 rgba(255, 255, 255, .07) !important;
+}
+.msgHubPage:not(.msgHubChatOpen) .msgChatRow.msgChatUnread {
+  background: linear-gradient(135deg, #2b3b65 0%, #30335c 56%, #392c55 100%) padding-box,
+              linear-gradient(115deg, rgba(129, 169, 255, .78), rgba(184, 139, 245, .72)) border-box !important;
+  border: 1px solid transparent !important;
+  box-shadow: 0 5px 16px rgba(3, 8, 29, .22), inset 3px 0 0 rgba(167, 139, 250, .9), inset 0 1px 0 rgba(255, 255, 255, .07) !important;
+}
+.msgHubPage:not(.msgHubChatOpen) .msgChatRow.msgChatActive {
+  background: linear-gradient(135deg, #344879 0%, #393866 56%, #44305f 100%) padding-box,
+              linear-gradient(110deg, #78a9ff, #bb8af5) border-box !important;
+  border: 1px solid transparent !important;
+  box-shadow: 0 0 0 1px rgba(130, 151, 255, .16), 0 6px 18px rgba(75, 67, 174, .24), inset 0 1px 0 rgba(255, 255, 255, .09) !important;
+}
