@@ -291,7 +291,7 @@ async function listChats(db, profileId) {
     chat.lastMessageAt = Number(latest.createdAt) || chat.lastMessageAt;
     chat.lastMessageDeliveredAt = Number(latest.deliveredAt) || 0;
     chat.lastMessageReadAt = Number(latest.readAt) || 0;
-  });
+  }));
 
   // If a chat index document is missing, rebuild only its list entry from the
   // messages belonging to this account. Existing hidden/deleted chats remain hidden.
