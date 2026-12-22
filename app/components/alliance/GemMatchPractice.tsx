@@ -299,7 +299,7 @@ export default function GemMatchPractice({ open, onClose }: { open: boolean; onC
               if (from === index) { setSelectedCell(null); return; }
               trySwap(from, index);
             }} disabled={side === 'ai' || !started || finished}>
-            <span>{def?.icon ?? '◆'}</span>
+            <span className={styles.gemStoneArt}><img src={def?.image ?? ''} alt={def?.name ?? ''} draggable={false} /></span>
           </button>;
         })}
       </div>
