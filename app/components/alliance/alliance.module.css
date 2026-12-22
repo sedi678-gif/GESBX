@@ -9121,16 +9121,16 @@
   position: static !important;
   inset: auto !important;
   display: flex !important;
-  flex: 0 0 var(--alliance-hub-btn-width, 88px) !important;
-  width: var(--alliance-hub-btn-width, 88px) !important;
-  min-width: var(--alliance-hub-btn-width, 88px) !important;
-  max-width: var(--alliance-hub-btn-width, 88px) !important;
+  flex: 0 0 100px !important;
+  width: 100px !important;
+  min-width: 100px !important;
+  max-width: 100px !important;
   height: 44px !important;
   min-height: 44px !important;
   max-height: 44px !important;
   margin: 0 !important;
   padding: 0 !important;
-  transform: none !important;
+  transform: translateX(-6px) !important;
   z-index: auto !important;
 }
 .worldCastleHub .allianceMapRight .mapRoundBtnRow > .soloArenaDock .soloArenaIdle,
