@@ -525,24 +525,40 @@ export async function getChatMessageCount(chatId: string): Promise<number> {
 export function listenUserChats(userId: string, callback: (chats: ChatSummary[]) => void, onError?: (error: Error) => void): Unsubscribe {
   let cancelled = false;
   let fallbackStarted = false;
+  let realtimeChats: ChatSummary[] = [];
+  let recoveredChats: ChatSummary[] = [];
+
+  // Combine the realtime chat index with the server-side recovery list.
+  // The server can recover older conversations from private_messages when
+  // a chat index document is missing or the realtime index is incomplete.
+  const publishChats = () => {
+    if (cancelled) return;
+    const merged = new Map<string, ChatSummary>();
+    recoveredChats.forEach((chat) => merged.set(chat.otherUserId, chat));
+    realtimeChats.forEach((chat) => {
+      const recovered = merged.get(chat.otherUserId);
+      merged.set(chat.otherUserId, recovered ? { ...recovered, ...chat } : chat);
+    });
+    callback([...merged.values()].sort((a, b) => b.lastMessageAt - a.lastMessageAt));
+  };
+
   const loadFallback = () => {
     if (cancelled || fallbackStarted) return;
     fallbackStarted = true;
     void privateMessagesRequest<{ chats: ChatSummary[] }>('chats', userId)
-      .then((result) => { if (!cancelled) callback(result.chats || []); })
-      .catch((error) => { if (!cancelled) onError?.(error instanceof Error ? error : new Error(String(error))); });
+      .then((result) => {
+        if (cancelled) return;
+        recoveredChats = result.chats || [];
+        publishChats();
+      })
+      .catch((error) => {
+        if (!cancelled) onError?.(error instanceof Error ? error : new Error(String(error)));
+      });
   };
 
   const q = query(collection(db, 'private_chats'), where('participants', 'array-contains', String(userId)));
   const unsubscribe = onSnapshot(q, (snap) => {
     if (cancelled) return;
-    // An empty realtime index does not prove that the account has no chats:
-    // older message records may still exist and the server can rebuild the inbox.
-    // Keep the empty snapshot from overwriting that recovered list.
-    if (snap.empty) {
-      loadFallback();
-      return;
-    }
     const chats: ChatSummary[] = [];
     snap.forEach((d) => {
       const data = d.data();
@@ -565,8 +581,10 @@ export function listenUserChats(userId: string, callback: (chats: ChatSummary[])
         archived: Array.isArray(data.archivedBy) && data.archivedBy.map(String).includes(String(userId)),
       });
     });
-    chats.sort((a, b) => b.lastMessageAt - a.lastMessageAt);
-    callback(chats);
+    realtimeChats = chats;
+    publishChats();
+    // Always reconcile once: a non-empty realtime result may still be partial.
+    loadFallback();
   }, (error) => {
     console.error('[Message] Firestore chat listener failed; using server fallback:', error);
     loadFallback();
