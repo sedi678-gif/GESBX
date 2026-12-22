@@ -8248,3 +8248,44 @@
     min-width: 38px !important;
   }
 }
+
+/* Main inbox: reserve Android/iOS status-bar space and align title/actions below it. */
+.msgHubPage:not(.msgHubChatOpen) > .msgHubHeader {
+  position: sticky !important;
+  top: 0 !important;
+  margin-top: 0 !important;
+  padding-top: calc(max(env(safe-area-inset-top, 0px), 24px) + 3px) !important;
+  padding-bottom: 8px !important;
+  padding-left: max(4vw, env(safe-area-inset-left, 0px)) !important;
+  padding-right: max(4vw, env(safe-area-inset-right, 0px)) !important;
+  min-height: calc(60px + max(env(safe-area-inset-top, 0px), 24px)) !important;
+  align-items: center !important;
+  box-sizing: border-box !important;
+}
+.msgHubPage:not(.msgHubChatOpen) > .msgHubHeader .headerActions {
+  display: flex !important;
+  align-items: center !important;
+  flex: 0 0 auto !important;
+  gap: 7px !important;
+}
+.msgHubPage:not(.msgHubChatOpen) > .msgHubHeader .msgHubIconBtn {
+  flex: 0 0 42px !important;
+  width: 42px !important;
+  height: 42px !important;
+  min-width: 42px !important;
+  min-height: 42px !important;
+}
+@media (max-width: 380px) {
+  .msgHubPage:not(.msgHubChatOpen) > .msgHubHeader {
+    padding-left: max(8px, env(safe-area-inset-left, 0px)) !important;
+    padding-right: max(8px, env(safe-area-inset-right, 0px)) !important;
+  }
+  .msgHubPage:not(.msgHubChatOpen) > .msgHubHeader .headerActions { gap: 5px !important; }
+  .msgHubPage:not(.msgHubChatOpen) > .msgHubHeader .msgHubIconBtn {
+    flex-basis: 40px !important;
+    width: 40px !important;
+    height: 40px !important;
+    min-width: 40px !important;
+    min-height: 40px !important;
+  }
+}
