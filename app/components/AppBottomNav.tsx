@@ -91,7 +91,7 @@ export default function AppBottomNav({ activeTab }: AppBottomNavProps) {
         <span className={styles.navLabel}>{t.nav.explore}</span>
       </AppLink>
       <AppLink href="/messages" className={`${styles.navItem} ${activeTab === 'messages' ? styles.navItemActive : ''}`} title={t.nav.messages} aria-current={activeTab === 'messages' ? 'page' : undefined}>
-        <span className={styles.iconWrap}><Icons.Messages active={activeTab === 'messages'} />{unreadMessages > 0 && <span className={styles.messageBadge} aria-label="Oxunmamış mesajlar">{unreadMessages > 99 ? '99+' : unreadMessages}</span>}</span>
+        <span className={styles.iconWrap}><Icons.Messages active={activeTab === 'messages'} />{unreadMessages > 0 && <span className={styles.messageBadge} aria-label="Oxunmamış mesajlar"><span className={styles.messageBadgeText}>{unreadMessages > 99 ? '99+' : unreadMessages}</span></span>}</span>
         <span className={styles.navLabel}>{t.nav.messages}</span>
       </AppLink>
       <AppLink href="/alliance" className={`${styles.navItem} ${activeTab === 'alliance' ? styles.navItemActive : ''}`} title={t.nav.alliance} aria-current={activeTab === 'alliance' ? 'page' : undefined}>
