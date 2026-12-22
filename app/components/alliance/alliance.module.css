@@ -9154,3 +9154,57 @@
   max-height: 44px !important;
   box-sizing: border-box !important;
 }
+
+/* Gem Match card picker: larger square artwork on the left, text on the right. */
+.gemSelectGrid .gemSelectCard {
+  display: grid !important;
+  grid-template-columns: 76px minmax(0, 1fr) !important;
+  grid-template-rows: auto auto minmax(0, 1fr) !important;
+  grid-template-areas:
+    "art title"
+    "art description"
+    "art action" !important;
+  align-items: start !important;
+  column-gap: 12px !important;
+  row-gap: 5px !important;
+  min-height: 112px !important;
+  padding: 10px !important;
+}
+.gemSelectGrid .gemSelectArt {
+  grid-area: art !important;
+  display: block !important;
+  width: 76px !important;
+  height: 76px !important;
+  align-self: center !important;
+  overflow: hidden !important;
+  border: 1px solid color-mix(in srgb, var(--gem-color) 65%, white) !important;
+  border-radius: 10px !important;
+  background: color-mix(in srgb, var(--gem-color) 20%, #0f172a) !important;
+}
+.gemSelectGrid .gemSelectArt img {
+  display: block !important;
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: contain !important;
+  border-radius: 8px !important;
+}
+.gemSelectGrid .gemSelectCard > b {
+  grid-area: title !important;
+  align-self: end !important;
+  min-width: 0 !important;
+  font-size: 11px !important;
+  line-height: 1.25 !important;
+}
+.gemSelectGrid .gemSelectCard > small {
+  grid-area: description !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  font-size: 9px !important;
+  line-height: 1.35 !important;
+}
+.gemSelectGrid .gemSelectCard > em {
+  grid-area: action !important;
+  align-self: end !important;
+  margin-top: 0 !important;
+  font-size: 8px !important;
+}
