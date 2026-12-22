@@ -131,7 +131,7 @@ export default function GemMatchPractice({ open, onClose }: { open: boolean; onC
   const aiRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const dragStartRef = useRef<number | null>(null);
   const suppressClickRef = useRef(false);
-  const aiIds = useMemo(() => selected, [selected]);
+  const aiIds = useMemo(() => CARDS.filter((card) => !selected.includes(card.id)).slice(0, 5).map((card) => card.id), [selected]);
 
   const reset = useCallback(() => {
     setStarted(false); setFinished(false); setPlayerSeconds(120); setAiSeconds(120); setPlayerXP(0); setAiXP(0);
