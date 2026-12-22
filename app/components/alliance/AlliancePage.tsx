@@ -14,9 +14,14 @@ import { AllianceScreenBusyProvider } from './AllianceScreenBusy';
 import styles from './alliance.module.css';
 
 function AlliancePageInner() {
-  const { alliances, activeAlliance } = useAllianceBrain();
+  const { alliances, activeAlliance, setFocusAllianceId } = useAllianceBrain();
   const [mapOpen, setMapOpen] = useState(false);
   const [selectedAllianceId, setSelectedAllianceId] = useState<string | null>(null);
+
+  const openAllianceLocation = (allianceId: string) => {
+    setFocusAllianceId(allianceId);
+    setMapOpen(true);
+  };
 
   return (
     <div
@@ -26,7 +31,7 @@ function AlliancePageInner() {
     >
       <div className={styles.allianceMapLayout}>
         <AllianceCastleHome />
-        <AllianceMapSidebar />
+        <AllianceMapSidebar onOpenAllianceLocation={openAllianceLocation} />
         <AllianceMapRightPanel
           mapOpen={mapOpen}
           onToggleMap={() => setMapOpen((open) => !open)}
