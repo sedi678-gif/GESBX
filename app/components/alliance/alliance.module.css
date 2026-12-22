@@ -9130,7 +9130,7 @@
   max-height: 44px !important;
   margin: 0 !important;
   padding: 0 !important;
-  transform: none !important;
+  transform: translateX(-6px) !important;
   z-index: auto !important;
 }
 .worldCastleHub .allianceMapRight .mapRoundBtnRow > .soloArenaDock .soloArenaIdle,
