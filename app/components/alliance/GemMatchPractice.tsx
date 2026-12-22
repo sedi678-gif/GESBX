@@ -31,6 +31,13 @@ const CARDS: CardDef[] = CARD_MODEL_MAP.flatMap((mapping) => {
 const SIZE = 6; // columns
 const ROWS = 5; // rows
 const CHARGE = 6;
+const GEM_FOCAL_Y: Partial<Record<CardId, string>> = {
+  thief: '27%',
+  joker: '26%',
+  spy: '27%',
+  wizard: '25%',
+  mirror: '31%',
+};
 const makeBoard = (ids: CardId[]): Board => {
   const board: Board = [];
   for (let i = 0; i < SIZE * ROWS; i++) {
@@ -291,7 +298,7 @@ export default function GemMatchPractice({ open, onClose }: { open: boolean; onC
               event.currentTarget.parentElement?.setPointerCapture?.(event.pointerId);
               event.preventDefault();
             } : undefined}
-            style={{ '--gem-color': def?.color ?? '#64748b' } as CSSProperties}
+            style={{ '--gem-color': def?.color ?? '#64748b', '--gem-focus-y': GEM_FOCAL_Y[def?.id ?? ''] ?? '50%' } as CSSProperties}
             onClick={() => {
               if (side !== 'player' || suppressClickRef.current) return;
               if (selectedCell === null) { setSelectedCell(index); return; }
