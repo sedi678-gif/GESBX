@@ -7,7 +7,6 @@ import AllianceCastleHome from './AllianceCastleHome';
 import AzerbaijanAllianceMap from './AzerbaijanAllianceMap';
 import AllianceMapSidebar from './AllianceMapSidebar';
 import AllianceMapRightPanel from './AllianceMapRightPanel';
-import SoloArenaMatchmaking from './SoloArenaMatchmaking';
 import AllianceChatDock from './AllianceChatDock';
 import AllianceInfoHost from './AllianceInfoHost';
 import { AllianceScreenBusyProvider } from './AllianceScreenBusy';
@@ -53,7 +52,6 @@ function AlliancePageInner() {
           />
         </div>
       </div>
-      <SoloArenaMatchmaking />
       <AllianceInfoHost selectedAllianceId={selectedAllianceId} onClose={() => setSelectedAllianceId(null)} />
       <AppBottomNav activeTab="alliance" />
     </div>
