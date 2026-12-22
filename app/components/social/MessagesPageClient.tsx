@@ -2089,7 +2089,7 @@ export default function MessagesPageClient() {
               <button type="button" className={`${styles.msgHubIconBtn} ${styles.msgHubIconBtnPrimary}`} onClick={() => setShowCallSettings(true)} title="Zəng parametrləri" aria-label="Zəng parametrləri">
                 <IconSettings />
               </button>
-              <button type="button" className={`${styles.msgHubIconBtn} ${styles.msgHubIconBtnPrimary}`} onClick={() => setShowSearch(true)} aria-label="Yeni söhbət">
+              <button type="button" className={`${styles.msgHubIconBtn} ${styles.msgHubIconBtnPrimary} ${styles.msgHubNewChatBtn}`} onClick={() => setShowSearch(true)} aria-label="Yeni söhbət">
                 <IconCompose />
               </button>
             </div>
