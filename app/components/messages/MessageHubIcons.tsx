@@ -49,9 +49,20 @@ export function IconMore() {
 
 export function IconSettings() {
   return (
-    <svg {...iconProps}>
-      <path d="M10.2 2.9h3.6l.55 2.05a7.6 7.6 0 0 1 1.55.9l2.02-.65 1.8 3.12-1.48 1.55a7.7 7.7 0 0 1 0 1.8l1.48 1.55-1.8 3.12-2.02-.65a7.6 7.6 0 0 1-1.55.9l-.55 2.05h-3.6l-.55-2.05a7.6 7.6 0 0 1-1.55-.9l-2.02.65-1.8-3.12 1.48-1.55a7.7 7.7 0 0 1 0-1.8L4.28 8.32l1.8-3.12 2.02.65a7.6 7.6 0 0 1 1.55-.9L10.2 2.9Z" transform="translate(0 0.1)" />
-      <circle cx="12" cy="12" r="2.65" />
+    <svg
+      width="22"
+      height="22"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      style={{ display: 'block', flex: '0 0 22px' }}
+    >
+      <circle cx="12" cy="11" r="3.5" />
+      <path d="m19.4 15 .1.1a1.8 1.8 0 0 1-2.5 2.5l-.1-.1a1.8 1.8 0 0 0-3 .9v.2a1.8 1.8 0 0 1-3.6 0v-.2a1.8 1.8 0 0 0-3-.9l-.1.1a1.8 1.8 0 0 1-2.5-2.5l.1-.1a1.8 1.8 0 0 0-.9-3h-.2a1.8 1.8 0 0 1 0-3.6h.2a1.8 1.8 0 0 0 .9-3l-.1-.1a1.8 1.8 0 0 1 2.5-2.5l.1.1a1.8 1.8 0 0 0 3-.9v-.2a1.8 1.8 0 0 1 3.6 0v.2a1.8 1.8 0 0 0 3 .9l-.1-.1a1.8 1.8 0 0 1 2.5 2.5l-.1.1a1.8 1.8 0 0 0 .9 3h.2a1.8 1.8 0 0 1 0 3.6h-.2a1.8 1.8 0 0 0-.9 3Z" />
     </svg>
   );
 }
