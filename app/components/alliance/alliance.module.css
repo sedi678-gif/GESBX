@@ -9301,3 +9301,49 @@
   }
   .gemSelectGrid .gemSelectArt { height: 116px !important; }
 }
+
+
+/* Gem Match tiles use the selected card's central artwork, not the full card frame. */
+.gemStone {
+  position: relative !important;
+  display: grid !important;
+  place-items: center !important;
+  overflow: hidden !important;
+  isolation: isolate !important;
+  padding: 0 !important;
+  border: 1px solid color-mix(in srgb, var(--gem-color) 72%, #dbeafe) !important;
+  border-radius: clamp(8px, 1.8vw, 14px) !important;
+  background:
+    radial-gradient(circle at 50% 42%, color-mix(in srgb, var(--gem-color) 42%, #172554) 0%, #101b3b 58%, #080f27 100%) !important;
+  box-shadow:
+    inset 0 0 12px color-mix(in srgb, var(--gem-color) 35%, transparent),
+    0 0 8px color-mix(in srgb, var(--gem-color) 28%, transparent) !important;
+}
+.gemStoneArt {
+  position: absolute !important;
+  inset: 0 !important;
+  display: block !important;
+  overflow: hidden !important;
+  border-radius: inherit !important;
+  pointer-events: none !important;
+}
+.gemStoneArt img {
+  position: absolute !important;
+  width: 136% !important;
+  height: 136% !important;
+  max-width: none !important;
+  max-height: none !important;
+  left: -18% !important;
+  top: -18% !important;
+  display: block !important;
+  object-fit: cover !important;
+  object-position: center 52% !important;
+  user-select: none !important;
+  -webkit-user-drag: none !important;
+}
+.gemStone:active .gemStoneArt img {
+  transform: scale(.94) !important;
+}
+.gemStoneSelected .gemStoneArt {
+  filter: brightness(1.18) saturate(1.12) !important;
+}
