@@ -8677,7 +8677,11 @@
   user-select: none !important;
   -webkit-user-select: none !important; display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:3px; }
 .gemStone { display:grid;aspect-ratio:1;min-width:0;place-items:center;padding:0;border:1px solid color-mix(in srgb,var(--gem-color) 70%,white);border-radius:50%;background:radial-gradient(circle at 32% 25%,rgba(255,255,255,.42),transparent 28%),radial-gradient(circle at 50% 65%,color-mix(in srgb,var(--gem-color) 72%,#111827),#111827 85%);color:var(--gem-color);font-size:clamp(10px,3vw,17px);font-weight:950;box-shadow:inset 0 1px 3px rgba(255,255,255,.18),0 2px 4px rgba(0,0,0,.35);transform:translate(var(--drag-x,0px),var(--drag-y,0px));transition:transform .075s linear,box-shadow .12s ease;position:relative;z-index:1;touch-action:none;user-select:none;-webkit-user-select:none; }
-.gemStoneSelected { outline:2px solid #fff;outline-offset:1px; }\n.gemStoneFresh { animation:gemStoneSpawn .24s cubic-bezier(.2,.8,.2,1) both; }\n.gemStoneFalling { animation:gemStoneFall .2s cubic-bezier(.2,.75,.25,1) both; }\n@keyframes gemStoneSpawn { from { opacity:.15;transform:translateY(-115%) scale(.82); } to { opacity:1;transform:translateY(0) scale(1); } }\n@keyframes gemStoneFall { from { opacity:.8;transform:translateY(var(--fall-y, -100%)); } 75% { transform:translateY(3%); } to { opacity:1;transform:translateY(0); } }
+.gemStoneSelected { outline:2px solid #fff;outline-offset:1px; }
+.gemStoneFresh { animation:gemStoneSpawn .24s cubic-bezier(.2,.8,.2,1) both; }
+.gemStoneFalling { animation:gemStoneFall .2s cubic-bezier(.2,.75,.25,1) both; }
+@keyframes gemStoneSpawn { from { opacity:.15;transform:translateY(-115%) scale(.82); } to { opacity:1;transform:translateY(0) scale(1); } }
+@keyframes gemStoneFall { from { opacity:.8;transform:translateY(var(--fall-y, -100%)); } 75% { transform:translateY(3%); } to { opacity:1;transform:translateY(0); } }
 .gemMidline { display:flex;min-height:27px;align-items:center;justify-content:center;gap:8px;padding:2px 12px;color:#a5b4fc; }
 .gemMidline>span { display:grid;width:23px;height:23px;place-items:center;border:1px solid rgba(196,181,253,.55);border-radius:50%;background:#312e81;color:#fff;font-size:9px;font-weight:950; }
 .gemMidline small { overflow:hidden;max-width:85%;color:#cbd5e1;font-size:8px;text-align:center;text-overflow:ellipsis;white-space:nowrap; }
