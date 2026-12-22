@@ -8363,3 +8363,14 @@
               0 0 7px rgba(112, 126, 255, .13),
               0 0 9px rgba(166, 117, 235, .10) !important;
 }
+
+
+/* Keep the inbox new-chat control oval despite the shared square icon-button rules. */
+.msgHubPage:not(.msgHubChatOpen) > .msgHubHeader .msgHubNewChatBtn {
+  flex: 0 0 46px !important;
+  width: 46px !important;
+  height: 38px !important;
+  min-width: 46px !important;
+  min-height: 38px !important;
+  border-radius: 9999px !important;
+}
