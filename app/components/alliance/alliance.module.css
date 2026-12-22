@@ -8672,7 +8672,10 @@
 .gemHandCard small { color:#9fb1ca;font-size:7px;font-weight:900; }
 .gemCardReady { border-color:#facc15;box-shadow:0 0 13px rgba(250,204,21,.3);animation:gemPulse .65s infinite alternate; }
 .gemBoardWrap { position:relative;width:min(100% - 26px,390px);margin:3px auto;padding:5px;border:1px solid rgba(125,211,252,.3);border-radius:12px;background:linear-gradient(145deg,rgba(8,47,73,.85),rgba(30,27,75,.9)); }
-.gemBoard { display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:3px; }
+.gemBoard {
+  touch-action: none !important;
+  user-select: none !important;
+  -webkit-user-select: none !important; display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:3px; }
 .gemStone { display:grid;aspect-ratio:1;min-width:0;place-items:center;padding:0;border:1px solid color-mix(in srgb,var(--gem-color) 70%,white);border-radius:50%;background:radial-gradient(circle at 32% 25%,rgba(255,255,255,.42),transparent 28%),radial-gradient(circle at 50% 65%,color-mix(in srgb,var(--gem-color) 72%,#111827),#111827 85%);color:var(--gem-color);font-size:clamp(10px,3vw,17px);font-weight:950;box-shadow:inset 0 1px 3px rgba(255,255,255,.18),0 2px 4px rgba(0,0,0,.35);transform:translate(var(--drag-x,0px),var(--drag-y,0px));transition:transform .075s linear,box-shadow .12s ease;position:relative;z-index:1;touch-action:none;user-select:none;-webkit-user-select:none; }
 .gemStoneSelected { outline:2px solid #fff;outline-offset:1px; }\n.gemStoneFresh { animation:gemStoneSpawn .24s cubic-bezier(.2,.8,.2,1) both; }\n.gemStoneFalling { animation:gemStoneFall .2s cubic-bezier(.2,.75,.25,1) both; }\n@keyframes gemStoneSpawn { from { opacity:.15;transform:translateY(-115%) scale(.82); } to { opacity:1;transform:translateY(0) scale(1); } }\n@keyframes gemStoneFall { from { opacity:.8;transform:translateY(var(--fall-y, -100%)); } 75% { transform:translateY(3%); } to { opacity:1;transform:translateY(0); } }
 .gemMidline { display:flex;min-height:27px;align-items:center;justify-content:center;gap:8px;padding:2px 12px;color:#a5b4fc; }
