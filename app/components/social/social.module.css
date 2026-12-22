@@ -8347,3 +8347,11 @@
 .msgHubPage:not(.msgHubChatOpen) .msgChatRow:last-child::after {
   opacity: .35;
 }
+
+
+/* Inbox avatars: a very subtle blue-violet halo, without adding a left-side marker. */
+.msgHubPage:not(.msgHubChatOpen) .msgHubAvatar {
+  box-shadow: 0 0 0 1px rgba(112, 151, 255, .24),
+              0 0 7px rgba(112, 126, 255, .13),
+              0 0 9px rgba(166, 117, 235, .10) !important;
+}
