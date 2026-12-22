@@ -36,6 +36,7 @@ export default function SoloArenaMatchmaking() {
   const [offlineBusyId, setOfflineBusyId] = useState<string | null>(null);
   const [spectatingMatch, setSpectatingMatch] = useState<AllianceLiveArenaMatch | null>(null);
   const [gamePickerOpen, setGamePickerOpen] = useState(false);
+  const [arenaModePickerOpen, setArenaModePickerOpen] = useState(false);
   const [gemMatchOpen, setGemMatchOpen] = useState(false);
 
   useEffect(() => {
@@ -220,6 +221,24 @@ export default function SoloArenaMatchmaking() {
           </div>
         )}
         {error ? <p className={styles.soloArenaError}>{error}</p> : null}
+        {arenaModePickerOpen && queue.state === 'idle' ? (
+          <div className={styles.xpGamesBackdrop} role="dialog" aria-modal="true" aria-label="Oyun rejimini seç">
+            <div className={styles.xpGamesPanel} style={{ maxWidth: 390, width: 'calc(100% - 28px)', padding: 22, gap: 14 }}>
+              <div className={styles.xpGamesHeader}>
+                <div><span className={styles.xpGamesEyebrow}>GESBIX KART ARENASI</span><h2>Necə oynamaq istəyirsən?</h2><p>Özün AI rəqibə qarşı məşq et, ya da canlı rəqib axtar.</p></div>
+                <button type="button" className={styles.xpGamesClose} onClick={() => setArenaModePickerOpen(false)} aria-label="Bağla">×</button>
+              </div>
+              <button type="button" className={styles.xpGameTile + ' ' + styles.xpGameCardTile} style={{ minHeight: 88, width: '100%' }} onClick={() => { setArenaModePickerOpen(false); setLocalPracticeOpen(true); }}>
+                <span className={styles.xpGameArtwork} aria-hidden="true"><span className={styles.xpGameCardBack}>♜</span><span className={styles.xpGameCardFront}>⚔</span></span>
+                <span className={styles.xpGameTileText}><strong>Özün oyna · AI məşqi</strong><small>Kartlarını seç və süni rəqiblə oyna</small><em>MƏŞQƏ BAŞLA →</em></span>
+              </button>
+              <button type="button" className={styles.xpGameTile + ' ' + styles.xpGameCardTile} style={{ minHeight: 88, width: '100%' }} disabled={!userId || busy || Boolean(offlineBusyId)} onClick={() => { setArenaModePickerOpen(false); void startSearch(); }}>
+                <span className={styles.xpGameArtwork} aria-hidden="true"><span className={styles.xpGameCardBack}>⚔</span><span className={styles.xpGameCardFront}>✦</span></span>
+                <span className={styles.xpGameTileText}><strong>Rəqib axtar · 1v1</strong><small>Əvvəl online, sonra offline rəqib</small><em>RƏQİB AXTAR →</em></span>
+              </button>
+            </div>
+          </div>
+        ) : null}
         {gamePickerOpen && queue.state === 'idle' ? (
           <div className={styles.xpGamesBackdrop} role="dialog" aria-modal="true" aria-label="Gesbix XP oyunları">
             <div className={styles.xpGamesPanel}>
@@ -238,7 +257,7 @@ export default function SoloArenaMatchmaking() {
                   disabled={!userId || busy || Boolean(offlineBusyId)}
                   onClick={() => {
                     setGamePickerOpen(false);
-                    void startSearch();
+                    setArenaModePickerOpen(true);
                   }}
                 >
                   <span className={styles.xpGameArtwork} aria-hidden="true">
