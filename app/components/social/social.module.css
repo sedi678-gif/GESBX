@@ -8369,10 +8369,12 @@
 .msgHubPage:not(.msgHubChatOpen) > .msgHubHeader .msgHubNewChatBtn {
   flex: 0 0 46px !important;
   width: 46px !important;
-  height: 38px !important;
+  height: 34px !important;
   min-width: 46px !important;
-  min-height: 38px !important;
+  min-height: 34px !important;
   border-radius: 9999px !important;
+  transform: none !important;
+  rotate: 0deg !important;
 }
 
 
