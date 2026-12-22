@@ -9116,19 +9116,18 @@
 }
 
 
-/* Keep XP Games in the same real flex stack as Kartlar, Xəritə and Müdafiə.
-   This removes viewport-based positioning math and prevents button overlap. */
+/* Keep XP Games aligned with the right-side controls; widen the background without increasing its height. */
 .worldCastleHub .allianceMapRight .mapRoundBtnRow > .soloArenaDock {
   position: static !important;
   inset: auto !important;
   display: flex !important;
-  flex: 0 0 76px !important;
-  width: var(--alliance-hub-btn-width, 88px) !important;
-  min-width: var(--alliance-hub-btn-width, 88px) !important;
-  max-width: var(--alliance-hub-btn-width, 88px) !important;
-  height: 76px !important;
-  min-height: 76px !important;
-  max-height: 76px !important;
+  flex: 0 0 100px !important;
+  width: 100px !important;
+  min-width: 100px !important;
+  max-width: 100px !important;
+  height: 44px !important;
+  min-height: 44px !important;
+  max-height: 44px !important;
   margin: 0 !important;
   padding: 0 !important;
   transform: none !important;
@@ -9139,25 +9138,28 @@
   width: 100% !important;
   min-width: 100% !important;
   max-width: 100% !important;
-  height: 76px !important;
-  min-height: 76px !important;
-  max-height: 76px !important;
+  height: 44px !important;
+  min-height: 44px !important;
+  max-height: 44px !important;
   box-sizing: border-box !important;
 }
 
-/* XP Games matches the 76px height of the other right-side alliance controls. */
+/* Keep the idle XP Games background wider, while restoring its previous height. */
 .worldCastleHub .allianceMapRight .mapRoundBtnRow > .soloArenaDock:not(:has(.soloArenaPanel)) {
-  flex: 0 0 76px !important;
-  height: 76px !important;
-  min-height: 76px !important;
-  max-height: 76px !important;
+  flex: 0 0 100px !important;
+  width: 100px !important;
+  min-width: 100px !important;
+  max-width: 100px !important;
+  height: 44px !important;
+  min-height: 44px !important;
+  max-height: 44px !important;
 }
 .worldCastleHub .allianceMapRight .mapRoundBtnRow > .soloArenaDock:not(:has(.soloArenaPanel)) .soloArenaIdle,
 .worldCastleHub .allianceMapRight .mapRoundBtnRow > .soloArenaDock:not(:has(.soloArenaPanel)) .mapRoundBtn {
-  flex: 0 0 76px !important;
-  height: 76px !important;
-  min-height: 76px !important;
-  max-height: 76px !important;
+  flex: 0 0 44px !important;
+  height: 44px !important;
+  min-height: 44px !important;
+  max-height: 44px !important;
   box-sizing: border-box !important;
 }
 
