@@ -526,6 +526,13 @@ export function listenUserChats(userId: string, callback: (chats: ChatSummary[])
   const q = query(collection(db, 'private_chats'), where('participants', 'array-contains', String(userId)));
   const unsubscribe = onSnapshot(q, (snap) => {
     if (cancelled) return;
+    // An empty realtime index does not prove that the account has no chats:
+    // older message records may still exist and the server can rebuild the inbox.
+    // Keep the empty snapshot from overwriting that recovered list.
+    if (snap.empty) {
+      loadFallback();
+      return;
+    }
     const chats: ChatSummary[] = [];
     snap.forEach((d) => {
       const data = d.data();
