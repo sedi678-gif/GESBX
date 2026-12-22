@@ -8161,15 +8161,15 @@
   image-rendering: auto;
 }
 
-/* Final alignment: XP SAVAŞLARI sits one uniform gap above Kartlar,
+/* Final alignment: XP Games sits above the full four-button right-side stack,
    Xəritə and Müdafiə, sharing their exact right edge. */
 .worldCastleHub .soloArenaDock:not(:has(.soloArenaPanel)) {
   position: fixed !important;
   top: auto !important;
   bottom: calc(
     var(--map-dock-bottom, calc(var(--alliance-map-nav, 68px) + 8px)) +
-    (3 * var(--map-btn-size, 76px)) +
-    (3 * var(--alliance-hub-btn-gap, 8px))
+    (4 * var(--map-btn-size, 76px)) +
+    (4 * var(--alliance-hub-btn-gap, 8px))
   ) !important;
   left: auto !important;
   right: max(8px, env(safe-area-inset-right, 0px)) !important;
@@ -8400,14 +8400,14 @@
 }
 
 
-/* Final alliance hub alignment: XP Games sits directly above the Kartlar button. */
+/* Final alliance hub alignment: XP Games sits directly above the Kartlar button, outside the four-button stack. */
 .worldCastleHub .soloArenaDock:not(:has(.soloArenaPanel)) {
   position: fixed !important;
   top: auto !important;
   bottom: calc(
     var(--map-dock-bottom, calc(var(--alliance-map-nav, 68px) + 8px)) +
-    (3 * var(--map-btn-size, 76px)) +
-    (3 * var(--alliance-hub-btn-gap, 8px))
+    (4 * var(--map-btn-size, 76px)) +
+    (4 * var(--alliance-hub-btn-gap, 8px))
   ) !important;
   left: auto !important;
   right: max(8px, env(safe-area-inset-right, 0px)) !important;
