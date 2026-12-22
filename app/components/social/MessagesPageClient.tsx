@@ -449,7 +449,7 @@ export default function MessagesPageClient() {
   const chatSwipeStartRef = useRef<{ id: string; x: number; width: number } | null>(null);
   const [callFriends, setCallFriends] = useState<AppUserProfile[]>([]);
   const [listSearch, setListSearch] = useState('');
-  const [listFilter, setListFilter] = useState<'all' | 'unread' | 'online' | 'frequent'>('all');
+  const [listFilter, setListFilter] = useState<'all' | 'unread' | 'frequent'>('all');
   const [showArchived, setShowArchived] = useState(false);
   const [isAndroidApp, setIsAndroidApp] = useState(false);
 
