@@ -213,7 +213,7 @@ export default function SoloArenaMatchmaking() {
           <div className={styles.soloArenaIdle}>
             <AllianceMapRoundBtn
               icon={<span aria-hidden="true">✦</span>}
-              label="XP OYUNLARI"
+              label="XP Oyunları"
               disabled={!userId || busy || Boolean(offlineBusyId)}
               onClick={() => setGamePickerOpen(true)}
               title="Gesbix XP oyunlarını aç"
