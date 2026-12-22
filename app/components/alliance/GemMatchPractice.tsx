@@ -102,8 +102,11 @@ const refill = (board: Board, ids: CardId[]): Board => {
       if (gem) kept.push(gem);
     }
     for (let row = ROWS - 1; row >= 0; row--) {
-      const type = kept[ROWS - 1 - row]?.type ?? ids[Math.floor(Math.random() * ids.length)];
-      next[row * SIZE + col] = { id: Math.random(), type };
+      const existing = kept[ROWS - 1 - row];
+      next[row * SIZE + col] = existing ?? {
+        id: Math.random(),
+        type: ids[Math.floor(Math.random() * ids.length)],
+      };
     }
   }
   return next;
