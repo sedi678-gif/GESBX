@@ -9312,7 +9312,7 @@
   isolation: isolate !important;
   padding: 0 !important;
   border: 1px solid color-mix(in srgb, var(--gem-color) 72%, #dbeafe) !important;
-  border-radius: clamp(15px, 3.2vw, 22px) !important;
+  border-radius: clamp(22px, 5.2vw, 32px) !important;
   background:
     radial-gradient(circle at 50% 42%, color-mix(in srgb, var(--gem-color) 42%, #172554) 0%, #101b3b 58%, #080f27 100%) !important;
   box-shadow:
