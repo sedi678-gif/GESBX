@@ -218,7 +218,7 @@ async function listChats(db, profileId) {
       .orderBy('createdAt', 'desc').limit(100).get(),
     db.collection('private_messages').where('senderId', '==', value)
       .select('senderId', 'recipientId', 'chatId', 'readAt', 'createdAt', 'type', 'text', 'fileName', 'deliveredAt')
-      .orderBy('createdAt', 'desc').limit(100).get(),
+      .limit(100).get(),
   ]);
   const messageResults = await Promise.allSettled(messageQueries);
   messageResults.forEach((outcome) => {
@@ -274,28 +274,18 @@ async function listChats(db, profileId) {
     });
   });
 
-  // Rebuild the latest preview from actual message records. This also repairs
-  // older chat index rows that were accidentally replaced by the "Yeni söhbət"
-  // placeholder when an existing conversation was opened.
-  const latestMessageByOther = new Map();
-  messageRows.forEach((message) => {
-    const senderId = String(message.senderId || '');
-    const recipientId = String(message.recipientId || '');
-    const otherId = senderId === String(profileId) ? recipientId
-      : recipientId === String(profileId) ? senderId : '';
-    if (!/^\d{1,20}$/.test(otherId) || otherId === String(profileId)) return;
-    const createdAt = Number(message.createdAt) || 0;
-    const current = latestMessageByOther.get(otherId);
-    if (!current || createdAt >= (Number(current.createdAt) || 0)) {
-      latestMessageByOther.set(otherId, message);
-    }
-  });
-
-  // A stale placeholder must never hide the actual last message in an existing chat.
-  result.forEach((chat) => {
-    if (chat.lastMessage && chat.lastMessage !== 'Yeni söhbət') return;
-    const latest = latestMessageByOther.get(chat.otherUserId);
-    if (!latest) return;
+  // Existing chats may have an old placeholder saved in the chat index.
+  // Restore those previews from the newest stored message for that chat.
+  const stalePreviewChats = result.filter((chat) => !chat.lastMessage || chat.lastMessage === 'Yeni söhbət');
+  await Promise.allSettled(stalePreviewChats.map(async (chat) => {
+    const latestSnapshot = await db.collection('private_messages')
+      .where('chatId', '==', String(chat.chatId))
+      .orderBy('createdAt', 'desc')
+      .limit(1)
+      .get();
+    const latestDoc = latestSnapshot.docs?.[0];
+    if (!latestDoc) return;
+    const latest = { id: latestDoc.id, ...(latestDoc.data() || {}) };
     chat.lastMessage = messagePreview(latest);
     chat.lastMessageSenderId = String(latest.senderId || '');
     chat.lastMessageAt = Number(latest.createdAt) || chat.lastMessageAt;
@@ -306,25 +296,39 @@ async function listChats(db, profileId) {
   // If a chat index document is missing, rebuild only its list entry from the
   // messages belonging to this account. Existing hidden/deleted chats remain hidden.
   const recovered = new Map();
-  latestMessageByOther.forEach((message, otherId) => {
-    if (knownOtherIds.has(otherId) || hiddenOtherIds.has(otherId)) return;
+  messageRows.forEach((message) => {
     const senderId = String(message.senderId || '');
+    const recipientId = String(message.recipientId || '');
+    const otherId = senderId === String(profileId) ? recipientId
+      : recipientId === String(profileId) ? senderId : '';
+    if (!/^\d{1,20}$/.test(otherId) || otherId === String(profileId) || knownOtherIds.has(otherId) || hiddenOtherIds.has(otherId)) return;
     const chatId = String(message.chatId || chatIdFor(profileId, otherId));
     const createdAt = Number(message.createdAt) || 0;
-    recovered.set(otherId, {
-      chatId,
-      otherUserId: otherId,
-      otherUserName: 'İstifadəçi',
-      otherUserHandle: '',
-      otherUserAvatar: '',
-      lastMessage: messagePreview(message),
-      lastMessageSenderId: senderId,
-      lastMessageAt: createdAt,
-      lastMessageDeliveredAt: Number(message.deliveredAt) || 0,
-      lastMessageReadAt: Number(message.readAt) || 0,
-      unreadCount: unreadByChat.get(chatId) || 0,
-      archived: false,
-    });
+    const current = recovered.get(otherId);
+    if (!current) {
+      recovered.set(otherId, {
+        chatId,
+        otherUserId: otherId,
+        otherUserName: 'İstifadəçi',
+        otherUserHandle: '',
+        otherUserAvatar: '',
+        lastMessage: messagePreview(message),
+        lastMessageSenderId: senderId,
+        lastMessageAt: createdAt,
+        lastMessageDeliveredAt: Number(message.deliveredAt) || 0,
+        lastMessageReadAt: Number(message.readAt) || 0,
+        unreadCount: unreadByChat.get(chatId) || 0,
+        archived: false,
+      });
+    } else if (createdAt >= current.lastMessageAt) {
+      current.chatId = chatId;
+      current.lastMessage = messagePreview(message);
+      current.lastMessageSenderId = senderId;
+      current.lastMessageAt = createdAt;
+      current.lastMessageDeliveredAt = Number(message.deliveredAt) || 0;
+      current.lastMessageReadAt = Number(message.readAt) || 0;
+      current.unreadCount = unreadByChat.get(chatId) || 0;
+    }
   });
   result.push(...recovered.values());
   result.sort((a, b) => b.lastMessageAt - a.lastMessageAt);
