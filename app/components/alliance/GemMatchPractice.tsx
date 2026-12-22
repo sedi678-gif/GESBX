@@ -116,6 +116,11 @@ export default function GemMatchPractice({ open, onClose }: { open: boolean; onC
   const { myProfile, activeAlliance } = useAllianceBrain();
   // Hide the floating alliance chat preview while this full-screen game page is open.
   useAllianceScreenHold(open);
+  // Hide only the app's floating bottom tab bar while the full-screen Gem Match arena is open.
+  useEffect(() => {
+    document.body.classList.toggle('gem-match-open', open);
+    return () => document.body.classList.remove('gem-match-open');
+  }, [open]);
   const [selected, setSelected] = useState<CardId[]>([]);
   const [started, setStarted] = useState(false);
   const [playerBoard, setPlayerBoard] = useState<Board>([]);
