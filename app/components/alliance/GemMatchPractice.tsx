@@ -8,7 +8,7 @@ import { useAllianceScreenHold } from './AllianceScreenBusy';
 import styles from './alliance.module.css';
 
 type CardId = 'smoke' | 'earthquake' | 'tsunami' | 'fire' | 'ice' | 'thief' | 'joker' | 'wizard' | 'wire' | 'double' | 'mirror' | 'spy';
-type Gem = { id: number; type: CardId };
+type Gem = { id: number; type: CardId; fallRows?: number; fresh?: boolean };
 type Board = Array<Gem | null>;
 type Side = 'player' | 'ai';
 type CardDef = { id: CardId; name: string; icon: string; color: string; hint: string; image: string };
@@ -93,40 +93,26 @@ const matchedIndexes = (board: Board): Set<number> => {
   }
   return found;
 };
-const refill = (board: Board, ids: CardId[]): Board => {
+const collapse = (board: Board): Board => {
   const next = [...board];
   for (let col = 0; col < SIZE; col++) {
-    const kept: Gem[] = [];
+    const kept: Array<{ gem: Gem; from: number }> = [];
     for (let row = ROWS - 1; row >= 0; row--) {
-      const gem = next[row * SIZE + col];
-      if (gem) kept.push(gem);
+      const from = row * SIZE + col;
+      const gem = next[from];
+      if (gem) kept.push({ gem, from });
     }
     for (let row = ROWS - 1; row >= 0; row--) {
-      const existing = kept[ROWS - 1 - row];
-      next[row * SIZE + col] = existing ?? {
-        id: Math.random(),
-        type: ids[Math.floor(Math.random() * ids.length)],
-      };
+      const target = row * SIZE + col;
+      const item = kept[ROWS - 1 - row];
+      next[target] = item ? { ...item.gem, fallRows: Math.max(0, item.from / SIZE - row), fresh: false } : null;
     }
   }
   return next;
 };
-const resolve = (source: Board, ids: CardId[]) => {
-  let board = [...source], total = 0;
-  const counts: Partial<Record<CardId, number>> = {};
-  for (let step = 0; step < 5; step++) {
-    const matches = matchedIndexes(board);
-    if (!matches.size) break;
-    total += matches.size;
-    matches.forEach((index) => {
-      const type = board[index]?.type;
-      if (type) counts[type] = (counts[type] ?? 0) + 1;
-      board[index] = null;
-    });
-    board = refill(board, ids);
-  }
-  return { board, total, counts };
-};
+const fill = (board: Board, ids: CardId[]): Board => board.map((gem) => gem ?? {
+  id: Math.random(), type: ids[Math.floor(Math.random() * ids.length)], fresh: true,
+});
 const swap = (board: Board, a: number, b: number): Board => {
   const next = [...board]; [next[a], next[b]] = [next[b], next[a]]; return next;
 };
@@ -165,7 +151,7 @@ export default function GemMatchPractice({ open, onClose }: { open: boolean; onC
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const aiRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const dragStartRef = useRef<number | null>(null);
-  const suppressClickRef = useRef(false);
+  const suppressClickRef = useRef(false);\n  const resolvingRef = useRef(false);
   const aiIds = useMemo(() => CARDS.filter((card) => !selected.includes(card.id)).slice(0, 5).map((card) => card.id), [selected]);
 
   const reset = useCallback(() => {
@@ -199,29 +185,52 @@ export default function GemMatchPractice({ open, onClose }: { open: boolean; onC
 
   useEffect(() => { if (started && (playerSeconds <= 0 || aiSeconds <= 0)) setFinished(true); }, [started, playerSeconds, aiSeconds]);
 
-  const applyMatches = useCallback((side: Side, board: Board, ids: CardId[]) => {
-    const result = resolve(board, ids);
-    if (!result.total) return;
-    const gain = result.total * 10 * (side === 'player' && Date.now() < doubleUntil ? 2 : side === 'ai' && Date.now() < 0 ? 2 : 1);
-    if (side === 'player') {
-      setPlayerBoard(result.board); setPlayerXP((v) => v + gain);
-      setPlayerBars((old) => {
-        const next = { ...old };
-        Object.entries(result.counts).forEach(([id, amount]) => { next[id] = Math.min(CHARGE, (next[id] ?? 0) + (amount ?? 0)); });
-        return next;
-      });
-    } else {
-      setAiBoard(result.board); setAiXP((v) => v + result.total * 10);
-      setAiBars((old) => {
-        const next = { ...old };
-        Object.entries(result.counts).forEach(([id, amount]) => { next[id] = Math.min(CHARGE, (next[id] ?? 0) + (amount ?? 0)); });
-        return next;
-      });
+  const wait = (ms: number) => new Promise<void>((resolve) => window.setTimeout(resolve, ms));
+  const resolveAnimated = useCallback(async (side: Side, initial: Board, ids: CardId[]) => {
+    if (resolvingRef.current) return;
+    resolvingRef.current = true;
+    const setBoard = side === 'player' ? setPlayerBoard : setAiBoard;
+    let board = [...initial];
+    let total = 0;
+    const counts: Partial<Record<CardId, number>> = {};
+    try {
+      for (let step = 0; step < 20; step++) {
+        const matches = matchedIndexes(board);
+        if (!matches.size) break;
+        matches.forEach((index) => {
+          const type = board[index]?.type;
+          if (type) counts[type] = (counts[type] ?? 0) + 1;
+          board[index] = null;
+        });
+        total += matches.size;
+        setBoard([...board]);
+        await wait(150);
+        board = collapse(board);
+        setBoard([...board]);
+        await wait(190);
+        board = fill(board, ids);
+        setBoard([...board]);
+        await wait(230);
+      }
+      if (total) {
+        const multiplier = side === 'player' && Date.now() < doubleUntil ? 2 : 1;
+        if (side === 'player') setPlayerXP((v) => v + total * 10 * multiplier);
+        else setAiXP((v) => v + total * 10);
+        const setBars = side === 'player' ? setPlayerBars : setAiBars;
+        setBars((old) => {
+          const next = { ...old };
+          Object.entries(counts).forEach(([id, amount]) => { next[id] = Math.min(CHARGE, (next[id] ?? 0) + (amount ?? 0)); });
+          return next;
+        });
+      }
+      setBoard(board.map((gem) => gem ? { ...gem, fallRows: 0, fresh: false } : gem));
+    } finally {
+      resolvingRef.current = false;
     }
   }, [doubleUntil]);
 
   const trySwap = (from: number, to: number) => {
-    if (!started || finished || from === to) return;
+    if (!started || finished || resolvingRef.current || from === to) return;
     const adjacent = Math.abs(Math.floor(from / SIZE) - Math.floor(to / SIZE)) + Math.abs((from % SIZE) - (to % SIZE)) === 1;
     if (!adjacent) return;
     const candidate = swap(playerBoard, from, to);
@@ -250,7 +259,7 @@ export default function GemMatchPractice({ open, onClose }: { open: boolean; onC
   };
 
   const aiMove = useCallback(() => {
-    if (!started || finished || Date.now() < aiBusyUntil) return;
+    if (!started || finished || resolvingRef.current || Date.now() < aiBusyUntil) return;
     let best: Board | null = null, bestScore = 0;
     for (let i = 0; i < aiBoard.length; i++) {
       const neighbours = [i % SIZE < SIZE - 1 ? i + 1 : -1, i + SIZE < SIZE * ROWS ? i + SIZE : -1].filter((v) => v >= 0);
@@ -259,14 +268,14 @@ export default function GemMatchPractice({ open, onClose }: { open: boolean; onC
         if (score > bestScore) { best = candidate; bestScore = score; }
       }
     }
-    if (best && bestScore) applyMatches('ai', best, aiIds);
+    if (best && bestScore) void resolveAnimated('ai', best, aiIds);
     else {
       const a = Math.floor(Math.random() * (SIZE * ROWS)); const neighbours = [a % SIZE < SIZE - 1 ? a + 1 : -1, a % SIZE > 0 ? a - 1 : -1, a + SIZE < SIZE * ROWS ? a + SIZE : -1, a - SIZE >= 0 ? a - SIZE : -1].filter((v) => v >= 0); const b = neighbours[Math.floor(Math.random() * neighbours.length)];
       const moved = swap(aiBoard, a, b);
       const result = resolve(moved, aiIds);
       if (result.total) { setAiBoard(result.board); setAiXP((v) => v + result.total * 10); setAiBars((old) => { const next = { ...old }; Object.entries(result.counts).forEach(([id, n]) => { next[id] = Math.min(CHARGE, (next[id] ?? 0) + (n ?? 0)); }); return next; }); }
     }
-  }, [aiBoard, aiBusyUntil, aiIds, applyMatches, finished, started]);
+  }, [aiBoard, aiBusyUntil, aiIds, finished, resolveAnimated, started]);
   useEffect(() => {
     if (!started || finished) return;
     aiRef.current = setInterval(aiMove, 1450);
@@ -328,7 +337,7 @@ export default function GemMatchPractice({ open, onClose }: { open: boolean; onC
         onPointerCancel={side === 'player' ? () => { dragStartRef.current = null; dragOriginRef.current = null; setDragOffset(null); } : undefined}>
         {board.map((gem, index) => {
           const def = gem ? CARDS.find((card) => card.id === gem.type) : undefined;
-          return <button type="button" key={gem?.id ?? index} className={styles.gemStone + (side === 'player' && selectedCell === index ? ' ' + styles.gemStoneSelected : '')}
+          return <button type="button" key={gem?.id ?? index} className={styles.gemStone + (side === 'player' && selectedCell === index ? ' ' + styles.gemStoneSelected : '') + (gem?.fresh ? ' ' + styles.gemStoneFresh : '') + (gem?.fallRows ? ' ' + styles.gemStoneFalling : '')}
             data-gem-index={index}
             onPointerDown={side === 'player' ? (event) => {
               if (!started || finished || !gem) return;
@@ -338,7 +347,7 @@ export default function GemMatchPractice({ open, onClose }: { open: boolean; onC
               event.currentTarget.parentElement?.setPointerCapture?.(event.pointerId);
               event.preventDefault();
             } : undefined}
-            style={{ '--gem-color': def?.color ?? '#64748b', '--gem-focus-y': def?.id ? (GEM_FOCAL_Y[def.id] ?? '50%') : '50%', '--drag-x': dragOffset?.index === index ? `${dragOffset.x}px` : '0px', '--drag-y': dragOffset?.index === index ? `${dragOffset.y}px` : '0px' } as CSSProperties}
+            style={{ '--gem-color': def?.color ?? '#64748b', '--gem-focus-y': def?.id ? (GEM_FOCAL_Y[def.id] ?? '50%') : '50%', '--drag-x': dragOffset?.index === index ? `${dragOffset.x}px` : '0px', '--drag-y': dragOffset?.index === index ? `${dragOffset.y}px` : '0px', '--fall-rows': gem?.fallRows ?? 0 } as CSSProperties}
             onClick={() => {
               if (side !== 'player' || suppressClickRef.current) return;
               if (selectedCell === null) { setSelectedCell(index); return; }
