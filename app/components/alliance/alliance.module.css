@@ -9107,3 +9107,33 @@
 @media (max-height: 720px) {
   .gemBoardWrap { max-height: 28dvh !important; }
 }
+
+
+/* Keep XP Games in the same real flex stack as Kartlar, Xəritə and Müdafiə.
+   This removes viewport-based positioning math and prevents button overlap. */
+.worldCastleHub .allianceMapRight .mapRoundBtnRow > .soloArenaDock {
+  position: static !important;
+  inset: auto !important;
+  display: flex !important;
+  flex: 0 0 76px !important;
+  width: var(--alliance-hub-btn-width, 88px) !important;
+  min-width: var(--alliance-hub-btn-width, 88px) !important;
+  max-width: var(--alliance-hub-btn-width, 88px) !important;
+  height: 76px !important;
+  min-height: 76px !important;
+  max-height: 76px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  transform: none !important;
+  z-index: auto !important;
+}
+.worldCastleHub .allianceMapRight .mapRoundBtnRow > .soloArenaDock .soloArenaIdle,
+.worldCastleHub .allianceMapRight .mapRoundBtnRow > .soloArenaDock .mapRoundBtn {
+  width: 100% !important;
+  min-width: 100% !important;
+  max-width: 100% !important;
+  height: 76px !important;
+  min-height: 76px !important;
+  max-height: 76px !important;
+  box-sizing: border-box !important;
+}
