@@ -241,7 +241,7 @@ export default function GemMatchPractice({ open, onClose }: { open: boolean; onC
     }
     setSelectedCell(null);
     setNotice('');
-    applyMatches('player', candidate, selected);
+    void resolveAnimated('player', candidate, selected);
   };
   const finishBoardDrag = (event: ReactPointerEvent<HTMLDivElement>) => {
     const from = dragStartRef.current;
@@ -272,8 +272,7 @@ export default function GemMatchPractice({ open, onClose }: { open: boolean; onC
     else {
       const a = Math.floor(Math.random() * (SIZE * ROWS)); const neighbours = [a % SIZE < SIZE - 1 ? a + 1 : -1, a % SIZE > 0 ? a - 1 : -1, a + SIZE < SIZE * ROWS ? a + SIZE : -1, a - SIZE >= 0 ? a - SIZE : -1].filter((v) => v >= 0); const b = neighbours[Math.floor(Math.random() * neighbours.length)];
       const moved = swap(aiBoard, a, b);
-      const result = resolve(moved, aiIds);
-      if (result.total) { setAiBoard(result.board); setAiXP((v) => v + result.total * 10); setAiBars((old) => { const next = { ...old }; Object.entries(result.counts).forEach(([id, n]) => { next[id] = Math.min(CHARGE, (next[id] ?? 0) + (n ?? 0)); }); return next; }); }
+      void resolveAnimated('ai', moved, aiIds);
     }
   }, [aiBoard, aiBusyUntil, aiIds, finished, resolveAnimated, started]);
   useEffect(() => {
