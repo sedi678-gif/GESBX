@@ -2102,7 +2102,7 @@ export default function MessagesPageClient() {
                 onChange={(e) => setListSearch(e.target.value)}
               />
               <div className={styles.msgFilterBar} role="group" aria-label="Söhbət filtrləri">
-                {([{ id: 'all', label: 'Hamısı' }, { id: 'unread', label: 'Oxunmamış' }, { id: 'online', label: 'Onlayn' }] as const).map((filter) => (
+                {([{ id: 'all', label: 'Hamısı' }, { id: 'unread', label: 'Oxunmamış' }, { id: 'online', label: 'Aktiv ünsiyyət' }] as const).map((filter) => (
                   <button
                     key={filter.id}
                     type="button"
