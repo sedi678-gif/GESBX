@@ -123,6 +123,8 @@ export function listenCallHistory(
     if (cancelled) return;
     snap.forEach((document) => ingest(document.data() as RawCallRecord, document.id));
     publish();
+    // An empty or partial realtime result does not prove that call history is empty.
+    loadFallback();
   }, (error) => {
     console.error('[Calls] caller history listener failed; using server fallback:', error);
     loadFallback();
@@ -131,6 +133,7 @@ export function listenCallHistory(
     if (cancelled) return;
     snap.forEach((document) => ingest(document.data() as RawCallRecord, document.id));
     publish();
+    loadFallback();
   }, (error) => {
     console.error('[Calls] callee history listener failed; using server fallback:', error);
     loadFallback();
