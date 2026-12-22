@@ -1917,6 +1917,14 @@
   box-shadow: 0 0 16px rgba(34, 211, 238, 0.45);
 }
 
+.msgHubNewChatBtn {
+  width: 44px;
+  height: 38px;
+  min-width: 44px;
+  min-height: 38px;
+  border-radius: 999px;
+}
+
 .msgHubIconBtnPrimary:hover {
   color: #fff;
   background: linear-gradient(135deg, #06b6d4, #a855f7);
