@@ -8463,3 +8463,33 @@
   stroke-linecap: round !important;
   stroke-linejoin: round !important;
 }
+
+
+/* Compact chat-header actions so the contact name keeps its space on mobile. */
+.msgHubChatOpen > .msgHubHeader .headerActions {
+  gap: 4px !important;
+}
+.msgHubChatOpen > .msgHubHeader .headerActions .msgHubIconBtn {
+  box-sizing: border-box !important;
+  flex: 0 0 34px !important;
+  width: 34px !important;
+  height: 34px !important;
+  min-width: 34px !important;
+  min-height: 34px !important;
+  padding: 0 !important;
+  border-radius: 11px !important;
+}
+.msgHubChatOpen > .msgHubHeader .headerActions .msgHubIconBtn svg {
+  width: 18px !important;
+  height: 18px !important;
+  flex: 0 0 18px !important;
+}
+@media (max-width: 380px) {
+  .msgHubChatOpen > .msgHubHeader .headerActions .msgHubIconBtn {
+    flex-basis: 32px !important;
+    width: 32px !important;
+    height: 32px !important;
+    min-width: 32px !important;
+    min-height: 32px !important;
+  }
+}
