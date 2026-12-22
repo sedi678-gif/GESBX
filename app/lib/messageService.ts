@@ -4,6 +4,7 @@ import {
   query,
   where,
   onSnapshot,
+  getCountFromServer,
   Unsubscribe,
 } from 'firebase/firestore';
 import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
@@ -510,6 +511,15 @@ export async function unblockMessageUser(userId: string, targetUserId: string): 
 
 export async function reportMessageUser(userId: string, targetUserId: string, reason: string): Promise<void> {
   await privateMessagesRequest('report', userId, 'POST', { targetUserId, reason });
+}
+
+export async function getChatMessageCount(chatId: string): Promise<number> {
+  const messagesQuery = query(
+    collection(db, 'private_messages'),
+    where('chatId', '==', String(chatId))
+  );
+  const snapshot = await getCountFromServer(messagesQuery);
+  return snapshot.data().count;
 }
 
 export function listenUserChats(userId: string, callback: (chats: ChatSummary[]) => void, onError?: (error: Error) => void): Unsubscribe {
