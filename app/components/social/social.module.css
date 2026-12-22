@@ -8346,7 +8346,7 @@
   left: 12px;
   right: 12px;
   bottom: 0;
-  height: 2px;
+  height: 3px;
   border-radius: 999px;
   background: linear-gradient(90deg, transparent 0%, rgba(57, 101, 194, .82) 22%, rgba(105, 67, 174, .86) 78%, transparent 100%);
   pointer-events: none;
