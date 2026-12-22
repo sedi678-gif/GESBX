@@ -54,6 +54,7 @@ import {
   buildChatId,
   ensurePrivateChat,
   listenUserChats,
+  getChatMessageCount,
   listenChatMessages,
   searchMessageUsers,
   listenBlockedMessageUsers,
@@ -410,6 +411,7 @@ export default function MessagesPageClient() {
   const { relayPrivateMessage, subscribePrivateMessages, realtimeHub, ensureAppSocket } = useAppBrain();
 
   const [chats, setChats] = useState<ChatItem[]>([]);
+  const [messageCounts, setMessageCounts] = useState<Record<string, number>>({});
   const processedIncomingMessageIdsRef = useRef(new Set<string>());
   const readReconciledChatIdsRef = useRef(new Set<string>());
   const [selectedChat, setSelectedChat] = useState<ChatItem | null>(null);
@@ -447,7 +449,7 @@ export default function MessagesPageClient() {
   const chatSwipeStartRef = useRef<{ id: string; x: number; width: number } | null>(null);
   const [callFriends, setCallFriends] = useState<AppUserProfile[]>([]);
   const [listSearch, setListSearch] = useState('');
-  const [listFilter, setListFilter] = useState<'all' | 'unread' | 'online'>('all');
+  const [listFilter, setListFilter] = useState<'all' | 'unread' | 'online' | 'frequent'>('all');
   const [showArchived, setShowArchived] = useState(false);
   const [isAndroidApp, setIsAndroidApp] = useState(false);
 
@@ -1603,6 +1605,38 @@ export default function MessagesPageClient() {
 
   // Only show requests that were genuinely initiated by the other person.
   // This excludes the sender's own accepted contact record and malformed/stale self entries.
+  const chatCountQueryKey = chats.map((chat) => `${chat.chatId}:${chat.time}:${chat.lastMsg}`).join('|');
+
+  useEffect(() => {
+    let active = true;
+    const chatIds = [...new Set(chats.map((chat) => chat.chatId).filter(Boolean))];
+    if (!chatIds.length) {
+      setMessageCounts({});
+      return () => { active = false; };
+    }
+
+    const loadCounts = async () => {
+      const counts: Record<string, number> = {};
+      for (let index = 0; index < chatIds.length; index += 10) {
+        const batch = chatIds.slice(index, index + 10);
+        const results = await Promise.all(batch.map(async (chatId) => {
+          try {
+            return [chatId, await getChatMessageCount(chatId)] as const;
+          } catch (error) {
+            console.warn('[Message] chat count lookup failed:', chatId, error);
+            return [chatId, 0] as const;
+          }
+        }));
+        results.forEach(([chatId, count]) => { counts[chatId] = count; });
+        if (!active) return;
+      }
+      if (active) setMessageCounts(counts);
+    };
+
+    void loadCounts();
+    return () => { active = false; };
+  }, [chatCountQueryKey]);
+
   const pendingRequests = messageContacts.filter((c) =>
     c.status === 'pending'
     && c.ownerId === String(myId)
@@ -1612,13 +1646,14 @@ export default function MessagesPageClient() {
   const mainChats = chats.filter((c) => {
     if (isBlocked(blockedIds, c.id)) return false;
     if (listFilter === 'unread' && !(c.unreadCount && c.unreadCount > 0 && c.lastMessageSenderId !== String(myId))) return false;
-    if (listFilter === 'online' && !c.isOnline) return false;
     if (listSearch.trim()) {
       const q = listSearch.toLowerCase();
       return c.name.toLowerCase().includes(q) || c.username.toLowerCase().includes(q);
     }
     return true;
-  });
+  }).sort((a, b) => listFilter === 'frequent'
+    ? (messageCounts[b.chatId] || 0) - (messageCounts[a.chatId] || 0)
+    : 0);
 
   const archivedChats = chats.filter((c) => c.isArchived && !isBlocked(blockedIds, c.id));
 
@@ -2102,7 +2137,7 @@ export default function MessagesPageClient() {
                 onChange={(e) => setListSearch(e.target.value)}
               />
               <div className={styles.msgFilterBar} role="group" aria-label="Söhbət filtrləri">
-                {([{ id: 'all', label: 'Hamısı' }, { id: 'unread', label: 'Oxunmamış' }, { id: 'online', label: 'Aktiv ünsiyyət' }] as const).map((filter) => (
+                {([{ id: 'all', label: 'Hamısı' }, { id: 'unread', label: 'Oxunmamış' }, { id: 'frequent', label: 'Aktiv ünsiyyət' }] as const).map((filter) => (
                   <button
                     key={filter.id}
                     type="button"
