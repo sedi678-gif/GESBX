@@ -175,6 +175,10 @@
   transform: translateY(2px);
 }
 
+.shopTabVip .shopTabLabel {
+  transform: translateY(2px);
+}
+
 .castleIcon {
   display: inline-flex;
   width: 24px;
