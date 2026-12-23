@@ -9,7 +9,7 @@ import { MODEL_CARD_INFO_DEFS, modelCardImageUrl } from './modelCardsCatalog';
 import { getMatch3CardRule, match3RuleStats } from './match3CardRules';
 import { useAllianceBrain } from './AllianceBrainContext';
 import { useAllianceScreenHold } from './AllianceScreenBusy';
-import { Stone, StoneLibrary, stones, tint } from './GemStones';
+import { portrait, stones, tint } from './GemStones';
 import s from './gemDuel.module.css';
 import { createPractice, stepPractice } from '../../../services/gemDuelPractice';
 
@@ -56,7 +56,7 @@ function Profile({p,now,enemy=false}:{p:Fighter;now:number;enemy?:boolean}) {
   </div>;
 }
 
-function Board({p,now,onMove}:{p:Fighter;now:number;onMove?:(a:number,b:number)=>void}) {
+function Board({p,now,onMove,hit}:{p:Fighter;now:number;hit?:Fighter['event'];onMove?:(a:number,b:number)=>void}) {
   const [selected,select]=useState<number|null>(null);
   useEffect(()=>{select(null);},[p.rev]);
   const drag=useRef<{x:number;y:number;i:number;rev:number}|null>(null);
@@ -76,6 +76,7 @@ function Board({p,now,onMove}:{p:Fighter;now:number;onMove?:(a:number,b:number)=
       onMove(selected,i);select(null);
     } else select(selected===i?null:i);
   }
+  const impact=hit&&now-hit.at<1300?hit.effect:'';
   return <div className={s.board} data-enemy={!onMove} data-quake={p.times.quake>now} data-wave={p.times.wave>now}>
     {p.board.map((id,i)=>{
       const mist=p.times.duman>now&&p.fog.includes(i);
@@ -94,9 +95,15 @@ function Board({p,now,onMove}:{p:Fighter;now:number;onMove?:(a:number,b:number)=
             onMove(selected,i);select(null);
           } else select(selected===i?null:i);
         }}>
-        {!mist&&<span key={p.changed?.includes(i)?p.rev:0}><Stone id={id}/></span>}
+        {!mist&&<span key={p.changed?.includes(i)?p.rev:0}><img src={art(id)} style={portrait(id)} alt="" draggable={false}/></span>}
       </button>;
     })}
+    {p.times.duman>now&&<div className={s.vapor} aria-hidden="true"><i/><i/><i/></div>}
+    {p.times.quake>now&&<div className={s.fracture} aria-hidden="true"><i/><i/><i/></div>}
+    {p.times.wave>now&&<div className={s.tide} aria-hidden="true"><i/><i/></div>}
+    {impact&&<div key={hit?.at} className={s.impact} data-kind={impact} aria-hidden="true">
+      {Array.from({length:14},(_,i)=><i key={i} style={{'--angle':(i*360/14)+'deg','--delay':(i%4)*48+'ms'} as CSSProperties}/>)}
+    </div>}
     {active.length>0&&<div className={s.conditions}>{active.map(id=><b key={id}>{effects[id]||stones[id]?.[0]} · {seconds(p.times[id]-now)}s</b>)}</div>}
   </div>;
 }
@@ -108,8 +115,7 @@ function Hand({p,show,activate}:{p:Fighter;show:boolean;activate?:(id:string)=>v
       const total=p.bars[id]||0, stock=count(p,id);
       return <button key={id} style={tint(id)} data-ready={show&&stock>0}
         aria-label={stones[id][0]+(show?' · '+stock+' istifadə':'')} disabled={!activate||!stock} onClick={()=>activate?.(id)}>
-        <img src={art(id)} alt="" draggable={false}/>
-        <span><Stone id={id}/></span>
+        <span><img src={art(id)} alt="" style={portrait(id)} draggable={false}/></span>
         {activate&&<b>{stones[id][0]}</b>}
         {show&&<><div className={s.track} key={stock}><i style={{width:(stock&&total%need===0?100:total%need/need*100)+'%'}}/></div>
           <em key={'count'+stock}>{stock>0?'×'+stock:total+'/'+need}</em></>}
@@ -231,6 +237,9 @@ function Duel({close}:{close:()=>void}) {
   const left=match?seconds(match.end-now):0;
   const event=[me?.event,other?.event].sort((a,b)=>(b?.at||0)-(a?.at||0))[0];
   const eventLabel=event&&now-event.at<2100?(event===me?.event?'Sən':'Rəqib')+' · '+(effects[event.effect]||stones[event.effect]?.[0])+(event.reflected?' ↩':''):'';
+  const strikes=['ogru','fire','ice','quake','wave','duman','tikanli','sehrbaz'];
+  const landsOnOpponent=(e:Fighter['event'])=>!!e&&strikes.includes(e.effect)&&!e.reflected;
+  const incoming=event===me?.event?landsOnOpponent(event):!landsOnOpponent(event);
   const gap=other?now-other.seen:0;
   const activate=(card:string,variant?:string)=>{
     if(!left) return;
@@ -238,7 +247,7 @@ function Duel({close}:{close:()=>void}) {
     setChoice('');void request({op:'use',card,choice:variant||''});
   };
   return <div className={s.overlay} role="dialog" aria-modal="true" aria-label="Gespix Match-3">
-    <StoneLibrary/>
+
     <div className={s.shell}>
       {!match&&<div className={s.lobby}>
         <button className={s.close} onClick={exit} aria-label="Bağla"><X/></button>
@@ -277,16 +286,16 @@ function Duel({close}:{close:()=>void}) {
       {match&&me&&other&&match.state==='play'&&<div className={s.arena}>
         <Profile p={other} now={now} enemy/>
         <Hand p={other} show={me.times.casus>now}/>
-        <Board p={other} now={now}/>
+        <Board p={other} now={now} hit={incoming?event:undefined}/>
         <div className={s.mid}>
           <button onClick={exit} aria-label="Çıx"><X size={19}/></button>
           <div className={s.line}><i style={{width:left/90*100+'%'}}/></div>
           <strong data-urgent={left<=10}><Timer size={16}/>{clock(left)}</strong>
           <div className={s.line}><i style={{width:left/90*100+'%'}}/></div>
-          <Swords size={19}/>
+          <b className={s.versus}>{match.practice?'AI':'VS'}</b>
           {(hint||error||gap>4500||eventLabel)&&<span key={event?.at}>{error||(gap>4500?'Rəqib yenidən qoşulur · '+seconds(10000-gap)+' s':hint||eventLabel)}</span>}
         </div>
-        <Board p={me} now={now} onMove={(a,b)=>{if(left) void request({op:'move',a,b,rev:me.rev});}}/>
+        <Board p={me} now={now} hit={!incoming?event:undefined} onMove={(a,b)=>{if(left) void request({op:'move',a,b,rev:me.rev});}}/>
         <Hand p={me} show activate={activate}/>
         <Profile p={me} now={now}/>
       </div>}
@@ -300,9 +309,10 @@ function Duel({close}:{close:()=>void}) {
         <button className={match.practice?s.practiceButton:s.primary} onClick={close}>İttifaqa qayıt</button>
       </div>}
       {(choice||confirm)&&<div className={s.scrim}><section>
+        {!confirm&&choice&&<img className={s.choiceArt} src={art(choice)} alt=""/>}
         <h3>{confirm?'Döyüşdən çıxırsan?':'Təsiri seç'}</h3>
         {confirm?<><p>{match?.practice?'Sınağı bitirə bilərsən. Real XP balansın dəyişməyəcək.':'10 saniyəyə qayıtmasan, 500 XP-yə qədər itirə bilərsən.'}</p><button onClick={close}>Çıx</button></>:
-          variants[choice].map(v=><button key={v} onClick={()=>activate(choice,v)}>{effects[v]}</button>)}
+          variants[choice].map(v=><button key={v} data-power={v} onClick={()=>activate(choice,v)}>{effects[v]}</button>)}
         <button onClick={()=>{setConfirm(false);setChoice('');}}>Geri</button>
       </section></div>}
     </div>
