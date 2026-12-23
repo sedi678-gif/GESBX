@@ -8499,3 +8499,35 @@
 .msgHubChatOpen > .msgHubHeader .headerActions {
   gap: 6px !important;
 }
+
+
+/* GESBX chat alignment: keep incoming messages close to the left edge and
+   outgoing messages close to the right edge instead of centering both. */
+.msgHubChatOpen .messageRow {
+  width: 100% !important;
+  box-sizing: border-box !important;
+  padding-left: 2px !important;
+  padding-right: 2px !important;
+  gap: 6px !important;
+}
+.msgHubChatOpen .messageRowTheirs {
+  justify-content: flex-start !important;
+}
+.msgHubChatOpen .messageRowMine {
+  justify-content: flex-end !important;
+}
+.msgHubChatOpen .messageSelectGutter {
+  width: 0 !important;
+  flex: 0 0 0 !important;
+  overflow: visible !important;
+}
+.msgHubChatOpen .messageRow:has(.messageSelectCircle) .messageSelectGutter {
+  width: 28px !important;
+  flex-basis: 28px !important;
+}
+.msgHubChatOpen .messageBubbleCol {
+  flex: 0 1 auto !important;
+  width: auto !important;
+  max-width: calc(100% - 38px) !important;
+  min-width: 0 !important;
+}
