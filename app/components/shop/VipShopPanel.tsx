@@ -161,35 +161,14 @@ export default function VipShopPanel({ userId, manat, cosmetics, avatarUrl, disp
 
     <>
 
-      <div className={styles.vipBanner}>
-
-        {vipActive ? (
-
-          <>
-
-            <strong>
-
-              {cosmetics!.vip.tier === 'platinum' ? '💎 Platinum VIP' : '👑 Gold VIP'} aktiv
-
-            </strong>
-
-            <span> · Bitmə: {formatVipExpiry(cosmetics!.vip.expiresAt)}</span>
-
-          </>
-
-        ) : (
-
-          <>
-
-            <strong>👑 VIP ol</strong>
-
-            <span> — rəngli ad stilləri, çərçivələr, arxa fonlar və ekskluziv nişanlar</span>
-
-          </>
-
-        )}
-
-      </div>
+      {vipActive && (
+        <div className={styles.vipBanner}>
+          <strong>
+            {cosmetics!.vip.tier === 'platinum' ? '💎 Platinum VIP' : '👑 Gold VIP'} aktiv
+          </strong>
+          <span> · Bitmə: {formatVipExpiry(cosmetics!.vip.expiresAt)}</span>
+        </div>
+      )}
 
 
 
