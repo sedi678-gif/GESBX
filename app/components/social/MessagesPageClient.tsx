@@ -2077,9 +2077,6 @@ export default function MessagesPageClient() {
           </>
         ) : (
           <>
-            <div>
-              <h1 className={styles.msgHubTitle}>Mesajlar</h1>
-            </div>
             <div className={styles.headerActions}>
               <button type="button" className={`${styles.msgHubIconBtn} ${styles.msgHubIconBtnPrimary}`} onClick={() => setShowCallSettings(true)} title="Zəng parametrləri" aria-label="Zəng parametrləri">
                 <IconSettings />
