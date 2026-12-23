@@ -24,9 +24,6 @@ export default function ShopPageClient() {
     <div className={styles.page}>
       <main className={styles.main}>
         <header className={styles.hero}>
-          <div className={styles.heroCopy}>
-            <h1 className={styles.title}>GESBX Mağaza</h1>
-          </div>
           <aside className={styles.wallet} aria-label="Manat balansı">
             <strong className={styles.walletAmount}>
               {manatReady ? manat.toLocaleString('az-AZ') : '…'}
