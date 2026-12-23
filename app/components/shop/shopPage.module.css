@@ -158,6 +158,13 @@
   color: #ecfeff;
 }
 
+.vipCrown {
+  display: inline-block;
+  font-size: 22px;
+  line-height: 1;
+  vertical-align: middle;
+}
+
 .shopTabLabel {
   display: inline-block;
   color: inherit;
