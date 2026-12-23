@@ -8604,3 +8604,18 @@
   stroke: currentColor !important;
   stroke-width: 2 !important;
 }
+
+/* Call history rows: remove dark cards and separate entries with a simple line. */
+.msgHubPage .msgCallsPane .msgCallRow {
+  margin: 0 !important;
+  padding: 14px 16px !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+.msgHubPage .msgCallsPane .msgCallRow::after {
+  left: 16px !important;
+  right: 16px !important;
+  height: 1px !important;
+}
