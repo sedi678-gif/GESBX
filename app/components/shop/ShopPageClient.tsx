@@ -60,7 +60,7 @@ export default function ShopPageClient() {
               className={`${styles.shopTab} ${shopTab === 'cosmetics' ? styles.shopTabActive : ''}`}
               onClick={() => setShopTab('cosmetics')}
             >
-              👑 VIP
+              👑 <span className={styles.shopTabLabel}>VIP</span>
             </button>
             <button
               type="button"
@@ -69,7 +69,7 @@ export default function ShopPageClient() {
               className={`${styles.shopTab} ${shopTab === 'fortress' ? styles.shopTabActive : ''}`}
               onClick={() => setShopTab('fortress')}
             >
-              🏰 Qalalar
+              🏰 <span className={styles.shopTabLabel}>Qalalar</span>
             </button>
           </div>
 
