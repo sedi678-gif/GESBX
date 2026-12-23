@@ -229,7 +229,7 @@ module.exports = async function reelRewardsHandler(req, res) {
         }, { merge: true });
       }
       if (award > 0) {
-        tx.update(playerRef, { xp: nextXp, updatedAt: now });
+        tx.update(playerRef, { updatedAt: now });
         writeXpLedgerTx({
           tx, db, FieldValue, ref: operationRef,
           input: {

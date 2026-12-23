@@ -64,3 +64,9 @@ exports.adminPunishUser = admin.adminPunishUser;
 exports.adminBanUser = admin.adminBanUser;
 exports.adminDeleteUser = admin.adminDeleteUser;
 exports.adminGrantModerator = admin.adminGrantModerator;
+
+// XP statistics and server-side recovery of interrupted real card matches.
+exports.getXpStatistics = require('./src/xpStatistics').getXpStatistics;
+exports.onArenaMatchUpdated = require('./src/arenaXp').onArenaMatchUpdated;
+exports.onReferralPlayerUpdated = require('./src/referrals').onReferralPlayerUpdated;
+exports.getAllianceXpRanking = require('./src/xpStatistics').getAllianceXpRanking;

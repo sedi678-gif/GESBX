@@ -2124,7 +2124,9 @@ service cloud.firestore {
       allow update: if isPlayerOwner(playerId)
         && request.resource.data.firebaseUid == resource.data.firebaseUid
         && !request.resource.data.diff(resource.data).affectedKeys().hasAny([
-          'manat', 'coins', 'xp', 'energy', 'maxEnergy', 'battleCards', 'activeShields',
+          'manat', 'coins', 'xp', 'lifetimeXpEarned', 'lifetimeXpSpent', 'lifetimeXpSources',
+          'lifetimeBattleLostXp', 'lifetimeXpBackfilledAt', 'xpStatsVersion', 'xpLifetimeVersion', 'xpLedgerUpdatedAt',
+          'hasAppliedReferral', 'energy', 'maxEnergy', 'battleCards', 'activeShields',
           'cosmetics', 'userPlan', 'hasVipPass', 'isVipLifetime', 'proPanelActive', 'identityVerifiedAt'
         ])
         && (
@@ -2613,7 +2615,18 @@ service cloud.firestore {
       allow read: if request.auth != null;
       allow create: if isValidArenaMatchCreate()
         && request.resource.data.matchId == matchId;
-      allow update: if isValidArenaTimeout()
+      allow update: if (
+          !resource.data.keys().hasAny(['matchType']) || resource.data.matchType != 'solo_random' ||
+          (
+            request.resource.data.matchType == resource.data.matchType
+            && request.resource.data.gameMode == resource.data.gameMode
+            && request.resource.data.sideScores == resource.data.sideScores
+            && request.resource.data.scoreHistory == resource.data.scoreHistory
+            && request.resource.data.offlineOpponentId == resource.data.offlineOpponentId
+            && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['xpSettlementVersion'])
+            && (!resource.data.keys().hasAny(['xpSettlementVersion']) || resource.data.xpSettlementVersion != 2 || request.resource.data.status != 'closed')
+          )
+        ) && (isValidArenaTimeout()
         || isValidArenaAction()
         || isValidArenaLoadoutLock(matchId)
         || isValidArenaCardPlay(matchId)
@@ -2622,7 +2635,7 @@ service cloud.firestore {
         || isValidArenaClickShare()
         || isValidArenaReactionClick()
         || isValidArenaReactionExpire()
-        || isValidArenaComplete();
+        || isValidArenaComplete());
       allow delete: if false;
 
       match /result/{resultId} {

@@ -62,14 +62,14 @@ module.exports = async function checkReferralActivationHandler(req, res) {
       ]);
       if (!referredPlayerSnap.exists) throw new ApiError(404, 'REFERRAL_RECRUITED_PROFILE_MISSING');
       const referredPlayer = referredPlayerSnap.data() || {};
-      const needsLifetimeBackfill = !referredPlayer.lifetimeXpBackfilledAt || !Number.isFinite(Number(referredPlayer.lifetimeXpEarned));
+      const needsLifetimeBackfill = referredPlayer.xpLifetimeVersion !== 1 || !Number.isFinite(Number(referredPlayer.lifetimeXpEarned));
       const referredXp = await getLifetimeEarnedXpTx({
         tx, db, playerId: referral.referredPlayerId, player: referredPlayer,
       });
       const threshold = REFERRAL_XP_THRESHOLD;
       if (referredXp < threshold) {
         if (needsLifetimeBackfill) tx.set(referredPlayerRef, {
-          lifetimeXpEarned: referredXp, lifetimeXpBackfilledAt: FieldValue.serverTimestamp(),
+          lifetimeXpEarned: referredXp, xpLifetimeVersion: 1, lifetimeXpBackfilledAt: FieldValue.serverTimestamp(),
         }, { merge: true });
         const response = {
           referralId, status: 'pending', xpThreshold: threshold, currentXp: referredXp,
@@ -91,10 +91,10 @@ module.exports = async function checkReferralActivationHandler(req, res) {
         tx.get(xpLedgerRef), tx.get(notificationRef),
       ]);
       if (previousXpSnap.exists) {
-        if (needsLifetimeBackfill) tx.set(referredPlayerRef, { lifetimeXpEarned: referredXp, lifetimeXpBackfilledAt: FieldValue.serverTimestamp() }, { merge: true });
+        if (needsLifetimeBackfill) tx.set(referredPlayerRef, { lifetimeXpEarned: referredXp, xpLifetimeVersion: 1, lifetimeXpBackfilledAt: FieldValue.serverTimestamp() }, { merge: true });
         return { referralId, status: 'active', alreadyActive: true, duplicate: true };
       }
-      if (needsLifetimeBackfill) tx.set(referredPlayerRef, { lifetimeXpEarned: referredXp, lifetimeXpBackfilledAt: FieldValue.serverTimestamp() }, { merge: true });
+      if (needsLifetimeBackfill) tx.set(referredPlayerRef, { lifetimeXpEarned: referredXp, xpLifetimeVersion: 1, lifetimeXpBackfilledAt: FieldValue.serverTimestamp() }, { merge: true });
 
       const inviterPlayer = inviterPlayerSnap.data() || {};
       const inviterUser = inviterUserSnap.data() || {};
@@ -115,7 +115,7 @@ module.exports = async function checkReferralActivationHandler(req, res) {
         activatedAt: inviterXpEnabled ? now : null,
       };
       if (rewardXp > 0) {
-        tx.update(inviterPlayerRef, { xp: nextXp, updatedAt: now });
+        tx.update(inviterPlayerRef, { updatedAt: now });
         writeXpLedgerTx({
           tx, db, FieldValue, ref: xpLedgerRef,
           input: {

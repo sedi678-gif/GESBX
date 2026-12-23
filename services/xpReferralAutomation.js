@@ -48,7 +48,7 @@ async function settleOneReferral(db, referralId) {
       return { settled: false, reason: 'profile_link_mismatch' };
     }
 
-    const needsBackfill = !invitee.lifetimeXpBackfilledAt
+    const needsBackfill = invitee.xpLifetimeVersion !== 1
       || !Number.isFinite(Number(invitee.lifetimeXpEarned));
     const lifetimeXp = await getLifetimeEarnedXpTx({
       tx, db, playerId: referral.referredPlayerId, player: invitee,
@@ -56,7 +56,7 @@ async function settleOneReferral(db, referralId) {
     if (needsBackfill) {
       tx.set(inviteeRef, {
         lifetimeXpEarned: lifetimeXp,
-        lifetimeXpBackfilledAt: FieldValue.serverTimestamp(),
+        xpLifetimeVersion: 1, lifetimeXpBackfilledAt: FieldValue.serverTimestamp(),
       }, { merge: true });
     }
     if (lifetimeXp < REFERRAL_XP_THRESHOLD) {
@@ -80,7 +80,7 @@ async function settleOneReferral(db, referralId) {
         referralId, status: 'active', rewardXp: REFERRAL_REWARD_XP,
         xpAfter: nextXp, automatic: true,
       };
-      tx.update(inviterRef, { xp: nextXp, updatedAt: now });
+      tx.update(inviterRef, { updatedAt: now });
       writeXpLedgerTx({
         tx, db, FieldValue, ref: ledgerRef,
         input: {
@@ -153,6 +153,7 @@ async function settlePendingReferralsForPlayer(db, playerId, options = {}) {
     // Once the inviter is XP-OFF, the referred user's future XP events should
     // not retry the same pending reward. Re-enabling the inviter explicitly
     // queries this pending referral again.
+    if (doc.data()?.status !== 'pending') return;
     if (referred && !inviter && doc.data()?.rewardPending === true) return;
     ids.add(doc.id);
   }));

@@ -1,19 +1,33 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState, useRef } from 'react';
 import Link from 'next/link';
 import { useUser } from '@/context/UserContext';
-import { callSecureApi } from '@/app/lib/secureFunctions';
+import { readServerXp } from '@/app/lib/xpReadService';
 import { setProPanelActive } from '@/app/lib/userPlan';
 import styles from './xp.module.css';
 
 interface XpDay {
   date: string;
   xp: number;
+  earned: number;
+  spent: number;
+  battleLost: number;
 }
 
 interface XpStatistics {
   playerId: string;
+  balanceXp: number;
+  dailyXp: number;
+  dailyEarnedXp: number;
+  dailyLostXp: number;
+  monthXp: number;
+  monthLostXp: number;
+  periodXp: number;
+  periodLostXp: number;
+  lifetimeSpentXp: number;
+  lifetimeBattleLostXp: number;
+  lifetimeSources: Record<string, { earned: number; spent: number }>;
   lifetimeEarnedXp: number;
   periodEarnedXp: number;
   monthEarnedXp: number;
@@ -40,6 +54,10 @@ export default function XpStatisticsPage() {
   const [error, setError] = useState('');
   const [modeBusy, setModeBusy] = useState(false);
   const xpModeOn = playerProfile?.proPanelActive !== true;
+  const generation = useRef(0);
+  const busy = useRef(false);
+  const latestPlayer = useRef(userId);
+  latestPlayer.current = userId;
 
   const loadStatistics = useCallback(async () => {
     if (!/^\d{1,20}$/.test(userId)) {
@@ -48,28 +66,56 @@ export default function XpStatisticsPage() {
       return;
     }
 
+    if (busy.current) return;
+    busy.current = true;
+    const request = ++generation.current;
     setLoading(true);
     setError('');
     try {
-      const result = await callSecureApi<{ userId: string }, XpStatistics>(
-        '/api/referrals?action=getXpStatistics',
+      const result = await readServerXp<{ userId: string }, XpStatistics>(
         'getXpStatistics',
+        '/api/referrals?action=getXpStatistics',
         { userId },
       );
-      setStatistics(result);
+      if (latestPlayer.current === userId && request === generation.current) {
+        if (!Array.isArray(result.days) || typeof result.dailyXp !== 'number') throw new Error('XP serverinin yeni versiyası hələ aktiv deyil.');
+        setStatistics(result);
+      }
     } catch (loadError) {
       console.error('[XP statistics] Firebase request failed:', loadError);
-      setError(loadError instanceof Error ? loadError.message : 'XP statistikası yüklənmədi. Yenidən cəhd edin.');
+      if (latestPlayer.current === userId && request === generation.current) setError(loadError instanceof Error ? loadError.message : 'XP statistikası yüklənmədi. Yenidən cəhd edin.');
     } finally {
-      setLoading(false);
+      if (request === generation.current) { busy.current = false; setLoading(false); }
     }
   }, [userId]);
 
   useEffect(() => {
+    generation.current++;
+    busy.current = false;
+    setStatistics(null);
     if (authReady) void loadStatistics();
+    return () => { generation.current++; busy.current = false; };
+  }, [authReady, loadStatistics]);
+  // Refresh once after a server balance change or returning to the app, not by polling.
+  useEffect(() => {
+    if (!authReady) return;
+    const onVisible = () => { if (document.visibilityState === 'visible') void loadStatistics(); };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => document.removeEventListener('visibilitychange', onVisible);
   }, [authReady, loadStatistics]);
 
-  const orderedDays = statistics ? [...statistics.days].reverse() : [];
+  const observedBalance = useRef<number | undefined>(undefined);
+  useEffect(() => {
+    const next = playerProfile?.xp;
+    if (!authReady || next == null) return;
+    const previous = observedBalance.current;
+    observedBalance.current = next;
+    if (previous == null || next === previous) return;
+    const timer = setTimeout(() => void loadStatistics(), 3000);
+    return () => clearTimeout(timer);
+  }, [authReady, playerProfile?.xp, loadStatistics]);
+
+  const orderedDays = statistics?.playerId === userId ? [...statistics.days].reverse() : [];
 
   const toggleXpMode = async () => {
     if (!/^\d{1,20}$/.test(userId) || modeBusy) return;
@@ -96,23 +142,42 @@ export default function XpStatisticsPage() {
         </button>
       </header>
 
-      <section className={styles.summaryGrid} aria-label="XP ümumi göstəriciləri">
+      {statistics?.playerId === userId && <section className={styles.summaryGrid} aria-label="XP ümumi göstəriciləri">
         <article className={styles.summaryCard}>
-          <span className={styles.summaryLabel}>Son 30 gündə qazanılan</span>
-          <strong>{statistics ? numberFormat.format(statistics.periodEarnedXp) : '—'}</strong>
-          <span className={styles.summaryUnit}>XP</span>
+          <span className={styles.summaryLabel}>Bugünkü reytinq XP</span>
+          <strong>{numberFormat.format(statistics.dailyXp)}</strong>
+          <span className={styles.summaryUnit}>+{numberFormat.format(statistics.dailyEarnedXp)} / −{numberFormat.format(statistics.dailyLostXp)} XP</span>
+        </article>
+        <article className={styles.summaryCard}>
+          <span className={styles.summaryLabel}>Mövcud XP balansı</span>
+          <strong>{numberFormat.format(statistics.balanceXp)}</strong>
+          <span className={styles.summaryUnit}>Xərclənə bilən XP</span>
         </article>
         <article className={styles.summaryCard + ' ' + styles.monthlyCard}>
-          <span className={styles.summaryLabel}>Bu ay qazanılan</span>
-          <strong>{statistics ? numberFormat.format(statistics.monthEarnedXp) : '—'}</strong>
-          <span className={styles.summaryUnit}>Ayın 1-dən bu günə qədər</span>
+          <span className={styles.summaryLabel}>Bu ay reytinq XP</span>
+          <strong>{numberFormat.format(statistics.monthXp)}</strong>
+          <span className={styles.summaryUnit}>Qazanılan +{numberFormat.format(statistics.monthEarnedXp)} · itirilən −{numberFormat.format(statistics.monthLostXp)}</span>
+        </article>
+        <article className={styles.summaryCard}>
+          <span className={styles.summaryLabel}>Son 30 gün reytinq XP</span>
+          <strong>{numberFormat.format(statistics.periodXp)}</strong>
+          <span className={styles.summaryUnit}>+{numberFormat.format(statistics.periodEarnedXp)} / −{numberFormat.format(statistics.periodLostXp)}</span>
         </article>
         <article className={styles.summaryCard + ' ' + styles.lifetimeCard}>
           <span className={styles.summaryLabel}>Ümumi qazanılan XP</span>
-          <strong>{statistics ? numberFormat.format(statistics.lifetimeEarnedXp) : '—'}</strong>
-          <span className={styles.summaryUnit}>Bütün dövr üzrə</span>
+          <strong>{numberFormat.format(statistics.lifetimeEarnedXp)}</strong>
+          <span className={styles.summaryUnit}>Bütün dövr üzrə · oyun itkisi −{numberFormat.format(statistics.lifetimeBattleLostXp)}</span>
         </article>
-      </section>
+      </section>}
+      {statistics?.playerId === userId && <section className={styles.historySection}>
+        <div className={styles.sectionHeading}><div><h2>XP mənbələri</h2><p>Bütün dövr üzrə</p></div></div>
+        <div className={styles.dayList}>
+          {Object.entries({ posts: 'Paylaşımlar', views: 'İzləmələr', referrals: 'Referallar', cards: 'Kart oyunu', match3: 'Match-3 oyunu', boost: 'Boost xərci', other: 'Digər' }).map(([key, label]) => {
+            const source = statistics.lifetimeSources?.[key];
+            return <div className={styles.dayRow} key={key}><span>{label}</span><span className={styles.dayValue}>+{numberFormat.format(source?.earned ?? 0)} / −{numberFormat.format(source?.spent ?? 0)} XP</span></div>;
+          })}
+        </div>
+      </section>}
 
       <section className={styles.modeSection} aria-label="XP hesablanması rejimi">
         <div className={styles.modeCopy}>
@@ -153,7 +218,7 @@ export default function XpStatisticsPage() {
             {orderedDays.map((item) => (
               <div className={styles.dayRow} key={item.date}>
                 <span className={styles.dayDate}>{formatDay(item.date)}</span>
-                <span className={styles.dayValue}>{numberFormat.format(item.xp)} XP</span>
+                <span className={styles.dayValue}>{numberFormat.format(item.xp)} XP <small>(+{numberFormat.format(item.earned)} / −{numberFormat.format(item.battleLost)})</small></span>
               </div>
             ))}
           </div>
@@ -161,8 +226,7 @@ export default function XpStatisticsPage() {
       </section>
 
       <p className={styles.note}>
-        Yalnız qazanılmış XP hesablanır. Boost və digər əməliyyatlarda xərclənən XP ümumi qazanılmış XP-dən çıxılmır.
-        Məlumatlar Firebase-dəki XP əməliyyat tarixçəsindən hesablanır.
+        Reytinq XP = qazanılan XP − oyunlarda itirilən XP. Boost xərci balansdan çıxılır, reytinqdən və ömürlük qazanılan XP-dən çıxılmır. Məlumatlar Firebase-də saxlanılan server əməliyyatlarından alınır.
       </p>
     </main>
   );

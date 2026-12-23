@@ -402,6 +402,12 @@ export async function completeArenaMatch(input: { matchId: string }): Promise<Ar
   await requireFirebaseAuth();
   const matchId = sanitizeBattleId(input.matchId);
   const now = await requireServerNow();
+  const current = await getDoc(matchRef(matchId));
+  if (current.data()?.xpSettlementVersion === 2) {
+    return callSecureApi<{ matchId: string }, ArenaMatchState>(
+      '/api/xp?action=completeSoloArenaXp', 'completeSoloArenaXp', { matchId },
+    );
+  }
   const lockKey = `arena-complete:${matchId}`;
   const closed = await replayBattleRequest(lockKey, async () =>
     withTimeout(

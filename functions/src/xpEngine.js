@@ -61,6 +61,21 @@ function isXpEnabled(player) {
   return player?.proPanelActive !== true;
 }
 
+const XP_SOURCES = ['posts', 'views', 'referrals', 'cards', 'match3', 'boost', 'other'];
+const roundXp = value => Math.round((Number(value) || 0) * 10) / 10;
+function xpSource(type) {
+  if (type === 'post_create') return 'posts';
+  if (['image_view', 'video_view', 'reel_view'].includes(type)) return 'views';
+  if (type === 'referral_reward') return 'referrals';
+  if (String(type).startsWith('solo_arena_match3_')) return 'match3';
+  if (String(type).startsWith('solo_arena_')) return 'cards';
+  if (type === 'discover_boost_purchase') return 'boost';
+  return 'other';
+}
+function emptySources() {
+  return Object.fromEntries(XP_SOURCES.map(source => [source, { earned: 0, spent: 0 }]));
+}
+
 function writeXpLedgerTx({ tx, db, FieldValue, ref, input, now = Date.now() }) {
   const amount = Number(input.amount);
   if (!Number.isFinite(amount) || Math.abs(amount) > Number.MAX_SAFE_INTEGER) throw new TypeError('XP amount must be a finite safe number.');
@@ -76,17 +91,25 @@ function writeXpLedgerTx({ tx, db, FieldValue, ref, input, now = Date.now() }) {
   const rankDelta = input.rankDelta == null ? (isBoostSpend ? 0 : normalizedAmount) : Number(input.rankDelta);
   const allianceDelta = input.allianceDelta == null ? (isBoostSpend ? 0 : normalizedAmount) : Number(input.allianceDelta);
   const allianceLoss = isBattleTransfer ? spent : 0;
+  const sourceKey = xpSource(input.type);
+  const sourceIncrement = { [sourceKey]: { earned: FieldValue.increment(earned), spent: FieldValue.increment(spent) } };
+  if (!Number.isFinite(input.xpAfter) || input.xpAfter < 0 || !Number.isFinite(rankDelta) || !Number.isFinite(allianceDelta)) {
+    throw new TypeError('Invalid XP settlement.');
+  }
 
   tx.create(ref, {
     authUid: input.uid, playerId, operationId: input.operationId, type: input.type,
     amount: normalizedAmount, earnedAmount: earned, spentAmount: spent, xpAfter: input.xpAfter,
-    source: input.source, result: input.result, dayKey, weekKey,
+    source: input.source, result: input.result, dayKey, weekKey, rankDelta, allianceDelta,
     createdAt: FieldValue.serverTimestamp(),
   });
 
   if (earned > 0 || spent > 0) {
     tx.set(db.doc('players/' + playerId), {
+      xp: roundXp(input.xpAfter),
       lifetimeXpEarned: FieldValue.increment(earned),
+      lifetimeXpSources: sourceIncrement,
+      lifetimeBattleLostXp: FieldValue.increment(allianceLoss),
       lifetimeXpSpent: FieldValue.increment(spent),
       xpLedgerUpdatedAt: FieldValue.serverTimestamp(),
     }, { merge: true });
@@ -96,7 +119,7 @@ function writeXpLedgerTx({ tx, db, FieldValue, ref, input, now = Date.now() }) {
     tx.set(db.doc('xp_leaderboard_daily/' + dayKey + '/entries/' + playerId), {
       playerId, name: String(input.name || playerId).slice(0, 64),
       score: FieldValue.increment(rankDelta), earnedXp: FieldValue.increment(earned),
-      spentXp: FieldValue.increment(spent), dayKey, updatedAt: FieldValue.serverTimestamp(),
+      spentXp: FieldValue.increment(spent), battleLostXp: FieldValue.increment(allianceLoss), sources: sourceIncrement, dayKey, updatedAt: FieldValue.serverTimestamp(),
     }, { merge: true });
   }
 
@@ -114,80 +137,17 @@ function writeXpLedgerTx({ tx, db, FieldValue, ref, input, now = Date.now() }) {
 
 async function getLifetimeEarnedXpTx({ tx, db, playerId, player }) {
   const stored = Number(player?.lifetimeXpEarned);
-  if (player?.lifetimeXpBackfilledAt && Number.isFinite(stored) && stored >= 0) return Math.round(stored * 10) / 10;
-
-  const [ledgerSnap, postRewardsSnap] = await Promise.all([
+  if ((player?.xpStatsVersion === 1 || player?.xpLifetimeVersion === 1) && Number.isFinite(stored) && stored >= 0) return roundXp(stored);
+  const [ledger, rewards] = await Promise.all([
     tx.get(db.collection('xp_ledger').where('playerId', '==', String(playerId))),
     tx.get(db.collection('xp_post_rewards').where('userId', '==', String(playerId))),
   ]);
-  let postRewardsTotal = 0;
-  let postLedgerTotal = 0;
-  let otherLedgerTotal = 0;
-  const rewardedPostIds = new Set();
-  postRewardsSnap.forEach((doc) => {
-    const postId = String(doc.data()?.postId || doc.id || '');
-    if (postId) rewardedPostIds.add(postId);
-    const amount = Number(doc.data()?.amount);
-    if (Number.isFinite(amount) && amount > 0) postRewardsTotal += amount;
-  });
-  ledgerSnap.forEach((doc) => {
-    const entry = doc.data() || {};
-    const amount = Number(entry.amount);
-    if (!Number.isFinite(amount) || amount <= 0) return;
-    if (entry.type === 'post_create') {
-      postLedgerTotal += amount;
-      return;
-    }
-    if (entry.source && rewardedPostIds.has(String(entry.source))) return;
-    otherLedgerTotal += amount;
-  });
-  const total = otherLedgerTotal + Math.max(postLedgerTotal, postRewardsTotal);
-  return Math.round(Math.max(total, Number(player?.xp) || 0) * 10) / 10;
+  return require('./xpStatsRead').tallyHistory(ledger, rewards).earned;
 }
-
-async function getLifetimeEarnedXp({ db, playerId, player }) {
-  const stored = Number(player?.lifetimeXpEarned);
-  if (player?.lifetimeXpBackfilledAt && Number.isFinite(stored) && stored >= 0) return Math.round(stored * 10) / 10;
-  const [ledgerSnap, postRewardsSnap] = await Promise.all([
-    db.collection('xp_ledger').where('playerId', '==', String(playerId)).get(),
-    db.collection('xp_post_rewards').where('userId', '==', String(playerId)).get(),
-  ]);
-  let postRewardsTotal = 0;
-  let postLedgerTotal = 0;
-  let otherLedgerTotal = 0;
-  const rewardedPostIds = new Set();
-  postRewardsSnap.forEach((doc) => {
-    const postId = String(doc.data()?.postId || doc.id || '');
-    if (postId) rewardedPostIds.add(postId);
-    const amount = Number(doc.data()?.amount);
-    if (Number.isFinite(amount) && amount > 0) postRewardsTotal += amount;
-  });
-  ledgerSnap.forEach((doc) => {
-    const entry = doc.data() || {};
-    const amount = Number(entry.amount);
-    if (!Number.isFinite(amount) || amount <= 0) return;
-    if (entry.type === 'post_create') {
-      postLedgerTotal += amount;
-      return;
-    }
-    if (entry.source && rewardedPostIds.has(String(entry.source))) return;
-    otherLedgerTotal += amount;
-  });
-  const total = otherLedgerTotal + Math.max(postLedgerTotal, postRewardsTotal);
-  const candidate = Math.round(Math.max(total, Number(player?.xp) || 0) * 10) / 10;
-  const playerRef = db.doc('players/' + String(playerId));
-  return db.runTransaction(async (tx) => {
-    const latest = await tx.get(playerRef);
-    if (!latest.exists) return candidate;
-    const current = Number(latest.data()?.lifetimeXpEarned);
-    if (latest.data()?.lifetimeXpBackfilledAt && Number.isFinite(current) && current >= 0) return Math.round(current * 10) / 10;
-    const safeCandidate = Math.max(
-      candidate,
-      Number.isFinite(current) && current >= 0 ? current : 0,
-      Number(latest.data()?.xp) || 0,
-    );
-    tx.set(playerRef, { lifetimeXpEarned: safeCandidate, lifetimeXpBackfilledAt: Date.now() }, { merge: true });
-    return safeCandidate;
+async function getLifetimeEarnedXp({ db, playerId }) {
+  return db.runTransaction(async tx => {
+    const player = (await tx.get(db.doc('players/' + String(playerId)))).data();
+    return getLifetimeEarnedXpTx({ tx, db, playerId, player });
   });
 }
 
@@ -197,6 +157,6 @@ module.exports = {
   VIEW_DAILY_LIMIT, VIEW_FIRST_TIER_LIMIT, VIEW_FIRST_TIER_XP, VIEW_NEXT_TIER_XP,
   REFERRAL_XP_THRESHOLD, REFERRAL_REWARD_XP,
   BOOST_STANDARD_SECONDS_PER_100_XP, BOOST_VIP_SECONDS_PER_100_XP,
-  bakuDayKey, bakuWeekKey, calculateViewXp, calculatePostXp, calculateDamageTransfer, isVipBoostRate, isXpEnabled,
+  roundXp, xpSource, emptySources, XP_SOURCES, bakuDayKey, bakuWeekKey, calculateViewXp, calculatePostXp, calculateDamageTransfer, isVipBoostRate, isXpEnabled,
   writeXpLedgerTx, getLifetimeEarnedXpTx, getLifetimeEarnedXp,
 };

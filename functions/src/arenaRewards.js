@@ -14,7 +14,6 @@ async function awardSoloArenaXp(uid, matchId) {
   const matchRewardRef = db.doc(`solo_arena_xp_rewards/${matchId}`);
   const matchProofRef = db.doc(`solo_arena_matches/${matchId}`);
 
-  const [preflightMatchSnap, preflightProofSnap] = await Promise.all([matchRef.get(), matchProofRef.get()]);
   // Ensure all damage ticks are applied before the match is considered settled.
   const processed = await processArenaMatchXp(matchId);
   await Promise.all((processed.xpEarnedPlayerIds || []).map((playerId) =>
@@ -45,7 +44,7 @@ async function awardSoloArenaXp(uid, matchId) {
     const awayIds = Array.isArray(match.awayPlayerIds) ? match.awayPlayerIds.filter((id) => typeof id === 'string') : [];
     const homeId = homeIds.length === 1 ? homeIds[0] : null;
     const awayId = awayIds.length === 1 ? awayIds[0] : null;
-    if (!homeId || !awayId || homeId === awayId || match.homeAllianceId || match.awayAllianceId
+    if (!homeId || !awayId || homeId === awayId
       || proof.matchId !== matchId
       || JSON.stringify(proof.playerIds) !== JSON.stringify([homeId, awayId])) {
       throw new HttpsError('failed-precondition', 'Təsadüfi 1v1 matçın iştirakçıları düzgün deyil.');
@@ -62,7 +61,7 @@ async function awardSoloArenaXp(uid, matchId) {
       damageDifference: Math.abs(winnerScore - loserScore),
       transferredXp: processed.xpTransfers.reduce((sum, item) => sum + Math.max(0, Number(item.amount) || 0), 0),
       xpTransfers: processed.xpTransfers,
-      settlementMode: 'per_damage_tick',
+      settlementMode: match.xpSettlementVersion === 2 ? 'final_difference' : 'per_damage_tick',
       createdAt: FieldValue.serverTimestamp(),
     };
     tx.create(matchRewardRef, receipt);

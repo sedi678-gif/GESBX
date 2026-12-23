@@ -45,6 +45,13 @@ jobs:
             echo "changed=false" >> "$GITHUB_OUTPUT"
           fi
 
+      - name: Validate Cloud Functions
+        if: steps.function_changes.outputs.changed == 'true'
+        run: |
+          npm install --prefix functions --no-audit --no-fund
+          npm --prefix functions run lint
+          node --test functions/test/xpEngine.test.js functions/test/xpStatsRead.test.js
+
       - name: Deploy Cloud Functions
         if: steps.function_changes.outputs.changed == 'true'
         run: firebase deploy --only functions --project gesbx-c4312 --non-interactive

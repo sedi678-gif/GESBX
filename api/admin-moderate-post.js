@@ -351,9 +351,10 @@ async function awardFirstTenPostXp(db, identity, postId, userId) {
   const rewardRef = db.doc(`xp_post_rewards/${postId}`);
   const ledgerRef = db.doc(`xp_ledger/${sha256(`post:${postId}`).slice(0, 48)}`);
   return db.runTransaction(async (tx) => {
-    const [rewardSnap, playerSnap, userSnap, counterSnap] = await Promise.all([
-      tx.get(rewardRef), tx.get(playerRef), tx.get(userRef), tx.get(counterRef),
+    const [rewardSnap, playerSnap, userSnap, counterSnap, postSnap] = await Promise.all([
+      tx.get(rewardRef), tx.get(playerRef), tx.get(userRef), tx.get(counterRef), tx.get(db.doc(`posts/${postId}`)),
     ]);
+    if (!postSnap.exists || String(postSnap.data()?.userId) !== userId || postSnap.data()?.moderationStatus !== 'approved') return { xp: 0, reason: 'post_not_approved' };
     if (rewardSnap.exists) return {
       xp: Number(rewardSnap.data()?.amount) || 0, duplicate: true,
       shouldCheckReferral: Number(rewardSnap.data()?.amount) > 0 && playerSnap.data()?.hasAppliedReferral === true,
@@ -370,7 +371,7 @@ async function awardFirstTenPostXp(db, identity, postId, userId) {
     const postCount = Math.max(0, Math.trunc(Number(counterSnap.data()?.count) || 0));
     const xpEnabled = isXpEnabled(player);
     const amount = xpEnabled ? calculatePostXp(postCount + 1) : 0;
-    const nextCount = Math.min(POST_DAILY_LIMIT, postCount + 1);
+    const nextCount = xpEnabled ? Math.min(POST_DAILY_LIMIT, postCount + 1) : postCount;
     const xpBefore = Math.max(0, Math.round((Number(player.xp) || 0) * 10) / 10);
     const xpAfter = xpBefore + amount;
     tx.create(rewardRef, {
@@ -380,7 +381,7 @@ async function awardFirstTenPostXp(db, identity, postId, userId) {
     });
     if (nextCount !== postCount) tx.set(counterRef, { userId, count: nextCount, updatedAt: FieldValue.serverTimestamp() }, { merge: true });
     if (amount > 0) {
-      tx.set(playerRef, { xp: xpAfter, updatedAt: now }, { merge: true });
+      tx.set(playerRef, { updatedAt: now }, { merge: true });
       writeXpLedgerTx({
         tx, db, FieldValue, ref: ledgerRef,
         input: {

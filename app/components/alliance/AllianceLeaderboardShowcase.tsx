@@ -142,10 +142,10 @@ export default function AllianceLeaderboardShowcase({
   const allianceItems = useMemo<RankItem[]>(() => (weekly?.rows ?? [])
     .map((row) => {
       const alliance = alliances.find((item) => item.id === row.id);
-      const memberCount = Math.max(1, alliance?.members?.length || row.activeUsers || 1);
+      const memberCount = Math.max(1, row.activeUsers || 1);
       return {
         id: row.id, rank: 0, name: alliance?.name || row.name,
-        score: Math.round((row.score / memberCount) * 10) / 10,
+        score: row.score,
         subtitle: `${memberCount} üzv · üzv başına XP`,
         alliance,
       };

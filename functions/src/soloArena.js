@@ -249,6 +249,7 @@ function makeMatch({ matchId, home, away, now, offlineOpponent = false }) {
     energyMax: ENERGY,
     schemaVersion: 1,
     matchType: 'solo_random',
+    xpSettlementVersion: 2,
     offlineOpponentId: offlineOpponent ? away.playerId : null,
     createdAt: now,
     updatedAt: now,

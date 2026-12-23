@@ -1,5 +1,6 @@
 import { collection, limit, onSnapshot, orderBy, query, type Unsubscribe } from 'firebase/firestore';
 import { db } from '@/firebase';
+import { readServerXp } from '@/app/lib/xpReadService';
 
 export interface XpLeaderboardRow {
   id: string;
@@ -52,24 +53,38 @@ export function listenAllianceXpLeaderboardEntries(
   onChange: (rows: AllianceXpLeaderboardRow[]) => void
 ): Unsubscribe {
   const entries = collection(db, 'xp_leaderboard_weekly', weekKey, 'entries');
-  return onSnapshot(entries, (snapshot) => {
-    const rows = snapshot.docs.map((item) => {
-      const data = item.data();
-      return {
-        id: String(data.allianceId || item.id),
-        rank: 0,
-        name: String(data.name || data.allianceId || item.id),
-        score: Math.round((Number(data.score) || 0) * 10) / 10,
-        earnedXp: Math.round((Number(data.earnedXp) || 0) * 10) / 10,
-        lostXp: Math.round((Number(data.lostXp) || 0) * 10) / 10,
-        activeUsers: Math.max(1, Math.trunc(Number(data.memberCount ?? data.activeUsers) || 1)),
-      };
-    }).filter((row) => row.score > 0)
-      .sort((a, b) => b.score - a.score)
-      .map((row, index) => ({ ...row, rank: index + 1 }));
-    onChange(rows);
-  }, (error) => {
+  let active = true;
+  let last = 0;
+  let timer: ReturnType<typeof setTimeout> | null = null;
+  let inFlight = false;
+  let pending = false;
+  const refresh = async () => {
+    if (!active || inFlight) { pending = true; return; }
+    inFlight = true;
+    pending = false;
+    last = Date.now();
+    try {
+      const result = await readServerXp<Record<string, never>, { weekKey: string; rows: AllianceXpLeaderboardRow[] }>(
+        'getAllianceXpRanking', '/api/xp?action=getAllianceXpRanking', {},
+      );
+      if (active && result.weekKey === weekKey) onChange(result.rows);
+    } catch (error) {
+      console.warn('[Alliance XP leaderboard] Server ranking failed:', error);
+    } finally {
+      inFlight = false;
+      if (pending && active) schedule();
+    }
+  };
+  const schedule = () => {
+    if (!active || timer) return;
+    timer = setTimeout(() => { timer = null; void refresh(); }, Math.max(0, 10000 - (Date.now() - last)));
+  };
+  const unsub = onSnapshot(entries, schedule, error => {
     console.warn('[Alliance XP leaderboard] Listener failed:', error);
-    onChange([]);
+    schedule();
   });
+  // Membership can change without XP writes. Refresh on return to the app.
+  const onVisible = () => { if (document.visibilityState === 'visible') schedule(); };
+  document.addEventListener('visibilitychange', onVisible);
+  return () => { active = false; unsub(); if (timer) clearTimeout(timer); document.removeEventListener('visibilitychange', onVisible); };
 }

@@ -2,6 +2,7 @@
 const { ApiError, FieldValue, getAdminFirestore, applyCors, sendJson, verifySecureRequest, verifyIdentityAndAppCheck } = require('../services/apiSecurity');
 const { writeXpLedgerTx, calculateDamageTransfer, isXpEnabled } = require('../functions/src/xpEngine');
 const game = require('../services/gemDuel');
+const { settlePendingReferralsForPlayer } = require('../services/xpReferralAutomation');
 const seat = (db,id)=>db.doc('gem_seats/'+id);
 const matchRef = (db,id)=>db.doc('gem_duels/'+id);
 const validId = id=>typeof id==='string' && /^\d{1,20}$/.test(id);
@@ -18,17 +19,19 @@ async function account(tx,db,id,uid) {
 async function settle(tx,db,match,result,now) {
   const {players,id}=match;
   let transfer=0;
+  let referralCandidate=null;
   if(result.winner>=0 && result.amount>0 && match.ranked) {
     const records=await Promise.all(players.map(p=>account(tx,db,p.id,p.uid)));
     if(records.every(Boolean)) {
       const [a,b]=records.map(r=>r.p);
       const eligible=isXpEnabled(a)&&isXpEnabled(b)&&!(a.allianceId && a.allianceId===b.allianceId);
       transfer=calculateDamageTransfer(result.amount,records[1-result.winner].p.xp,eligible);
+      if (transfer>0 && records[result.winner].p.hasAppliedReferral===true) referralCandidate=records[result.winner].profile.id;
       if(transfer>0) records.forEach(({p,profile},i)=>{
         const amount=i===result.winner?transfer:-transfer;
         const xpAfter=Math.round((Number(p.xp||0)+amount)*10)/10;
         const operationId='match3_'+id+'_'+i;
-        tx.update(db.doc('players/'+profile.id),{xp:xpAfter,updatedAt:now});
+        tx.update(db.doc('players/'+profile.id),{ updatedAt: now });
         writeXpLedgerTx({tx,db,FieldValue,now,ref:db.doc('xp_ledger/'+operationId),input:{
           uid:profile.uid,playerId:profile.id,name:profile.name,allianceId:profile.allianceId,allianceName:profile.alliance,
           operationId,type:amount>0?'solo_arena_match3_in':'solo_arena_match3_out',amount,xpAfter,source:id,
@@ -37,7 +40,7 @@ async function settle(tx,db,match,result,now) {
       });
     }
   }
-  match.result={...result,transfer};
+  match.result={...result,transfer,referralCandidate};
   for(const p of players) tx.delete(seat(db,p.id));
 }
 function view(m,i,now,accepted=true) {
@@ -50,7 +53,7 @@ function view(m,i,now,accepted=true) {
   if(!m.started) opponent.deck=[];
   if(!(me.times.casus>now)) opponent.bars={};
   return {state:m.result?'done':m.started?'play':'pick',id:m.id,now,start:m.start,end:m.end,ranked:m.ranked,
-    me:clean(me),other:opponent,accepted,result:m.result?{reason:m.result.reason,
+    me:clean(me),other:opponent,accepted,referralCandidate:m.result?.referralCandidate||null,result:m.result?{reason:m.result.reason,
       status:m.result.winner<0?'draw':m.result.winner===i?'win':'loss',
       delta:m.result.winner===i?m.result.transfer:-m.result.transfer}:null};
 }
@@ -124,7 +127,11 @@ module.exports=async function handler(req,res) {
     if(!validId(body?.userId)||!['join','cancel','poll','pick','move','use'].includes(body.op)||
       JSON.stringify(body).length>1024) throw new ApiError(400,'BAD_REQUEST');
     const identity=body.op==='join'?await verifySecureRequest(req,'gemDuel',body,{requireIdempotency:true}):await verifyIdentityAndAppCheck(req);
-    return sendJson(res,200,await run(getAdminFirestore(),identity.uid,body));
+    const db = getAdminFirestore();
+    const result = await run(db,identity.uid,body);
+    const { referralCandidate, ...clientResult } = result;
+    if(referralCandidate) await settlePendingReferralsForPlayer(db,referralCandidate,{referred:true}).catch(error=>console.error('[Match3 referral]',error?.code||'FAILED'));
+    return sendJson(res,200,clientResult);
   } catch(error) {
     if(!(error instanceof ApiError)) console.error('gem-duel',error.code||'SERVER_ERROR');
     return sendJson(res,error instanceof ApiError?error.status:500,{error:error instanceof ApiError?error.code:'DUEL_UNAVAILABLE'});

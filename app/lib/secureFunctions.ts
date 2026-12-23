@@ -208,6 +208,10 @@ async function callSecureApiInternal<TPayload extends Record<string, unknown>, T
     if (code === 'REFERRAL_DAILY_LIMIT') {
       throw new Error('Bu dəvət kodu üçün gündəlik limit dolub.');
     }
+    if (code === 'XP_STATISTICS_UNAVAILABLE' || code === 'FIRESTORE_QUOTA_EXCEEDED') {
+      throw new Error(code === 'FIRESTORE_QUOTA_EXCEEDED' ? 'Firebase sorğu limiti dolub. Bir az sonra yenidən yoxlayın.' : 'XP statistikası hazırda yüklənmədi. Yenidən cəhd edin.');
+    }
+    if (code === 'PROFILE_OWNER_MISMATCH' || code === 'PROFILE_UNAVAILABLE') throw new Error('Bu profilin XP məlumatına giriş mümkün deyil.');
     if (code === 'XP_MODE_UPDATE_FAILED') {
       throw new Error('XP rejimini dəyişmək alınmadı. Yenidən cəhd et.');
     }

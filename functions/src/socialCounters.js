@@ -64,13 +64,13 @@ async function awardPostViewXp(event, view) {
   const now = Number.isFinite(eventTime) && eventTime > 0 ? eventTime : Date.now();
   const dayKey = bakuDayKey(now);
   const dedupeId = crypto.createHash('sha256').update(`${viewerUid}:${viewerId}:${postId}:${dayKey}`).digest('hex').slice(0, 48);
-  const dedupeRef = db.doc('xp_post_view_dedup/' + dedupeId);
-  const rewardRef = db.doc('xp_view_rewards/' + event.id);
+  const dedupeRef = db.doc('post_view_dedup/' + dedupeId);
+  const rewardRef = db.doc('xp_view_rewards/' + dedupeId);
   const playerRef = db.doc('players/' + viewerId);
   const userRef = db.doc('users/' + viewerId);
   const postRef = db.doc('posts/' + postId);
   const counterRef = db.doc('xp_view_counters/' + viewerId + '_' + dayKey);
-  const operationId = 'post_image_view_' + event.id;
+  const operationId = 'post_image_view_' + dedupeId;
   const ledgerRef = db.doc('xp_ledger/' + operationDocId(viewerUid, operationId));
 
   await db.runTransaction(async (tx) => {
@@ -87,7 +87,7 @@ async function awardPostViewXp(event, view) {
       || user.frozen === true || user.banned === true
       || !player.identityVerifiedAt
       || String(post.userId || '') !== String(view.ownerId || '')
-      || !['image', 'video'].includes(post.mediaType)
+      || post.moderationStatus !== 'approved' || post.mediaType !== 'image'
       || view.rewardEligible === false) return;
 
     const counter = counterSnap.exists ? counterSnap.data() || {} : {};
@@ -108,7 +108,7 @@ async function awardPostViewXp(event, view) {
       playerId: viewerId, dayKey, viewsCount: viewNumber,
       earnedXp: nextDailyXp, updatedAt: FieldValue.serverTimestamp(),
     }, { merge: true });
-    if (award > 0) tx.update(playerRef, { xp: xpAfter, updatedAt: now });
+    if (award > 0) tx.update(playerRef, { updatedAt: now });
     writeXpLedger(tx, ledgerRef, {
       uid: viewerUid, playerId: viewerId,
       name: player.displayName || player.username || player.name || viewerId,

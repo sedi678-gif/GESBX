@@ -57,7 +57,7 @@ async function purchaseDiscoverBoost({ uid, payload, operationId, rateLimit }) {
     const xpAfter = balance - cost;
     const result = { until, xpRemaining: xpAfter, durationMs, cost };
 
-    tx.set(owned.playerRef, { xp: xpAfter, updatedAt: now }, { merge: true });
+    tx.set(owned.playerRef, { updatedAt: now }, { merge: true });
     tx.set(boostRef, { userId: owned.playerId, until, updatedAt: now, source: 'xp' }, { merge: true });
     writeXpLedger(tx, ledger.ref, {
       uid, playerId: owned.playerId, name: owned.player.displayName || owned.player.username || owned.player.name || owned.playerId,

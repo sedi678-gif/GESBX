@@ -1,10 +1,7 @@
 "use client";
 
 import React, { useEffect, useMemo, useState } from 'react';
-import {
-  listenLeaderboardState,
-  requireLeaderboardPeriod,
-} from '@/app/lib/leaderboard';
+import { listenServerClock } from '@/app/lib/battlePlay/battleServerClock';
 import { listenAllianceXpLeaderboardEntries, listenXpLeaderboardEntries } from '@/app/lib/leaderboard/xpLeaderboardService';
 import { PlayerProfile, AllianceData } from './types';
 import { EMPTY_BATTLE_CARDS } from './battleCardsConfig';
@@ -371,8 +368,14 @@ export function useServerLeaderboards() {
   const [xpAlliances, setXpAlliances] = useState<Array<{ id: string; rank: number; name: string; score: number; activeUsers?: number }>>([]);
 
   useEffect(() => {
-    void requireLeaderboardPeriod().catch((error) => { console.warn('Background task failed', error); });
-    return listenLeaderboardState(setPeriod);
+    return listenServerClock(now => {
+      if (!now) return;
+      const date = new Date(now + 4 * 60 * 60 * 1000);
+      const dayKey = date.toISOString().slice(0, 10);
+      date.setUTCDate(date.getUTCDate() - (date.getUTCDay() + 6) % 7);
+      const weekKey = date.toISOString().slice(0, 10);
+      setPeriod(previous => previous?.dayKey === dayKey && previous?.weekKey === weekKey ? previous : { dayKey, weekKey });
+    });
   }, []);
 
   useEffect(() => {
