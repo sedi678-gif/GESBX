@@ -44,8 +44,8 @@ export default function MessageContextMenu({
   const mine = message.senderId === myId;
   const canEdit = mine && message.type === 'text';
   const canCopy = Boolean(message.text?.trim());
-  const top = Math.min(anchor.top - 8, window.innerHeight - 360);
-  const left = Math.min(Math.max(12, anchor.left), window.innerWidth - 292);
+  const top = Math.min(anchor.top - 8, window.innerHeight - 280);
+  const left = Math.min(Math.max(12, anchor.left), window.innerWidth - 270);
 
   return (
     <>
@@ -61,6 +61,10 @@ export default function MessageContextMenu({
               {emoji}
             </button>
           ))}
+        </div>
+        <div className={styles.messageContextMore}>
+          {canEdit && onEdit && <button type="button" className={styles.contextMenuItem} onClick={onEdit}>Redaktə et</button>}
+          <button type="button" className={`${styles.contextMenuItem} ${styles.contextMenuDanger}`} onClick={onDelete}>Sil</button>
         </div>
         <div className={styles.messageContextActions}>
           {onPin && (
@@ -88,12 +92,6 @@ export default function MessageContextMenu({
             </button>
           )}
         </div>
-        {(canEdit || true) && (
-          <div className={styles.messageContextMore}>
-            {canEdit && onEdit && <button type="button" className={styles.contextMenuItem} onClick={onEdit}>Redaktə et</button>}
-            <button type="button" className={`${styles.contextMenuItem} ${styles.contextMenuDanger}`} onClick={onDelete}>Sil</button>
-          </div>
-        )}
       </div>
     </>
   );
