@@ -56,7 +56,7 @@ interface VipShopPanelProps {
 
 export default function VipShopPanel({ userId, manat, cosmetics, avatarUrl, displayName, onNotify, onSpend, onRefund }: VipShopPanelProps) {
 
-  const [filter, setFilter] = useState<CosmeticCategory>('vip');
+  const [filter, setFilter] = useState<CosmeticCategory | null>(null);
 
   const [loading, setLoading] = useState<string | null>(null);
   const [previewProductId, setPreviewProductId] = useState<string | null>(null);
@@ -91,11 +91,7 @@ export default function VipShopPanel({ userId, manat, cosmetics, avatarUrl, disp
 
 
 
-  const products = COSMETIC_PRODUCTS.filter(
-
-    (p) => p.category === filter
-
-  );
+  const products = filter ? COSMETIC_PRODUCTS.filter((p) => p.category === filter) : [];
 
 
 
@@ -201,33 +197,39 @@ export default function VipShopPanel({ userId, manat, cosmetics, avatarUrl, disp
 
 
 
-      <div className={styles.cosmeticFilters}>
-
-        {COSMETIC_CATEGORIES.map((cat) => (
-
-          <button
-
-            key={cat.id}
-
-            type="button"
-
-            className={`${styles.cosmeticFilterBtn} ${filter === cat.id ? styles.cosmeticFilterActive : ''}`}
-
-            onClick={() => setFilter(cat.id as CosmeticCategory)}
-
-          >
-
-            {cat.label}
-
-          </button>
-
-        ))}
-
-      </div>
-
-
-
-      <div className={`${styles.productGrid} ${styles.vipProductGrid}`}>
+      {!filter ? (
+        <div className={styles.categoryShowcase} aria-label="Mağaza kateqoriyaları">
+          {COSMETIC_CATEGORIES.filter((cat) => cat.id !== 'all').map((cat) => {
+            const category = cat.id as CosmeticCategory;
+            const visual = {
+              vip: { title: 'VIP', description: 'Xüsusi üzvlük səviyyələri', symbol: '♛', art: styles.categoryVipArt },
+              nameStyle: { title: 'Rəngli yazılar', description: 'Yazı üslubları və effektlər', symbol: 'Aa', art: styles.categoryTextArt },
+              frame: { title: 'Profil çərçivələri', description: 'Profil üçün xüsusi çərçivələr', symbol: '◎', art: styles.categoryFrameArt },
+              banner: { title: 'Mesaj fonları', description: 'Söhbətlər üçün fonlar', symbol: '▱', art: styles.categoryChatArt },
+            }[category];
+            return (
+              <button key={cat.id} type="button" className={styles.categoryCard} onClick={() => setFilter(category)}>
+                <span className={`${styles.categoryArtwork} ${visual.art}`} aria-hidden="true">
+                  <span className={styles.categorySymbol}>{visual.symbol}</span>
+                  {category === 'frame' && <span className={styles.categoryOrbit}>✦</span>}
+                  {category === 'banner' && <span className={styles.categoryChatBubble}>•••</span>}
+                </span>
+                <span className={styles.categoryInfo}>
+                  <span className={styles.categoryIcon} aria-hidden="true">{category === 'vip' ? '♛' : category === 'nameStyle' ? 'T' : category === 'frame' ? '◉' : '▧'}</span>
+                  <span className={styles.categoryText}>
+                    <strong>{visual.title}</strong>
+                    <small>{visual.description}</small>
+                  </span>
+                  <span className={styles.categoryArrow} aria-hidden="true">→</span>
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      ) : (
+        <>
+          <button type="button" className={styles.categoryBack} onClick={() => setFilter(null)}>← Bütün bölmələr</button>
+          <div className={`${styles.productGrid} ${styles.vipProductGrid}`}>
 
         {products.map((product) => {
 
@@ -410,8 +412,9 @@ export default function VipShopPanel({ userId, manat, cosmetics, avatarUrl, disp
           );
 
         })}
-
-      </div>
+          </div>
+        </>
+      )}
 
 
 
