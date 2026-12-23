@@ -154,7 +154,8 @@
   transition: color 0.16s ease, border-color 0.16s ease, background 0.16s ease;
 }
 
-.shopTabVip {
+.shopTabVip,
+.shopTabFortress {
   display: inline-flex;
   align-items: center;
   justify-content: center;
