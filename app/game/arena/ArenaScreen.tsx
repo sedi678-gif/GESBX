@@ -461,7 +461,7 @@ export default function ArenaScreen({ onClose, view, matchId, playerId: supplied
                   <div className={styles.stage}>
                     {last ? (
                       <div key={match.lastActionId || match.turnSeq} className={styles.strike} data-above={last.side === rival}>
-                        {hideLast ? <b>Gizli kart</b> : (
+                        {hideLast ? <div aria-label="Dumanla gizlədilib" style={{display:'grid',placeItems:'center',width:94,height:126,borderRadius:12,border:'2px solid #a78bfa',background:'radial-gradient(ellipse at 30% 35%, #64748b99, transparent 65%), radial-gradient(ellipse at 75% 65%, #7c3aed88, #111827 75%)',boxShadow:'0 0 18px #8b5cf6, inset 0 0 16px #60a5fa66',color:'#fff'}}><strong style={{fontSize:54,lineHeight:1,textShadow:'0 0 14px #93c5fd'}}>?</strong><small style={{textAlign:'center',fontWeight:800}}>Dumanla gizlədilib</small></div> : (
                           <>
                             {lastMeta?.image && <img src={lastMeta.image} alt={lastMeta.title} />}
                             <b>{lastMeta?.title}{last.damage > 0 && !last.cancelled ? ' · ' + last.damage + ' XP' : ''}</b>
@@ -479,6 +479,18 @@ export default function ArenaScreen({ onClose, view, matchId, playerId: supplied
                     {hideLast ? 'Duman kartı gizlətdi' : ui.effectLabel}
                     {ui.doubleActive && ' · 2X aktivdir'}
                   </div>
+                  {ui.spyReveal?.some(id => id !== 'duman' && isArenaCardId(id)) && (
+                    <section aria-label="Casusun aşkar etdiyi kartlar" style={{position:'absolute',top:8,left:8,right:8,zIndex:5,padding:8,borderRadius:12,background:'#10152aee',border:'1px solid #a78bfa',boxShadow:'0 0 12px #8b5cf688',textAlign:'center'}}>
+                      <b>Casus · Aşkar edilən kartlar</b>
+                      <div style={{display:'flex',justifyContent:'center',gap:12}}>
+                        {ui.spyReveal.filter(id => id !== 'duman').slice(0,2).map(id => {
+                          if (!isArenaCardId(id)) return null;
+                          const card = arenaCardMeta(id);
+                          return <div key={id} style={{display:'grid',justifyItems:'center',fontSize:11}}>{card.image && <img src={card.image} alt={card.title} style={{width:48,height:62,objectFit:'cover',borderRadius:6}}/>}<span>{card.title}</span></div>;
+                        })}
+                      </div>
+                    </section>
+                  )}
                   <div className={styles.initiative} data-urgent={seconds <= 3} data-mine={mine}>
                     <b>{isSpectator ? match.displayNames[match.currentTurn] : mine ? 'Sənin növbəndir' : 'Rəqibin növbəsidir'}</b>
                     <strong>{ui.timer.label} s</strong>
