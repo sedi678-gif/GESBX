@@ -150,3 +150,12 @@
   transform: scale(.97);
   background: linear-gradient(135deg, rgba(8, 145, 178, .72), rgba(79, 70, 229, .72));
 }
+
+/* Slightly wider call-finished records inside private chat conversations only. */
+.callLogSystemPill {
+  box-sizing: border-box;
+  min-width: min(72%, 260px);
+  max-width: min(96%, 360px);
+  padding-left: 18px;
+  padding-right: 18px;
+}
