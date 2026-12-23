@@ -25,7 +25,7 @@ export default function ShopPageClient() {
       <main className={styles.main}>
         <header className={styles.hero}>
           <div className={styles.heroCopy}>
-            <h1 className={styles.title}>GESBX MAĞAZA</h1>
+            <h1 className={styles.title}>GESBX Mağaza</h1>
           </div>
           <aside className={styles.wallet} aria-label="Manat balansı">
             <strong className={styles.walletAmount}>
