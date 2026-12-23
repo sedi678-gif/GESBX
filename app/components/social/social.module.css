@@ -8559,3 +8559,28 @@
 .msgHubChatOpen .bubbleTheirs .bubbleMeta {
   color: rgba(255, 255, 255, 0.78) !important;
 }
+
+
+/* Calls list: subtle app-gradient separator between call rows, like the chat list. */
+.msgHubPage .msgCallsPane .msgCallRow {
+  border-bottom: 0 !important;
+  position: relative !important;
+}
+
+.msgHubPage .msgCallsPane .msgCallRow::after {
+  content: "" !important;
+  position: absolute !important;
+  left: 16px !important;
+  right: 16px !important;
+  bottom: 0 !important;
+  height: 1px !important;
+  background: linear-gradient(
+    90deg,
+    rgba(59, 130, 246, 0) 0%,
+    rgba(59, 130, 246, 0.42) 24%,
+    rgba(99, 102, 241, 0.48) 58%,
+    rgba(147, 51, 234, 0.42) 82%,
+    rgba(147, 51, 234, 0) 100%
+  ) !important;
+  pointer-events: none !important;
+}
