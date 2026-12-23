@@ -2078,7 +2078,7 @@ export default function MessagesPageClient() {
         ) : (
           <>
             <div>
-              <h1 className={styles.msgHubTitle}>Mesajlar <span className={styles.msgHubCount}>{chats.reduce((total, chat) => total + (chat.lastMessageSenderId !== String(myId) ? (chat.unreadCount || 0) : 0), 0)}</span></h1>
+              <h1 className={styles.msgHubTitle}>Mesajlar</h1>
             </div>
             <div className={styles.headerActions}>
               <button type="button" className={`${styles.msgHubIconBtn} ${styles.msgHubIconBtnPrimary}`} onClick={() => setShowCallSettings(true)} title="Zəng parametrləri" aria-label="Zəng parametrləri">
