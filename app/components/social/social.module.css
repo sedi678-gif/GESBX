@@ -8501,8 +8501,8 @@
 }
 
 
-/* GESBX chat alignment: keep incoming messages close to the left edge and
-   outgoing messages close to the right edge instead of centering both. */
+/* GESBX chat alignment: incoming stays left; outgoing aligns to the right.
+   Mine uses row-reverse, so flex-start is the right-hand edge. */
 .msgHubChatOpen .messageRow {
   width: 100% !important;
   box-sizing: border-box !important;
@@ -8514,7 +8514,7 @@
   justify-content: flex-start !important;
 }
 .msgHubChatOpen .messageRowMine {
-  justify-content: flex-end !important;
+  justify-content: flex-start !important;
 }
 .msgHubChatOpen .messageSelectGutter {
   width: 0 !important;
