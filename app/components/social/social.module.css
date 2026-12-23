@@ -8790,6 +8790,16 @@
   font-size: 17px;
   line-height: 1;
 }
+.chatReplyPreviewIcon svg {
+  display: block;
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
 .chatReplyPreviewText {
   display: flex;
   flex: 1 1 auto;
