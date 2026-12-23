@@ -2264,10 +2264,7 @@ export default function MessagesPageClient() {
           {inboxTab === 'calls' && (
             <div className={styles.msgCallsPane}>
               <div style={{ padding: '10px 12px 14px' }}>
-                <h3 style={{ margin: '0 0 10px', fontWeight: 800 }}>İzləyicilər və izlədiklərin — zəng et</h3>
-                {callFriends.filter(friend => !isBlocked(blockedIds, friend.id)).length === 0 ? (
-                  <p style={{ color: '#94a3b8', fontSize: 13 }}>İzləyicilərin və izlədiyin profillər burada görünəcək.</p>
-                ) : callFriends.filter(friend => !isBlocked(blockedIds, friend.id)).map(friend => {
+                {callFriends.filter(friend => !isBlocked(blockedIds, friend.id)).map(friend => {
                   const existingChat = chats.find(item => item.id === friend.id);
                   const chat: ChatItem = existingChat ? {
                     ...existingChat,
