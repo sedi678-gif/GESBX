@@ -2363,7 +2363,7 @@ export default function MessagesPageClient() {
                         <div className={styles.msgChatBody}>
                           <span className={styles.msgChatName}>{call.peerName}</span>
                           <p className={styles.msgChatPreview}>
-                            {call.callType === 'video' ? '📹' : '📞'} {call.status} · {formatCallTime(call.createdAt)}
+                            <span className={styles.msgCallTypeIcon} aria-label={call.callType === 'video' ? 'Görüntülü zəng' : 'Səsli zəng'} title={call.callType === 'video' ? 'Görüntülü zəng' : 'Səsli zəng'}>{call.callType === 'video' ? <IconVideo /> : <IconPhone />}</span> {call.status} · {formatCallTime(call.createdAt)}
                           </p>
                         </div>
                         {(selectedCallForDelete === call.documentId || callSwipeDrag?.id === call.documentId) && (
