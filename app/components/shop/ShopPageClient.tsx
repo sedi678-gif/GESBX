@@ -28,9 +28,9 @@ export default function ShopPageClient() {
             <h1 className={styles.title}>GESBX MAĞAZA</h1>
           </div>
           <aside className={styles.wallet} aria-label="Manat balansı">
-            <span className={styles.walletLabel}>Balans</span>
+            <span className={styles.walletIcon} aria-hidden="true">₼</span>
             <strong className={styles.walletAmount}>
-              {manatReady ? `₼ ${manat.toLocaleString('az-AZ')}` : '…'}
+              {manatReady ? manat.toLocaleString('az-AZ') : '…'}
             </strong>
           </aside>
         </header>
