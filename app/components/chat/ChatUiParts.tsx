@@ -8,10 +8,10 @@ export function isSystemChatMessage(msg: MessageData): boolean {
   return msg.kind === 'system' || msg.user === 'Sistem' || msg.id.startsWith('welcome-');
 }
 
-export function ChatSystemPill({ children, time }: { children: React.ReactNode; time?: string }) {
+export function ChatSystemPill({ children, time, className }: { children: React.ReactNode; time?: string; className?: string }) {
   return (
     <div className={styles.systemPillWrap}>
-      <div className={styles.systemPill}>
+      <div className={`${styles.systemPill} ${className || ''}`}>
         <span className={styles.systemPillText}>{children}</span>
         {time ? <span className={styles.systemPillTime}>{time}</span> : null}
       </div>
