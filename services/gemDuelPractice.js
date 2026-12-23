@@ -1,5 +1,8 @@
 'use strict';
 const game = require('./gemDuel');
+// 40% of the original turn rate means 2.5 times the delay.
+const FIRST_TURN_MS = 3000;
+const TURN_JITTER_MS = 1750;
 const variants = { qutb: ['fire', 'ice'], felaket: ['quake', 'wave'] };
 const clone = value => JSON.parse(JSON.stringify(value));
 
@@ -10,7 +13,7 @@ function createPractice(profile, now) {
       game.player({ name: 'Gespix AI', avatar: '', alliance: 'Sınaq rəqibi' }, now),
     ],
     state: 'pick', start: now + 12000, end: now + 102000,
-    nextBotAt: now + 13200, result: null,
+    nextBotAt: now + 12000 + FIRST_TURN_MS, result: null,
   };
 }
 
@@ -50,7 +53,7 @@ function stepPractice(session, action, now) {
       game.start(me);
       game.start(other);
       session.state = 'play';
-      session.nextBotAt = now + 1200;
+      session.nextBotAt = now + FIRST_TURN_MS;
     }
   }
   if (session.state === 'play') {
@@ -69,7 +72,7 @@ function stepPractice(session, action, now) {
       }
       if (now >= session.nextBotAt) {
         botTurn(other, me, now);
-        session.nextBotAt = now + 1200 + Math.floor(Math.random() * 700);
+        session.nextBotAt = now + FIRST_TURN_MS + Math.floor(Math.random() * TURN_JITTER_MS);
       }
     }
   }

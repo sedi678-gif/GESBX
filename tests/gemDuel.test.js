@@ -131,7 +131,10 @@ test('practice shares the live game rules, auto-selects cards and plays without 
   const activated=stepPractice(session,{op:'use',card:'ogru'},102500);
   assert.equal(activated.me.score,43);assert.equal(activated.me.bars.ogru,6);
   assert.equal(activated.other.score,40);assert.deepEqual(activated.other.bars,{});
-  const tick=stepPractice(session,{op:'poll'},104500);
+  assert.equal(stepPractice(session,{op:'poll'},104999).other.seq,0);
+  const tick=stepPractice(session,{op:'poll'},105000);
+  assert.ok(session.nextBotAt>=108000 && session.nextBotAt<109750);
+  assert.equal(stepPractice(session,{op:'poll'},session.nextBotAt-1).other.seq,tick.other.seq);
   assert.ok(tick.other.seq>0);assert.equal(tick.state,'play');
   const end=stepPractice(session,{op:'poll'},192000);
   assert.equal(end.state,'done');assert.equal(end.result.delta,0);
