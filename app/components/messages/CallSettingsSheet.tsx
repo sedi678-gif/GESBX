@@ -30,7 +30,14 @@ export default function CallSettingsSheet({ onClose }: CallSettingsSheetProps) {
   return (
     <div className={styles.modalOverlay} onClick={onClose}>
       <div className={styles.msgSettingsSheet} onClick={(e) => e.stopPropagation()}>
-        <h2 className={styles.modalTitle}>📞 Zəng parametrləri</h2>
+        <h2 className={`${styles.modalTitle} ${styles.callSettingsTitle}`}>
+          <span className={styles.callSettingsIcon} aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none">
+              <path d="M7.2 3.8h2.4l1.3 4.1-1.8 1.5a14.2 14.2 0 0 0 5.5 5.5l1.5-1.8 4.1 1.3v2.4a2 2 0 0 1-2.2 2A16.2 16.2 0 0 1 5.2 6a2 2 0 0 1 2-2.2Z" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/>
+            </svg>
+          </span>
+          <span>Zəng parametrləri</span>
+        </h2>
         <p className={styles.msgSafetyIntro}>13–18 yaş üçün təhlükəsizlik qaydaları</p>
 
         <div className={styles.msgSafetyBox}>
