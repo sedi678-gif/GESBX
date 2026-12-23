@@ -166,19 +166,19 @@
 .shopTabFortress .shopTabLabel {
   display: inline-flex;
   align-items: center;
-  height: 28px;
-  font-size: 24px;
-  line-height: 28px;
+  height: 26px;
+  font-size: 22px;
+  line-height: 26px;
 }
 
 .castleIcon {
   display: inline-flex;
-  width: 28px;
-  height: 28px;
-  flex: 0 0 28px;
+  width: 26px;
+  height: 26px;
+  flex: 0 0 26px;
   align-items: center;
   justify-content: center;
-  font-size: 24px;
+  font-size: 22px;
   line-height: 1;
   transform: translateY(1px);
 }
