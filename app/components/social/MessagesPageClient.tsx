@@ -2458,7 +2458,7 @@ export default function MessagesPageClient() {
           </div>
           {replyTarget && !editingMessage && (
             <div className={styles.chatReplyPreview} title={replyTarget.text || messagePreview(replyTarget)}>
-              <span className={styles.chatReplyPreviewIcon} aria-hidden="true">↩</span>
+              <span className={styles.chatReplyPreviewIcon} aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M10 6 4 12l6 6" /><path d="M4 12h9a6 6 0 0 1 6 6" /></svg></span>
               <div className={styles.chatReplyPreviewText}>
                 <strong>{replyTarget.senderId === String(myId) ? 'Siz' : selectedChat.name}</strong>
                 <span>{replyTarget.text || messagePreview(replyTarget)}</span>
