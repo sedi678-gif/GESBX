@@ -115,7 +115,7 @@ function AnalyticsPanel({ data, analyticsOpen }: { data: ChannelStudioData; anal
     <article className={`${styles.card} ${styles.span2}`}>
       <div className={styles.cardHead}>
         <h2 className={styles.cardTitle}>{t.studio.analyticsTitle}</h2>
-        <p className={styles.cardMeta}>{t.studio.last28}</p>
+        <p className={styles.cardMeta}>Son 28 gündə yayımlanan paylaşımlar</p>
       </div>
       <div className={styles.analyticsGrid}>
         <div>
@@ -140,7 +140,7 @@ function AnalyticsPanel({ data, analyticsOpen }: { data: ChannelStudioData; anal
       {analyticsOpen ? (
         <>
           <p className={styles.cardMeta} style={{ marginTop: 16 }}>
-            {t.studio.daily}
+            Son 28 gündə yayımlanan paylaşımların cari reaksiyaları
           </p>
           <div className={styles.chart}>
             <Sparkline series={data.series} />
@@ -227,7 +227,7 @@ export default function ChannelDashboard({
       <article className={styles.card}>
         <div className={styles.cardHead}>
           <h2 className={styles.cardTitle}>{t.studio.analyticsTitle}</h2>
-          <p className={styles.cardMeta}>{t.studio.last28}</p>
+          <p className={styles.cardMeta}>Son 28 gündə yayımlanan paylaşımlar</p>
         </div>
         <div className={styles.statsRow}>
           <div>

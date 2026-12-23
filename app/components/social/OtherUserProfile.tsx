@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from 'react';
+import { privateMessagesRequest } from '@/app/lib/messageService';
 import { useAppConfirm } from '@/context/AppConfirmContext';
 import { doc, getDoc } from 'firebase/firestore';
 import { db } from '@/firebase';
@@ -50,6 +51,8 @@ interface OtherUserProfileProps {
 export default function OtherUserProfile({ targetUserId, myId }: OtherUserProfileProps) {
   const confirmAction = useAppConfirm();
   const { activeCall, startCall, inviteUser } = useCall();
+  const [profilePrivate, setProfilePrivate] = useState(false);
+  const [showActivity, setShowActivity] = useState(true);
   const [profile, setProfile] = useState<{
     name: string;
     surname: string;
@@ -87,8 +90,14 @@ export default function OtherUserProfile({ targetUserId, myId }: OtherUserProfil
     void (async () => {
       setLoading(true);
       setProfile(null);
+      setProfilePrivate(false);
       setPublicPlayer(null);
       try {
+        if (myId && myId !== targetUserId && /^\d+$/.test(myId)) {
+          const privacy = await privateMessagesRequest<{ profilePublic: boolean; showActivity: boolean }>('profile-privacy', myId, 'GET', { targetId: targetUserId });
+          setShowActivity(privacy.showActivity);
+          if (!privacy.profilePublic) { setProfilePrivate(true); return; }
+        }
         const u = await getUserProfile(targetUserId);
         if (!u) return;
         setProfile({
@@ -128,11 +137,12 @@ export default function OtherUserProfile({ targetUserId, myId }: OtherUserProfil
         setLoading(false);
       }
     })();
-  }, [targetUserId]);
+  }, [targetUserId, myId]);
 
   useEffect(() => {
+    if (loading || profilePrivate || !showActivity) { setPosts([]); return; }
     return listenUserPosts(targetUserId, setPosts);
-  }, [targetUserId]);
+  }, [targetUserId, loading, profilePrivate, showActivity]);
 
   useEffect(() => {
     let active = true;
@@ -314,7 +324,7 @@ export default function OtherUserProfile({ targetUserId, myId }: OtherUserProfil
       <div className={profileStyles.profileWorld} style={{ minHeight: '100vh', padding: 40, textAlign: 'center' }}>
         <div className={profileStyles.profileGlow} aria-hidden />
         <p style={{ color: '#94a3b8' }}>
-          {!profile
+          {profilePrivate ? 'Bu profil sahibinin seçimi ilə gizlidir.' : !profile
             ? 'Profil tapılmadı.'
             : profile.banned
               ? 'Bu hesab bağlanıb.'

@@ -1,3 +1,4 @@
+import { EmailAuthProvider, reauthenticateWithCredential, signOut } from 'firebase/auth';
 import {
   doc,
   getDoc,
@@ -60,7 +61,7 @@ export function listenAccountStatus(
         banned: Boolean(data.banned),
       });
     },
-    () => callback({ exists: false, frozen: false, banned: false })
+    (error) => console.warn('Account status unavailable', error.code)
   );
 }
 
@@ -74,15 +75,15 @@ export async function unfreezeOwnAccount(userId: string): Promise<void> {
   await callSecureApi<{ action: string }, { frozen: boolean }>('/api/account-lifecycle', 'accountLifecycle', { action: 'unfreeze' });
 }
 
-export function clearLocalAccountSession() {
+export function clearLocalAccountSession(userId?: string) {
   if (typeof window === 'undefined') return;
-  localStorage.removeItem('app_current_user_v6');
-  localStorage.removeItem('app_user_alliance_name');
-  localStorage.removeItem('app_user_alliance_fortress_level');
+  try {
+    for (const key of ['app_current_user_v6', 'app_user_alliance_name', 'app_user_alliance_fortress_level', 'gesbx_call_settings_v1', ...(userId ? [`gesbx_user_settings_v1_${userId}`] : [])]) localStorage.removeItem(key);
+  } catch { /* restricted device storage */ }
   notifyUserIdChanged();
 }
 
-export async function deleteOwnAccount(userId: string): Promise<void> {
+export async function deleteOwnAccount(userId: string, password: string): Promise<void> {
   if (!isRealAccountId(userId)) throw new Error('Hesab tapılmadı');
   if (String(userId).trim() === SUPER_ADMIN_ID) {
     throw new Error('Admin hesabı silinə bilməz');
@@ -91,6 +92,11 @@ export async function deleteOwnAccount(userId: string): Promise<void> {
   if (!auth.currentUser || auth.currentUser.isAnonymous) {
     throw new Error('Hesab silmək üçün e-poçt hesabına daxil olun.');
   }
+  const current = auth.currentUser;
+  if (!current.email || !current.providerData.some(p => p.providerId === 'password')) throw new Error('Hesabı silmək üçün e-poçt və şifrə ilə daxil olun.');
+  await reauthenticateWithCredential(current, EmailAuthProvider.credential(current.email, password));
+  await current.getIdToken(true);
   await callSecureApi<{ action: string }, { deleted: boolean }>('/api/account-lifecycle', 'accountLifecycle', { action: 'delete' });
-  clearLocalAccountSession();
+  await signOut(auth).catch(() => undefined);
+  clearLocalAccountSession(userId);
 }

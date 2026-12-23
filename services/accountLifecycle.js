@@ -1,6 +1,7 @@
+const { r2Request } = require('./r2Storage');
 const { getAuth } = require('firebase-admin/auth');
 const { getStorage } = require('firebase-admin/storage');
-const { ApiError, applyCors, getAdminApp, getAdminFirestore, sendJson, verifySecureRequest } = require('./apiSecurity');
+const { FieldValue, ApiError, applyCors, getAdminApp, getAdminFirestore, sendJson, verifySecureRequest } = require('./apiSecurity');
 
 const ADMIN_ID = '98';
 
@@ -26,23 +27,54 @@ async function resolveOwnedProfile(db, uid) {
 
 async function freezeAccount(db, profile, frozen) {
   const now = Date.now();
-  const batch = db.batch();
-  batch.set(profile.ref, {
-    frozen,
-    frozenAt: frozen ? now : null,
-    ...(frozen ? { frozenBy: 'self' } : { unfrozenAt: now }),
-    updatedAt: now,
-  }, { merge: true });
-  batch.set(db.doc(`players/${profile.id}`), { frozen, updatedAt: now }, { merge: true });
-  await batch.commit();
+  const playerRef = db.doc(`players/${profile.id}`);
+  await db.runTransaction(async tx => {
+    const [current, player] = await Promise.all([tx.get(profile.ref), tx.get(playerRef)]);
+    const data = current.data() || {};
+    if (!current.exists || data.banned || (data.frozen && data.frozenBy !== 'self') || data.deletionPending) throw new ApiError(403, 'ACCOUNT_RESTRICTED');
+    tx.set(profile.ref, { frozen, frozenAt: frozen ? now : null, ...(frozen ? { frozenBy: 'self' } : { frozenBy: FieldValue.delete(), unfrozenAt: now }), updatedAt: now }, { merge: true });
+    if (player.exists) tx.set(playerRef, { frozen, updatedAt: now }, { merge: true });
+    if (frozen) tx.delete(db.doc(`public_players/${profile.id}`));
+  });
   return { frozen };
 }
 
 async function deleteAccount(db, uid, profile) {
   const userId = profile.id;
+  // Freeze before destructive work. Never silently discard funds or dissolve an alliance.
+  const playerRef = db.doc(`players/${userId}`);
+  const walletRef = db.doc(`user_wallets/${userId}`);
+  const jobRef = db.doc(`account_deletion_jobs/${uid}`);
+  await db.runTransaction(async tx => {
+    const [current, player, wallet, usdPending, aznPending] = await Promise.all([
+      tx.get(profile.ref), tx.get(playerRef), tx.get(walletRef),
+      tx.get(db.collection('paypal_withdrawals').where('playerId', '==', userId)),
+      tx.get(db.collection('withdrawal_requests').where('playerId', '==', userId)),
+    ]);
+    if (!current.exists || current.data()?.firebaseUid !== uid) throw new ApiError(403, 'ACCOUNT_RESTRICTED');
+    const state = player.data() || {};
+    if (state.allianceId) throw new ApiError(409, 'LEAVE_ALLIANCE_FIRST');
+    if (Number(state.manat || 0) > 0 || Number(state.coins || 0) > 0 || Number(wallet.data()?.balance || 0) > 0 || usdPending.docs.some(d => ['PENDING', 'PROCESSING'].includes(d.data().status)) || aznPending.docs.some(d => !['rejected', 'completed', 'failed', 'cancelled', 'paid'].includes(d.data().status))) {
+      throw new ApiError(409, 'ACCOUNT_FUNDS_PENDING');
+    }
+    tx.set(jobRef, { userId, status: 'cleanup', updatedAt: Date.now() }, { merge: true });
+    tx.set(profile.ref, { frozen: true, frozenBy: 'self', deletionPending: true, updatedAt: Date.now() }, { merge: true });
+    if (player.exists) tx.set(playerRef, { frozen: true, updatedAt: Date.now() }, { merge: true });
+  });
   const chats = await db.collection('private_chats').where('participants', 'array-contains', userId).get();
+  // R2 and legacy media are removed before deleting the source post, allowing retry.
+  const posts = await db.collection('posts').where('userId', '==', userId).get();
+  for (const post of posts.docs) {
+    const data = post.data();
+    if (data.mediaStorage === 'r2') {
+      const key = String(data.mediaPath || '');
+      if (!key.startsWith(`posts/${userId}/${post.id}/`)) throw new ApiError(409, 'ACCOUNT_MEDIA_INVALID');
+      const response = await r2Request('DELETE', key);
+      if (!response.ok && response.status !== 404) throw new ApiError(502, 'ACCOUNT_MEDIA_CLEANUP_FAILED');
+    }
+    await db.recursiveDelete(post.ref);
+  }
   const queries = [
-    db.collection('posts').where('userId', '==', userId),
     db.collection('global_chat').where('userId', '==', userId),
     db.collection('alliance_chat').where('userId', '==', userId),
     db.collection('post_comments').where('userId', '==', userId),
@@ -52,6 +84,8 @@ async function deleteAccount(db, uid, profile) {
     db.collection('blocks').where('blockerId', '==', userId),
     db.collection('blocks').where('blockedId', '==', userId),
     db.collection('reports').where('reporterId', '==', userId),
+    db.collection('post_comment_likes').where('userId', '==', userId),
+    db.collection('alliance_notifications').where('userId', '==', userId),
     db.collection('feedback').where('userId', '==', userId),
     db.collection('support_requests').where('userId', '==', userId),
     db.collection('message_contacts').where('ownerId', '==', userId),
@@ -63,7 +97,9 @@ async function deleteAccount(db, uid, profile) {
     ...chats.docs.map((chat) => db.collection('private_messages').where('chatId', '==', chat.id)),
   ];
   await Promise.all(queries.map(deleteDocuments));
-  await Promise.all(chats.docs.map((chat) => db.recursiveDelete(chat.ref)));
+  // Keep chat references until media cleanup succeeds so retries can find their prefixes.
+  await db.recursiveDelete(db.doc(`user_notifications/${userId}`));
+  await db.recursiveDelete(db.doc(`user_message_reads/${userId}`));
 
   const bucket = getStorage(getAdminApp()).bucket('gesbx-c4312.firebasestorage.app');
   const prefixes = [
@@ -74,16 +110,22 @@ async function deleteAccount(db, uid, profile) {
     ]),
   ];
   await Promise.all(prefixes.map((prefix) => bucket.deleteFiles({ prefix })));
+  await Promise.all(chats.docs.map((chat) => db.recursiveDelete(chat.ref)));
 
   const batch = db.batch();
   [
     db.doc(`players/${userId}`),
+    db.doc(`public_players/${userId}`),
+    db.doc(`user_presence/${userId}`),
+    db.doc(`app_presence/${userId}`),
     db.doc(`user_settings/${userId}`),
     db.doc(`private_user_profiles/${uid}`),
     profile.ref,
   ].forEach((ref) => batch.delete(ref));
+  batch.set(jobRef, { status: 'auth_pending', updatedAt: Date.now() }, { merge: true });
   await batch.commit();
   await getAuth(getAdminApp()).deleteUser(uid);
+  await jobRef.delete();
   return { deleted: true };
 }
 
@@ -103,7 +145,17 @@ module.exports = async function accountLifecycle(req, res) {
       requireIdempotency: true,
       uidLimit: { max: 5, windowMs: 60_000 },
     });
+    if (payload.action === 'delete' && (!identity.authTime || Date.now() / 1000 - identity.authTime > 300)) throw new ApiError(401, 'RECENT_LOGIN_REQUIRED');
     const db = getAdminFirestore();
+    if (payload.action === 'delete') {
+      const jobRef = db.doc(`account_deletion_jobs/${identity.uid}`);
+      const job = await jobRef.get();
+      if (job.data()?.status === 'auth_pending') {
+        await getAuth(getAdminApp()).deleteUser(identity.uid);
+        await jobRef.delete();
+        return sendJson(res, 200, { deleted: true });
+      }
+    }
     const profile = await resolveOwnedProfile(db, identity.uid);
     if (payload.action === 'freeze') return sendJson(res, 200, await freezeAccount(db, profile, true));
     if (payload.action === 'unfreeze') return sendJson(res, 200, await freezeAccount(db, profile, false));
@@ -117,6 +169,7 @@ module.exports = async function accountLifecycle(req, res) {
       'FIREBASE_SERVICE_ACCOUNT_PROJECT_MISMATCH', 'FIREBASE_AUTH_VERIFIER_UNAVAILABLE',
       'RATE_LIMITED', 'SECURITY_CONFIGURATION_MISSING', 'INVALID_REQUEST',
       'ACCOUNT_PROFILE_NOT_FOUND', 'ACCOUNT_PROFILE_AMBIGUOUS', 'ADMIN_ACCOUNT_PROTECTED',
+      'ACCOUNT_RESTRICTED', 'RECENT_LOGIN_REQUIRED', 'ACCOUNT_FUNDS_PENDING', 'LEAVE_ALLIANCE_FIRST', 'ACCOUNT_MEDIA_INVALID', 'ACCOUNT_MEDIA_CLEANUP_FAILED',
     ]);
     const code = known.has(error.code) ? error.code : 'ACCOUNT_ACTION_FAILED';
     if (status >= 500) console.error('[Account lifecycle] request failed:', error?.message || error);

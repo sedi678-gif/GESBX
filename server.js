@@ -63,6 +63,7 @@ app.use(express.json());
 
 app.get('/health', (_req, res) => res.status(200).json({ status: 'ok' }));
 app.post('/push/register', pushNotifications.register);
+app.post('/push/unregister', pushNotifications.unregister);
 app.post('/push/send', pushNotifications.send);
 app.get('/push/inbox', pushNotifications.inbox);
 app.post('/push/read', pushNotifications.markRead);
@@ -158,6 +159,14 @@ io.use(async (socket, next) => {
 });
 
 // REAL-TIME SOCKET.IO — presence/alliance hub transport; application data stays in Firebase.
+const { getUserPreferences } = require('./services/settingsPolicy');
+async function publishPresence(userId, isOnline, lastSeenAt) {
+  try {
+    const prefs = await getUserPreferences(getAdminFirestore(), userId);
+    if (prefs.privacy?.showOnlineStatus === false) return;
+    io.emit('user_status_change', { userId, isOnline, ...(lastSeenAt ? { lastSeenAt } : {}) });
+  } catch (error) { console.warn('[Presence] preference unavailable:', error?.code || 'UNKNOWN'); }
+}
 const allianceHubUsers = new Map(); // socketId -> { userId, userName }
 const onlineUsers = new Map(); // socketId -> userId
 const userSockets = new Map(); // userId -> Set<socketId>
@@ -179,7 +188,7 @@ function registerOnlineSocket(socket, userId) {
     previousSockets?.delete(socket.id);
     if (previousSockets?.size === 0) {
       userSockets.delete(previousUserId);
-      io.emit('user_status_change', { userId: previousUserId, isOnline: false });
+      void publishPresence(previousUserId, false);
     }
     socket.leave(String(previousUserId));
   }
@@ -195,7 +204,7 @@ function registerOnlineSocket(socket, userId) {
   socket.join(String(userId));
   if (wasOffline) {
     void persistUserPresence(userId, true);
-    io.emit('user_status_change', { userId, isOnline: true });
+    void publishPresence(userId, true);
   }
 }
 
@@ -210,7 +219,7 @@ function unregisterOnlineSocket(socket) {
     userSockets.delete(userId);
     const lastSeenAt = Date.now();
     void persistUserPresence(userId, false);
-    io.emit('user_status_change', { userId, isOnline: false, lastSeenAt });
+    void publishPresence(userId, false, lastSeenAt);
   }
 }
 
@@ -231,7 +240,10 @@ io.on('connection', (socket) => {
     if (!profileId || !/^\d{1,20}$/.test(profileId)) return;
     if (!await getProfileForToken(profileId, socket.data.firebaseIdToken, socket.data.authUserId)) return;
     try {
-      const snapshot = await getAdminFirestore().doc(`user_presence/${profileId}`).get();
+      const db = getAdminFirestore();
+      const prefs = await getUserPreferences(db, profileId);
+      if (prefs.privacy?.showOnlineStatus === false) { socket.emit('user_status_snapshot', { userId: profileId, isOnline: false, lastSeenAt: 0 }); return; }
+      const snapshot = await db.doc(`user_presence/${profileId}`).get();
       const data = snapshot.exists ? snapshot.data() || {} : {};
       socket.emit('user_status_snapshot', {
         userId: profileId,

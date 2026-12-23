@@ -185,6 +185,11 @@ async function callSecureApiInternal<TPayload extends Record<string, unknown>, T
         'Firebase serverində istifadəçi təsdiqlənmədi. Vercel deployment logs-da Firebase Auth yoxlama xətasını araşdırın.',
       );
     }
+    if (code === 'ACCOUNT_FUNDS_PENDING') throw new Error('Hesabda balans və ya tamamlanmamış ödəniş var. Silməzdən əvvəl dəstəyə müraciət edin.');
+    if (code === 'LEAVE_ALLIANCE_FIRST') throw new Error('Hesabı silməzdən əvvəl ittifaq üzvlüyünü dayandırın.');
+    if (code === 'RECENT_LOGIN_REQUIRED') throw new Error('Təhlükəsizlik üçün şifrənizi yenidən təsdiqləyin.');
+    if (code === 'ACCOUNT_RESTRICTED') throw new Error('Hesab məhdudlaşdırılıb. Dəstəyə müraciət edin.');
+    if (code === 'ACCOUNT_MEDIA_CLEANUP_FAILED' || code === 'ACCOUNT_MEDIA_INVALID') throw new Error('Media silinməsi tamamlanmadı. Yenidən cəhd edin və ya dəstəyə müraciət edin.');
     if (code === 'REFERRALS_UNAVAILABLE') {
       throw new Error('Dəvət məlumatları hazırda yüklənmir. Bir az sonra yenidən cəhd et.');
     }

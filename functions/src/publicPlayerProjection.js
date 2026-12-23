@@ -26,7 +26,7 @@ function projectPlayer(playerId, data) {
 const syncPublicPlayerProjection = onDocumentWritten('players/{playerId}', async (event) => {
   const after = event.data?.after;
   const ref = db.doc(`public_players/${event.params.playerId}`);
-  if (!after?.exists) {
+  if (!after?.exists || after.data()?.frozen === true || after.data()?.banned === true) {
     await ref.delete().catch((error) => {
       if (error.code !== 5) throw error;
     });
@@ -48,7 +48,8 @@ const backfillPublicPlayers = onCall({ region: REGION, enforceAppCheck: true, se
   if (!snapshot.empty) {
     const batch = db.batch();
     for (const player of snapshot.docs) {
-      batch.set(db.doc(`public_players/${player.id}`), projectPlayer(player.id, player.data()));
+      if (player.data().frozen === true || player.data().banned === true) batch.delete(db.doc(`public_players/${player.id}`));
+      else batch.set(db.doc(`public_players/${player.id}`), projectPlayer(player.id, player.data()));
     }
     await batch.commit();
   }

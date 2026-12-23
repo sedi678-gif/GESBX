@@ -6,7 +6,8 @@ const THEME_INIT = `(function(){try{
   var keys=Object.keys(localStorage);
   var best=null;
   for(var i=0;i<keys.length;i++){
-    if(keys[i].indexOf('gesbx_user_settings_v1_')!==0)continue;
+    var activeId='guest';try{var profile=JSON.parse(localStorage.getItem('app_current_user_v6')||'null');if(profile&&profile.id)activeId=String(profile.id);}catch(e){}
+    if(keys[i]!=='gesbx_user_settings_v1_'+activeId)continue;
     var raw=localStorage.getItem(keys[i]);
     if(!raw)continue;
     try{

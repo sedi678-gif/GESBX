@@ -205,3 +205,11 @@ a[aria-label]:active svg:not([data-keep-icon-color]) {
   .gesbx-intro-splash { animation-duration: .7s; }
   .gesbx-intro-mark img, .gesbx-intro-pulse { animation: none; }
 }
+
+/* Apply the in-app reduced motion preference to CSS-driven UI. */
+html[data-reduce-motion] *, html[data-reduce-motion] *::before, html[data-reduce-motion] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}

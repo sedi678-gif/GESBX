@@ -1,6 +1,6 @@
 import { doc, onSnapshot, setDoc, Unsubscribe, addDoc, collection } from 'firebase/firestore';
 import { db } from '@/firebase';
-import { AppLanguage, DEFAULT_SETTINGS, UserSettings } from './settingsTypes';
+import { AppLanguage, DEFAULT_SETTINGS, UserSettings, SettingsPatch, mergeSettings, applySettingsPatch } from './settingsTypes';
 
 const CACHE_KEY = 'gesbx_user_settings_v1';
 
@@ -8,7 +8,7 @@ export function getCachedSettings(userId: string): UserSettings | null {
   if (typeof window === 'undefined') return null;
   try {
     const raw = localStorage.getItem(`${CACHE_KEY}_${userId}`);
-    return raw ? (JSON.parse(raw) as UserSettings) : null;
+    return raw ? mergeSettings(userId, JSON.parse(raw)) : null;
   } catch {
     return null;
   }
@@ -16,20 +16,22 @@ export function getCachedSettings(userId: string): UserSettings | null {
 
 function cacheSettings(settings: UserSettings) {
   if (typeof window === 'undefined') return;
-  localStorage.setItem(`${CACHE_KEY}_${settings.userId}`, JSON.stringify(settings));
+  try { localStorage.setItem(`${CACHE_KEY}_${settings.userId}`, JSON.stringify(settings)); } catch { /* device storage may be unavailable */ }
 }
 
 export function listenUserSettings(
   userId: string,
-  callback: (settings: UserSettings) => void
+  callback: (settings: UserSettings) => void,
+  onError?: (error: Error) => void
 ): Unsubscribe {
   const cached = getCachedSettings(userId);
   if (cached) callback(cached);
 
   const ref = doc(db, 'user_settings', userId);
-  return onSnapshot(ref, (snap) => {
+  return onSnapshot(ref, { includeMetadataChanges: true }, (snap) => {
+    if (snap.metadata.hasPendingWrites) return;
     if (snap.exists()) {
-      const data = { ...DEFAULT_SETTINGS(userId), ...(snap.data() as UserSettings) };
+      const data = mergeSettings(userId, snap.data());
       cacheSettings(data);
       callback(data);
     } else {
@@ -37,18 +39,18 @@ export function listenUserSettings(
       cacheSettings(defaults);
       callback(defaults);
     }
-  });
+  }, onError);
 }
 
 export async function saveUserSettings(
   userId: string,
-  patch: Partial<Omit<UserSettings, 'userId'>>
+  patch: SettingsPatch
 ): Promise<void> {
   const ref = doc(db, 'user_settings', userId);
   const next = { ...patch, userId, updatedAt: Date.now() };
   await setDoc(ref, next, { merge: true });
   const cached = getCachedSettings(userId) || DEFAULT_SETTINGS(userId);
-  cacheSettings({ ...cached, ...next } as UserSettings);
+  cacheSettings(applySettingsPatch(cached, patch));
 }
 
 export async function setUserLanguage(userId: string, language: AppLanguage): Promise<void> {

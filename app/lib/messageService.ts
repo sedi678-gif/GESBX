@@ -721,6 +721,15 @@ export function listenChatMessages(
 ): Unsubscribe {
   let cancelled = false;
   let fallbackStarted = false;
+  let privateThrough = 0;
+  let latest: StoredMessage[] = [];
+  const publish = () => callback(latest.map(message =>
+    String(message.recipientId) === String(userId) && !message.readAt && message.createdAt <= privateThrough
+      ? { ...message, readAt: privateThrough } : message));
+  const stopPrivateRead = onSnapshot(doc(db, 'user_message_reads', userId, 'chats', chatId), snap => {
+    privateThrough = Number(snap.data()?.throughCreatedAt) || 0;
+    if (!cancelled && latest.length) publish();
+  }, () => { /* older rules may not yet expose private read markers */ });
   const loadFallback = () => {
     if (cancelled || fallbackStarted) return;
     fallbackStarted = true;
@@ -732,7 +741,7 @@ export function listenChatMessages(
           .filter((message) => message.id && message.chatId === chatId)
           .sort((a, b) => a.createdAt - b.createdAt)
           .slice(-500);
-        callback(msgs);
+        latest = msgs; publish();
       })
       .catch((error) => { if (!cancelled) onError?.(error instanceof Error ? error : new Error(String(error))); });
   };
@@ -743,11 +752,11 @@ export function listenChatMessages(
     const msgs: StoredMessage[] = [];
     snap.forEach((d) => msgs.push(docToStoredMessage(d)));
     msgs.sort((a, b) => a.createdAt - b.createdAt);
-    callback(msgs.slice(-500));
+    latest = msgs.slice(-500); publish();
   }, (error) => {
     console.error('[Message] Firestore realtime history failed; using server fallback:', error);
     loadFallback();
   });
 
-  return () => { cancelled = true; unsubscribe(); };
+  return () => { cancelled = true; unsubscribe(); stopPrivateRead(); };
 }

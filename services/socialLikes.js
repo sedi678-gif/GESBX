@@ -1,3 +1,4 @@
+const { getUserPreferences, notificationAllowed } = require('./settingsPolicy');
 const crypto = require('node:crypto');
 const {
   ApiError,
@@ -368,7 +369,7 @@ module.exports = async function socialLikes(req, res) {
           .digest('hex').slice(0, 40);
         const senderName = String(profile.data()?.name || 'İstifadəçi').trim().slice(0, 100) || 'İstifadəçi';
         try {
-          await db.doc(`user_notifications/${result.ownerId}/items/${notificationId}`).set({
+          if (notificationAllowed(await getUserPreferences(db, result.ownerId), 'like')) await db.doc(`user_notifications/${result.ownerId}/items/${notificationId}`).set({
             type: 'like',
             title: 'Yeni bəyənmə',
             body: `${senderName} paylaşımını bəyəndi.`,

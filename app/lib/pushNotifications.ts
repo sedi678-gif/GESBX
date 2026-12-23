@@ -2,7 +2,7 @@
 
 import { Capacitor, registerPlugin } from '@capacitor/core';
 import { ensureFirebaseAuth } from './firebaseAuth';
-import { apiBaseUrl } from '@/firebase';
+import { apiBaseUrl, auth } from '@/firebase';
 
 const PUSH_API = apiBaseUrl + '/api/push-notifications';
 
@@ -91,6 +91,21 @@ export async function registerNativePushDevice(
   return permission.granted;
 }
 
+export async function unregisterNativePushDevice(profileId: string): Promise<void> {
+  if (Capacitor.getPlatform() !== 'android' || !auth.currentUser) return;
+  const user = auth.currentUser;
+  const { token } = await PushBridge.getToken();
+  if (!token) return;
+  const response = await fetch(PUSH_API + '?action=unregister', {
+    method: 'POST',
+    headers: { Authorization: 'Bearer ' + await user.getIdToken(), 'Content-Type': 'application/json' },
+    body: JSON.stringify({ profileId, token }),
+  });
+  if (!response.ok) throw new Error('Push cihazı silinmədi.');
+  lastRegisteredProfileId = ''; lastRegisteredUid = ''; lastRegisteredFcmToken = '';
+  lastRegisteredAt = 0; lastRegisteredNotificationsEnabled = null;
+}
+
 export async function sendPushNotification(input: {
   senderId: string;
   targetProfileId: string;
@@ -126,7 +141,7 @@ export async function sendPushNotification(input: {
     const payload = await response.json().catch(() => ({}));
     // HTTP 200 yalnız bildiriş qeydə alındı deməkdir; FCM cihaz tokeninə
     // faktiki göndəriş etməyibsə bunu uğur kimi göstərmə.
-    if (response.ok && (payload.sent === true || payload.duplicate === true)) return;
+    if (response.ok && (payload.sent === true || payload.duplicate === true || payload.suppressed === true)) return;
     // Firestore quota exhaustion is not transient at the 500ms retry scale;
     // retrying it multiplies reads while the project is already throttled.
     const retryableServerError = response.status >= 500

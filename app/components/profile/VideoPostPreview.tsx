@@ -1,5 +1,6 @@
 "use client";
 
+import { useSettings } from '@/context/SettingsContext';
 import React, { useEffect, useRef, useState } from 'react';
 
 type VideoPostPreviewProps = {
@@ -21,6 +22,8 @@ export default function VideoPostPreview({
   overlayStyle,
   priority = false,
 }: VideoPostPreviewProps) {
+  const { settings } = useSettings();
+  const autoPlay = settings?.account.autoPlayVideos !== false;
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const [shouldLoad, setShouldLoad] = useState(priority);
 
@@ -49,6 +52,7 @@ export default function VideoPostPreview({
   useEffect(() => {
     const video = videoRef.current;
     if (!shouldLoad || !video) return;
+    if (!autoPlay) { video.pause(); return; }
     video.muted = true;
     video.defaultMuted = true;
     const playPreview = () => {
@@ -60,7 +64,7 @@ export default function VideoPostPreview({
     if (video.readyState >= 2) playPreview();
     else video.addEventListener('canplay', playPreview, { once: true });
     return () => video.removeEventListener('canplay', playPreview);
-  }, [shouldLoad, src]);
+  }, [shouldLoad, src, autoPlay]);
 
   return (
     <span
@@ -85,14 +89,14 @@ export default function VideoPostPreview({
         muted
         playsInline
         loop
-        autoPlay={shouldLoad}
+        autoPlay={shouldLoad && autoPlay}
         controls={false}
         disablePictureInPicture
-        preload={shouldLoad ? 'auto' : 'none'}
+        preload={shouldLoad ? (autoPlay ? 'auto' : 'metadata') : 'none'}
         onCanPlay={(event) => {
           const video = event.currentTarget;
           video.muted = true;
-          if (video.paused) {
+          if (autoPlay && video.paused) {
             void video.play().catch((error) => console.debug('[VideoPostPreview] preview play deferred:', error));
           }
         }}

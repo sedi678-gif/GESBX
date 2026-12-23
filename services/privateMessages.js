@@ -1,3 +1,4 @@
+const { getUserPreferences, notificationAllowed, canReceiveMessage } = require('./settingsPolicy');
 const { getMessaging } = require('firebase-admin/messaging');
 const { getAdminApp } = require('./firebaseAdmin');
 
@@ -207,6 +208,8 @@ async function listChats(db, profileId) {
   });
   const chatDocs = [...chatDocsById.values()];
 
+  const privateReads = await db.collection(`user_message_reads/${profileKey}/chats`).get();
+  const readThrough = new Map(privateReads.docs.map(d => [d.id, Number(d.data().throughCreatedAt) || 0]));
   const unreadByChat = new Map();
   const messageRowsById = new Map();
   // Inbox üçün mesajların media/base64 sahələri lazım deyil. Əvvəlki
@@ -237,7 +240,7 @@ async function listChats(db, profileId) {
   }
   messageRows.forEach((message) => {
     if (String(message.recipientId || '') !== profileKey && Number(message.recipientId) !== numericProfileId) return;
-    if (!message.readAt && message.chatId) {
+    if (!message.readAt && message.chatId && Number(message.createdAt) > (readThrough.get(String(message.chatId)) || 0)) {
       const key = String(message.chatId);
       unreadByChat.set(key, (unreadByChat.get(key) || 0) + 1);
     }
@@ -419,6 +422,7 @@ async function listMessages(db, chatId, participants = []) {
 
 async function sendMessagePush(db, message, meta) {
   try {
+    if (!notificationAllowed(await getUserPreferences(db, message.recipientId), 'message')) return;
     const snapshot = await db.collection('push_devices')
       .where('profileId', '==', String(message.recipientId)).get();
     const devices = snapshot.docs.map((doc) => ({
@@ -539,6 +543,12 @@ async function listCallHistory(db, profileId) {
 }
 
 async function handleGet(req, res, db, profileId, action, identity) {
+  if (action === 'profile-privacy') {
+    const targetId = text(req.query?.targetId, 20);
+    if (!/^\d{1,20}$/.test(targetId)) throw new ApiError(400, 'PROFILE_ID_INVALID');
+    const prefs = await getUserPreferences(db, targetId);
+    return sendJson(res, 200, { profilePublic: prefs.privacy?.profilePublic !== false, showActivity: prefs.privacy?.showActivity !== false, showOnlineStatus: prefs.privacy?.showOnlineStatus !== false });
+  }
   if (action === 'call-history') {
     return sendJson(res, 200, await listCallHistory(db, profileId));
   }
@@ -629,6 +639,7 @@ async function handlePost(req, res, db, profileId, action, identity) {
     if (!recipientSnap.exists || recipientSnap.data()?.banned === true || recipientSnap.data()?.frozen === true) {
       throw new ApiError(404, 'RECIPIENT_NOT_AVAILABLE');
     }
+    if (!await canReceiveMessage(db, senderId, recipientId)) throw new ApiError(403, 'RECIPIENT_MESSAGE_PRIVACY');
     const chatId = chatIdFor(senderId, recipientId);
     const chatRef = db.doc(`private_chats/${chatId}`);
     const existing = await chatRef.get();
@@ -849,6 +860,7 @@ async function handlePost(req, res, db, profileId, action, identity) {
       throw new ApiError(404, 'RECIPIENT_NOT_AVAILABLE');
     }
     await assertNotBlocked(db, profileId, targetUserId);
+    if (!await canReceiveMessage(db, profileId, targetUserId)) throw new ApiError(403, 'RECIPIENT_MESSAGE_PRIVACY');
     const target = targetSnap.data() || {};
     const now = Date.now();
     const chatId = chatIdFor(profileId, targetUserId);
@@ -996,10 +1008,12 @@ async function handlePost(req, res, db, profileId, action, identity) {
     const refs = messageIds.map((id) => db.doc(`private_messages/${id}`));
     const snaps = await Promise.all(refs.map((ref) => ref.get()));
     const now = Date.now();
+    const readRequested = Number(body.readAt) > 0;
+    const publicRead = readRequested && (await getUserPreferences(db, profileId)).account?.readReceipts !== false;
     const patch = {};
     if (Number(body.deliveredAt) > 0) patch.deliveredAt = Number(body.deliveredAt);
     if (Number(body.readAt) > 0) {
-      patch.readAt = Number(body.readAt);
+      if (publicRead) patch.readAt = now;
       patch.deliveredAt = patch.deliveredAt || now;
     }
     const batch = db.batch();
@@ -1016,6 +1030,14 @@ async function handlePost(req, res, db, profileId, action, identity) {
       }
     });
     const chatRef = db.doc(`private_chats/${chatId}`);
+    const privateRef = db.doc(`user_message_reads/${profileId}/chats/${chatId}`);
+    if (readRequested && !publicRead) {
+      const through = Math.max(0, ...snaps.filter(s => s.exists && s.data()?.chatId === chatId && s.data()?.recipientId === profileId).map(s => Number(s.data().createdAt) || 0));
+      if (through > 0) await db.runTransaction(async tx => {
+        const existing = await tx.get(privateRef);
+        if (through > (Number(existing.data()?.throughCreatedAt) || 0)) tx.set(privateRef, { throughCreatedAt: through });
+      });
+    }
     if (updated) await batch.commit();
     const latestSnap = await chatRef.get();
     const latestData = latestSnap.exists ? (latestSnap.data() || {}) : {};
@@ -1024,16 +1046,17 @@ async function handlePost(req, res, db, profileId, action, identity) {
       if (latestMessage.senderId !== profileId) {
         const statusPatch = { updatedAt: now };
         if (Number(body.deliveredAt) > 0 || Number(body.readAt) > 0) statusPatch.lastMessageDeliveredAt = Number(latestMessage.deliveredAt) || patch.deliveredAt || now;
-        if (Number(body.readAt) > 0) statusPatch.lastMessageReadAt = Number(latestMessage.readAt) || patch.readAt || now;
+        if (publicRead) statusPatch.lastMessageReadAt = Number(latestMessage.readAt) || patch.readAt || now;
         await chatRef.set(statusPatch, { merge: true });
       }
     }
     if (Number(body.readAt) > 0) {
       // Recount even when the message docs were already read but the old counter was stale.
-      const received = await db.collection('private_messages').where('chatId', '==', chatId).get();
+      const [received, privateRead] = await Promise.all([db.collection('private_messages').where('chatId', '==', chatId).get(), privateRef.get()]);
+      const through = Number(privateRead.data()?.throughCreatedAt) || 0;
       const actualUnread = received.docs.reduce((count, doc) => {
         const message = doc.data() || {};
-        return count + (String(message.recipientId || '') === String(profileId) && !message.readAt ? 1 : 0);
+        return count + (String(message.recipientId || '') === String(profileId) && !message.readAt && Number(message.createdAt) > through ? 1 : 0);
       }, 0);
       await chatRef.set({ unreadCounts: { [profileId]: actualUnread }, updatedAt: now }, { merge: true });
     }
@@ -1049,7 +1072,16 @@ async function handlePost(req, res, db, profileId, action, identity) {
     const patch = {};
     if (Number(body.deliveredAt) > 0) patch.deliveredAt = Number(body.deliveredAt);
     if (Number(body.readAt) > 0) {
-      patch.readAt = Number(body.readAt);
+      const prefs = await getUserPreferences(db, profileId);
+      if (prefs.account?.readReceipts !== false) patch.readAt = Date.now();
+      else {
+        const privateRef = db.doc(`user_message_reads/${profileId}/chats/${snap.data().chatId}`);
+        await db.runTransaction(async tx => {
+          const previous = await tx.get(privateRef);
+          const through = Number(snap.data().createdAt) || 0;
+          if (through > (Number(previous.data()?.throughCreatedAt) || 0)) tx.set(privateRef, { throughCreatedAt: through });
+        });
+      }
       patch.deliveredAt = patch.deliveredAt || Number(body.deliveredAt) || Date.now();
     }
     if (Object.keys(patch).length) {

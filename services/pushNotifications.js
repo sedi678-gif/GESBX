@@ -1,3 +1,4 @@
+const { getUserPreferences, notificationAllowed } = require('./settingsPolicy');
 const crypto = require('node:crypto');
 const { getMessaging } = require('firebase-admin/messaging');
 const { getAdminApp, getAdminAuth, getAdminFirestore } = require('./firebaseAdmin');
@@ -7,7 +8,6 @@ const INBOX_CACHE_TTL_MS = 30_000;
 // Short-lived warm-instance caches reduce repeated Firestore reads on the
 // call path. Cache misses still use Firestore; this is not a quota bypass.
 const profileCache = new Map();
-const deviceCache = new Map();
 const PUSH_CACHE_TTL_MS = 15_000;
 
 function readCache(cache, key) {
@@ -40,15 +40,12 @@ async function getCachedUserProfile(db, profileId) {
 }
 
 async function getCachedPushDevices(db, profileId) {
-  const cached = readCache(deviceCache, profileId);
-  if (cached !== undefined) return cached;
   const snap = await db.collection('push_devices').where('profileId', '==', profileId).get();
   const devices = snap.docs.map((doc) => ({
     ref: doc.ref,
     token: doc.data()?.token,
     enabled: doc.data()?.enabled === true,
   }));
-  writeCache(deviceCache, profileId, devices);
   return devices;
 }
 
@@ -98,7 +95,6 @@ async function register(req, res) {
       profileId, firebaseUid: identity.uid, token, platform, enabled: notificationsEnabled,
       notificationsEnabled, updatedAt: Date.now(), lastSeenAt: Date.now(),
     }, { merge: true });
-    deviceCache.delete(profileId);
     console.info('[Push] device token registered:', { profileId, platform });
     return res.status(200).json({ registered: true, notificationsEnabled });
   } catch (error) {
@@ -107,6 +103,26 @@ async function register(req, res) {
       return res.status(503).json({ error: 'FIRESTORE_QUOTA_EXCEEDED' });
     }
     return res.status(500).json({ error: 'PUSH_REGISTRATION_FAILED' });
+  }
+}
+
+async function unregister(req, res) {
+  if (req.method !== 'POST') return res.status(405).json({ error: 'METHOD_NOT_ALLOWED' });
+  try {
+    const identity = await authenticate(req);
+    if (!identity?.uid) return res.status(401).json({ error: 'AUTH_REQUIRED' });
+    const token = clean(req.body?.token, 4096);
+    if (token.length < 40) return res.status(400).json({ error: 'PUSH_REGISTRATION_INVALID' });
+    const db = getAdminFirestore();
+    const ref = db.doc(`push_devices/${tokenId(token)}`);
+    await db.runTransaction(async tx => {
+      const snap = await tx.get(ref);
+      if (snap.exists && snap.data()?.firebaseUid === identity.uid) tx.delete(ref);
+    });
+    return res.status(200).json({ unregistered: true });
+  } catch (error) {
+    console.error('[Push] unregister failed:', error?.code || 'UNKNOWN');
+    return res.status(500).json({ error: 'PUSH_UNREGISTER_FAILED' });
   }
 }
 
@@ -138,6 +154,7 @@ async function send(req, res) {
       return res.status(404).json({ error: 'RECIPIENT_NOT_AVAILABLE' });
     }
 
+    if (!notificationAllowed(await getUserPreferences(db, targetId), type)) return res.status(200).json({ sent: false, suppressed: true });
     const body = req.body || {};
     const targetRef = clean(body.targetId, 180);
     if (type === 'follow') {
@@ -393,4 +410,4 @@ async function markRead(req, res) {
   }
 }
 
-module.exports = { register, send, inbox, markRead };
+module.exports = { register, unregister, send, inbox, markRead };

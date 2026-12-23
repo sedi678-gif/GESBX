@@ -2,27 +2,28 @@
 
 import React, { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { signOut } from 'firebase/auth';
+import { signOut, EmailAuthProvider, reauthenticateWithCredential, updatePassword } from 'firebase/auth';
 import { auth } from '@/firebase';
-import { notifyUserIdChanged } from '@/app/lib/userId';
+import { unregisterNativePushDevice } from '@/app/lib/pushNotifications';
 import AppLink from '@/app/components/AppLink';
 import AppBottomNav from '@/app/components/AppBottomNav';
 import { useSettings } from '@/context/SettingsContext';
 import { useUser } from '@/context/UserContext';
 import { getSettingsStrings } from '@/app/lib/settingsI18n';
-import { submitFeedback, submitSupportRequest } from '@/app/lib/settingsService';
+import { submitFeedback } from '@/app/lib/settingsService';
 import { AppLanguage } from '@/app/lib/settingsTypes';
 import { getUserProfile, listenBlockedUsers, unblockUser } from '@/app/lib/socialService';
 import type { AppUserProfile } from '@/app/lib/socialTypes';
 import { SUPER_ADMIN_ID } from '@/app/lib/adminConfig';
 import {
   deleteOwnAccount,
+  clearLocalAccountSession,
   freezeOwnAccount,
   isRealAccountId,
   listenAccountStatus,
   unfreezeOwnAccount,
 } from '@/app/lib/accountLifecycleService';
-import StudioSnapshot from '@/app/components/dashboard/StudioSnapshot';
+
 import ReferralSection from './ReferralSection';
 import styles from '../social/social.module.css';
 
@@ -44,7 +45,7 @@ function Toggle({
 }
 
 export default function SettingsPageClient() {
-  const { settings, language, setLanguage, updateSettings } = useSettings();
+  const { settings, language, setLanguage, updateSettings, saveError } = useSettings();
   const { userId } = useUser();
   const router = useRouter();
   const t = getSettingsStrings(language);
@@ -52,6 +53,9 @@ export default function SettingsPageClient() {
   const [toast, setToast] = useState('');
   const [feedback, setFeedback] = useState('');
   const [oldPass, setOldPass] = useState('');
+  const [passwordBusy, setPasswordBusy] = useState(false);
+  const [feedbackBusy, setFeedbackBusy] = useState(false);
+  const [deletePassword, setDeletePassword] = useState('');
   const [newPass, setNewPass] = useState('');
   const [frozen, setFrozen] = useState(false);
   const [confirmAction, setConfirmAction] = useState<'freeze' | 'delete' | null>(null);
@@ -119,6 +123,7 @@ export default function SettingsPageClient() {
     if (accountBusy) return;
     setConfirmAction(null);
     setDeleteWord('');
+    setDeletePassword('');
   };
 
   const handleFreeze = async () => {
@@ -150,17 +155,9 @@ export default function SettingsPageClient() {
     if (loggingOut) return;
     setLoggingOut(true);
     try {
-      // Firebase session is the source of truth; clear the active profile cache
-      // so this device cannot briefly display the previous account after logout.
+      try { await unregisterNativePushDevice(userId); } catch { notify('Cihaz bildiriş qeydiyyatı silinmədi.'); }
       await signOut(auth);
-      try {
-        localStorage.removeItem('app_current_user_v6');
-        localStorage.removeItem('app_user_alliance_name');
-      } catch {
-        // Storage may be unavailable in a restricted WebView; Firebase sign-out
-        // still invalidates the persisted authentication session.
-      }
-      notifyUserIdChanged();
+      clearLocalAccountSession(userId);
       router.replace('/login');
       router.refresh();
     } catch (error) {
@@ -171,14 +168,14 @@ export default function SettingsPageClient() {
   };
 
   const handleDelete = async () => {
-    if (deleteWord.trim() !== t.deleteConfirmWord) return;
+    if ((deleteWord.trim() !== t.deleteConfirmWord || !deletePassword)) return;
     if (String(userId).trim() === SUPER_ADMIN_ID) {
       notify(t.adminDeleteBlocked);
       return;
     }
     setAccountBusy(true);
     try {
-      await deleteOwnAccount(userId);
+      await deleteOwnAccount(userId, deletePassword);
       notify(t.deleteDone);
       router.replace('/login');
     } catch (error) {
@@ -210,12 +207,13 @@ export default function SettingsPageClient() {
         <div style={{ width: 36 }} />
       </header>
 
-      {toast && <div className={styles.settingsToast}>{toast}</div>}
+      {toast && <div className={styles.settingsToast} role="status">{toast}</div>}
+      {saveError && <p role="alert" className={styles.settingsHint}>{saveError}</p>}
 
       <div className={styles.settingsScroll}>
         <p className={styles.settingsSubtitle}>{t.subtitle}</p>
 
-        <StudioSnapshot userId={userId} />
+        <section className={styles.settingsSection}><h2>🎬 Creator</h2><AppLink href="/dashboard/" className={styles.primaryBtn} style={{ display: 'block', textAlign: 'center', textDecoration: 'none' }}>Creator panelini aç</AppLink></section>
 
         <section className={styles.settingsSection}>
           <h2>🌐 {t.language}</h2>
@@ -238,27 +236,27 @@ export default function SettingsPageClient() {
           <Toggle
             label={t.notifMessages}
             checked={settings.notifications.messages}
-            onChange={(v) => void updateSettings({ notifications: { ...settings.notifications, messages: v } })}
+            onChange={(v) => void updateSettings({ notifications: { messages: v } })}
           />
           <Toggle
             label={t.notifLikes}
             checked={settings.notifications.likes}
-            onChange={(v) => void updateSettings({ notifications: { ...settings.notifications, likes: v } })}
+            onChange={(v) => void updateSettings({ notifications: { likes: v } })}
           />
           <Toggle
             label={t.notifFollowers}
             checked={settings.notifications.followers}
-            onChange={(v) => void updateSettings({ notifications: { ...settings.notifications, followers: v } })}
+            onChange={(v) => void updateSettings({ notifications: { followers: v } })}
           />
           <Toggle
             label={t.notifAlliance}
             checked={settings.notifications.alliance}
-            onChange={(v) => void updateSettings({ notifications: { ...settings.notifications, alliance: v } })}
+            onChange={(v) => void updateSettings({ notifications: { alliance: v } })}
           />
           <Toggle
             label={t.notifMarketing}
             checked={settings.notifications.marketing}
-            onChange={(v) => void updateSettings({ notifications: { ...settings.notifications, marketing: v } })}
+            onChange={(v) => void updateSettings({ notifications: { marketing: v } })}
           />
         </section>
 
@@ -267,17 +265,17 @@ export default function SettingsPageClient() {
           <Toggle
             label={t.profilePublic}
             checked={settings.privacy.profilePublic}
-            onChange={(v) => void updateSettings({ privacy: { ...settings.privacy, profilePublic: v } })}
+            onChange={(v) => void updateSettings({ privacy: { profilePublic: v } })}
           />
           <Toggle
             label={t.showOnline}
             checked={settings.privacy.showOnlineStatus}
-            onChange={(v) => void updateSettings({ privacy: { ...settings.privacy, showOnlineStatus: v } })}
+            onChange={(v) => void updateSettings({ privacy: { showOnlineStatus: v } })}
           />
           <Toggle
             label={t.showActivity}
             checked={settings.privacy.showActivity}
-            onChange={(v) => void updateSettings({ privacy: { ...settings.privacy, showActivity: v } })}
+            onChange={(v) => void updateSettings({ privacy: { showActivity: v } })}
           />
           <label className={styles.settingsRow}>
             <span>{t.allowMessages}</span>
@@ -287,7 +285,6 @@ export default function SettingsPageClient() {
               onChange={(e) =>
                 void updateSettings({
                   privacy: {
-                    ...settings.privacy,
                     allowMessagesFrom: e.target.value as 'everyone' | 'followers' | 'none',
                   },
                 })              }
@@ -309,7 +306,6 @@ export default function SettingsPageClient() {
               onChange={(e) =>
                 void updateSettings({
                   appearance: {
-                    ...settings.appearance,
                     theme: e.target.value as 'dark' | 'light' | 'system',
                   },
                 })              }
@@ -322,7 +318,7 @@ export default function SettingsPageClient() {
           <Toggle
             label={t.reduceMotion}
             checked={settings.appearance.reduceMotion}
-            onChange={(v) => void updateSettings({ appearance: { ...settings.appearance, reduceMotion: v } })}
+            onChange={(v) => void updateSettings({ appearance: { reduceMotion: v } })}
           />
         </section>
 
@@ -331,12 +327,12 @@ export default function SettingsPageClient() {
           <Toggle
             label={t.readReceipts}
             checked={settings.account.readReceipts}
-            onChange={(v) => void updateSettings({ account: { ...settings.account, readReceipts: v } })}
+            onChange={(v) => void updateSettings({ account: { readReceipts: v } })}
           />
           <Toggle
             label={t.autoPlay}
             checked={settings.account.autoPlayVideos}
-            onChange={(v) => void updateSettings({ account: { ...settings.account, autoPlayVideos: v } })}
+            onChange={(v) => void updateSettings({ account: { autoPlayVideos: v } })}
           />
 
           <div className={styles.dangerZone}>
@@ -360,7 +356,7 @@ export default function SettingsPageClient() {
                   <button
                     type="button"
                     className={styles.warnBtn}
-                    disabled={accountBusy}
+                    disabled={accountBusy || String(userId).trim() === SUPER_ADMIN_ID}
                     onClick={() => setConfirmAction('freeze')}
                   >
                     {t.freezeAccount}
@@ -388,22 +384,25 @@ export default function SettingsPageClient() {
         <section className={styles.settingsSection}>
           <h2>🔐 {t.security}</h2>
           <p className={styles.settingsHint}>{t.passNote}</p>
-          <input className={styles.input} type="password" placeholder={t.oldPass} value={oldPass} onChange={(e) => setOldPass(e.target.value)} />
-          <input className={styles.input} type="password" placeholder={t.newPass} value={newPass} onChange={(e) => setNewPass(e.target.value)} />
+          <input className={styles.input} type="password" autoComplete="current-password" placeholder={t.oldPass} value={oldPass} onChange={(e) => setOldPass(e.target.value)} />
+          <input className={styles.input} type="password" autoComplete="new-password" placeholder={t.newPass} value={newPass} onChange={(e) => setNewPass(e.target.value)} />
           <button
             type="button"
             className={styles.primaryBtn}
-            onClick={() => {
-              if (!oldPass || !newPass) return;
-              void submitSupportRequest({
-                userId,
-                subject: 'password_change',
-                message: `Password change request from user ${userId}`,
-              }).then(() => {
-                notify(t.savedSync);
-                setOldPass('');
-                setNewPass('');
-              });
+            disabled={!canManageAccount || passwordBusy || !oldPass || newPass.length < 6}
+            onClick={async () => {
+              const current = auth.currentUser;
+              if (!current?.email || !current.providerData.some((p) => p.providerId === 'password')) {
+                notify('Şifrəni dəyişmək üçün e-poçt və şifrə ilə daxil olun.'); return;
+              }
+              setPasswordBusy(true);
+              try {
+                await reauthenticateWithCredential(current, EmailAuthProvider.credential(current.email, oldPass));
+                await updatePassword(current, newPass);
+                setOldPass(''); setNewPass('');
+                notify('Şifrə uğurla dəyişdirildi.');
+              } catch { notify('Şifrə dəyişdirilmədi. Cari şifrəni və yeni şifrənin tələblərini yoxlayın.'); }
+              finally { setPasswordBusy(false); }
             }}
           >
             {t.savePass}
@@ -446,8 +445,10 @@ export default function SettingsPageClient() {
         <section className={styles.settingsSection}>
           <h2>📞 {t.support}</h2>
           <p className={styles.settingsHint}>{t.supportText}</p>
-          <p className={styles.settingsContact}>{t.phone}</p>
-          <p className={styles.settingsContact}>{t.email}</p>
+          <a className={styles.settingsContact} href={'tel:' + t.phone.replace(/\s/g, '')}>{t.phone}</a>
+          <a className={styles.settingsContact} href={'mailto:' + t.email}>{t.email}</a>
+          <AppLink href="/privacy">Məxfilik siyasəti</AppLink>
+          <AppLink href="/terms">İstifadə şərtləri</AppLink>
         </section>
 
         <section className={styles.settingsSection}>
@@ -455,6 +456,7 @@ export default function SettingsPageClient() {
           <textarea
             className={styles.input}
             rows={4}
+            maxLength={5000}
             placeholder={t.feedbackPlaceholder}
             value={feedback}
             onChange={(e) => setFeedback(e.target.value)}
@@ -462,12 +464,14 @@ export default function SettingsPageClient() {
           <button
             type="button"
             className={styles.primaryBtn}
-            onClick={() => {
-              if (!feedback.trim()) return;
-              void submitFeedback({ userId, text: feedback, category: 'general' }).then(() => {
-                notify(t.savedSync);
-                setFeedback('');
-              });
+            disabled={feedbackBusy || !canManageAccount || !feedback.trim()}
+            onClick={async () => {
+              setFeedbackBusy(true);
+              try {
+                await submitFeedback({ userId, text: feedback.trim(), category: 'general' });
+                notify(t.savedSync); setFeedback('');
+              } catch { notify('Rəyi göndərmək mümkün olmadı. Yenidən cəhd edin.'); }
+              finally { setFeedbackBusy(false); }
             }}
           >
             {t.send}
@@ -545,12 +549,13 @@ export default function SettingsPageClient() {
                 autoComplete="off"
               />
             )}
+            {confirmAction === 'delete' && <input type="password" autoComplete="current-password" className={styles.input} value={deletePassword} onChange={(e) => setDeletePassword(e.target.value)} placeholder={t.oldPass} />}
             <button
               type="button"
               className={confirmAction === 'delete' ? styles.dangerBtn : styles.warnBtn} style={confirmAction === 'delete' ? { color: '#ff5b64', background: 'rgba(127,29,29,.22)', border: '1px solid rgba(248,113,113,.45)' } : undefined}
               disabled={
                 accountBusy ||
-                (confirmAction === 'delete' && deleteWord.trim() !== t.deleteConfirmWord)
+                (confirmAction === 'delete' && (deleteWord.trim() !== t.deleteConfirmWord || !deletePassword))
               }
               onClick={() => void (confirmAction === 'freeze' ? handleFreeze() : handleDelete())}
             >

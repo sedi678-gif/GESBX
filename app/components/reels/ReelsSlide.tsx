@@ -1,5 +1,6 @@
 "use client";
 
+import { useSettings } from '@/context/SettingsContext';
 import React, { useCallback, useEffect, useRef } from 'react';
 import PostActionIcon from '@/app/components/social/PostActionIcon';
 import type { ForYouFeedItem } from '@/app/lib/reelsForYou';
@@ -36,6 +37,8 @@ export default function ReelsSlide({
   onDelete,
   onWatchFlush,
 }: ReelsSlideProps) {
+  const { settings } = useSettings();
+  const autoPlay = settings?.account.autoPlayVideos !== false;
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const accumulatedMs = useRef(0);
   const playingSince = useRef<number | null>(null);
@@ -87,6 +90,7 @@ export default function ReelsSlide({
       wasActive.current = true;
       flushed.current = false;
       el.muted = !soundOn.current;
+      if (!autoPlay) { el.pause(); return; }
       const play = el.play();
       if (play) {
         void play
@@ -108,7 +112,7 @@ export default function ReelsSlide({
       wasActive.current = false;
       flushWatch();
     }
-  }, [active, flushWatch, markPlaying]);
+  }, [active, flushWatch, markPlaying, autoPlay]);
 
   const toggleSound = () => {
     const el = videoRef.current;
@@ -133,7 +137,7 @@ export default function ReelsSlide({
         preload="metadata"
         onPlaying={() => markPlaying(true)}
         onPause={() => markPlaying(false)}
-        onClick={toggleSound}
+        onClick={() => { if (!autoPlay && active && videoRef.current) { const el = videoRef.current; if (el.paused) void el.play().catch(() => undefined); else el.pause(); } else toggleSound(); }}
       />
       <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-black/20" />
       <div className="absolute right-3 top-3 z-20 flex items-center gap-2">

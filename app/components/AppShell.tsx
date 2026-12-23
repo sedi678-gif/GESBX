@@ -252,6 +252,10 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   }, [settings?.userId, settings?.appearance.theme]);
 
 
+  useEffect(() => {
+    document.documentElement.toggleAttribute('data-reduce-motion', settings?.appearance.reduceMotion === true);
+  }, [settings?.appearance.reduceMotion]);
+
   return (
     <div className="appViewport">
       {children}

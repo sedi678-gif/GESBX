@@ -11,17 +11,17 @@ import {
 import {
   bootstrapLanguage,
   persistAppLanguage,
-  readStoredLanguage,
   subscribeAppLanguage,
 } from '@/app/lib/appLanguage';
-import { AppLanguage, DEFAULT_SETTINGS, UserSettings } from '@/app/lib/settingsTypes';
+import { AppLanguage, DEFAULT_SETTINGS, UserSettings, SettingsPatch, applySettingsPatch } from '@/app/lib/settingsTypes';
 
 interface SettingsContextType {
   settings: UserSettings | null;
   language: AppLanguage;
   setLanguage: (lang: AppLanguage) => void;
-  updateSettings: (patch: Partial<Omit<UserSettings, 'userId'>>) => Promise<void>;
+  updateSettings: (patch: SettingsPatch) => Promise<void>;
   ready: boolean;
+  saveError: string;
 }
 
 const SettingsContext = createContext<SettingsContextType | undefined>(undefined);
@@ -42,14 +42,14 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
 
   const [settings, setSettings] = useState<UserSettings | null>(null);
   const [ready, setReady] = useState(false);
+  const [saveError, setSaveError] = useState('');
 
   useLayoutEffect(() => {
     const lang = bootstrapLanguage();
     persistAppLanguage(lang);
-    const cached =
-      (resolvedId ? getCachedSettings(resolvedId) : null) || getCachedSettings('guest');
+    const cached = getCachedSettings(resolvedId || 'guest');
     const base = cached || DEFAULT_SETTINGS(resolvedId || 'guest');
-    setSettings(withLanguage(base, lang));
+    setSettings(resolvedId && cached ? base : withLanguage(base, lang));
   }, [resolvedId]);
 
   useEffect(() => {
@@ -75,49 +75,48 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
       return;
     }
 
+    setReady(false);
     const cached = getCachedSettings(resolvedId);
     if (cached) {
-      setSettings(withLanguage(cached, lang));
+      setSettings(cached);
       setReady(true);
     }
 
     const unsub = listenUserSettings(resolvedId, (remote) => {
-      const keep = readStoredLanguage() || lang || remote.language;
-      setSettings(withLanguage(remote, keep));
+      setSettings(remote);
       setReady(true);
-      persistAppLanguage(keep);
-      if (remote.language !== keep) {
-        void saveUserSettings(resolvedId, { language: keep });
-      }
-    });
+      persistAppLanguage(remote.language);
+    }, () => { setReady(true); setSaveError('Ayarları serverdən yükləmək mümkün olmadı.'); });
 
     return unsub;
   }, [resolvedId]);
 
   const updateSettings = useCallback(
-    async (patch: Partial<Omit<UserSettings, 'userId'>>) => {
+    async (patch: SettingsPatch) => {
       const effectiveId = resolvedId || 'guest';
-      if (patch.language) {
-        persistAppLanguage(patch.language);
-      }
-      setSettings((prev) => {
-        const base = prev || getCachedSettings(effectiveId) || DEFAULT_SETTINGS(effectiveId);
-        const next = { ...base, ...patch, updatedAt: Date.now() } as UserSettings;
-        if (typeof window !== 'undefined') {
-          localStorage.setItem(`gesbx_user_settings_v1_${effectiveId}`, JSON.stringify(next));
+      setSaveError('');
+      if (resolvedId) {
+        try {
+          await saveUserSettings(resolvedId, patch);
+          setSettings(prev => prev?.userId === resolvedId ? applySettingsPatch(prev, patch) : prev);
+          if (patch.language) persistAppLanguage(patch.language);
+        } catch {
+          setSaveError('Ayar saxlanılmadı. İnternet bağlantısını yoxlayıb yenidən cəhd edin.');
         }
+        return;
+      }
+      if (patch.language) persistAppLanguage(patch.language);
+      setSettings((prev) => {
+        const next = applySettingsPatch(prev?.userId === effectiveId ? prev : DEFAULT_SETTINGS(effectiveId), patch);
+        try { localStorage.setItem(`gesbx_user_settings_v1_${effectiveId}`, JSON.stringify(next)); } catch { /* storage unavailable */ }
         return next;
       });
-
-      if (!resolvedId) return;
-      void saveUserSettings(resolvedId, patch);
     },
     [resolvedId]
   );
 
   const setLanguage = useCallback(
     (lang: AppLanguage) => {
-      persistAppLanguage(lang);
       void updateSettings({ language: lang });
     },
     [updateSettings]
@@ -126,7 +125,7 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
   const language = settings?.language ?? 'az';
 
   return (
-    <SettingsContext.Provider value={{ settings, language, setLanguage, updateSettings, ready }}>
+    <SettingsContext.Provider value={{ settings, language, setLanguage, updateSettings, ready, saveError }}>
       {children}
     </SettingsContext.Provider>
   );

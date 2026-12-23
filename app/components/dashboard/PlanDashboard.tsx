@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useAppConfirm } from '@/context/AppConfirmContext';
 import { useUser } from '@/context/UserContext';
 import AppBottomNav from '@/app/components/AppBottomNav';
 import AppLink from '@/app/components/AppLink';
@@ -60,6 +61,7 @@ const NAV_ICONS: { id: StudioTab; icon: ReactNode }[] = [
 export default function PlanDashboard() {
   const { userId, manat, playerProfile } = useUser();
   const t = useAppStrings();
+  const confirmAction = useAppConfirm();
   const data = useChannelStudio(userId);
   const plan = useMemo(
     () => normalizeUserPlanState(playerProfile as unknown as Record<string, unknown> | null),
@@ -78,6 +80,7 @@ export default function PlanDashboard() {
     if (status === 'already') setNotice('Sən artıq Creatorsan. Creator panelin aktivdir.');
   }, []);
 
+  const vipActiveNow = plan.isVipLifetime || (plan.userPlan === 'VIP_PRO' && plan.creatorPanelExpiresAt > Date.now());
   const analyticsOpen = canViewAnalytics(plan);
   const creatorAccess = hasActiveCreatorAccess(plan);
   const showAds = shouldShowAds(plan);
@@ -113,6 +116,7 @@ export default function PlanDashboard() {
   };
 
   const chooseVipCreator = async () => {
+    if (busy || !await confirmAction('Balansınızdan 30 AZN çıxılacaq. Creator alətləri və reklamsız istifadə 30 gün, mağaza VIP Pass isə 180 gün aktiv olacaq.', { title: 'VIP Creator', confirmLabel: '30 AZN ödə' })) return;
     const ok = await run(
       () => purchaseVipProPlan(userId),
       'VIP Creator paneli aktivləşdirildi. 30 AZN balansınızdan çıxıldı.',
@@ -135,8 +139,8 @@ export default function PlanDashboard() {
       return;
     }
     if (standardActive) {
-      setNotice('Siz artıq Adi Creatorsunuz. Adi Creator paneliniz aktivdir.');
-      setCreatorChoiceOpen(false);
+      setNotice('Adi Creator paneliniz aktivdir. VIP paketinə keçə bilərsiniz.');
+      setTab('earn');
       return;
     }
     setCreatorChoiceOpen(true);
@@ -287,10 +291,11 @@ export default function PlanDashboard() {
               <article className={`${styles.card} ${styles.span2}`}>
                 <div className={styles.cardHead}>
                   <h2 className={styles.cardTitle}>{t.studio.earnTitle}</h2>
-                  <p className={styles.cardMeta}>{USER_PLAN_LABELS[plan.userPlan]}</p>
+                  <p className={styles.cardMeta}>{USER_PLAN_LABELS[vipActiveNow ? 'VIP_PRO' : 'FREE']}</p>
                 </div>
                 {error ? <p className={styles.error}>{error}</p> : null}
                 <p className={styles.empty}>{showAds ? t.studio.adsHint : t.studio.vipHint}</p>
+                <p className={styles.cardMeta}>Mağaza VIP Pass və Creator alətlərinin müddətləri ayrıdır.</p>
                 <ul className={styles.earnList}>
                   <li>{t.studio.planFree}</li>
                   <li>{t.studio.planPro}</li>
@@ -300,7 +305,7 @@ export default function PlanDashboard() {
                   <p className={styles.empty} style={{ marginTop: 12 }}>
                     {plan.isVipLifetime
                       ? `${t.studio.toolsOpen} ${manat.toLocaleString('az-AZ')} ₼`
-                      : plan.userPlan === 'VIP_PRO'
+                      : vipActiveNow
                         ? `${t.studio.creatorActiveUntil} ${new Date(plan.creatorPanelExpiresAt).toLocaleString('az-AZ', { timeZone: 'Asia/Baku' })}`
                         : 'Adi Creator paneli pulsuz və aktivdir.'}
                   </p>
@@ -310,9 +315,9 @@ export default function PlanDashboard() {
                     type="button"
                     className={styles.buyBtn}
                     disabled={busy}
-                    onClick={() => void run(() => purchaseVipProPlan(userId), 'VIP Creator paneli aktivləşdirildi. 30 AZN balansınızdan çıxıldı.')}
+                    onClick={() => void chooseVipCreator()}
                   >
-                    {busy ? t.studio.wait : `${VIP_PRO_PRICE_AZN} ${t.studio.buyVip}`}
+                    {busy ? t.studio.wait : vipActiveNow ? '30 AZN — VIP müddətini uzat' : `${VIP_PRO_PRICE_AZN} ${t.studio.buyVip}`}
                   </button>
                 ) : null}
                 <button

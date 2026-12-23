@@ -34,6 +34,24 @@ service cloud.firestore {
         && get(/databases/$(database)/documents/users/$(profileId)).data.firebaseUid == request.auth.uid;
     }
 
+    function profileAvailable(profileId) {
+      let path = /databases/$(database)/documents/users/$(profileId);
+      return exists(path) && get(path).data.get('frozen', false) != true && get(path).data.get('banned', false) != true;
+    }
+
+    function publicReadReceiptAllowed(profileId) {
+      let path = /databases/$(database)/documents/user_settings/$(profileId);
+      return !exists(path) || get(path).data.get('account', {}).get('readReceipts', true) == true;
+    }
+
+    function messagePrivacyAllows(senderId, recipientId) {
+      let settingsPath = /databases/$(database)/documents/user_settings/$(recipientId);
+      let mode = exists(settingsPath) ? get(settingsPath).data.get('privacy', {}).get('allowMessagesFrom', 'everyone') : 'everyone';
+      return profileAvailable(senderId) && profileAvailable(recipientId)
+        && (mode == 'everyone' || (mode == 'followers'
+          && exists(/databases/$(database)/documents/follows/$(senderId + '_' + recipientId))));
+    }
+
     function canAccessPrivateChat(data) {
       return isSignedIn()
         && data.participants is list
@@ -2890,8 +2908,41 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    function validNotificationSettings(d) {
+      return d is map && d.keys().hasOnly(['messages','likes','followers','alliance','marketing'])
+        && d.get('messages', true) is bool && d.get('likes', true) is bool
+        && d.get('followers', true) is bool && d.get('alliance', true) is bool && d.get('marketing', false) is bool;
+    }
+    function validPrivacySettings(d) {
+      return d is map && d.keys().hasOnly(['profilePublic','showOnlineStatus','showActivity','allowMessagesFrom'])
+        && d.get('profilePublic', true) is bool && d.get('showOnlineStatus', true) is bool
+        && d.get('showActivity', true) is bool && d.get('allowMessagesFrom', 'everyone') in ['everyone','followers','none'];
+    }
+    function validAppearanceSettings(d) {
+      return d is map && d.keys().hasOnly(['theme','reduceMotion'])
+        && d.get('theme','dark') in ['dark','light','system'] && d.get('reduceMotion',false) is bool;
+    }
+    function validAccountSettings(d) {
+      return d is map && d.keys().hasOnly(['readReceipts','autoPlayVideos'])
+        && d.get('readReceipts',true) is bool && d.get('autoPlayVideos',true) is bool;
+    }
+
+    match /user_message_reads/{userId}/chats/{chatId} {
+      allow read: if ownsProfileId(userId);
+      allow write: if false;
+    }
+
     match /user_settings/{userId} {
-      allow read, create, update, delete: if ownsProfileId(userId);
+      allow read, delete: if ownsProfileId(userId);
+      allow create, update: if ownsProfileId(userId)
+        && request.resource.data.userId == userId
+        && request.resource.data.updatedAt is int
+        && request.resource.data.keys().hasOnly(['userId', 'updatedAt', 'language', 'notifications', 'privacy', 'appearance', 'account'])
+        && request.resource.data.get('language', 'az') in ['az', 'en', 'ru', 'tr']
+        && validNotificationSettings(request.resource.data.get('notifications', {}))
+        && validPrivacySettings(request.resource.data.get('privacy', {}))
+        && validAppearanceSettings(request.resource.data.get('appearance', {}))
+        && validAccountSettings(request.resource.data.get('account', {}));
     }
 
     match /counters/{counterId} {
@@ -2938,6 +2989,7 @@ service cloud.firestore {
         && ownsProfileId(request.resource.data.senderId)
         && request.resource.data.recipientId is string
         && request.resource.data.senderId != request.resource.data.recipientId
+        && messagePrivacyAllows(request.resource.data.senderId, request.resource.data.recipientId)
         && chatContainsProfile(request.resource.data.chatId, request.resource.data.senderId)
         && chatContainsProfile(request.resource.data.chatId, request.resource.data.recipientId)
         && request.resource.data.type in ['text', 'audio', 'call', 'image', 'video', 'file', 'location']
@@ -2968,6 +3020,7 @@ service cloud.firestore {
           ) || (
             ownsProfileId(resource.data.recipientId)
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['deliveredAt', 'readAt'])
+            && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['readAt']) || publicReadReceiptAllowed(resource.data.recipientId))
             && (!('deliveredAt' in request.resource.data) || request.resource.data.deliveredAt is int)
             && (!('readAt' in request.resource.data) || request.resource.data.readAt is int)
             && (!('readAt' in request.resource.data) || ('deliveredAt' in request.resource.data))

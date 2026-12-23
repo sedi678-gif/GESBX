@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from 'react';
+import { useSettings } from '@/context/SettingsContext';
 import { useAppConfirm } from '@/context/AppConfirmContext';
 import dynamic from 'next/dynamic';
 import { Capacitor, registerPlugin } from '@capacitor/core';
@@ -109,6 +110,8 @@ const AZ_REGIONS = [
 
 export default function ExplorePageClient() {
   const confirmAction = useAppConfirm();
+  const { settings } = useSettings();
+  const autoPlay = settings?.account.autoPlayVideos !== false;
   const { userId, user } = useUser();
   const t = useAppStrings();
   const myId = userId;
@@ -336,10 +339,11 @@ export default function ExplorePageClient() {
     if (!video) return;
     video.muted = !soundEnabled;
     video.defaultMuted = !soundEnabled;
+    if (!autoPlay) { video.pause(); return; }
     if (video.paused) {
       void video.play().catch((error) => console.warn('[Explore] autoplay blocked:', error));
     }
-  }, [media?.id, soundEnabled]);
+  }, [media?.id, soundEnabled, autoPlay]);
   const currentUserId = current?.userId;
   const mediaId = media?.id;
 
@@ -706,7 +710,7 @@ export default function ExplorePageClient() {
                   src={media.mediaUrl}
                   poster={media.thumbnailUrl}
                   className={styles.mediaFullPremium}
-                  autoPlay
+                  autoPlay={autoPlay}
                   preload="metadata"
                   loop
                   muted={!soundEnabled}

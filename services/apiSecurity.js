@@ -292,6 +292,7 @@ async function verifySecureRequest(req, action, payload, {
   await enforceClientRateLimits(decoded.uid, installationId, getClientIp(req), action, uidLimit);
   return {
     uid: decoded.uid,
+    authTime: Number(decoded.auth_time) || 0,
     email: String(decoded.email || '').trim().toLowerCase(),
     emailVerified: decoded.email_verified === true,
     appId: appCheck.appId,
