@@ -8585,26 +8585,6 @@
   pointer-events: none !important;
 }
 
-
-/* Clear, compact call-type glyph beside each call-history status. */
-.msgHubPage .msgCallsPane .msgCallTypeIcon {
-  display: inline-flex !important;
-  width: 16px !important;
-  height: 16px !important;
-  margin-right: 3px !important;
-  vertical-align: -3px !important;
-  align-items: center !important;
-  justify-content: center !important;
-  color: #a5b4fc !important;
-}
-
-.msgHubPage .msgCallsPane .msgCallTypeIcon svg {
-  width: 15px !important;
-  height: 15px !important;
-  stroke: currentColor !important;
-  stroke-width: 2 !important;
-}
-
 /* Call history rows: remove dark cards and separate entries with a simple line. */
 .msgHubPage .msgCallsPane .msgCallRow {
   margin: 0 !important;
