@@ -2064,10 +2064,10 @@ export default function MessagesPageClient() {
               )}
             </div>
             <div className={styles.headerActions}>
-              <button type="button" className={`${styles.msgHubIconBtn} ${styles.msgHubIconBtnAccent} ${styles.msgCallActionBtn}`} onClick={() => void handleStartCall('voice')} aria-label={t.messages.voiceCall} title={t.messages.voiceCall}>
+              <button type="button" className={`${styles.msgHubIconBtn} ${styles.msgHubIconBtnAccent}`} onClick={() => void handleStartCall('voice')} aria-label={t.messages.voiceCall} title={t.messages.voiceCall}>
                 <IconPhone />
               </button>
-              <button type="button" className={`${styles.msgHubIconBtn} ${styles.msgHubIconBtnAccent} ${styles.msgCallActionBtn}`} onClick={() => void handleStartCall('video')} aria-label={t.messages.videoCall} title={t.messages.videoCall}>
+              <button type="button" className={`${styles.msgHubIconBtn} ${styles.msgHubIconBtnAccent}`} onClick={() => void handleStartCall('video')} aria-label={t.messages.videoCall} title={t.messages.videoCall}>
                 <IconVideo />
               </button>
               <button type="button" className={styles.msgHubIconBtn} onClick={() => setShowActions(true)} aria-label="Daha çox">
