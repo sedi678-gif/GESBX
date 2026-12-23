@@ -1188,3 +1188,165 @@
   .categoryCard::after,
   .categoryVipMedallion { animation: none; }
 }
+
+
+/* GESBX VIP premium visual refresh — styling only */
+.vipBanner {
+  min-height: 88px;
+  padding: 17px 112px 17px 76px;
+  gap: 5px 7px;
+  border: 1px solid rgba(167, 139, 250, 0.38);
+  border-radius: 20px;
+  color: #e8eaff;
+  background:
+    radial-gradient(ellipse at 90% 48%, rgba(251, 191, 36, 0.16), transparent 27%),
+    radial-gradient(ellipse at 12% 0%, rgba(59, 130, 246, 0.28), transparent 48%),
+    linear-gradient(120deg, rgba(20, 35, 82, 0.98), rgba(47, 35, 103, 0.96) 58%, rgba(19, 24, 51, 0.98));
+  box-shadow: 0 14px 34px rgba(3, 7, 18, 0.28), inset 0 1px 0 rgba(255,255,255,.12);
+  font-family: inherit;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.vipBanner::before {
+  width: 44px;
+  height: 44px;
+  border: 1px solid rgba(255, 224, 145, .58);
+  border-radius: 15px;
+  color: #ffe6a3;
+  background: linear-gradient(145deg, rgba(251,191,36,.25), rgba(99,102,241,.3));
+  box-shadow: 0 0 22px rgba(251,191,36,.16), inset 0 1px 0 rgba(255,255,255,.2);
+  font-size: 27px;
+}
+.vipBanner > strong {
+  color: #fff3c4;
+  font-family: inherit;
+  font-size: 16px;
+  font-weight: 900;
+  letter-spacing: -.025em;
+  line-height: 1.2;
+}
+.vipBanner > span {
+  color: #cbd5ff;
+  font-size: 12px;
+  font-weight: 550;
+}
+.vipProductCard {
+  border-color: rgba(129, 140, 248, .24);
+  border-radius: 20px;
+  background: linear-gradient(155deg, rgba(24, 35, 73, .98), rgba(8, 13, 29, .98) 76%);
+  box-shadow: 0 14px 30px rgba(0,0,0,.24), inset 0 1px 0 rgba(255,255,255,.06);
+}
+.vipProductCard:hover {
+  border-color: rgba(167, 139, 250, .52);
+  box-shadow: 0 18px 36px rgba(0,0,0,.3), 0 0 24px rgba(99,102,241,.13);
+}
+.vipProductCard .vipPassShowcase {
+  min-width: 0;
+  width: min(100%, 250px);
+  min-height: 132px;
+  gap: 7px;
+  padding: 15px 18px;
+  border-width: 1px;
+  border-radius: 16px;
+  color: #fff3c4;
+  background:
+    radial-gradient(circle at 50% 0%, rgba(255,255,255,.18), transparent 52%),
+    linear-gradient(145deg, rgba(59, 43, 18, .92), rgba(20, 25, 49, .96) 72%);
+  box-shadow: 0 12px 28px rgba(0,0,0,.34), inset 0 0 0 1px rgba(255,255,255,.08);
+  animation: none;
+}
+.vipProductCard .vipPassShowcase::before {
+  inset: 7px;
+  border-radius: 10px;
+  border-color: rgba(255, 226, 149, .34);
+}
+.vipProductCard .vipPassShowcase::after {
+  opacity: .55;
+  background: linear-gradient(115deg, transparent 25%, rgba(255,255,255,.1) 48%, transparent 68%);
+}
+.vipProductCard .vipPassOrnament {
+  width: 112px;
+  height: 34px;
+  border: 1px solid rgba(255, 230, 166, .58);
+  border-radius: 10px;
+  color: #fff4d1;
+  background: linear-gradient(110deg, rgba(255,255,255,.18), rgba(255,255,255,.035));
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 900;
+  letter-spacing: .2em;
+  text-shadow: 0 1px 4px rgba(0,0,0,.6);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.18);
+}
+.vipProductCard .vipPassShowcase strong {
+  color: #fff5d6;
+  font-family: inherit;
+  font-size: 19px;
+  font-weight: 950;
+  letter-spacing: .045em;
+  line-height: 1.1;
+  text-shadow: 0 2px 8px rgba(0,0,0,.45);
+}
+.vipProductCard .vipPassShowcase > span:last-child {
+  color: #f6d990;
+  font-size: 8px;
+  font-weight: 850;
+  letter-spacing: .18em;
+  text-shadow: none;
+}
+.vipProductCard .vipPassPlatinum {
+  border-color: rgba(186, 230, 253, .72);
+  color: #e8f7ff;
+  background:
+    radial-gradient(circle at 50% 0%, rgba(255,255,255,.22), transparent 54%),
+    linear-gradient(145deg, rgba(42, 67, 91, .94), rgba(29, 34, 76, .97) 72%);
+  box-shadow: 0 12px 28px rgba(0,0,0,.34), inset 0 0 0 1px rgba(224,242,254,.12), 0 0 22px rgba(56,189,248,.12);
+}
+.vipProductCard .vipPassPlatinum::before {
+  border-color: rgba(191, 240, 255, .38);
+}
+.vipProductCard .vipPassPlatinum .vipPassOrnament {
+  border-color: rgba(219, 242, 255, .65);
+  color: #f0f9ff;
+}
+.vipProductCard .vipPassPlatinum strong {
+  color: #f0f9ff;
+}
+.vipProductCard .vipPassPlatinum > span:last-child {
+  color: #bae6fd;
+}
+.vipProductCard .productName {
+  color: #f8faff;
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 900;
+  letter-spacing: -.015em;
+}
+.vipProductCard .productDesc {
+  color: #b5c1dc;
+  font-size: 12px;
+  line-height: 1.6;
+}
+.vipProductCard .productPrice {
+  color: #ffe4a3;
+  font-size: 15px;
+  font-weight: 950;
+}
+.vipProductCard .buyBtn {
+  border: 1px solid rgba(167, 139, 250, .45);
+  border-radius: 12px;
+  color: #fff;
+  background: linear-gradient(110deg, #3b82f6 0%, #6366f1 52%, #9333ea 100%);
+  box-shadow: 0 5px 16px rgba(99,102,241,.2);
+  font-size: 12px;
+  font-weight: 900;
+}
+@media (max-width: 480px) {
+  .vipBanner {
+    min-height: 82px;
+    padding: 14px 16px 14px 68px;
+  }
+  .vipBanner > strong { font-size: 15px; }
+  .vipBanner > span { font-size: 11px; }
+  .vipProductCard .vipPassShowcase { min-height: 124px; }
+}
