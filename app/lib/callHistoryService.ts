@@ -43,12 +43,18 @@ function toCallHistoryItem(data: RawCallRecord, documentId: string, profileKey: 
     ? String(data.calleeName || data.recipientName || data.peerName || 'İstifadəçi')
     : String(data.callerName || data.senderName || data.peerName || 'İstifadəçi');
   const createdAt = timestamp(data.createdAt ?? data.startedAt ?? data.startTime ?? data.timestamp);
+  // Keep the original call medium from both session records and legacy call messages.
+  const rawCallType = String(data.callType ?? data.call_type ?? data.mediaType ?? data.mode ?? '').trim().toLowerCase();
+  const callType: CallHistoryItem['callType'] =
+    rawCallType === 'video' || rawCallType === 'video-call' || rawCallType === 'videocall'
+      ? 'video'
+      : 'voice';
   return {
     documentId,
-    callId: String(data.callId || (isMessage ? documentId : documentId)),
+    callId: String(data.callId || documentId),
     peerId,
     peerName,
-    callType: data.callType === 'video' ? 'video' : 'voice',
+    callType,
     direction,
     status: String(data.status || data.callStatus || 'ended'),
     createdAt,
