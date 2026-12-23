@@ -57,14 +57,16 @@ import profileStyles from '@/app/components/profile/profile.module.css';
 import { collection, doc, getDoc, getDocs, onSnapshot, query, setDoc, where } from 'firebase/firestore';
 import { auth, db } from '@/firebase';
 import { setProPanelActive } from '@/app/lib/userPlan';
-import { callSecureApi, getFirebaseInstallationId } from '@/app/lib/secureFunctions';
+import { callSecureApi, getFirebaseInstallationId, createSecureOperationId } from '@/app/lib/secureFunctions';
 import GoogleAdButton from '@/app/components/alliance/GoogleAdButton';
 import {
   activateDiscoverBoost,
+  type DiscoverBoost,
+  type DiscoverBoostOption,
   fetchDiscoverBoostOptions,
   DISCOVER_BOOST_OPTIONS,
   isDiscoverBoostActive,
-  listenUserDiscoverBoost,
+  listenUserDiscoverBoosts,
 } from '@/app/lib/discoverBoost';
 
 interface GiftItem {
@@ -88,6 +90,7 @@ interface PostItem {
   isSaved: boolean;
   receivedGifts: GiftItem[];
   createdAt: number;
+  expiresAt: number;
 }
 
 interface Stats {
@@ -785,12 +788,19 @@ function ProfilePageContent() {
   const [showAllianceModal, setShowAllianceModal] = useState(false);
   const [showRankModal, setShowRankModal] = useState(false);
   const [showGiftsModal, setShowGiftsModal] = useState(false);
-  const [discoverBoostUntil, setDiscoverBoostUntil] = useState(0);
+  const [boostRecords, setBoostRecords] = useState<DiscoverBoost[]>([]);
+  const discoverBoostUntil = Math.max(0, ...boostRecords.filter(boost => boost.userId === userId).map(boost => boost.until));
   const [showBoostOptions, setShowBoostOptions] = useState(false);
   const boostOptionsScrollRef = useRef<HTMLDivElement>(null);
   const [buyingDiscoverBoost, setBuyingDiscoverBoost] = useState(false);
-  const [discoverBoostOptions, setDiscoverBoostOptions] = useState(DISCOVER_BOOST_OPTIONS);
+  const boostPurchaseLock = useRef(false);
+  const [pendingBoost, setPendingBoost] = useState<{ userId: string; postId: string; durationMs: number; cost: number; operationId: string } | null>(null);
+  const [selectedBoostPostId, setSelectedBoostPostId] = useState('');
+  const [discoverBoostOptions, setDiscoverBoostOptions] = useState<DiscoverBoostOption[]>([]);
   const [discoverBoostOptionsLoaded, setDiscoverBoostOptionsLoaded] = useState(false);
+  const [discoverBoostOptionsError, setDiscoverBoostOptionsError] = useState('');
+  const [boostPurchaseError, setBoostPurchaseError] = useState('');
+  const [boostRetry, setBoostRetry] = useState(0);
   const [discoverBoostXpModeEnabled, setDiscoverBoostXpModeEnabled] = useState(false);
   const [selectedDiscoverBoostDuration, setSelectedDiscoverBoostDuration] = useState<number>(
     DISCOVER_BOOST_OPTIONS[0].durationMs,
@@ -799,37 +809,49 @@ function ProfilePageContent() {
     (option) => option.durationMs === selectedDiscoverBoostDuration,
   ) ?? discoverBoostOptions[0] ?? DISCOVER_BOOST_OPTIONS[0];
   const [boostNow, setBoostNow] = useState(() => Date.now());
+  const activeBoost = isDiscoverBoostActive(discoverBoostUntil, boostNow);
+  const eligibleBoostVideos = posts.filter(post => post.userId === userId && post.mediaType === 'video'
+    && post.moderationStatus === 'approved' && post.mediaUrl && post.expiresAt > Math.max(boostNow, Date.now()));
+  const selectedBoostVideo = eligibleBoostVideos.find(post => post.id === selectedBoostPostId);
+  const selectedBoostUntil = Math.max(0, ...boostRecords.filter(boost => boost.userId === userId && boost.postId === selectedBoostPostId).map(boost => boost.until));
+  const selectedVideoTooShort = !!selectedBoostVideo && selectedBoostVideo.expiresAt <= Math.max(Date.now(), selectedBoostUntil) + selectedDiscoverBoostOption.durationMs;
+  const retryPendingBoost = pendingBoost?.userId === userId ? pendingBoost : null;
 
   useEffect(() => {
-    if (!/^\d{1,20}$/.test(userId)) {
-      setDiscoverBoostOptions(DISCOVER_BOOST_OPTIONS);
+    setSelectedBoostPostId('');
+    setBoostPurchaseError('');
+    try {
+      const pending = JSON.parse(localStorage.getItem('gespix_pending_boost_' + userId) || 'null');
+      if (pending?.userId === userId && typeof pending.postId === 'string' && typeof pending.operationId === 'string' && Number.isSafeInteger(pending.durationMs) && Number.isSafeInteger(pending.cost)) {
+        setPendingBoost(pending);
+        setSelectedBoostPostId(pending.postId);
+        return;
+      }
+    } catch { /* storage unavailable; keep the in-memory retry */ }
+    setPendingBoost(null);
+  }, [userId]);
+
+  useEffect(() => {
+    if (!showBoostOptions || !authReady || !/^\d{1,20}$/.test(userId)) {
       setDiscoverBoostOptionsLoaded(false);
-      setDiscoverBoostXpModeEnabled(false);
+      setDiscoverBoostOptions([]);
       return;
     }
     let cancelled = false;
     setDiscoverBoostOptionsLoaded(false);
-    setDiscoverBoostXpModeEnabled(false);
+    setDiscoverBoostOptionsError('');
+    setDiscoverBoostOptions([]);
     void fetchDiscoverBoostOptions(userId).then((result) => {
       if (cancelled) return;
-      const options = Array.isArray(result.options) && result.options.length > 0
-        ? result.options
-        : DISCOVER_BOOST_OPTIONS;
-      setDiscoverBoostOptions(options);
+      setDiscoverBoostOptions(result.options);
       setDiscoverBoostOptionsLoaded(true);
       setDiscoverBoostXpModeEnabled(result.xpModeEnabled === true);
-      setSelectedDiscoverBoostDuration((current) => (
-        options.some((option) => option.durationMs === current) ? current : options[0].durationMs
-      ));
+      setSelectedDiscoverBoostDuration(current => result.options.some(option => option.durationMs === current) ? current : result.options[0].durationMs);
     }).catch((error) => {
-      if (!cancelled) {
-        setDiscoverBoostOptionsLoaded(false);
-        setDiscoverBoostXpModeEnabled(false);
-        console.warn('[Discover boost] Firebase options unavailable; purchase is disabled until server pricing loads.', error);
-      }
+      if (!cancelled) setDiscoverBoostOptionsError(error instanceof Error ? error.message : 'Boost qiymətləri yüklənmədi.');
     });
     return () => { cancelled = true; };
-  }, [userId]);
+  }, [userId, authReady, showBoostOptions, boostRetry, playerProfile?.proPanelActive, playerProfile?.userPlan, playerProfile?.hasVipPass, playerProfile?.isVipLifetime, playerProfile?.creatorPanelExpiresAt, playerProfile?.cosmetics?.vip?.expiresAt]);
   const [showWalletModal, setShowWalletModal] = useState(false);
   const [accountEmail, setAccountEmail] = useState('');
   const [accountPassword, setAccountPassword] = useState('');
@@ -876,9 +898,10 @@ function ProfilePageContent() {
   }, [currentUser.id]);
 
   useEffect(() => {
-    if (!currentUser.id) return;
-    return listenUserDiscoverBoost(currentUser.id, setDiscoverBoostUntil);
-  }, [currentUser.id]);
+    setBoostRecords([]);
+    if (!authReady || !userId) return;
+    return listenUserDiscoverBoosts(userId, records => { setBoostRecords(records); setBoostNow(Date.now()); }, () => setBoostPurchaseError('Aktiv Boost məlumatı yüklənmədi.'));
+  }, [userId, authReady]);
 
   useEffect(() => {
     if (!showWalletModal) return;
@@ -1027,10 +1050,17 @@ function ProfilePageContent() {
   };
 
   useEffect(() => {
-    if (!isDiscoverBoostActive(discoverBoostUntil)) return;
-    const timer = window.setInterval(() => setBoostNow(Date.now()), 1000);
-    return () => window.clearInterval(timer);
-  }, [discoverBoostUntil]);
+    let timer: number | undefined;
+    const tick = () => {
+      const now = Date.now();
+      setBoostNow(now);
+      if (timer !== undefined) window.clearTimeout(timer);
+      if (discoverBoostUntil > now) timer = window.setTimeout(tick, Math.min(1000, discoverBoostUntil - now + 20));
+    };
+    tick();
+    document.addEventListener('visibilitychange', tick);
+    return () => { if (timer !== undefined) window.clearTimeout(timer); document.removeEventListener('visibilitychange', tick); };
+  }, [discoverBoostUntil, showBoostOptions]);
 
   const [showProfileComments, setShowProfileComments] = useState(false);
   const [isUploadModalOpen, setIsUploadModalOpen] = useState(false);
@@ -1090,6 +1120,7 @@ function ProfilePageContent() {
           isSaved: false,
           receivedGifts: [],
           createdAt: p.createdAt,
+          expiresAt: p.expiresAt,
         })));
       },
       (error) => {
@@ -1493,7 +1524,7 @@ function ProfilePageContent() {
               variant="bolt"
               label="Videonu Kəşf etə çıxart"
               className={isDiscoverBoostActive(discoverBoostUntil, boostNow) ? profileStyles.profileAdBoltOn : undefined}
-              onClick={() => setShowBoostOptions(true)}
+              onClick={() => { setBoostNow(Date.now()); if (!retryPendingBoost) setSelectedBoostPostId(''); setShowBoostOptions(true); }}
             />
             {isDiscoverBoostActive(discoverBoostUntil, boostNow) ? (
               <span className={profileStyles.profileAdBoltTimer}>
@@ -2047,7 +2078,25 @@ function ProfilePageContent() {
               <h2 id="discover-boost-title" style={{ margin: 0, fontSize: 19 }}>Videonu Kəşf etə çıxart</h2>
               <button type="button" onClick={() => setShowBoostOptions(false)} disabled={buyingDiscoverBoost} aria-label="Bağla" style={{ color: '#e5e7eb', background: 'transparent', border: 0, fontSize: 20, cursor: 'pointer' }}>✕</button>
             </div>
-            <p style={{ margin: 0, color: '#9ca3af', fontSize: 13 }}>Boost seçilmiş videonu Kəşf et bölməsində önə çıxarır.</p>
+            <p style={{ margin: 0, color: '#9ca3af', fontSize: 13 }}>Boost yalnız seçdiyin videonu Kəşf et bölməsində önə çıxarır.</p>
+            <label style={{ display: 'grid', gap: 6, color: '#e5e7eb', fontSize: 13 }}>
+              Önə çıxarılacaq video
+              <select value={selectedBoostPostId} onChange={(event) => setSelectedBoostPostId(event.target.value)}
+                disabled={buyingDiscoverBoost || !!retryPendingBoost}
+                style={{ width: '100%', padding: 12, borderRadius: 10, color: '#f8fafc', background: '#1f2937', border: '1px solid #4b5563' }}>
+                <option value="">{postsLoading ? 'Videolar yüklənir…' : 'Video seç'}</option>
+                {eligibleBoostVideos.map((post, index) => <option key={post.id} value={post.id}>{post.title.trim().slice(0, 60) || 'Video ' + (index + 1)} · {new Date(post.createdAt).toLocaleString('az-AZ')}{boostRecords.some(boost => boost.postId === post.id && boost.until > boostNow) ? ' · Aktiv Boost' : ''}</option>)}
+              </select>
+            </label>
+            {selectedBoostVideo && <video key={selectedBoostVideo.id} src={selectedBoostVideo.mediaUrl} muted playsInline controls preload="metadata" style={{ width: '100%', maxHeight: 150, borderRadius: 8, background: '#030712' }} />}
+            {!postsLoading && !eligibleBoostVideos.length && <p style={{ margin: 0, fontSize: 13, color: '#fbbf24' }}>Boost üçün təsdiqlənmiş, aktiv video yoxdur.</p>}
+            {activeBoost && <p style={{ margin: 0, fontSize: 13, color: '#c4b5fd' }}>Aktiv Boost: {boostRecords.filter(boost => boost.userId === userId && boost.until > boostNow).length} · Ən uzun qalan müddət: {Math.ceil((discoverBoostUntil - boostNow) / 1000)} saniyə</p>}
+            {selectedBoostUntil > boostNow && <p style={{ margin: 0, fontSize: 13, color: '#c4b5fd' }}>Bu videonun qalan müddəti: {Math.ceil((selectedBoostUntil - boostNow) / 1000)} saniyə. Yeni müddət onun üzərinə əlavə ediləcək.</p>}
+            {discoverBoostOptionsError && <div role="alert" style={{ fontSize: 13, color: '#fbbf24' }}>{discoverBoostOptionsError} <button type="button" onClick={() => setBoostRetry(v => v + 1)}>Yenilə</button></div>}
+            {!discoverBoostOptionsLoaded && !discoverBoostOptionsError && <p style={{ margin: 0, fontSize: 13 }}>Server qiymətləri yüklənir…</p>}
+            {discoverBoostOptionsLoaded && !discoverBoostXpModeEnabled && <p style={{ margin: 0, fontSize: 13, color: '#fbbf24' }}>XP rejimini aktiv et.</p>}
+            {selectedVideoTooShort && <p style={{ margin: 0, fontSize: 13, color: '#fbbf24' }}>Bu videonun paylaşım müddəti seçilmiş Boost üçün kifayət etmir.</p>}
+            {boostPurchaseError && <p role="alert" style={{ margin: 0, fontSize: 13, color: '#fbbf24' }}>{boostPurchaseError}</p>}
             <button type="button" disabled style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 6, textAlign: 'left', padding: '10px 12px', borderRadius: 10, border: '1px solid #8b5cf6', background: 'rgba(124,58,237,.22)', color: '#f8fafc', cursor: 'not-allowed' }}>
               <strong style={{ display: 'block' }}>▶ Reklama bax · 2 dəqiqə</strong>
               <span style={{ display: 'block', marginTop: 5, fontSize: 12, color: '#9ca3af' }}>AdMob reklamı və server təsdiqi qoşulandan sonra aktiv olacaq.</span>
@@ -2088,7 +2137,7 @@ function ProfilePageContent() {
                     key={option.durationMs}
                     type="button"
                     aria-pressed={selected}
-                    disabled={buyingDiscoverBoost || !discoverBoostOptionsLoaded}
+                    disabled={buyingDiscoverBoost || !!retryPendingBoost || !discoverBoostOptionsLoaded}
                     onClick={() => setSelectedDiscoverBoostDuration(option.durationMs)}
                     style={{
                       display: 'flex',
@@ -2133,30 +2182,45 @@ function ProfilePageContent() {
             </div>
             <button
               type="button"
-              disabled={buyingDiscoverBoost || !userId || !discoverBoostOptionsLoaded || !discoverBoostXpModeEnabled || Number(playerProfile?.xp || 0) < selectedDiscoverBoostOption.cost}
+              disabled={buyingDiscoverBoost || !userId || (!retryPendingBoost && (!selectedBoostVideo || selectedVideoTooShort || !discoverBoostOptionsLoaded || !discoverBoostXpModeEnabled || Number(playerProfile?.xp || 0) < selectedDiscoverBoostOption.cost))}
               onClick={async () => {
-                if (!userId || buyingDiscoverBoost) return;
+                if (!userId || boostPurchaseLock.current) return;
+                const purchase = retryPendingBoost ?? { userId, postId: selectedBoostPostId, durationMs: selectedDiscoverBoostOption.durationMs, cost: selectedDiscoverBoostOption.cost, operationId: createSecureOperationId() };
+                boostPurchaseLock.current = true;
+                setPendingBoost(purchase);
+                try { localStorage.setItem('gespix_pending_boost_' + purchase.userId, JSON.stringify(purchase)); } catch {}
                 setBuyingDiscoverBoost(true);
+                setBoostPurchaseError('');
                 try {
-                  const result = await activateDiscoverBoost(userId, selectedDiscoverBoostOption.durationMs);
-                  setDiscoverBoostUntil(result.until);
+                  const result = await activateDiscoverBoost(purchase.userId, purchase.postId, purchase.durationMs, purchase.cost, purchase.operationId);
+                  setBoostRecords(records => [...records.filter(boost => boost.postId !== result.postId || boost.userId !== purchase.userId), { userId: purchase.userId, until: result.until, postId: result.postId }]);
+                  setBoostNow(Date.now());
+                  try { localStorage.removeItem('gespix_pending_boost_' + purchase.userId); } catch {}
+                  setPendingBoost(null);
                   setShowBoostOptions(false);
                 } catch (err) {
-                  alert(err instanceof Error ? err.message : 'Kəşf boostu alınmadı');
+                  const code = (err as { code?: string })?.code;
+                  if (code && ['BOOST_PRICE_CHANGED', 'BOOST_DURATION_INVALID', 'BOOST_OPERATION_MISMATCH', 'BOOST_VIDEO_INVALID', 'BOOST_VIDEO_EXPIRES', 'XP_MODE_DISABLED', 'INSUFFICIENT_XP'].includes(code)) {
+                    try { localStorage.removeItem('gespix_pending_boost_' + purchase.userId); } catch {}
+                    setPendingBoost(null);
+                    setBoostRetry(v => v + 1);
+                  }
+                  setBoostPurchaseError(err instanceof Error ? err.message : 'Kəşf boostu alınmadı');
                 } finally {
+                  boostPurchaseLock.current = false;
                   setBuyingDiscoverBoost(false);
                 }
               }}
-              style={{ textAlign: 'left', padding: 14, borderRadius: 12, border: 0, background: 'linear-gradient(100deg,#7c3aed,#4f46e5)', color: 'white', cursor: buyingDiscoverBoost ? 'wait' : 'pointer', opacity: buyingDiscoverBoost ? .7 : 1 }}
+              style={{ textAlign: 'left', padding: 14, borderRadius: 12, border: 0, background: 'linear-gradient(100deg,#7c3aed,#4f46e5)', color: 'white', cursor: buyingDiscoverBoost ? 'wait' : 'pointer', opacity: buyingDiscoverBoost || (!retryPendingBoost && (!selectedBoostVideo || selectedVideoTooShort || !discoverBoostOptionsLoaded || !discoverBoostXpModeEnabled || Number(playerProfile?.xp || 0) < selectedDiscoverBoostOption.cost)) ? .5 : 1 }}
             >
               <strong style={{ display: 'block' }}>
                 {buyingDiscoverBoost
                   ? 'Aktivləşdirilir…'
-                  : `⚡ ${selectedDiscoverBoostOption.cost.toLocaleString('az-AZ')} XP xərclə · ${selectedDiscoverBoostOption.label}`}
+                  : retryPendingBoost ? 'Əməliyyatı yenidən yoxla' : discoverBoostOptionsLoaded ? `⚡ ${selectedDiscoverBoostOption.cost.toLocaleString('az-AZ')} XP xərclə · ${selectedDiscoverBoostOption.label}` : 'Qiymət gözlənilir'}
               </strong>
               <span style={{ display: 'block', marginTop: 5, fontSize: 12, color: '#e0e7ff' }}>
                 Balans: {Number(playerProfile?.xp || 0).toLocaleString('az-AZ')} XP
-                {Number(playerProfile?.xp || 0) < selectedDiscoverBoostOption.cost
+                {discoverBoostOptionsLoaded && !retryPendingBoost && Number(playerProfile?.xp || 0) < selectedDiscoverBoostOption.cost
                   ? ` · ${selectedDiscoverBoostOption.cost - Number(playerProfile?.xp || 0)} XP çatmır`
                   : ''}
               </span>

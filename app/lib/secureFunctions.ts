@@ -185,6 +185,16 @@ async function callSecureApiInternal<TPayload extends Record<string, unknown>, T
         'Firebase serverində istifadəçi təsdiqlənmədi. Vercel deployment logs-da Firebase Auth yoxlama xətasını araşdırın.',
       );
     }
+    const boostErrors: Record<string, string> = {
+      BOOST_PRICE_CHANGED: 'Boost qiyməti dəyişib. Yenilənmiş qiyməti yoxla.',
+      BOOST_DURATION_INVALID: 'Bu Boost müddəti artıq uyğun deyil.',
+      BOOST_OPERATION_MISMATCH: 'Boost əməliyyatı uyğun gəlmir.',
+      BOOST_VIDEO_INVALID: 'Seçilmiş video mövcud deyil və ya təsdiqlənməyib.',
+      BOOST_VIDEO_EXPIRES: 'Videonun paylaşım müddəti bu Boost üçün kifayət etmir.',
+      XP_MODE_DISABLED: 'XP rejimi söndürülüb.',
+      INSUFFICIENT_XP: 'Kifayət qədər XP yoxdur.',
+    };
+    if (action === 'purchaseDiscoverBoost' && boostErrors[code]) throw Object.assign(new Error(boostErrors[code]), { code });
     if (code === 'ACCOUNT_FUNDS_PENDING') throw new Error('Hesabda balans və ya tamamlanmamış ödəniş var. Silməzdən əvvəl dəstəyə müraciət edin.');
     if (code === 'LEAVE_ALLIANCE_FIRST') throw new Error('Hesabı silməzdən əvvəl ittifaq üzvlüyünü dayandırın.');
     if (code === 'RECENT_LOGIN_REQUIRED') throw new Error('Təhlükəsizlik üçün şifrənizi yenidən təsdiqləyin.');

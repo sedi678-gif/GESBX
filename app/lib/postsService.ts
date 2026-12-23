@@ -19,7 +19,7 @@ import {
 import { apiBaseUrl, db } from '@/firebase';
 import { ensureFirebaseAuth, requireFirebaseAuth, compressImageSafe, withTimeout } from './firebaseAuth';
 import { SocialPost, UserFeedItem, AppUserProfile, PostComment } from './socialTypes';
-import { isDiscoverBoostActive, listenDiscoverBoostMap } from '@/app/lib/discoverBoost';
+import { isDiscoverBoostActive, listenDiscoverBoostMap, type DiscoverBoost } from '@/app/lib/discoverBoost';
 import { callSecureApi, getFirebaseInstallationId } from './secureFunctions';
 import { getUserProfile } from './socialService';
 import { sendPushNotification } from './pushNotifications';
@@ -450,197 +450,115 @@ export function postsToFeed(posts: SocialPost[]): UserFeedItem[] {
 }
 
 export function rankExploreFeed(
-  items: UserFeedItem[],
-  boosts: Map<string, number>,
-  now = Date.now()
+  items: UserFeedItem[], boosts: Map<string, DiscoverBoost>, now = Date.now()
 ): UserFeedItem[] {
-  return items
-    .map((item) => {
-      const until = boosts.get(item.userId) ?? 0;
-      return {
-        ...item,
-        boostedUntil: isDiscoverBoostActive(until, now) ? until : 0,
-      };
-    })
-    .sort((a, b) => {
-      const aBoost = a.boostedUntil ? 1 : 0;
-      const bBoost = b.boostedUntil ? 1 : 0;
-      if (aBoost !== bBoost) return bBoost - aBoost;
-      return (b.mediaList[0]?.createdAt ?? 0) - (a.mediaList[0]?.createdAt ?? 0);
-    });
+  return items.map(item => {
+    const until = Math.max(0, ...[...boosts.values()].filter(boost =>
+      boost.userId === item.userId && boost.until > now && item.mediaList.some(media =>
+        media.mediaType === 'video' && (!boost.postId || boost.postId === media.id))).map(boost => boost.until));
+    return { ...item, boostedUntil: until };
+  }).sort((a,b) => Number(Boolean(b.boostedUntil)) - Number(Boolean(a.boostedUntil)) ||
+    (b.mediaList[0]?.createdAt ?? 0) - (a.mediaList[0]?.createdAt ?? 0));
 }
 
 export function listenExploreFeed(
-  callback: (feed: UserFeedItem[]) => void,
-  blockedUserIds: string[] = [],
+  callback: (feed: UserFeedItem[]) => void, blockedUserIds: string[] = [],
   onError?: (message: string) => void
 ): Unsubscribe {
-  // Firestore rules require the approved status to be constrained in the query.
-  // Limit the result set for faster Explore loading, then sort locally to avoid
-  // requiring a composite index.
   const q = query(collection(db, 'posts'), where('moderationStatus', '==', 'approved'), limit(20));
-  let posts: SocialPost[] = [];
-  let postsReady = false;
-  let boosts = new Map<string, number>();
-  let expireTimer: ReturnType<typeof setTimeout> | null = null;
-
+  let ordinary: SocialPost[] = [];
+  let featured: UserFeedItem[] = [];
+  let ready = false;
+  let featuredReady = false;
   const emit = () => {
-    // Boost metadata may arrive before the first posts snapshot; never publish
-    // an artificial empty feed while the primary request is still in flight.
-    if (!postsReady) return;
-    const now = Date.now();
-    callback(rankExploreFeed(postsToFeed(posts), boosts, now));
-    if (expireTimer) {
-      clearTimeout(expireTimer);
-      expireTimer = null;
-    }
-    const nextExpiry = [...boosts.values()].filter((until) => until > now).sort((a, b) => a - b)[0];
-    if (nextExpiry) {
-      expireTimer = setTimeout(emit, Math.max(50, nextExpiry - now + 40));
-    }
+    if (!ready || !featuredReady) return;
+    // Paid videos are merged independently of the ordinary feed's 20-post limit.
+    const ids = new Set(featured.flatMap(item => item.mediaList.map(media => media.id)));
+    callback([...featured, ...postsToFeed(ordinary.filter(post => !ids.has(post.id) && post.expiresAt > Date.now()))]);
   };
-
-  const unsubPosts = onSnapshot(
-    q,
-    (snap) => {
-      const next: SocialPost[] = [];
-      snap.forEach((d) => {
-        const raw = d.data() as Record<string, unknown>;
-        const mapped = mapPostDoc(d.id, raw);
-        if (!mapped) return;
-        if (blockedUserIds.includes(mapped.userId)) return;
-        next.push(mapped);
-      });
-      posts = next;
-      postsReady = true;
-      emit();
-    },
-    (err) => {
-      console.error('Kəşf et feed xətası:', err);
-      onError?.('Paylaşımlar yüklənmədi. İnternet bağlantısını yoxlayın.');
-      posts = [];
-      postsReady = true;
-      callback([]);
-    }
-  );
-
-  const unsubBoosts = listenDiscoverBoostMap((next) => {
-    boosts = next;
+  const unsubscribePosts = onSnapshot(q, snap => {
+    ordinary = snap.docs.flatMap(d => {
+      const p = mapPostDoc(d.id, d.data());
+      return p && !blockedUserIds.includes(p.userId) ? [p] : [];
+    });
+    ready = true;
     emit();
+  }, error => {
+    console.error('Kəşf et feed xətası:', error);
+    ready = true; ordinary = []; emit();
+    onError?.('Paylaşımlar yüklənmədi. İnternet bağlantısını yoxlayın.');
   });
-
-  return () => {
-    if (expireTimer) clearTimeout(expireTimer);
-    unsubPosts();
-    unsubBoosts();
-  };
+  const unsubscribeBoosts = listenFeaturedExploreFeed(next => { featured = next; featuredReady = true; emit(); }, blockedUserIds, message => { featuredReady = true; emit(); onError?.(message); });
+  return () => { unsubscribePosts(); unsubscribeBoosts(); };
 }
 
-/**
- * Aktiv Kəşf boostu olan istifadəçilərin yalnız təsdiqlənmiş videolarını
- * ayrıca lentdə göstərir. Boost sənədləri mövcud discover_boosts kolleksiyasından
- * oxunur; yalnız bu lent açıq olanda video sorğuları yaradılır.
- */
+/** Active selected videos only. Legacy purchases without a target are honored
+ *  until expiry; new purchases never promote all of a user's posts. */
 export function listenFeaturedExploreFeed(
-  callback: (feed: UserFeedItem[]) => void,
-  blockedUserIds: string[] = [],
-  onError?: (message: string) => void,
+  callback: (feed: UserFeedItem[]) => void, blockedUserIds: string[] = [],
+  onError?: (message: string) => void
 ): Unsubscribe {
-  let boosts = new Map<string, number>();
-  let boostsReady = false;
-  let activeKey = '';
-  const userUnsubs = new Map<string, Unsubscribe>();
-  const postsByUser = new Map<string, SocialPost[]>();
-  let expiryTimer: ReturnType<typeof setTimeout> | null = null;
-
-  const emit = () => {
-    if (!boostsReady) return;
+  let boosts = new Map<string, DiscoverBoost>();
+  let active = true;
+  let timer: ReturnType<typeof setTimeout> | null = null;
+  const watchers = new Map<string, { key: string; unsubscribe: Unsubscribe }>();
+  const posts = new Map<string, SocialPost[]>();
+  const pending = new Set<string>();
+  let hasEmitted = false;
+  const blocked = new Set(blockedUserIds);
+  function emit() {
+    if (!active) return;
+    if (timer) { clearTimeout(timer); timer = null; }
     const now = Date.now();
-    const activeBoosts = new Map(
-      [...boosts.entries()].filter(([userId, until]) => until > now && !blockedUserIds.includes(userId)),
-    );
-    const videoPosts = [...postsByUser.values()].flat().filter((post) =>
-      post.mediaType === 'video' && activeBoosts.has(post.userId) && !blockedUserIds.includes(post.userId),
-    );
-    const featured = rankExploreFeed(postsToFeed(videoPosts), activeBoosts, now)
-      .map((item) => ({
-        ...item,
-        mediaList: item.mediaList.filter((media) => media.mediaType === 'video'),
-      }))
-      .filter((item) => Boolean(item.boostedUntil) && item.mediaList.length > 0);
-    callback(featured);
-
-    if (expiryTimer) clearTimeout(expiryTimer);
-    const nextExpiry = [...activeBoosts.values()].sort((a, b) => a - b)[0];
-    if (nextExpiry) {
-      expiryTimer = setTimeout(() => syncBoosts(boosts), Math.max(50, nextExpiry - now + 50));
+    const live = new Map([...boosts].filter(([id, boost]) => !blocked.has(boost.userId) && boost.until > now));
+    const videos = [...new Map([...posts.values()].flat().map(post => [post.id, post])).values()].filter(post =>
+      post.mediaType === 'video' && post.expiresAt > now &&
+      [...live.values()].some(boost => boost.userId === post.userId && (!boost.postId || boost.postId === post.id)));
+    if (hasEmitted || videos.length || !pending.size) { hasEmitted = true; callback(rankExploreFeed(postsToFeed(videos), live, now).filter(item => item.boostedUntil)); }
+    const expiries = [...live.values()].map(boost => boost.until).concat(videos.map(post => post.expiresAt));
+    const next = Math.min(...expiries);
+    if (Number.isFinite(next)) timer = setTimeout(sync, Math.min(2_147_000_000, Math.max(50, next - now + 30)));
+  }
+  function sync() {
+    if (!active) return;
+    const now = Date.now();
+    for (const [id, watch] of watchers) {
+      const boost = boosts.get(id);
+      if (boost && boost.until > now && !blocked.has(boost.userId) && watch.key === (boost.postId || 'legacy')) continue;
+      watch.unsubscribe(); watchers.delete(id); posts.delete(id); pending.delete(id);
     }
-  };
-
-  const syncBoosts = (next: Map<string, number>) => {
-    boosts = next;
-    boostsReady = true;
-    const now = Date.now();
-    const activeIds = [...boosts.entries()]
-      .filter(([userId, until]) => until > now && !blockedUserIds.includes(userId))
-      .map(([userId]) => userId)
-      .sort();
-    const nextKey = activeIds.join('|');
-
-    if (nextKey !== activeKey) {
-      const activeSet = new Set(activeIds);
-      for (const [userId, unsubscribe] of userUnsubs.entries()) {
-        if (activeSet.has(userId)) continue;
-        unsubscribe();
-        userUnsubs.delete(userId);
-        postsByUser.delete(userId);
-      }
-      activeKey = nextKey;
-
-      // Hər aktiv boost sahibi üçün yalnız təsdiqlənmiş video sorğusu açılır.
-      // 12 video limiti canlı lentin Firestore oxunuşlarını məhdudlaşdırır.
-      for (const userId of activeIds) {
-        if (userUnsubs.has(userId)) continue;
-        const postsQuery = query(
-          collection(db, 'posts'),
-          where('userId', '==', userId),
-          where('moderationStatus', '==', 'approved'),
-          where('mediaType', '==', 'video'),
-          limit(12),
-        );
-        const unsubscribe = onSnapshot(
-          postsQuery,
-          (snap) => {
-            const nextPosts: SocialPost[] = [];
-            snap.forEach((postDoc) => {
-              const mapped = mapPostDoc(postDoc.id, postDoc.data() as Record<string, unknown>);
-              if (mapped && mapped.mediaType === 'video' && !blockedUserIds.includes(mapped.userId)) {
-                nextPosts.push(mapped);
-              }
-            });
-            postsByUser.set(userId, nextPosts);
-            emit();
-          },
-          (error) => {
-            console.error('[Explore] önə çıxan videolar yüklənmədi:', error);
-            onError?.('Önə çıxan videolar yüklənmədi. Bir az sonra yenidən yoxlayın.');
-            postsByUser.set(userId, []);
-            emit();
-          },
-        );
-        userUnsubs.set(userId, unsubscribe);
-      }
+    for (const [id, boost] of boosts) {
+      if (boost.until <= now || blocked.has(boost.userId) || watchers.has(id)) continue;
+      const key = boost.postId || 'legacy';
+      pending.add(id);
+      const receive = (rows: SocialPost[]) => {
+        if (!active || watchers.get(id)?.key !== key) return;
+        pending.delete(id); posts.set(id, rows.filter(post => post.userId === boost.userId)); emit();
+      };
+      const fail = (error: Error) => {
+        if (!active || watchers.get(id)?.key !== key) return;
+        console.warn('[Explore Boost] video unavailable', error);
+        onError?.('Önə çıxan video yüklənmədi. Yenidən yoxlayın.');
+        receive([]);
+      };
+      const unsubscribe = boost.postId
+        ? onSnapshot(doc(db, 'posts', boost.postId), snap => {
+          const post = snap.exists() && !isExpired(snap.data()) ? mapPostDoc(snap.id, snap.data()) : null;
+          receive(post ? [post] : []);
+        }, fail)
+        : onSnapshot(query(collection(db, 'posts'), where('userId', '==', boost.userId), where('moderationStatus', '==', 'approved'), where('mediaType', '==', 'video'), limit(12)), snap => {
+          receive(snap.docs.flatMap(d => { const post = mapPostDoc(d.id, d.data()); return post ? [post] : []; }));
+        }, fail);
+      watchers.set(id, {key, unsubscribe});
     }
     emit();
-  };
-
-  const unsubscribeBoosts = listenDiscoverBoostMap(syncBoosts);
+  }
+  const unsubscribe = listenDiscoverBoostMap(next => { boosts = next; sync(); }, () => onError?.('Boost məlumatları yüklənmədi.'));
   return () => {
-    if (expiryTimer) clearTimeout(expiryTimer);
-    userUnsubs.forEach((unsubscribe) => unsubscribe());
-    userUnsubs.clear();
-    postsByUser.clear();
-    unsubscribeBoosts();
+    active = false; unsubscribe();
+    if (timer) clearTimeout(timer);
+    watchers.forEach(watcher => watcher.unsubscribe());
+    watchers.clear(); posts.clear(); pending.clear();
   };
 }
 

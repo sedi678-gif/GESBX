@@ -6,11 +6,11 @@ const {
   verifySecureRequest, verifyIdentityAndAppCheck, header,
 } = require('./apiSecurity');
 const {
-  calculateViewXp, isXpEnabled, isVipBoostRate,
+  calculateViewXp, isXpEnabled,
   bakuDayKey, bakuWeekKey,
-  BOOST_STANDARD_SECONDS_PER_100_XP, BOOST_VIP_SECONDS_PER_100_XP,
   VIEW_DAILY_LIMIT, writeXpLedgerTx,
 } = require('../functions/src/xpEngine');
+const { boostOptions, boostQuote, replayBoost, boostExpiry, boostVideoError, boostDocumentId } = require('../functions/src/discoverBoostPolicy');
 const { readAllianceXpRanking } = require('../functions/src/xpAllianceRanking');
 const { settlePendingReferralsForPlayer } = require('./xpReferralAutomation');
 
@@ -215,70 +215,60 @@ async function getDiscoverBoostOptions(req, payload) {
     throw new ApiError(403, 'PROFILE_LINK_MISMATCH');
   }
   const player = playerSnap.data() || {};
-  const vip = isVipBoostRate(player, Date.now());
-  const unitSeconds = vip ? BOOST_VIP_SECONDS_PER_100_XP : BOOST_STANDARD_SECONDS_PER_100_XP;
-  const seconds = vip ? [15, 30, 45, 60, 120, 180, 240, 300] : [10, 20, 30, 60, 120, 180, 240, 300];
-  return {
-    isVip: vip,
-    xpModeEnabled: isXpEnabled(player),
-    options: seconds.map((durationSeconds) => ({
-      durationMs: durationSeconds * 1000,
-      cost: (durationSeconds / unitSeconds) * 100,
-      label: durationSeconds < 60 ? durationSeconds + ' saniyə' : (durationSeconds / 60) + ' dəqiqə',
-    })),
-  };
+  const user = userSnap.data() || {};
+  if (player.frozen || player.banned || player.deleted || user.frozen || user.banned || user.deleted) throw new ApiError(403, 'PROFILE_UNAVAILABLE');
+  if (!player.identityVerifiedAt) throw new ApiError(409,'PROFILE_NOT_VERIFIED');
+  return boostOptions(player);
 }
 
 async function purchaseDiscoverBoost(req, payload) {
-  validatePayload(payload, ['userId', 'durationMs']);
+  validatePayload(payload, ['userId', 'postId', 'durationMs'], ['expectedCost']);
+  const postId = payload.postId;
   const userId = String(payload.userId || '');
-  const durationMs = Number(payload.durationMs);
-  if (!USER_ID.test(userId) || !Number.isSafeInteger(durationMs) || durationMs < 10_000 || durationMs > 15 * 60_000) {
+  const durationMs = payload.durationMs;
+  const expectedCost = payload.expectedCost;
+  if (!USER_ID.test(userId) || typeof postId !== 'string' || !/^[A-Za-z0-9_-]{1,150}$/.test(postId) || !Number.isSafeInteger(durationMs) || durationMs < 10_000 || durationMs > 15 * 60_000 || (expectedCost !== undefined && (!Number.isSafeInteger(expectedCost) || expectedCost <= 0))) {
     throw new ApiError(400, 'INVALID_REQUEST');
   }
   const identity = await verifySecureRequest(req, 'purchaseDiscoverBoost', payload, {
     requireIdempotency: true, uidLimit: { max: 5, windowMs: 60_000 },
   });
   const db = getAdminFirestore();
-  const now = Date.now();
   const operationId = identity.operationId;
   const ledgerRef = db.doc('xp_ledger/' + operationDocId(identity.uid, operationId));
   const playerRef = db.doc('players/' + userId);
   const userRef = db.doc('users/' + userId);
-  const boostRef = db.doc('discover_boosts/' + userId);
+  const boostRef = db.doc('discover_boosts/' + boostDocumentId(userId, postId));
 
   return db.runTransaction(async (tx) => {
-    const [ledgerSnap, playerSnap, userSnap, boostSnap] = await Promise.all([
-      tx.get(ledgerRef), tx.get(playerRef), tx.get(userRef), tx.get(boostRef),
+    const [ledgerSnap, playerSnap, userSnap, boostSnap, postSnap] = await Promise.all([
+      tx.get(ledgerRef), tx.get(playerRef), tx.get(userRef), tx.get(boostRef), tx.get(db.doc("posts/" + postId)),
     ]);
-    if (ledgerSnap.exists) return ledgerSnap.data()?.result || {};
+
     if (!playerSnap.exists || !userSnap.exists
       || playerSnap.data()?.firebaseUid !== identity.uid || userSnap.data()?.firebaseUid !== identity.uid) {
       throw new ApiError(403, 'PROFILE_LINK_MISMATCH');
     }
     const player = playerSnap.data() || {};
+    if (ledgerSnap.exists) {
+      const receipt = replayBoost(ledgerSnap.data(), userId, durationMs, expectedCost, postId);
+      if (!receipt) throw new ApiError(409,'BOOST_OPERATION_MISMATCH');
+      return receipt;
+    }
     if (!player.identityVerifiedAt) throw new ApiError(409, 'PROFILE_NOT_VERIFIED');
-    if (player.frozen === true || player.banned === true || userSnap.data()?.frozen === true || userSnap.data()?.banned === true) {
-      throw new ApiError(403, 'PROFILE_UNAVAILABLE');
-    }
-    if (!isXpEnabled(player)) throw new ApiError(409, 'XP_MODE_DISABLED');
-
-    const balance = storedXp(player);
-    const vip = isVipBoostRate(player, now);
-    const secondsPerHundredXp = vip ? BOOST_VIP_SECONDS_PER_100_XP : BOOST_STANDARD_SECONDS_PER_100_XP;
-    const unitMs = secondsPerHundredXp * 1000;
-    if (durationMs % unitMs !== 0) {
-      throw new ApiError(400, 'BOOST_DURATION_INVALID', 'Boost duration must be a valid unit for this account.');
-    }
-    const cost = (durationMs / unitMs) * 100;
-    if (balance < cost) throw new ApiError(409, 'INSUFFICIENT_XP');
-
-    const existingUntil = boostSnap.exists ? Number(boostSnap.data()?.until) : 0;
-    const until = Math.max(now, Number.isFinite(existingUntil) ? existingUntil : 0) + durationMs;
-    const xpAfter = balance - cost;
-    const result = { until, xpRemaining: xpAfter, durationMs, cost };
+    const user = userSnap.data() || {};
+    if (player.frozen || player.banned || player.deleted || user.frozen || user.banned || user.deleted) throw new ApiError(403, 'PROFILE_UNAVAILABLE');
+    const now = Date.now();
+    const quote = boostQuote(player, durationMs, expectedCost, now);
+    if (quote.error) throw new ApiError(409, quote.error);
+    const cost = quote.cost, xpAfter = quote.xpRemaining;
+    const existingUntil = Number(boostSnap.data()?.until) || 0;
+    const until = boostExpiry(existingUntil, durationMs, now);
+    const videoError = boostVideoError(postSnap.data(), userId, until);
+    if (videoError) throw new ApiError(409, videoError);
+    const result = { until, xpRemaining: xpAfter, durationMs, cost, postId };
     tx.update(playerRef, { updatedAt: now });
-    tx.set(boostRef, { userId, until, updatedAt: now, source: 'xp' }, { merge: true });
+    tx.set(boostRef, { userId, postId, until, updatedAt: now, source: 'xp' }, { merge: true });
     writeXpLedgerTx({
       tx, db, FieldValue, ref: ledgerRef,
       input: {
@@ -573,7 +563,7 @@ module.exports = async function xpApiHandler(req, res) {
       'FIREBASE_SERVICE_ACCOUNT_PROJECT_MISMATCH', 'FIREBASE_AUTH_VERIFIER_UNAVAILABLE',
       'RATE_LIMITED', 'SECURITY_CONFIGURATION_MISSING', 'INVALID_REQUEST', 'PROFILE_LINK_MISMATCH',
       'PROFILE_NOT_VERIFIED', 'PROFILE_UNAVAILABLE', 'POST_NOT_FOUND', 'VIEW_NOT_ELIGIBLE',
-      'XP_MODE_DISABLED', 'BOOST_DURATION_INVALID', 'INSUFFICIENT_XP', 'MATCH_NOT_FOUND',
+      'XP_MODE_DISABLED', 'BOOST_DURATION_INVALID', 'BOOST_PRICE_CHANGED', 'BOOST_OPERATION_MISMATCH', 'BOOST_VIDEO_INVALID', 'BOOST_VIDEO_EXPIRES', 'INSUFFICIENT_XP', 'MATCH_NOT_FOUND',
       'MATCH_ACCESS_DENIED', 'MATCH_PROOF_INVALID', 'MATCH_MODE_NOT_SUPPORTED',
       'MATCH_NOT_ACTIVE', 'NOT_YOUR_TURN', 'ARENA_MOVE_REJECTED', 'OFFLINE_AI_MOVE_REJECTED',
       'ARENA_ENGINE_UNAVAILABLE',

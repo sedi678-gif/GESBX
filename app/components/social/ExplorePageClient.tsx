@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useSettings } from '@/context/SettingsContext';
 import { useAppConfirm } from '@/context/AppConfirmContext';
 import dynamic from 'next/dynamic';
@@ -9,7 +9,6 @@ import AppLink from '@/app/components/AppLink';
 import AppBottomNav from '@/app/components/AppBottomNav';
 import {
   listenExploreFeed,
-  listenFeaturedExploreFeed,
   listenPostCommentCount,
   toggleLikePost,
   listenUserLikedPostIds,
@@ -120,9 +119,9 @@ export default function ExplorePageClient() {
   const [filtered, setFiltered] = useState<UserFeedItem[]>([]);
   const [feedError, setFeedError] = useState('');
   const [feedLoading, setFeedLoading] = useState(true);
-  const [featuredFeed, setFeaturedFeed] = useState<UserFeedItem[]>([]);
-  const [featuredLoading, setFeaturedLoading] = useState(false);
-  const [featuredError, setFeaturedError] = useState('');
+  const featuredFeed = useMemo(() => feed.filter(item => (item.boostedUntil || 0) > Date.now()), [feed]);
+  const featuredLoading = feedLoading;
+  const featuredError = feedError;
   const [showFeatured, setShowFeatured] = useState(false);
   const [blockedIds, setBlockedIds] = useState<string[]>([]);
   const [userIndex, setUserIndex] = useState(0);
@@ -207,23 +206,6 @@ export default function ExplorePageClient() {
       }
     );
   }, [blockedIds]);
-
-  useEffect(() => {
-    if (!showFeatured) return;
-    setFeaturedLoading(true);
-    setFeaturedError('');
-    return listenFeaturedExploreFeed(
-      (items) => {
-        setFeaturedFeed(items);
-        setFeaturedLoading(false);
-      },
-      blockedIds,
-      (message) => {
-        setFeaturedError(message);
-        setFeaturedLoading(false);
-      },
-    );
-  }, [showFeatured, blockedIds]);
 
   useEffect(() => {
     const activeFeed = showFeatured ? featuredFeed : feed;

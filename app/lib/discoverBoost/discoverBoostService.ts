@@ -1,103 +1,81 @@
-import {
-  collection,
-  doc,
-  onSnapshot,
-  Unsubscribe,
-} from 'firebase/firestore';
+import { collection, onSnapshot, query, where, type Unsubscribe } from 'firebase/firestore';
 import { db } from '@/firebase';
-import { ensureFirebaseAuth } from '@/app/lib/firebaseAuth';
+import { requireFirebaseAuth } from '@/app/lib/firebaseAuth';
 import { callSecureApi } from '@/app/lib/secureFunctions';
-import {
-  DISCOVER_BOOST_COLLECTION,
-  DISCOVER_BOOST_OPTIONS,
-  type DiscoverBoostOption,
-} from './discoverBoostConfig';
+import { DISCOVER_BOOST_COLLECTION, type DiscoverBoostOption } from './discoverBoostConfig';
 
 export type DiscoverBoostOptionsResult = {
-  isVip: boolean;
-  xpModeEnabled: boolean;
-  options: DiscoverBoostOption[];
+  isVip: boolean; xpModeEnabled: boolean; options: DiscoverBoostOption[];
 };
+export type DiscoverBoost = { userId: string; until: number; postId: string | null };
+export type DiscoverBoostReceipt = { until: number; xpRemaining: number; durationMs: number; cost: number; postId: string };
 
 export async function fetchDiscoverBoostOptions(userId: string): Promise<DiscoverBoostOptionsResult> {
-  if (!userId || userId === 'anonim_user_id') {
-    return { isVip: false, xpModeEnabled: false, options: DISCOVER_BOOST_OPTIONS };
+  if (!/^\d{1,20}$/.test(userId)) throw new Error('Kəşf Boostu üçün profil tələb olunur.');
+  await requireFirebaseAuth();
+  const result = await callSecureApi<{ userId: string }, DiscoverBoostOptionsResult>(
+    '/api/xp?action=getDiscoverBoostOptions', 'getDiscoverBoostOptions', { userId });
+  if (!Array.isArray(result.options) || !result.options.length || result.options.some(option =>
+    !Number.isSafeInteger(option.durationMs) || option.durationMs <= 0 ||
+    !Number.isSafeInteger(option.cost) || option.cost <= 0 || typeof option.label !== 'string')) {
+    throw new Error('Boost qiymətləri serverdən düzgün alınmadı.');
   }
-  await ensureFirebaseAuth();
-  return callSecureApi<
-    { userId: string },
-    DiscoverBoostOptionsResult
-  >('/api/xp?action=getDiscoverBoostOptions', 'getDiscoverBoostOptions', { userId });
+  return result;
 }
-
 export function remainingDiscoverBoostMs(until: number, now = Date.now()): number {
-  if (!Number.isFinite(until) || until <= now) return 0;
-  return until - now;
+  return Number.isFinite(until) && until > now ? until - now : 0;
 }
-
 export function isDiscoverBoostActive(until: number, now = Date.now()): boolean {
   return remainingDiscoverBoostMs(until, now) > 0;
 }
-
-export async function activateDiscoverBoost(
-  userId: string,
-  durationMs: number,
-): Promise<{ until: number; xpRemaining: number; durationMs: number; cost: number }> {
-  if (!userId || userId === 'anonim_user_id') {
-    throw new Error('Kəşf boostu üçün profil tələb olunur.');
-  }
-
-  await ensureFirebaseAuth();
-  return callSecureApi<
-    { userId: string; durationMs: number },
-    { until: number; xpRemaining: number; durationMs: number; cost: number }
-  >(
-    '/api/xp?action=purchaseDiscoverBoost', 'purchaseDiscoverBoost', { userId, durationMs },
-  );
+export async function activateDiscoverBoost(userId: string, postId: string, durationMs: number, expectedCost: number, operationId: string): Promise<DiscoverBoostReceipt> {
+  if (!/^\d{1,20}$/.test(userId) || !postId) throw new Error('Kəşf Boostu üçün video seçin.');
+  await requireFirebaseAuth();
+  return callSecureApi('/api/xp?action=purchaseDiscoverBoost', 'purchaseDiscoverBoost',
+    { userId, postId, durationMs, expectedCost }, operationId);
 }
-
-function mapBoostUntil(raw: Record<string, unknown> | undefined): number {
+function mapBoost(documentId: string, raw: Record<string, unknown> | undefined): DiscoverBoost | null {
   const until = Number(raw?.until);
-  return Number.isFinite(until) ? until : 0;
+  if (!Number.isFinite(until) || until <= 0) return null;
+  const userId = typeof raw?.userId === 'string' ? raw.userId : documentId;
+  if (!/^\d{1,20}$/.test(userId)) return null;
+  return { userId, until, postId: typeof raw?.postId === 'string' && raw.postId ? raw.postId : null };
 }
-
-export function listenDiscoverBoostMap(
-  callback: (boosts: Map<string, number>) => void
-): Unsubscribe {
-  return onSnapshot(
-    collection(db, DISCOVER_BOOST_COLLECTION),
-    (snap) => {
-      const boosts = new Map<string, number>();
-      snap.forEach((d) => {
-        const until = mapBoostUntil(d.data() as Record<string, unknown>);
-        if (until > 0) boosts.set(d.id, until);
+// One shared observer of active boosts, instead of scanning every historical
+// record separately for the standard and featured feeds.
+type Listener = { callback: (boosts: Map<string, DiscoverBoost>) => void; onError?: (error: Error) => void };
+const listeners = new Set<Listener>();
+let stop: Unsubscribe | null = null;
+let latest: Map<string, DiscoverBoost> | null = null;
+export function listenDiscoverBoostMap(callback: Listener['callback'], onError?: Listener['onError']): Unsubscribe {
+  const listener = { callback, onError };
+  listeners.add(listener);
+  if (latest) callback(new Map(latest));
+  if (!stop) {
+    const activeQuery = query(collection(db, DISCOVER_BOOST_COLLECTION), where('until', '>', Date.now()));
+    stop = onSnapshot(activeQuery, snapshot => {
+      latest = new Map();
+      snapshot.forEach(d => {
+        const boost = mapBoost(d.id, d.data());
+        if (boost && isDiscoverBoostActive(boost.until)) latest!.set(d.id, boost);
       });
-      callback(boosts);
-    },
-    (err) => {
-      console.error('Kəşf boost oxunmadı:', err);
-      callback(new Map());
-    }
-  );
-}
-
-export function listenUserDiscoverBoost(
-  userId: string,
-  callback: (until: number) => void
-): Unsubscribe {
-  if (!userId || userId === 'anonim_user_id') {
-    callback(0);
-    return () => {};
+      for (const subscriber of listeners) subscriber.callback(new Map(latest));
+    }, error => {
+      console.error('Kəşf Boost məlumatları oxunmadı:', error);
+      for (const subscriber of listeners) subscriber.onError?.(error);
+    });
   }
-
-  return onSnapshot(
-    doc(db, DISCOVER_BOOST_COLLECTION, userId),
-    (snap) => {
-      callback(mapBoostUntil(snap.data() as Record<string, unknown> | undefined));
-    },
-    (err) => {
-      console.error('Kəşf boost oxunmadı:', err);
-      callback(0);
-    }
-  );
+  return () => {
+    listeners.delete(listener);
+    if (!listeners.size) { stop?.(); stop = null; latest = null; }
+  };
+}
+export function listenUserDiscoverBoosts(userId: string, callback: (boosts: DiscoverBoost[]) => void, onError?: (error: Error) => void): Unsubscribe {
+  if (!/^\d{1,20}$/.test(userId)) { callback([]); return () => {}; }
+  return onSnapshot(query(collection(db, DISCOVER_BOOST_COLLECTION), where('userId', '==', userId)), snapshot => {
+    callback(snapshot.docs.flatMap(d => {
+      const boost = mapBoost(d.id, d.data());
+      return boost && boost.until > Date.now() ? [boost] : [];
+    }));
+  }, error => { console.error('Kəşf Boost məlumatları oxunmadı:', error); onError?.(error); });
 }
