@@ -8599,3 +8599,103 @@
   right: 16px !important;
   height: 1px !important;
 }
+
+
+/* GESBX gradient message long-press action panel */
+.msgHubPage .contextMenuPopup,
+.contextMenuPopup {
+  width: 280px;
+  min-width: 280px;
+  max-width: calc(100vw - 24px);
+  padding: 9px;
+  overflow: hidden;
+  border: 1px solid rgba(167, 139, 250, .62);
+  border-radius: 19px;
+  background: linear-gradient(135deg, rgba(45, 91, 190, .98) 0%, rgba(91, 75, 190, .98) 52%, rgba(126, 65, 190, .98) 100%);
+  box-shadow: 0 14px 38px rgba(22, 18, 65, .42), inset 0 1px 0 rgba(255, 255, 255, .18);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+}
+.messageQuickReactions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px;
+  padding: 2px 1px 10px;
+  border-bottom: 1px solid rgba(255, 255, 255, .2);
+}
+.messageQuickReactions button {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  min-width: 34px;
+  height: 34px;
+  min-height: 34px;
+  padding: 0;
+  border: 1px solid rgba(255, 255, 255, .22);
+  border-radius: 11px;
+  background: rgba(255, 255, 255, .12);
+  color: #fff;
+  font-size: 18px;
+  transition: transform .16s ease, background .16s ease;
+}
+.messageQuickReactions button:active { transform: scale(.92); background: rgba(255, 255, 255, .24); }
+.messageContextActions {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  padding: 11px 0 3px;
+}
+.messageContextAction {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 9px 2px 8px;
+  border: 1px solid rgba(255, 255, 255, .19);
+  border-radius: 13px;
+  background: linear-gradient(155deg, rgba(255, 255, 255, .19), rgba(255, 255, 255, .07));
+  color: #fff;
+  font-size: 10px;
+  line-height: 1.15;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: transform .16s ease, background .16s ease, border-color .16s ease;
+}
+.messageContextAction:active {
+  transform: scale(.95);
+  background: rgba(255, 255, 255, .25);
+  border-color: rgba(255, 255, 255, .42);
+}
+.messageContextActionIcon {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 11px;
+  background: rgba(255, 255, 255, .17);
+  color: #fff;
+}
+.messageContextActionIcon svg { width: 21px; height: 21px; display: block; }
+.messageContextMore {
+  display: flex;
+  gap: 7px;
+  margin-top: 8px;
+  padding-top: 7px;
+  border-top: 1px solid rgba(255, 255, 255, .18);
+}
+.messageContextMore .contextMenuItem {
+  flex: 1;
+  width: auto;
+  padding: 8px 10px;
+  border: 1px solid rgba(255, 255, 255, .13);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, .08);
+  color: rgba(255, 255, 255, .92);
+  text-align: center;
+  font-size: 12px;
+}
+.messageContextMore .contextMenuDanger { color: #ffd5dc; }
