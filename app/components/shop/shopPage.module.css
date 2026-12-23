@@ -158,27 +158,19 @@
 }
 
 .shopTabLabel {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 5px 12px;
-  border: 1px solid rgba(255, 255, 255, 0.24);
-  border-radius: 9px;
-  color: #ffffff;
-  background: linear-gradient(135deg, #3b82f6 0%, #6366f1 52%, #9333ea 100%);
-  box-shadow: 0 3px 12px rgba(99, 102, 241, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  display: inline-block;
+  color: inherit;
   font-size: 16px;
   font-weight: 950;
   letter-spacing: 0.35px;
   line-height: 1.15;
-  text-shadow: 0 1px 2px rgba(15, 23, 42, 0.22);
 }
 
 .shopTabActive {
-  border-color: rgba(103, 232, 249, 0.24);
-  color: #ecfeff;
-  background: linear-gradient(105deg, rgba(8, 145, 178, 0.24), rgba(124, 58, 237, 0.22));
-  box-shadow: 0 4px 18px rgba(6, 182, 212, 0.08);
+  border-color: rgba(255, 255, 255, 0.24);
+  color: #ffffff;
+  background: linear-gradient(135deg, #3b82f6 0%, #6366f1 52%, #9333ea 100%);
+  box-shadow: 0 4px 16px rgba(99, 102, 241, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.16);
 }
 
 .sectionHeading {
