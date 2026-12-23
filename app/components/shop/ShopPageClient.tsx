@@ -66,7 +66,7 @@ export default function ShopPageClient() {
               className={`${styles.shopTab} ${shopTab === 'fortress' ? styles.shopTabActive : ''}`}
               onClick={() => setShopTab('fortress')}
             >
-              🏰 <span className={styles.shopTabLabel}>Qalalar</span>
+              🏰 <span className={styles.shopTabLabel}>Qala</span>
             </button>
           </div>
 
