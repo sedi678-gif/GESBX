@@ -114,3 +114,36 @@ test('authenticated matchmaking, capped settlement and replay against a transact
   assert.equal(records.get('players/3').xp,0);
   for(const prefix of ['xp_ledger/','xp_leaderboard_daily/','xp_leaderboard_weekly/']) assert.equal([...records.keys()].filter(k=>k.startsWith(prefix)).length,2);
 });
+
+
+test('practice shares the live game rules, auto-selects cards and plays without a server',()=>{
+  const {createPractice,stepPractice}=require('../services/gemDuelPractice');
+  const session=createPractice({name:'Test',avatar:'',alliance:'Demo'},100000);
+  const pick=stepPractice(session,{op:'pick',deck:['ogru','qutb','2x','qaya','felaket']},101000);
+  assert.equal(pick.state,'pick');assert.equal(pick.me.deck.length,5);assert.equal(pick.other.deck.length,0);
+  const battle=stepPractice(session,{op:'start'},102000);
+  assert.equal(battle.state,'play');
+  assert.equal(battle.end-battle.start,90000);
+  assert.equal(battle.me.board.length,30);assert.equal(battle.other.board.length,30);
+  assert.equal(battle.ranked,false);assert.equal(battle.practice,true);
+  // An earned use has exactly the same effect as in a live battle.
+  session.players[0].bars.ogru=12;session.players[1].score=80;
+  const activated=stepPractice(session,{op:'use',card:'ogru'},102500);
+  assert.equal(activated.me.score,43);assert.equal(activated.me.bars.ogru,6);
+  assert.equal(activated.other.score,40);assert.deepEqual(activated.other.bars,{});
+  const tick=stepPractice(session,{op:'poll'},104500);
+  assert.ok(tick.other.seq>0);assert.equal(tick.state,'play');
+  const end=stepPractice(session,{op:'poll'},192000);
+  assert.equal(end.state,'done');assert.equal(end.result.delta,0);
+  assert.deepEqual(stepPractice(session,{op:'use',card:'ogru'},193000).me,end.me);
+});
+
+test('practice timeout fills missing cards with no real-player penalty',()=>{
+  const {createPractice,stepPractice}=require('../services/gemDuelPractice');
+  const session=createPractice({name:'Test'},100000);
+  stepPractice(session,{op:'pick',deck:['joker']},101000);
+  const battle=stepPractice(session,{op:'poll'},112000);
+  assert.equal(battle.state,'play');assert.equal(battle.me.deck.length,5);
+  assert.ok(battle.me.deck.includes('joker'));
+  assert.equal(stepPractice(session,{op:'poll'},202000).result.delta,0);
+});

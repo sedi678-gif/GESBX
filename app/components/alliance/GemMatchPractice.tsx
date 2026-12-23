@@ -11,6 +11,7 @@ import { useAllianceBrain } from './AllianceBrainContext';
 import { useAllianceScreenHold } from './AllianceScreenBusy';
 import { Stone, StoneLibrary, stones, tint } from './GemStones';
 import s from './gemDuel.module.css';
+import { createPractice, stepPractice } from '../../../services/gemDuelPractice';
 
 type Fighter = {
   name:string; avatar:string; alliance:string; seen:number; score:number; bars:Record<string,number>;
@@ -19,7 +20,7 @@ type Fighter = {
   changed?:number[]; event?:{at:number;effect:string;reflected:boolean};
 };
 type Match = {
-  state:'pick'|'play'|'done'; id:string; now:number; start:number; end:number; ranked:boolean;
+  state:'pick'|'play'|'done'; id:string; now:number; start:number; end:number; ranked:boolean; practice?:boolean;
   me:Fighter; other:Fighter; accepted:boolean; result?:{status:'win'|'loss'|'draw';reason:string;delta:number};
 };
 type Reply = Match | {state:'waiting'|'idle'};
@@ -132,6 +133,30 @@ function Duel({close}:{close:()=>void}) {
   const onExit=useRef(close);
   useEffect(()=>{onExit.current=close;},[close]);
   const state=useRef<Match|null>(null);
+  const practice=useRef<ReturnType<typeof createPractice>|null>(null);
+  const updatePractice=useCallback((action:Request)=>{
+    if(!practice.current) return;
+    const data=stepPractice(practice.current,action,Date.now()) as Match;
+    state.current=data;
+    setMatch(data);
+    setNow(data.now);
+    setDraft(null);
+    if(data.state==='play') setChoice(old=>old&&!count(data.me,old)?'':old);
+    if(!data.accepted) setHint(action.card==='joker'?'Rəqibin hazır kartı yoxdur':'Gediş alınmadı');
+    if(data.state==='done') {setChoice('');setConfirm(false);}
+  },[]);
+  function beginPractice() {
+    if(busy.current||searching.current||waiting) return;
+    practice.current=createPractice({
+      name:myProfile?.displayName||'Sən',
+      avatar:myProfile?.avatarUrl||'',
+      alliance:activeAlliance?.name||myProfile?.allianceName||'İttifaqsız',
+    },Date.now());
+    setError('');
+    setHint('');
+    offset.current=0;
+    updatePractice({op:'poll'});
+  }
   const busy=useRef(false);
   const alive=useRef(true);
   const queue=useRef<Request[]>([]);
@@ -139,6 +164,7 @@ function Duel({close}:{close:()=>void}) {
   const boundaryPoll=useRef(0);
   const pump=useRef<()=>void>(()=>{});
   const request=useCallback(async (action:Request)=>{
+    if(practice.current) {updatePractice(action);return;}
     if(busy.current) {
       if(action.op==='pick') queue.current=queue.current.filter(x=>x.op!=='pick');
       if(action.op!=='poll'&&queue.current.length<6) queue.current.push(action);
@@ -173,23 +199,24 @@ function Duel({close}:{close:()=>void}) {
       busy.current=false;setPending(false);
       if(alive.current&&queue.current.length) window.setTimeout(()=>pump.current(),200);
     }
-  },[userId]);
+  },[userId,updatePractice]);
   pump.current=()=>{if(alive.current&&!busy.current&&queue.current.length) void request(queue.current.shift()!);};
   useEffect(()=>{
     alive.current=true;
     const tick=window.setInterval(()=>{
       const m=state.current;
       if(!m||m.state==='done') return;
+      if(practice.current) {updatePractice({op:'poll'});return;}
       const at=Date.now()+offset.current;setNow(at);
       if(!busy.current&&!queue.current.length&&at>=(m.state==='pick'?m.start:m.end)&&at-boundaryPoll.current>950) {
         boundaryPoll.current=at;void request({op:'poll'});
       }
     },180);
     const poll=window.setInterval(()=>{
-      if(!busy.current&&!queue.current.length&&(searching.current||(state.current&&state.current.state!=='done'))) void request({op:'poll'});
+      if(!practice.current&&!busy.current&&!queue.current.length&&(searching.current||(state.current&&state.current.state!=='done'))) void request({op:'poll'});
     },1450);
     return ()=>{alive.current=false;clearInterval(tick);clearInterval(poll);};
-  },[request]);
+  },[request,updatePractice]);
   useEffect(()=>{
     if(!hint) return;
     const t=setTimeout(()=>setHint(''),1200);return ()=>clearTimeout(t);
@@ -227,10 +254,13 @@ function Duel({close}:{close:()=>void}) {
         </div>
         {error&&<p role="alert">{error}</p>}
         <button className={s.primary} disabled={pending} onClick={()=>waiting?exit():void request({op:'join'})}>{waiting?'Axtarışı dayandır':pending?'Qoşulur…':'Rəqib axtar'}</button>
+        {!waiting&&!pending&&<button className={s.practiceButton} onClick={beginPractice}>AI ilə sınaq oyna</button>}
+        {!waiting&&!pending&&<small className={s.practiceNote}>Müvəqqəti sınaq · real XP balansın dəyişmir.</small>}
       </div>}
       {match&&me&&other&&match.state==='pick'&&<div className={s.picker}>
         <header><b>5 kart seç · {chosen.length}/5</b><span><Timer size={17}/> {seconds(match.start-now)} s</span><button onClick={exit} aria-label="Çıx"><X/></button></header>
         <p>{other.name} · {other.alliance||'İttifaqsız'}<br/>{error||'Vaxt bitəndə boş yerlər avtomatik tamamlanacaq.'}</p>
+        {match.practice&&<button className={s.practiceStart} disabled={chosen.length!==5} onClick={()=>void request({op:'start'})}>Döyüşə başla</button>}
         <section>{cards.map(c=>{
           const rule=getMatch3CardRule(c.id)!;
           const on=chosen.includes(c.id);
@@ -264,13 +294,14 @@ function Duel({close}:{close:()=>void}) {
         {match.result.reason==='offline'?<WifiOff size={46}/>:<Trophy size={54} color="#ffe58d"/>}
         <h1>{{win:'Qələbə',loss:'Məğlubiyyət',draw:'Heç-heçə'}[match.result.status]}</h1>
         <p>{match.me.name} · {match.me.score} — {match.other.score} · {match.other.name}</p>
-        <h2>{match.result.delta>0?'+':''}{match.result.delta} XP</h2>
-        <p>{match.result.reason==='time'?'Vaxt bitdi':'Bağlantı bərpa olunmadı'}{!match.ranked?' · XP rejimi bağlıdır':''}</p>
-        <button className={s.primary} onClick={close}>İttifaqa qayıt</button>
+        <h2>{match.practice?match.me.score+' XP · Sınaq':(match.result.delta>0?'+':'')+match.result.delta+' XP'}</h2>
+        <p>{match.result.reason==='time'?'Vaxt bitdi':'Bağlantı bərpa olunmadı'}{match.practice?' · Sınaq nəticəsi':!match.ranked?' · XP rejimi bağlıdır':''}</p>
+        {match.practice&&<button className={s.primary} onClick={beginPractice}>Yenidən sına</button>}
+        <button className={match.practice?s.practiceButton:s.primary} onClick={close}>İttifaqa qayıt</button>
       </div>}
       {(choice||confirm)&&<div className={s.scrim}><section>
         <h3>{confirm?'Döyüşdən çıxırsan?':'Təsiri seç'}</h3>
-        {confirm?<><p>10 saniyəyə qayıtmasan, 500 XP-yə qədər itirə bilərsən.</p><button onClick={close}>Çıx</button></>:
+        {confirm?<><p>{match?.practice?'Sınağı bitirə bilərsən. Real XP balansın dəyişməyəcək.':'10 saniyəyə qayıtmasan, 500 XP-yə qədər itirə bilərsən.'}</p><button onClick={close}>Çıx</button></>:
           variants[choice].map(v=><button key={v} onClick={()=>activate(choice,v)}>{effects[v]}</button>)}
         <button onClick={()=>{setConfirm(false);setChoice('');}}>Geri</button>
       </section></div>}
@@ -287,3 +318,4 @@ export default function GemMatchPractice({open,onClose}:{open:boolean;onClose:()
   },[open]);
   return open&&typeof document!=='undefined'?createPortal(<Duel close={onClose}/>,document.body):null;
 }
+

@@ -1,5 +1,13 @@
 'use strict';
-const { randomInt } = require('node:crypto');
+// Web Crypto is available in Node 22+ and secure browser contexts.
+// Rejection sampling keeps shuffles unbiased in both environments.
+function randomInt(max) {
+  if (!Number.isSafeInteger(max) || max < 1 || max > 0x100000000) throw new RangeError('Invalid random range');
+  const limit = Math.floor(0x100000000 / max) * max;
+  const value = new Uint32Array(1);
+  do { globalThis.crypto.getRandomValues(value); } while (value[0] >= limit);
+  return value[0] % max;
+}
 const energy = { ogru:3, qutb:3, felaket:3, duman:4, joker:4, guzgu:4, tikanli:4, sehrbaz:5, casus:5, '2x':5, qaya:5 };
 const ids = Object.keys(energy);
 const choices = { qutb:['fire','ice'], felaket:['quake','wave'] };
@@ -176,3 +184,4 @@ function outcome(match,now) {
   return null;
 }
 module.exports={ids,energy,player,start,act,outcome,moves,group};
+

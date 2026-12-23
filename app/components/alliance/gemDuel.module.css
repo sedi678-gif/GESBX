@@ -103,3 +103,8 @@
 @keyframes search{from{transform:translateY(0)}to{transform:translateY(-10px)}}
 @media(prefers-reduced-motion:reduce){.overlay *,.overlay *:after{animation:none!important;transition:none!important}.score i{display:none}}
 @media(max-height:500px){.shell{overflow:auto}.arena{min-height:520px}.board,.board[data-enemy=true]{width:min(100%,225px)}}
+
+.lobby .practiceButton,.picker .practiceStart{width:100%;padding:13px 18px;border-radius:14px;border:1px solid #61efff80;background:linear-gradient(140deg,#0d344c,#211f4c);color:#d6f8ff;font-weight:850;box-shadow:0 0 14px #61efff16}
+.lobby .practiceNote{font-size:12px;color:#b1c6df}
+.picker .practiceStart{margin:0 0 10px}
+.picker .practiceStart:disabled{opacity:.4}
