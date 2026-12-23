@@ -30,7 +30,7 @@ import { createLocalBotMatch, LOCAL_ARENA_HUMAN_ID, playLocalBotCard, playLocalB
 import { ARENA_PRESENCE_HEARTBEAT_MS, canArenaPlayerControl, isArenaPlayerOffline } from './match/presencePolicy';
 import { matchToArenaView } from './match/matchView';
 import { officialArenaFinishReason } from './match/completion';
-import { arenaCardMeta, isArenaCardId } from './match/catalog';
+import { ARENA_1V1_CARD_CATALOG, arenaCardMeta, isArenaCardId } from './match/catalog';
 import { EMPTY_ARENA_VIEW, type ArenaViewModel } from './types';
 import styles from '../table/gameTable.module.css';
 
@@ -47,6 +47,8 @@ interface ArenaScreenProps {
 export default function ArenaScreen({ onClose, view, matchId, playerId: suppliedPlayerId, allianceId, voiceOwnerPlayerId: requestedVoiceOwnerId, viewerName }: ArenaScreenProps) {
   const localMode = !matchId && !view;
   const playerId = localMode ? LOCAL_ARENA_HUMAN_ID : suppliedPlayerId;
+  const [localSelected, setLocalSelected] = useState<string[]>([]);
+  const [localDraftStart, setLocalDraftStart] = useState(0);
   const [match, setMatch] = useState<ArenaMatchState | null>(null);
   const [presence, setPresence] = useState<Record<string, ArenaPresenceState>>({});
   const [serverNow, setServerNow] = useState(0);
@@ -57,18 +59,27 @@ export default function ArenaScreen({ onClose, view, matchId, playerId: supplied
   const xpSettleRequestLocks = useRef(new Set<string>());
   const latestScoreTick = match?.scoreHistory?.[match.scoreHistory.length - 1] || null;
 
-  // No match ID means an isolated, entirely client-side practice table.
   useEffect(() => {
     if (!localMode) return;
+    setLocalDraftStart(Date.now());
+    setServerNow(Date.now());
+  }, [localMode]);
+
+  function startLocalMatch() {
+    if (localSelected.length !== 5) return;
     const initial = createLocalBotMatch(viewerName || 'Sən');
     const now = Date.now();
+    initial.loadouts[LOCAL_ARENA_HUMAN_ID] = {
+      ...initial.loadouts[LOCAL_ARENA_HUMAN_ID],
+      cards: localSelected.map(cardId => ({ cardId, maxUses: 3, used: 0, remaining: 3 })),
+    };
     setMatch(initial);
     setServerNow(now);
     setPresence({
       [LOCAL_ARENA_HUMAN_ID]: { playerId: LOCAL_ARENA_HUMAN_ID, online: true, updatedAt: now },
       'local-bot': { playerId: 'local-bot', online: true, updatedAt: now },
     });
-  }, [localMode, viewerName]);
+  }
 
   useEffect(() => {
     if (!localMode) return;
@@ -401,6 +412,29 @@ export default function ArenaScreen({ onClose, view, matchId, playerId: supplied
 
     </>
   );
+
+  if (localMode && !match) {
+    const draftSeconds = localDraftStart ? Math.max(0, 20 - Math.floor((serverNow - localDraftStart) / 1000)) : 20;
+    return <div className={styles.duel}>
+      <header className={styles.rail}><button type="button" onClick={onClose} aria-label="Bağla">×</button><div><strong>GESPIX 1v1</strong><small>Kart seçimi · AI məşqi</small></div></header>
+      <div className={styles.draft} style={{overflowY:'auto',minHeight:0}}>
+        <section className={styles.loadout} aria-label="5 kart seçimi">
+          <p className={styles.loadoutTitle}>11 kartdan 5 seç ({localSelected.length}/5) · {draftSeconds} s</p>
+          {draftSeconds === 0 && <p>Vaxt bitdi. Seçimini tamamla.</p>}
+          <div className={styles.loadoutGrid}>
+            {ARENA_1V1_CARD_CATALOG.map(card => {
+              const on = localSelected.includes(card.id);
+              return <button key={card.id} type="button" aria-pressed={on} className={styles.loadoutCard + (on ? ' ' + styles.loadoutCardOn : '')} onClick={() => setLocalSelected(prev => prev.includes(card.id) ? prev.filter(id => id !== card.id) : prev.length < 5 ? [...prev,card.id] : prev)}>
+                <div className={styles.loadoutArt}>{card.image ? <img src={card.image} alt="" draggable={false}/> : <span>{card.emoji}</span>}</div>
+                <span className={styles.loadoutName}>{card.title}</span><span className={styles.loadoutCost}>⚡ {card.cost}</span>
+              </button>;
+            })}
+          </div>
+          <button type="button" className={styles.primaryBtn} disabled={localSelected.length !== 5} onClick={startLocalMatch}>Döyüşə başla</button>
+        </section>
+      </div>
+    </div>;
+  }
 
   if (match?.gameMode === '1v1') {
     const rival = viewerSide === 'home' ? 'away' : 'home';
