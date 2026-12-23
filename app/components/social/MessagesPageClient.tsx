@@ -2364,7 +2364,7 @@ export default function MessagesPageClient() {
                           <span className={`${styles.msgCallDir} ${call.direction === 'incoming' ? styles.msgCallDirIncoming : styles.msgCallDirOutgoing}`} aria-label={call.direction === 'incoming' ? 'Gələn zəng' : 'Gedən zəng'} title={call.direction === 'incoming' ? 'Gələn zəng' : 'Gedən zəng'}>
                             <svg viewBox="0 0 28 28" aria-hidden="true">
                               <path d="M6.2 4.8c.8-.8 2-.8 2.8-.1l3 2.7c.7.7.8 1.8.2 2.6l-1.7 2.1a16 16 0 0 0 5.4 5.4l2.1-1.7c.8-.6 1.9-.5 2.6.2l2.7 3c.7.8.7 2-.1 2.8l-1.3 1.3c-.9.9-2.2 1.2-3.4.8C10.7 21.5 6.5 17.3 4.6 9.5c-.4-1.2-.1-2.5.8-3.4z" />
-                              <path d={call.direction === 'incoming' ? "M17.5 5.5h5v5M22.5 5.5l-6 6" : "M10.5 22.5h-5v-5M5.5 22.5l6-6"} />
+                              <path d={call.direction === 'incoming' ? "M17.5 5.5 11 12M11 7.5V12h4.5" : "M11 12 22.5 5.5M17.5 5.5h5v5"} />
                             </svg>
                           </span>
                         )}
