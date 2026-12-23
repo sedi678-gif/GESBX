@@ -302,8 +302,6 @@ export default function ArenaScreen({ onClose, view, matchId, playerId: supplied
   const ownAllianceId = match && playerId
     ? (match.players[playerId]?.side === 'away' ? match.awayAllianceId : match.players[playerId]?.side === 'home' ? match.homeAllianceId : String(allianceId || ''))
     : String(allianceId || '');
-  const homeEnergyLabel = viewerSide === 'home' ? 'Sənin enerjin' : 'Rəqibin enerjisi';
-  const awayEnergyLabel = viewerSide === 'away' ? 'Sənin enerjin' : 'Rəqibin enerjisi';
   const homeDuelistId = match?.homePlayerIds.find((id): id is string => Boolean(id));
   const awayDuelistId = match?.awayPlayerIds.find((id): id is string => Boolean(id));
   const isSpectator = Boolean(match && playerId && !match.players[playerId]);
@@ -333,26 +331,7 @@ export default function ArenaScreen({ onClose, view, matchId, playerId: supplied
       ? onPlayCard
       : undefined;
 
-  return (
-    <div className={styles.body}>
-      <ArenaHeader view={ui} onClose={onClose} />
-      {localMode ? <p className={styles.waiting}>SINAQ REJİMİ · AI rəqib · Firebase sorğusu və XP/reytinq yazılışı yoxdur</p> : null}
-      {isSpectator ? (
-        <p role="status" className={styles.waiting}>Tamaşaçı rejimi · {match?.displayNames[voiceOwnerPlayerId] || 'İttifaq döyüşçüsü'} izlənilir. Kart oynamaq mümkün deyil.</p>
-      ) : null}
-      {match ? (
-        <p className={styles.waiting} aria-label="Döyüşdəki oyunçu sayı">
-          {homeCount}v{awayCount} döyüş · {match.gameMode === '1v1' ? '1v1 əsas rejimi' : '5v5 masa'}
-        </p>
-      ) : null}
-      {canProxyTurn && match ? (
-        <p role="status" className={styles.waiting}>
-          {match.currentTurn === match.offlineOpponentId
-            ? 'Offline rəqibin müdafiə kartları avtomatik oynanılır.'
-            : `${match.displayNames[match.currentTurn] || 'Komanda yoldaşı'} offline görünür — onun kartları ilə oynayırsan.`}
-        </p>
-      ) : null}
-      {matchId && playerId && match && ownAllianceId ? (
+  const voice = (matchId && playerId && match && ownAllianceId ? (
         <ArenaTableVoice
           matchId={matchId}
           playerId={playerId}
@@ -361,88 +340,20 @@ export default function ArenaScreen({ onClose, view, matchId, playerId: supplied
           voiceOwnerPlayerId={voiceOwnerPlayerId}
           spectator={isSpectator}
         />
-      ) : null}
-      <div className={styles.board}>
-        <PlayerRow
-          label="Rəqib"
-          players={ui.players.away}
-          currentPlayerId={ui.currentTurn?.playerId}
-          gameMode={ui.gameMode}
-          viewerSide={viewerSide}
-        />
-        <div className={styles.table}>
-          <div className={styles.tableInner}>
-            {match?.gameMode === '1v1' ? (
-              <>
-                <div className={styles.duelScoreboard}>
-                  <div className={styles.duelScoreSide}>
-                    <small>{homeDuelistId ? match.displayNames[homeDuelistId] || 'SƏN' : 'SƏN'}</small>
-                    <strong>{match.sideScores.home.toLocaleString('az-AZ')} XP</strong>
-                  </div>
-                  <span className={styles.duelScoreVs}>VS</span>
-                  <div className={styles.duelScoreSide}>
-                    <small>{awayDuelistId ? match.displayNames[awayDuelistId] || 'RƏQİB' : 'RƏQİB'}</small>
-                    <strong>{match.sideScores.away.toLocaleString('az-AZ')} XP</strong>
-                  </div>
-                </div>
-                <div className={styles.duelEnergyGrid}>
-                  <div className={styles.duelEnergyItem}>
-                    <div className={styles.duelEnergyHead}><span>{homeEnergyLabel}</span><span>{homeDuelist?.energy ?? 0}/35</span></div>
-                    <div className={styles.duelEnergyTrack}><div className={styles.duelEnergyFill} style={{ width: `${homeEnergyPct}%` }} /></div>
-                  </div>
-                  <div className={styles.duelEnergyItem}>
-                    <div className={styles.duelEnergyHead}><span>{awayEnergyLabel}</span><span>{awayDuelist?.energy ?? 0}/35</span></div>
-                    <div className={styles.duelEnergyTrack}><div className={`${styles.duelEnergyFill} ${styles.duelEnergyFillAway}`} style={{ width: `${awayEnergyPct}%` }} /></div>
-                  </div>
-                </div>
-              </>
-            ) : null}
-            {last ? (
-              <div className={styles.played} aria-label="Oynanmış kart">
-                {hideLast || !lastMeta?.image ? (
-                  <div className="flex h-full w-full items-center justify-center text-[10px] font-black text-amber-100">
-                    {hideLast ? 'Gizli' : lastMeta?.emoji ?? '🃏'}
-                  </div>
-                ) : (
-                  <img src={lastMeta.image} alt="" />
-                )}
-              </div>
-            ) : (
-              <p className={styles.vs}>VS</p>
-            )}
-            {ui.currentTurn?.label ? <p className={styles.turn}>{ui.currentTurn.label}</p> : null}
-            {ui.effectLabel && !hideLast ? <p className={styles.effect}>{ui.effectLabel}</p> : null}
-            {ui.doubleActive ? <p className={styles.effect}>2X aktivdir</p> : null}
-            {loading ? <p className={styles.waiting}>Masa yüklənir…</p> : null}
-            {waitingLoadout ? <p className={styles.waiting}>Kartların lock olundu. Rəqib gözlənilir.</p> : null}
-            {matchClosed && match?.result && playerId ? (
+      ) : null);
+  const outcome = (matchClosed && match?.result && playerId ? (
               <ArenaResultPanel
                 result={match.result}
                 viewerPlayerId={playerId}
                 homeAllianceId={match.homeAllianceId}
                 awayAllianceId={match.awayAllianceId}
                 viewerSide={match.players[playerId]?.side ?? null}
-                opponentLabel={match.offlineOpponentId ? (match.displayNames[match.offlineOpponentId] || 'Offline rəqib') : (ui.awayAllianceName || 'Rəqib')}
+                opponentLabel={match.offlineOpponentId ? (match.displayNames[match.offlineOpponentId] || 'Offline rəqib') : ((viewerSide === 'away' ? ui.homeAllianceName : ui.awayAllianceName) || 'Rəqib')}
                 offlineOpponent={Boolean(match.offlineOpponentId)}
               />
-            ) : null}
-            <div className={styles.energyWrap}>
-              <p className={styles.energyLabel}>{`⚡ ${energyCurrent}/${energyMax}`}</p>
-              <div className={styles.energyTrack}>
-                <div className={styles.energyFill} style={{ width: `${energyPct}%` }} />
-              </div>
-            </div>
-          </div>
-        </div>
-        <PlayerRow
-          label="Öz tərəf"
-          players={ui.players.home}
-          currentPlayerId={ui.currentTurn?.playerId}
-          gameMode={ui.gameMode}
-          viewerSide={viewerSide}
-        />
-      </div>
-      <div className={styles.dock}>
+            ) : null);
+  const controls = (
+    <>
         {needsLoadout && matchId && playerId ? <ArenaLoadoutPicker matchId={matchId} playerId={playerId} gameMode={match?.gameMode ?? '1v1'} /> : null}
         {reactionActive && matchId && playerId ? (
           <ArenaReactionPanel
@@ -484,7 +395,173 @@ export default function ArenaScreen({ onClose, view, matchId, playerId: supplied
             </button>
           </div>
         ) : null}
-        <HandCards cards={ui.cards.hand} onPlay={handPlay} />
+        {match?.gameMode !== '1v1' || (!isSpectator && !matchClosed && match.phase === 'combat') ? (
+          <HandCards cards={ui.cards.hand} onPlay={handPlay} />
+        ) : null}
+
+    </>
+  );
+
+  if (match?.gameMode === '1v1') {
+    const rival = viewerSide === 'home' ? 'away' : 'home';
+    const playing = match.phase === 'combat' && !matchClosed;
+    const mine = match.currentTurn === playerId;
+    const seconds = Number(ui.timer.label);
+    const profile = (side: 'home' | 'away') => {
+      const home = side === 'home';
+      const id = home ? homeDuelistId : awayDuelistId;
+      const person = ui.players[side].find(p => p && p.id === id);
+      const name = person?.name || (id && match.displayNames[id]) || 'Döyüşçü';
+      const active = playing && id === match.currentTurn;
+      const stats = home ? homeDuelist : awayDuelist;
+      return (
+        <section className={styles.fighter} data-rival={side === rival} data-active={active}>
+          <div className={styles.crest}>
+            {person?.avatarUrl ? <img src={person.avatarUrl} alt="" /> : name.slice(0, 1).toLocaleUpperCase('az')}
+          </div>
+          <div className={styles.identity}>
+            <small>{id === playerId ? 'SƏN' : isSpectator ? 'DÖYÜŞÇÜ' : localMode ? 'AI RƏQİB' : 'RƏQİB'}</small>
+            <strong>{name}</strong>
+            <div className={styles.power}>
+              <div><i style={{ width: (home ? homeEnergyPct : awayEnergyPct) + '%' }} /></div>
+              <span>⚡ {stats?.energy ?? 0}/{stats?.maxEnergy ?? 35}</span>
+            </div>
+          </div>
+          <b className={styles.points} key={match.sideScores[side]}>{match.sideScores[side].toLocaleString('az-AZ')} <small>XP</small></b>
+        </section>
+      );
+    };
+    return (
+      <div className={styles.duel}>
+        <header className={styles.rail}>
+          <button type="button" onClick={onClose} aria-label="Masanı bağla">×</button>
+          <div><strong>GESPIX <span>1v1</span></strong>
+            <small>{localMode ? 'AI məşqi · XP yazılmır' : isSpectator ? 'Tamaşaçı rejimi' : match.offlineOpponentId ? 'Oflayn müdafiə' : 'Canlı döyüş'}</small>
+          </div>
+          {voice}
+        </header>
+        {profile(rival)}
+        {needsLoadout && matchId && playerId ? (
+          <div className={styles.draft}>{controls}</div>
+        ) : (
+          <>
+            <main className={styles.felt}>
+              <svg aria-hidden="true" className={styles.dial} viewBox="-160 -160 320 320" fill="none" stroke="currentColor">
+                <circle r="153" strokeDasharray="1 4" strokeWidth="5" />
+                <circle r="146" /><circle r="132" /><circle r="96" strokeDasharray="2 6" />
+                {Array.from({length: 12}, (_, n) => (
+                  <g key={n} transform={'rotate(' + n * 30 + ')'}>
+                    <path d="M-34 -128L0 -113L34 -128 M0 -146L6 -136L0 -126L-6 -136Z M0 -104V-82" />
+                    <path d="M-6 -111L0 -118L6 -111L0 -104Z" fill="currentColor" />
+                  </g>
+                ))}
+              </svg>
+              {outcome || (playing ? (
+                <>
+                  <div className={styles.stage}>
+                    {last ? (
+                      <div key={match.lastActionId || match.turnSeq} className={styles.strike} data-above={last.side === rival}>
+                        {hideLast ? <b>Gizli kart</b> : (
+                          <>
+                            {lastMeta?.image && <img src={lastMeta.image} alt={lastMeta.title} />}
+                            <b>{lastMeta?.title}{last.damage > 0 && !last.cancelled ? ' · ' + last.damage + ' XP' : ''}</b>
+                          </>
+                        )}
+                      </div>
+                    ) : (
+                      <svg viewBox="0 0 100 110" width="94" aria-label="Döyüş başlayır" fill="none" stroke="currentColor" strokeWidth="2">
+                        <path d="M50 3L91 20L84 66L50 103L16 66L9 20Z M50 11L83 25L77 62L50 93L23 62L17 25Z"/>
+                        {[1,-1].map(k => <path key={k} transform={'translate(50 50) scale('+k+' 1)'} fill="currentColor" d="M-23 -24L-15 -20L13 12L16 9L18 11L8 21L6 19L9 16L-20 -16Z M14 20L17 17L22 23L19 26Z"/>)}
+                      </svg>
+                    )}
+                  </div>
+                  <div className={styles.readout} aria-live="polite">
+                    {hideLast ? 'Duman kartı gizlətdi' : ui.effectLabel}
+                    {ui.doubleActive && ' · 2X aktivdir'}
+                  </div>
+                  <div className={styles.initiative} data-urgent={seconds <= 3} data-mine={mine}>
+                    <b>{isSpectator ? match.displayNames[match.currentTurn] : mine ? 'Sənin növbəndir' : 'Rəqibin növbəsidir'}</b>
+                    <strong>{ui.timer.label} s</strong>
+                    <i style={{width: Math.min(100, Math.max(0, seconds || 0) * 100000 / (match.turnDuration || 10000)) + '%'}} />
+                  </div>
+                </>
+              ) : <strong>{waitingLoadout ? 'Kartların hazırdır. Rəqib gözlənilir…' : ui.matchState.statusLabel}</strong>)}
+            </main>
+            {profile(viewerSide)}
+            {!matchClosed && !isSpectator && playing && <div className={styles.palm}>{controls}</div>}
+          </>
+        )}
+      </div>
+    );
+  }
+
+  return (
+    <div className={styles.body}>
+      <ArenaHeader view={ui} onClose={onClose} />
+      {localMode ? <p className={styles.waiting}>SINAQ REJİMİ · AI rəqib · Firebase sorğusu və XP/reytinq yazılışı yoxdur</p> : null}
+      {isSpectator ? (
+        <p role="status" className={styles.waiting}>Tamaşaçı rejimi · {match?.displayNames[voiceOwnerPlayerId] || 'İttifaq döyüşçüsü'} izlənilir. Kart oynamaq mümkün deyil.</p>
+      ) : null}
+      {match ? (
+        <p className={styles.waiting} aria-label="Döyüşdəki oyunçu sayı">
+          {homeCount}v{awayCount} döyüş · 5v5 masa
+        </p>
+      ) : null}
+      {canProxyTurn && match ? (
+        <p role="status" className={styles.waiting}>
+          {match.currentTurn === match.offlineOpponentId
+            ? 'Offline rəqibin müdafiə kartları avtomatik oynanılır.'
+            : `${match.displayNames[match.currentTurn] || 'Komanda yoldaşı'} offline görünür — onun kartları ilə oynayırsan.`}
+        </p>
+      ) : null}
+      {voice}
+      <div className={styles.board}>
+        <PlayerRow
+          label="Rəqib"
+          players={ui.players.away}
+          currentPlayerId={ui.currentTurn?.playerId}
+          gameMode={ui.gameMode}
+          viewerSide={viewerSide}
+        />
+        <div className={styles.table}>
+          <div className={styles.tableInner}>
+            {last ? (
+              <div className={styles.played} aria-label="Oynanmış kart">
+                {hideLast || !lastMeta?.image ? (
+                  <div className="flex h-full w-full items-center justify-center text-[10px] font-black text-amber-100">
+                    {hideLast ? 'Gizli' : lastMeta?.emoji ?? '🃏'}
+                  </div>
+                ) : (
+                  <img src={lastMeta.image} alt="" />
+                )}
+              </div>
+            ) : (
+              <p className={styles.vs}>VS</p>
+            )}
+            {ui.currentTurn?.label ? <p className={styles.turn}>{ui.currentTurn.label}</p> : null}
+            {ui.effectLabel && !hideLast ? <p className={styles.effect}>{ui.effectLabel}</p> : null}
+            {ui.doubleActive ? <p className={styles.effect}>2X aktivdir</p> : null}
+            {loading ? <p className={styles.waiting}>Masa yüklənir…</p> : null}
+            {waitingLoadout ? <p className={styles.waiting}>Kartların lock olundu. Rəqib gözlənilir.</p> : null}
+            {outcome}
+            <div className={styles.energyWrap}>
+              <p className={styles.energyLabel}>{`⚡ ${energyCurrent}/${energyMax}`}</p>
+              <div className={styles.energyTrack}>
+                <div className={styles.energyFill} style={{ width: `${energyPct}%` }} />
+              </div>
+            </div>
+          </div>
+        </div>
+        <PlayerRow
+          label="Öz tərəf"
+          players={ui.players.home}
+          currentPlayerId={ui.currentTurn?.playerId}
+          gameMode={ui.gameMode}
+          viewerSide={viewerSide}
+        />
+      </div>
+      <div className={styles.dock}>
+        {controls}
       </div>
     </div>
   );
