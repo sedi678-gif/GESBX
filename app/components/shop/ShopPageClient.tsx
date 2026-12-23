@@ -57,7 +57,7 @@ export default function ShopPageClient() {
               className={`${styles.shopTab} ${shopTab === 'cosmetics' ? styles.shopTabActive : ''}`}
               onClick={() => setShopTab('cosmetics')}
             >
-              👑 <span className={styles.shopTabLabel}>VIP</span>
+              <span className={styles.vipCrown} aria-hidden="true">👑</span> <span className={styles.shopTabLabel}>VIP</span>
             </button>
             <button
               type="button"
