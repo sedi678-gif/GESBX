@@ -69,13 +69,6 @@ import {
   listenUserDiscoverBoosts,
 } from '@/app/lib/discoverBoost';
 
-interface GiftItem {
-  id: number;
-  name: string;
-  icon: string;
-  price: number;
-}
-
 interface PostItem {
   id: string;
   userId: string;
@@ -88,7 +81,6 @@ interface PostItem {
   likes: number;
   isLiked: boolean;
   isSaved: boolean;
-  receivedGifts: GiftItem[];
   createdAt: number;
   expiresAt: number;
 }
@@ -100,14 +92,6 @@ interface Stats {
   viewsReceived: number;
   activeSeasonScore: number;
 }
-
-const availableGifts: GiftItem[] = [
-  { id: 1, name: "Qızılgül 🌹", icon: "🌹", price: 10 },
-  { id: 2, name: "Ulduz ⭐", icon: "⭐", price: 25 },
-  { id: 3, name: "Super Avtomobil 🏎️", icon: "🏎️", price: 100 },
-  { id: 4, name: "Tac 👑", icon: "👑", price: 250 },
-  { id: 5, name: "Almaz 💎", icon: "💎", price: 500 }
-];
 
 const translations = {
   az: {
@@ -132,7 +116,6 @@ const translations = {
     followingList: "İzlənənlər",
     emptyFollowers: "Hələ izləyici yoxdur.",
     emptyFollowing: "Heç kimi izləmir.",
-    gifts: "Hədiyyələr",
     likes: "Bəyənmə",
     views: "İzlənmə sayı",
     allianceTitle: "İTTİFAQ (ALLIANCE)",
@@ -145,8 +128,6 @@ const translations = {
     rankTitle: "REYTİNQ VƏ NİŞAN",
     activeSeason: "Aktiv Sezon",
     score: "Xal",
-    giftGallery: "Hədiyyələr Sərgisi",
-    noGifts: "Hələ heç bir hədiyyə almamısan.",
     postsTitle: "Paylaşımlar (24 Saatlıq)",
     postsSubtitle: "Paylaşılan məzmunlar 24 saat sonra Kəşfet-dən avtomatik silinir.",
     total: "Cəmi",
@@ -175,7 +156,6 @@ const translations = {
     followingList: "Подписки",
     emptyFollowers: "Пока нет подписчиков.",
     emptyFollowing: "Никого не отслеживает.",
-    gifts: "Подарки",
     likes: "Лайки",
     views: "Просмотры",
     allianceTitle: "АЛЬЯНС",
@@ -188,8 +168,6 @@ const translations = {
     rankTitle: "РЕЙТИНГ",
     activeSeason: "Сезон",
     score: "Очки",
-    giftGallery: "Галерея подарков",
-    noGifts: "Нет подарков",
     postsTitle: "Публикации",
     postsSubtitle: "Удаляются через 24 часа",
     total: "Всего",
@@ -218,7 +196,6 @@ const translations = {
     followingList: "Following",
     emptyFollowers: "No followers yet.",
     emptyFollowing: "Not following anyone yet.",
-    gifts: "Gifts",
     likes: "Likes",
     views: "Views",
     allianceTitle: "ALLIANCE",
@@ -231,8 +208,6 @@ const translations = {
     rankTitle: "RATING",
     activeSeason: "Season",
     score: "Score",
-    giftGallery: "Gift Gallery",
-    noGifts: "No gifts",
     postsTitle: "Posts",
     postsSubtitle: "Deleted after 24 hours",
     total: "Total",
@@ -261,7 +236,6 @@ const translations = {
     followingList: "Takip edilenler",
     emptyFollowers: "Henüz takipçi yok.",
     emptyFollowing: "Kimseyi takip etmiyor.",
-    gifts: "Hediyeler",
     likes: "Beğeni",
     views: "Görüntülenme",
     allianceTitle: "İTTİFAK",
@@ -274,8 +248,6 @@ const translations = {
     rankTitle: "SIRALAMA VE ROZET",
     activeSeason: "Aktif sezon",
     score: "Puan",
-    giftGallery: "Hediye galerisi",
-    noGifts: "Henüz hediye yok.",
     postsTitle: "Paylaşımlar (24 saat)",
     postsSubtitle: "Paylaşımlar 24 saat sonra silinir.",
     total: "Toplam",
@@ -787,7 +759,6 @@ function ProfilePageContent() {
   const [ownPostMenuOpen, setOwnPostMenuOpen] = useState(false);
   const [showAllianceModal, setShowAllianceModal] = useState(false);
   const [showRankModal, setShowRankModal] = useState(false);
-  const [showGiftsModal, setShowGiftsModal] = useState(false);
   const [boostRecords, setBoostRecords] = useState<DiscoverBoost[]>([]);
   const discoverBoostUntil = Math.max(0, ...boostRecords.filter(boost => boost.userId === userId).map(boost => boost.until));
   const [showBoostOptions, setShowBoostOptions] = useState(false);
@@ -1064,7 +1035,6 @@ function ProfilePageContent() {
 
   const [showProfileComments, setShowProfileComments] = useState(false);
   const [isUploadModalOpen, setIsUploadModalOpen] = useState(false);
-  const [isGiftModalOpen, setIsGiftModalOpen] = useState(false);
   const [newPostTitle, setNewPostTitle] = useState('');
   const postTitleTextareaRef = useRef<HTMLTextAreaElement>(null);
   const [newPostType, setNewPostType] = useState<'video' | 'image'>('image');
@@ -1118,7 +1088,6 @@ function ProfilePageContent() {
           likes: p.likes,
           isLiked: likedPostIdsRef.current.has(p.id),
           isSaved: false,
-          receivedGifts: [],
           createdAt: p.createdAt,
           expiresAt: p.expiresAt,
         })));
@@ -1167,7 +1136,6 @@ function ProfilePageContent() {
     setSelectedPostId(targetPost.id);
     setShowProfileComments(openPostComments);
   }, [viewPostId, openPostComments, posts, isRegistered]);
-  const allReceivedGifts = posts.flatMap(p => p.receivedGifts);
 
   const handleLike = async (id: string) => {
     const post = posts.find((p) => p.id === id);
@@ -1277,32 +1245,6 @@ function ProfilePageContent() {
       console.error(err);
       alert('Şikayət göndərilmədi. Yenidən cəhd edin.');
     }
-  };
-
-  const handleSendGift = async (gift: GiftItem) => {
-    if (manat < gift.price) {
-      alert("Balansınızda kifayət qədər manat yoxdur! ₼");
-      return;
-    }
-
-    const ok = await spendManat(gift.price);
-    if (!ok) {
-      alert("Balansınızda kifayət qədər manat yoxdur! ₼");
-      return;
-    }
-
-    setPosts(prev => prev.map(p => {
-      if (p.id === selectedPostId) {
-        return {
-          ...p,
-          receivedGifts: [gift, ...p.receivedGifts]
-        };
-      }
-      return p;
-    }));
-
-    setIsGiftModalOpen(false);
-    alert(`Uğurla ${gift.name} hədiyyəsi göndərildi! 🎉`);
   };
 
   const handleOpenUploadModal = () => {
@@ -1684,10 +1626,6 @@ function ProfilePageContent() {
           <span className={profileStyles.actionIcon} aria-hidden="true"><svg width="23" height="23" viewBox="0 0 64 64" fill="none"><defs><linearGradient id="profileRankGlyph" x1="7" y1="5" x2="57" y2="59"><stop stopColor="#38BDF8"/><stop offset=".52" stopColor="#818CF8"/><stop offset="1" stopColor="#EC4899"/></linearGradient></defs><path d="M18 8h28v13c0 13-5 21-14 25-9-4-14-12-14-25V8Z" fill="url(#profileRankGlyph)" fillOpacity=".78" stroke="url(#profileRankGlyph)" strokeWidth="3.5" strokeLinejoin="round"/><path d="M18 15H8v7c0 9 5 14 15 15M46 15h10v7c0 9-5 14-15 15M32 46v8M21 57h22" stroke="url(#profileRankGlyph)" strokeWidth="4" strokeLinecap="round"/><path d="m32 16 3.5 7 7.5 1-5.5 5.5 1.3 7.5-6.8-3.6-6.8 3.6 1.3-7.5-5.5-5.5 7.5-1L32 16Z" fill="#fff" fillOpacity=".88"/></svg></span>
           <span className={profileStyles.actionLabel}>Reytinq</span>
         </button>
-        <button type="button" className={`${profileStyles.profileQuickBtn} ${profileStyles.quickGifts}`} onClick={() => setShowGiftsModal(true)}>
-          <span className={profileStyles.actionIcon} aria-hidden="true"><svg width="23" height="23" viewBox="0 0 64 64" fill="none"><defs><linearGradient id="profileGiftGlyph" x1="6" y1="7" x2="58" y2="57"><stop stopColor="#38BDF8"/><stop offset=".52" stopColor="#818CF8"/><stop offset="1" stopColor="#EC4899"/></linearGradient></defs><path d="M8 26h48v30H8V26Z" fill="url(#profileGiftGlyph)" fillOpacity=".72" stroke="url(#profileGiftGlyph)" strokeWidth="3.5" strokeLinejoin="round"/><path d="M5 17h54v12H5V17Z" fill="url(#profileGiftGlyph)" stroke="url(#profileGiftGlyph)" strokeWidth="3.5" strokeLinejoin="round"/><path d="M32 17v39" stroke="#fff" strokeWidth="4"/><path d="M32 17c-15 0-20-2-18-9 2-7 13-4 18 9Zm0 0c15 0 20-2 18-9-2-7-13-4-18 9Z" fill="url(#profileGiftGlyph)" stroke="#fff" strokeWidth="2.5" strokeLinejoin="round"/></svg></span>
-          <span className={profileStyles.actionLabel}>Hədiyyələr</span>
-        </button>
         <Link href="/profile/xp" className={`${profileStyles.profileQuickBtn} ${profileStyles.quickXp}`} aria-label={`Gündəlik XP: ${dailyXp.toLocaleString('az-AZ')}. XP statistikasını aç`}>
           <span className={profileStyles.xpQuickMark} aria-hidden="true">XP</span>
           <span className={profileStyles.xpQuickLabel}>Gündəlik XP</span>
@@ -1810,9 +1748,6 @@ function ProfilePageContent() {
                     <PostActionIcon kind={activePost.isLiked ? 'like-active' : 'like'} alt="Bəyən" size="sm" />
                     <span>{activePost.likes}</span>
                   </button>
-                  <button type="button" className={profileStyles.postViewerActionBtn} onClick={() => setIsGiftModalOpen(true)}>
-                    🎁 Hədiyyə
-                  </button>
                 </div>
                 <div className={profileStyles.postViewerActionGroup}>
                   <button
@@ -1828,19 +1763,6 @@ function ProfilePageContent() {
                   </button>
                 </div>
               </div>}
-
-              <div className={profileStyles.postViewerSection}>
-                Alınan hədiyyələr ({activePost.receivedGifts.length})
-              </div>
-              <div className={profileStyles.postViewerGifts}>
-                {activePost.receivedGifts.length === 0 ? (
-                  <span style={{ fontSize: 11, color: '#64748b' }}>Hələ hədiyyə yoxdur</span>
-                ) : (
-                  activePost.receivedGifts.map((g, i) => (
-                    <span key={i} title={`${g.name} (${g.price} ₼)`} style={{ fontSize: 22 }}>{g.icon}</span>
-                  ))
-                )}
-              </div>
 
               <button
                 type="button"
@@ -2037,30 +1959,6 @@ function ProfilePageContent() {
               </div>
               <div className={profileStyles.rankBadge}>🛡️</div>
             </div>
-          </div>
-        </div>
-      )}
-
-      {showGiftsModal && (
-        <div className={socialStyles.modalOverlay} onClick={() => setShowGiftsModal(false)}>
-          <div className={socialStyles.modalSheet} onClick={(e) => e.stopPropagation()}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
-              <h2 className={socialStyles.modalTitle}>🎁 {t.giftGallery} ({allReceivedGifts.length})</h2>
-              <button type="button" className={profileStyles.profileModalClose} onClick={() => setShowGiftsModal(false)} aria-label="Bağla">✕</button>
-            </div>
-            {allReceivedGifts.length === 0 ? (
-              <div style={{ color: '#64748b', fontSize: 13, textAlign: 'center', padding: '24px 0' }}>{t.noGifts}</div>
-            ) : (
-              <div className={profileStyles.giftGrid}>
-                {allReceivedGifts.map((gift, idx) => (
-                  <div key={idx} className={profileStyles.giftItem}>
-                    <div className={profileStyles.giftIcon}>{gift.icon}</div>
-                    <div style={{ fontSize: 11, fontWeight: 700, color: '#e2e8f0' }}>{gift.name.split(' ')[0]}</div>
-                    <div style={{ fontSize: 10, color: '#f472b6', fontWeight: 600 }}>{gift.price} ₼</div>
-                  </div>
-                ))}
-              </div>
-            )}
           </div>
         </div>
       )}
@@ -2331,36 +2229,6 @@ function ProfilePageContent() {
         </div>
       )}
 
-      {isGiftModalOpen && (
-        <div style={modalOverlayStyle}>
-          <div style={{ ...modalContentStyle, width: '90%', maxWidth: '400px', height: 'auto', padding: '20px' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '15px' }}>
-              <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 800 }}>Hədiyyə Seçin</h3>
-              <button onClick={() => setIsGiftModalOpen(false)} style={{ background: 'none', border: 'none', fontSize: '18px', cursor: 'pointer' }}>✕</button>
-            </div>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '10px', marginBottom: '15px' }}>
-              {availableGifts.map(gift => (
-                <div 
-                  key={gift.id} 
-                  onClick={() => handleSendGift(gift)}
-                  style={{ border: '1px solid #e2e8f0', borderRadius: '10px', padding: '12px', textAlign: 'center', cursor: 'pointer', background: '#f8fafc' }}
-                >
-                  <div style={{ fontSize: '30px', marginBottom: '5px' }}>{gift.icon}</div>
-                  <div style={{ fontSize: '11px', fontWeight: 700, color: '#0f172a' }}>{gift.name}</div>
-                  <div style={{ fontSize: '11px', color: '#4f46e5', fontWeight: 600, marginTop: '4px' }}>{gift.price} ₼</div>
-                </div>
-              ))}
-            </div>
-            <button
-              type="button"
-              onClick={() => setIsGiftModalOpen(false)}
-              style={{ width: '100%', minHeight: 44, border: '1px solid #cbd5e1', borderRadius: 10, background: '#e2e8f0', color: '#0f172a', fontWeight: 800, cursor: 'pointer' }}
-            >
-              ← Geri qayıt
-            </button>
-          </div>
-        </div>
-      )}
     </div>
   );
 }
