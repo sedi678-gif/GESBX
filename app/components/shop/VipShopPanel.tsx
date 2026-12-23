@@ -202,25 +202,63 @@ export default function VipShopPanel({ userId, manat, cosmetics, avatarUrl, disp
           {COSMETIC_CATEGORIES.filter((cat) => cat.id !== 'all').map((cat) => {
             const category = cat.id as CosmeticCategory;
             const visual = {
-              vip: { title: 'VIP', description: 'Xüsusi üzvlük səviyyələri', symbol: '♛', art: styles.categoryVipArt },
-              nameStyle: { title: 'Rəngli yazılar', description: 'Yazı üslubları və effektlər', symbol: 'Aa', art: styles.categoryTextArt },
-              frame: { title: 'Profil çərçivələri', description: 'Profil üçün xüsusi çərçivələr', symbol: '◎', art: styles.categoryFrameArt },
-              banner: { title: 'Mesaj fonları', description: 'Söhbətlər üçün fonlar', symbol: '▱', art: styles.categoryChatArt },
+              vip: { title: 'VIP', description: 'Statusunu yüksəlt. Özəl üstünlükləri kəşf et.', symbol: '♛', art: styles.categoryVipArt },
+              nameStyle: { title: 'Rəngli yazılar', description: 'Adına fərqli xarakter və parıltı qat.', symbol: 'Aa', art: styles.categoryTextArt },
+              frame: { title: 'Profil çərçivələri', description: 'Profilini xüsusi çərçivələrlə fərqləndir.', symbol: '◉', art: styles.categoryFrameArt },
+              banner: { title: 'Mesaj fonları', description: 'Söhbətlərinə öz atmosferini yarat.', symbol: '▱', art: styles.categoryChatArt },
             }[category];
+            const samples = COSMETIC_PRODUCTS.filter((product) => product.category === category).slice(0, 3);
+            const heroProduct = samples[0];
             return (
               <button key={cat.id} type="button" className={styles.categoryCard} onClick={() => setFilter(category)}>
-                <span className={`${styles.categoryArtwork} ${visual.art}`} aria-hidden="true">
-                  <span className={styles.categorySymbol}>{visual.symbol}</span>
-                  {category === 'frame' && <span className={styles.categoryOrbit}>✦</span>}
-                  {category === 'banner' && <span className={styles.categoryChatBubble}>•••</span>}
+                <span
+                  className={`${styles.categoryArtwork} ${visual.art}`}
+                  style={heroProduct?.image ? { backgroundImage: `linear-gradient(180deg, rgba(8,12,35,.08), rgba(9,12,42,.78)), url("${heroProduct.image}")` } : undefined}
+                  aria-hidden="true"
+                >
+                  <span className={styles.categoryArtworkGlow} />
+                  {category === 'nameStyle' ? (
+                    <span className={styles.categoryNameSamples}>
+                      {samples.map((product) => (
+                        <span key={product.id} className={`${styles.categoryNameSample} ${product.styleClass ? styles[`preview_${product.styleClass}`] : ''}`}>{displayName || 'GESBX'}</span>
+                      ))}
+                    </span>
+                  ) : category === 'frame' ? (
+                    <span className={styles.categoryFrameSamples}>
+                      {samples.map((product) => (
+                        <span key={product.id} className={styles.categoryFrameSample}>
+                          {product.frameImage ? <img src={product.frameImage} alt="" /> : <span>✦</span>}
+                          <span className={styles.categoryFrameAvatar}>{displayName.slice(0, 1).toUpperCase() || 'G'}</span>
+                        </span>
+                      ))}
+                    </span>
+                  ) : category === 'banner' ? (
+                    <span className={styles.categoryChatSamples}>
+                      <span className={styles.categoryChatLine}>Salam! <i /></span>
+                      <span className={styles.categoryChatLineAlt}>Necəsən? <i /></span>
+                    </span>
+                  ) : (
+                    <span className={styles.categoryVipMedallion}>
+                      <span>✦</span>
+                      <strong>VIP</strong>
+                      <small>PREMIUM</small>
+                    </span>
+                  )}
+                  <span className={styles.categoryPreviewCount}>{samples.length} kolleksiya</span>
                 </span>
                 <span className={styles.categoryInfo}>
-                  <span className={styles.categoryIcon} aria-hidden="true">{category === 'vip' ? '♛' : category === 'nameStyle' ? 'T' : category === 'frame' ? '◉' : '▧'}</span>
                   <span className={styles.categoryText}>
                     <strong>{visual.title}</strong>
                     <small>{visual.description}</small>
                   </span>
-                  <span className={styles.categoryArrow} aria-hidden="true">→</span>
+                  <span className={styles.categoryArrow} aria-hidden="true">↗</span>
+                </span>
+                <span className={styles.categorySampleRail}>
+                  {samples.map((product) => (
+                    <span key={product.id} className={styles.categorySampleLabel}>
+                      {product.category === 'vip' ? (product.vipTier === 'platinum' ? '💎 Platinum' : '👑 Gold') : product.name}
+                    </span>
+                  ))}
                 </span>
               </button>
             );
@@ -230,44 +268,23 @@ export default function VipShopPanel({ userId, manat, cosmetics, avatarUrl, disp
         <>
           <button type="button" className={styles.categoryBack} onClick={() => setFilter(null)}>← Bütün bölmələr</button>
           <div className={`${styles.productGrid} ${styles.vipProductGrid}`}>
-
         {products.map((product) => {
-
           const isOwned = product.category !== 'vip' && owned.includes(product.id);
-
           const check = canPurchaseCosmetic(product, cosmetics);
-
           const canBuy = check.ok && manat >= product.price && !loading;
-
           const equippedNow = isEquipped(product.id);
-
-
-
           return (
-
-            <article
-
-              key={product.id}
-
-              className={`${styles.productCard} ${styles.vipProductCard}`}
-
-            >
-
+            <article key={product.id} className={`${styles.productCard} ${styles.vipProductCard}`}>
               <div className={styles.productArt}>
-
                 <div
-
                   className={`${styles.vipPreview} ${product.platinumOnly ? styles.vipPreviewPlatinum : ''}`}
-
                   style={product.image
                     ? { backgroundImage: `linear-gradient(180deg, rgba(4,8,18,.08) 15%, rgba(4,8,18,.66) 100%), url("${product.image}")`, backgroundSize: 'cover', backgroundPosition: 'center 42%' }
                     : { background: getCosmeticPreviewGradient(product) }}
-
                 >
                   <span className={styles.previewEdition}>
                     {product.category === 'vip' ? 'VIP PASS' : product.platinumOnly ? 'PLATINUM' : 'ELİT KOLLEKSİYA'}
                   </span>
-
                   {product.category === 'frame' && (
                     <span className={styles.frameShowcase}>
                       <span className={styles.framePreview} style={{ background: product.gradient }}>
@@ -277,145 +294,44 @@ export default function VipShopPanel({ userId, manat, cosmetics, avatarUrl, disp
                       <span className={styles.frameMaterial}>{product.name}</span>
                     </span>
                   )}
-
-                  {product.category === 'banner' && (
-                    <span className={styles.wallpaperLabel}>MESAJ FONU</span>
-                  )}
-
+                  {product.category === 'banner' && <span className={styles.wallpaperLabel}>MESAJ FONU</span>}
                   {product.category === 'vip' && (
                     <span className={`${styles.vipPassShowcase} ${product.vipTier === 'platinum' ? styles.vipPassPlatinum : ''}`}>
-                      <span className={styles.vipPassOrnament} aria-hidden="true">
-                        {product.vipTier === 'platinum' ? 'PLATINUM' : 'GOLD'}
-                      </span>
+                      <span className={styles.vipPassOrnament} aria-hidden="true">{product.vipTier === 'platinum' ? 'PLATINUM' : 'GOLD'}</span>
                       <strong>{product.vipTier === 'platinum' ? 'PLATINUM' : 'GOLD'} VIP</strong>
                       <span>{product.vipDurationMs ? `${Math.round(product.vipDurationMs / 86400000)} GÜNLÜK GİRİŞ` : 'PREMIUM ÜZVLÜK'}</span>
                     </span>
                   )}
-
                   {product.styleClass && product.category === 'nameStyle' && (
-
-                    <span className={`${styles.vipPreviewName} ${styles[`preview_${product.styleClass}`]}`}>
-
-                      {displayName}
-
-                    </span>
-
+                    <span className={`${styles.vipPreviewName} ${styles[`preview_${product.styleClass}`]`}>{displayName}</span>
                   )}
-
                   {!product.styleClass && product.category !== 'frame' && product.category !== 'banner' && product.category !== 'vip' && (
-
                     <span className={styles.vipPreviewEmoji}>{product.previewEmoji ?? '✨'}</span>
-
                   )}
-
                 </div>
-
               </div>
-
-
-
               <div className={styles.productBody}>
-
                 <div className={styles.productName}>{product.name}</div>
-
-                {product.vipOnly && (
-
-                  <div className={styles.vipTag}>
-
-                    {product.platinumOnly ? '💎 Platinum' : '👑 VIP'}
-
-                  </div>
-
-                )}
-
+                {product.vipOnly && <div className={styles.vipTag}>{product.platinumOnly ? '💎 Platinum' : '👑 VIP'}</div>}
                 <div className={styles.productDesc}>{product.desc}</div>
-
-                <button
-                  type="button"
-                  className={styles.productPreviewBtn}
-                  onClick={() => setPreviewProductId(product.id)}
-                  aria-label={`Profildə önizlə: ${product.name}`}
-                >
-                  Profildə önizlə
-                </button>
-
+                <button type="button" className={styles.productPreviewBtn} onClick={() => setPreviewProductId(product.id)} aria-label={`Profildə önizlə: ${product.name}`}>Profildə önizlə</button>
                 <div className={styles.productFooter}>
-
                   <div className={styles.productPrice}>₼ {product.price.toLocaleString('az-AZ')}</div>
-
-
-
                   {product.category === 'vip' ? (
-
-                    <button
-
-                      type="button"
-
-                      className={styles.buyBtn}
-
-                      disabled={!canBuy}
-
-                      onClick={() => handleBuy(product.id)}
-
-                    >
-
-                      {loading === product.id ? '...' : 'VIP'}
-
-                    </button>
-
+                    <button type="button" className={styles.buyBtn} disabled={!canBuy} onClick={() => handleBuy(product.id)}>{loading === product.id ? '...' : 'VIP'}</button>
                   ) : isOwned ? (
-
-                    <button
-
-                      type="button"
-
-                      className={`${styles.buyBtn} ${equippedNow ? styles.equipBtnActive : ''}`}
-
-                      disabled={!!loading}
-
-                      onClick={() => handleEquip(product.id)}
-
-                    >
-
-                      {loading === `eq_${product.id}` ? '...' : equippedNow ? '✓ Geyinilib' : 'Geyin'}
-
-                    </button>
-
+                    <button type="button" className={`${styles.buyBtn} ${equippedNow ? styles.equipBtnActive : ''}`} disabled={!!loading} onClick={() => handleEquip(product.id)}>{loading === `eq_${product.id}` ? '...' : equippedNow ? '✓ Geyinilib' : 'Geyin'}</button>
                   ) : (
-
-                    <button
-
-                      type="button"
-
-                      className={styles.buyBtn}
-
-                      disabled={!canBuy}
-
-                      onClick={() => handleBuy(product.id)}
-
-                      title={check.reason}
-
-                    >
-
-                      {loading === product.id ? '...' : check.ok ? 'Al' : 'Kilidli'}
-
-                    </button>
-
+                    <button type="button" className={styles.buyBtn} disabled={!canBuy} onClick={() => handleBuy(product.id)} title={check.reason}>{loading === product.id ? '...' : check.ok ? 'Al' : 'Kilidli'}</button>
                   )}
-
                 </div>
-
               </div>
-
             </article>
-
           );
-
         })}
           </div>
         </>
       )}
-
 
 
       <p className={styles.vipHint}>
