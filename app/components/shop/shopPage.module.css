@@ -166,19 +166,19 @@
 .shopTabFortress .shopTabLabel {
   display: inline-flex;
   align-items: center;
-  height: 26px;
-  font-size: 22px;
-  line-height: 26px;
+  height: 24px;
+  font-size: 20px;
+  line-height: 24px;
 }
 
 .castleIcon {
   display: inline-flex;
-  width: 26px;
-  height: 26px;
-  flex: 0 0 26px;
+  width: 24px;
+  height: 24px;
+  flex: 0 0 24px;
   align-items: center;
   justify-content: center;
-  font-size: 22px;
+  font-size: 20px;
   line-height: 1;
   transform: translateY(1px);
 }
@@ -189,12 +189,12 @@
 
 .vipCrown {
   display: inline-flex;
-  width: 28px;
-  height: 28px;
-  flex: 0 0 28px;
+  width: 26px;
+  height: 26px;
+  flex: 0 0 26px;
   align-items: center;
   justify-content: center;
-  font-size: 24px;
+  font-size: 22px;
   line-height: 1;
   transform: translateY(1px);
 }
