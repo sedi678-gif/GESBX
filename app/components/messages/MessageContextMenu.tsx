@@ -23,7 +23,7 @@ const QUICK_REACTIONS = ['❤️', '👍', '😂', '😮', '😢', '🔥'];
 function ActionIcon({ type }: { type: 'pin' | 'reply' | 'forward' | 'copy' }) {
   const common = { fill: 'none', stroke: 'currentColor', strokeWidth: 1.9, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const };
   if (type === 'pin') return <svg viewBox="0 0 24 24" aria-hidden="true" {...common}><path d="m16 3 5 5-4 1-4 4-1 5-2-2-6 5 5-6-2-2 5-1 4-4z" /><path d="m5 19 4-4" /></svg>;
-  if (type === 'reply') return <svg viewBox="0 0 24 24" aria-hidden="true" {...common}><path d="M9 10 4 14l5 4" /><path d="M4 14h9a6 6 0 0 1 6 6" /><path d="M9 10h6a5 5 0 0 1 5 5" /></svg>;
+  if (type === 'reply') return <svg viewBox="0 0 24 24" aria-hidden="true" {...common} strokeWidth={2.5}><path d="M10 6 4 12l6 6" /><path d="M4 12h9a6 6 0 0 1 6 6" /></svg>;
   if (type === 'forward') return <svg viewBox="0 0 24 24" aria-hidden="true" {...common}><path d="M14 5 21 12l-7 7" /><path d="M21 12H9a5 5 0 0 0-5 5v2" /></svg>;
   return <svg viewBox="0 0 24 24" aria-hidden="true" {...common}><rect x="8" y="8" width="12" height="12" rx="2" /><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3" /></svg>;
 }
