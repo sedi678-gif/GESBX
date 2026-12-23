@@ -8280,6 +8280,7 @@
   align-items: center !important;
   flex: 0 0 auto !important;
   gap: 7px !important;
+  margin-left: auto !important;
 }
 .msgHubPage:not(.msgHubChatOpen) > .msgHubHeader .msgHubIconBtn {
   flex: 0 0 42px !important;
