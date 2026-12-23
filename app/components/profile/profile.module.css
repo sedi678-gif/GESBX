@@ -184,7 +184,7 @@
   position: relative;
   z-index: 1;
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 7px;
   margin: 14px 16px 18px;
   padding: 9px;
@@ -284,25 +284,6 @@
   box-shadow: 0 0 20px rgba(245, 158, 11, 0.15), inset 0 1px 0 rgba(255, 255, 255, 0.1);
 }
 
-.quickGifts {
-  border-color: rgba(244, 114, 182, 0.32);
-}
-
-.quickGifts::before {
-  background: radial-gradient(ellipse at 50% 0%, rgba(219, 39, 119, 0.17), transparent 72%);
-}
-
-.quickGifts::after {
-  background: linear-gradient(90deg, transparent, rgba(249, 168, 212, 0.8), transparent);
-}
-
-.quickGifts .actionIcon {
-  color: #f9a8d4;
-  border-color: rgba(244, 114, 182, 0.38);
-  background: linear-gradient(145deg, rgba(219, 39, 119, 0.2), rgba(126, 34, 206, 0.15));
-  box-shadow: 0 0 20px rgba(219, 39, 119, 0.15), inset 0 1px 0 rgba(255, 255, 255, 0.1);
-}
-
 .quickXp {
   gap: 3px;
   padding: 8px 4px;
@@ -379,11 +360,6 @@
 .quickRank:hover {
   border-color: rgba(251, 191, 36, 0.58);
   box-shadow: 0 14px 28px rgba(0, 0, 0, 0.3), 0 0 24px rgba(245, 158, 11, 0.1);
-}
-
-.quickGifts:hover {
-  border-color: rgba(244, 114, 182, 0.58);
-  box-shadow: 0 14px 28px rgba(0, 0, 0, 0.3), 0 0 24px rgba(219, 39, 119, 0.1);
 }
 
 .quickXp:hover {
@@ -1163,25 +1139,6 @@
   filter: drop-shadow(0 0 12px rgba(99, 102, 241, 0.5));
 }
 
-.giftGrid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(88px, 1fr));
-  gap: 10px;
-}
-
-.giftItem {
-  background: rgba(30, 41, 59, 0.6);
-  border: 1px solid rgba(148, 163, 184, 0.15);
-  border-radius: 14px;
-  padding: 12px 8px;
-  text-align: center;
-}
-
-.giftIcon {
-  font-size: 28px;
-  margin-bottom: 4px;
-}
-
 .postTile img,
 .postTile video {
   width: 100%;
@@ -1286,33 +1243,12 @@
   opacity: 0.75;
 }
 
-.postViewerGiftBtn {
-  background: linear-gradient(135deg, #6366f1, #8b5cf6);
-  color: #fff;
-  border: none;
-  padding: 6px 12px;
-  border-radius: 8px;
-  font-size: 11px;
-  font-weight: 700;
-  cursor: pointer;
-}
-
 .postViewerSection {
   padding: 10px 16px;
   border-bottom: 1px solid rgba(148, 163, 184, 0.12);
   font-size: 11px;
   font-weight: 700;
   color: #94a3b8;
-}
-
-.postViewerGifts {
-  padding: 10px 16px;
-  display: flex;
-  gap: 8px;
-  overflow-x: auto;
-  min-height: 44px;
-  align-items: center;
-  border-bottom: 1px solid rgba(148, 163, 184, 0.12);
 }
 
 .postViewerComments {
