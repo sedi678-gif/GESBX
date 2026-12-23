@@ -154,6 +154,17 @@
   transition: color 0.16s ease, border-color 0.16s ease, background 0.16s ease;
 }
 
+.shopTabVip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+}
+
+.shopTabVip .shopTabLabel {
+  font-size: 22px;
+}
+
 .shopTab:hover {
   color: #ecfeff;
 }
