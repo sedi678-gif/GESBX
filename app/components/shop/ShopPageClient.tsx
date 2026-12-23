@@ -63,10 +63,10 @@ export default function ShopPageClient() {
               type="button"
               role="tab"
               aria-selected={shopTab === 'fortress'}
-              className={`${styles.shopTab} ${shopTab === 'fortress' ? styles.shopTabActive : ''}`}
+              className={`${styles.shopTab} ${styles.shopTabFortress} ${shopTab === 'fortress' ? styles.shopTabActive : ''}`}
               onClick={() => setShopTab('fortress')}
             >
-              🏰 <span className={styles.shopTabLabel}>Qala</span>
+              <span className={styles.castleIcon} aria-hidden="true">🏰</span> <span className={styles.shopTabLabel}>Qala</span>
             </button>
           </div>
 
