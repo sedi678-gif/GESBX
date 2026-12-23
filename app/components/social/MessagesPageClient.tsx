@@ -383,7 +383,7 @@ function MessageBubble({
   }
 
   if (m.type === 'call') {
-    return <ChatSystemPill time={timeLabel}>{m.text}</ChatSystemPill>;
+    return <ChatSystemPill className={styles.callLogSystemPill} time={timeLabel}>{m.text}</ChatSystemPill>;
   }
 
   return (
