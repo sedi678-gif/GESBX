@@ -1787,11 +1787,6 @@ export default function MessagesPageClient() {
     setMessageText(m.text || '');
   };
 
-  const handleCancelEdit = () => {
-    setEditingMessage(null);
-    setMessageText('');
-  };
-
   const handleClearChat = async () => {
     if (!selectedChat) return;
     if (!(await confirmAction('Bütün mesajlar silinsin? Bu geri qaytarıla bilməz.', { danger: true, confirmLabel: 'Hamısını sil' }))) return;
@@ -2462,15 +2457,19 @@ export default function MessagesPageClient() {
             ))}
           </div>
           {replyTarget && !editingMessage && (
-            <div className={styles.editBanner}>
-              <span>↩️ Cavab: {replyTarget.text || messagePreview(replyTarget)}</span>
-              <button type="button" onClick={() => setReplyTarget(null)}>Ləğv</button>
-            </div>
-          )}
-          {editingMessage && (
-            <div className={styles.editBanner}>
-              <span>✏️ Mesajı düzənləyirsən</span>
-              <button type="button" onClick={handleCancelEdit}>Ləğv</button>
+            <div className={styles.chatReplyPreview} title={replyTarget.text || messagePreview(replyTarget)}>
+              <span className={styles.chatReplyPreviewIcon} aria-hidden="true">↩</span>
+              <div className={styles.chatReplyPreviewText}>
+                <strong>{replyTarget.senderId === String(myId) ? 'Siz' : selectedChat.name}</strong>
+                <span>{replyTarget.text || messagePreview(replyTarget)}</span>
+              </div>
+              <button
+                type="button"
+                className={styles.chatReplyPreviewClose}
+                onClick={() => setReplyTarget(null)}
+                aria-label="Cavabı ləğv et"
+                title="Cavabı ləğv et"
+              >×</button>
             </div>
           )}
           <div className={styles.composeBar}>
