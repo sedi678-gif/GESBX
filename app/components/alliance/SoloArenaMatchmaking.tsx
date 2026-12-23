@@ -275,7 +275,7 @@ export default function SoloArenaMatchmaking() {
                   type="button"
                   className={styles.xpGameTile + ' ' + styles.xpGameGemTile}
                   onClick={() => { setGamePickerOpen(false); setGemMatchOpen(true); }}
-                  aria-label="Gesbix Gem Match oyununu aç"
+                  aria-label="Gespix Match-3 oyununu aç"
                 >
                   <span className={styles.xpGameArtwork} aria-hidden="true">
                     <span className={styles.xpGem + ' ' + styles.gemOne}>◆</span>
@@ -285,9 +285,9 @@ export default function SoloArenaMatchmaking() {
                     <span className={styles.xpGem + ' ' + styles.gemFive}>◆</span>
                   </span>
                   <span className={styles.xpGameTileText}>
-                    <strong>Gesbix Gem Match</strong>
+                    <strong>Gespix Match-3</strong>
                     <small>Daşları uyğunlaşdır və birləşdir</small>
-                    <em>TEZLİKLƏ <span>✦</span></em>
+                    <em>1V1 OYNA <span>→</span></em>
                   </span>
                 </button>
               </div>
@@ -351,3 +351,4 @@ export default function SoloArenaMatchmaking() {
     </>
   );
 }
+

@@ -1,444 +1,289 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import type { CSSProperties, PointerEvent as ReactPointerEvent } from 'react';
-import { MODEL_CARD_DEFS, MODEL_CARD_INFO_DEFS, modelCardImageUrl } from './modelCardsCatalog';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import type { CSSProperties, PointerEvent } from 'react';
+import { createPortal } from 'react-dom';
+import { X, Swords, Shield, Timer, Trophy, Eye, WifiOff } from 'lucide-react';
+import { callSecureApi } from '@/app/lib/secureFunctions';
+import { MODEL_CARD_INFO_DEFS, modelCardImageUrl } from './modelCardsCatalog';
+import { getMatch3CardRule, match3RuleStats } from './match3CardRules';
 import { useAllianceBrain } from './AllianceBrainContext';
 import { useAllianceScreenHold } from './AllianceScreenBusy';
-import styles from './alliance.module.css';
-import cardInfoStyles from './match3CardInfo.module.css';
-import { getMatch3CardRule, match3RuleStats, MATCH3_RULES_NOTE } from './match3CardRules';
+import { Stone, StoneLibrary, stones, tint } from './GemStones';
+import s from './gemDuel.module.css';
 
-type CardId = 'smoke' | 'earthquake' | 'tsunami' | 'fire' | 'ice' | 'thief' | 'joker' | 'wizard' | 'wire' | 'double' | 'mirror' | 'spy';
-type Gem = { id: number; type: CardId; fallRows?: number; fresh?: boolean };
-type Board = Array<Gem | null>;
-type Side = 'player' | 'ai';
-type CardDef = { id: CardId; name: string; icon: string; color: string; hint: string; image: string };
-const CARD_MODEL_MAP: Array<{ modelId: string; id: CardId; hint: string }> = [
-  { modelId: 'duman', id: 'smoke', hint: 'Rəqib sahəsinin bir hissəsini qısa müddət örtür.' },
-  { modelId: 'felaket', id: 'earthquake', hint: 'XP və ya rəqibin vaxtına təsir edir.' },
-  { modelId: 'qutb', id: 'fire', hint: 'Od və buz təsirlərindən istifadə edir.' },
-  { modelId: 'ogru', id: 'thief', hint: 'Rəqibin XP-sinin bir hissəsini özünə keçirir.' },
-  { modelId: 'joker', id: 'joker', hint: 'Rəqibin dolmuş kart gücünü öz kartına ötürür.' },
-  { modelId: 'sehrbaz', id: 'wizard', hint: 'Rəqibin daşlarını yenidən qarışdırır.' },
-  { modelId: 'tikanli', id: 'wire', hint: 'Rəqibin gedişini müvəqqəti dayandırır.' },
-  { modelId: '2x', id: 'double', hint: '15 saniyə XP-ni ikiqat hesablayır.' },
-  { modelId: 'guzgu', id: 'mirror', hint: 'Sənə əlavə 5 saniyə verir.' },
-  { modelId: 'casus', id: 'spy', hint: 'Rəqibin kart barlarının doluluğunu göstərir.' },
-];
-const CARDS: CardDef[] = CARD_MODEL_MAP.flatMap((mapping) => {
-  const model = MODEL_CARD_DEFS.find((item) => item.id === mapping.modelId);
-  return model ? [{ id: mapping.id, name: model.title, icon: model.emoji, color: model.accent, hint: mapping.hint, image: modelCardImageUrl(model) }] : [];
-});
-const SIZE = 6; // columns
-const ROWS = 5; // rows
-const CHARGE = 6;
-const GEM_FOCAL_Y: Partial<Record<CardId, string>> = {
-  thief: '27%',
-  joker: '26%',
-  spy: '27%',
-  wizard: '25%',
-  mirror: '31%',
+type Fighter = {
+  name:string; avatar:string; alliance:string; seen:number; score:number; bars:Record<string,number>;
+  board:string[]; deck:string[]; seq:number; rev:number; times:Record<string,number>;
+  shield:number; mirror:number; double:number; frozen:number[]; fog:number[]; wire:number[];
+  changed?:number[]; event?:{at:number;effect:string;reflected:boolean};
 };
-const makeBoard = (ids: CardId[]): Board => {
-  const board: Board = [];
-  for (let i = 0; i < SIZE * ROWS; i++) {
-    let type = ids[Math.floor(Math.random() * ids.length)];
-    let guard = 0;
-    while (guard++ < 12) {
-      const row = Math.floor(i / SIZE), col = i % SIZE;
-      if (col >= 2 && board[i - 1]?.type === type && board[i - 2]?.type === type) {
-        type = ids[(ids.indexOf(type) + 1 + Math.floor(Math.random() * (ids.length - 1))) % ids.length];
-        continue;
-      }
-      if (row >= 2 && board[i - SIZE]?.type === type && board[i - SIZE * 2]?.type === type) {
-        type = ids[(ids.indexOf(type) + 1 + Math.floor(Math.random() * (ids.length - 1))) % ids.length];
-        continue;
-      }
-      break;
-    }
-    board.push({ id: i + Math.random(), type });
+type Match = {
+  state:'pick'|'play'|'done'; id:string; now:number; start:number; end:number; ranked:boolean;
+  me:Fighter; other:Fighter; accepted:boolean; result?:{status:'win'|'loss'|'draw';reason:string;delta:number};
+};
+type Reply = Match | {state:'waiting'|'idle'};
+type Request = Record<string,unknown> & {op:string};
+const cards=MODEL_CARD_INFO_DEFS;
+const art=(id:string)=>modelCardImageUrl(cards.find(c=>c.id===id)!);
+const effects:Record<string,string>={fire:'Yanğın',ice:'Buz',quake:'Zəlzələ',wave:'Sunami',blocked:'Qalxan'};
+const variants:Record<string,string[]>={qutb:['fire','ice'],felaket:['quake','wave']};
+const count=(p:Fighter,id:string)=>Math.floor((p.bars[id]||0)/(2*getMatch3CardRule(id)!.energy));
+const seconds=(ms:number)=>Math.max(0,Math.ceil(ms/1000));
+const clock=(n:number)=>String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0');
+
+function Profile({p,now,enemy=false}:{p:Fighter;now:number;enemy?:boolean}) {
+  const last=useRef(p.score);
+  const [delta,setDelta]=useState(0);
+  const [broken,setBroken]=useState(false);
+  useEffect(()=>{
+    setDelta(p.score-last.current);
+    last.current=p.score;
+  },[p.score]);
+  return <div className={s.profile} data-enemy={enemy}>
+    <div className={s.avatar}>{p.avatar&&!broken?<img src={p.avatar} alt="" onError={()=>setBroken(true)}/>:p.name.slice(0,1)}</div>
+    <div className={s.identity}><b>{p.name}</b><span>{p.alliance||'İttifaqsız'}</span></div>
+    <div className={s.buffs}>
+      {p.shield>0&&<span><Shield size={13}/>{p.shield}</span>}
+      {p.mirror>0&&<span>↩ {p.mirror}</span>}
+      {p.double>0&&<span>2× · {p.double}</span>}
+      {p.times.casus>now&&<span><Eye size={13}/>{seconds(p.times.casus-now)}</span>}
+    </div>
+    <div className={s.score} aria-live="polite" key={p.score}><b>{p.score}</b> XP
+      {delta!==0&&<i className={delta<0?s.negative:''}>{delta>0?'+':''}{delta}</i>}
+    </div>
+  </div>;
+}
+
+function Board({p,now,onMove}:{p:Fighter;now:number;onMove?:(a:number,b:number)=>void}) {
+  const [selected,select]=useState<number|null>(null);
+  useEffect(()=>{select(null);},[p.rev]);
+  const drag=useRef<{x:number;y:number;i:number;rev:number}|null>(null);
+  const stopped=p.times.wave>now||p.times.quake>now;
+  const active=Object.keys(p.times).filter(k=>p.times[k]>now&&k!=='casus');
+  function release(e:PointerEvent<HTMLButtonElement>) {
+    const src=drag.current;
+    drag.current=null;
+    if(!onMove||!src||src.rev!==p.rev||stopped) return;
+    const dx=e.clientX-src.x,dy=e.clientY-src.y;
+    const i=src.i;
+    if(Math.max(Math.abs(dx),Math.abs(dy))>10) {
+      const j=i+(Math.abs(dx)>Math.abs(dy)?Math.sign(dx):6*Math.sign(dy));
+      select(null);
+      if(j>=0&&j<30&&Math.abs(i%6-j%6)<=1) onMove(i,j);
+    } else if(selected!==null&&Math.abs(selected%6-i%6)+Math.abs(Math.floor(selected/6)-Math.floor(i/6))===1) {
+      onMove(selected,i);select(null);
+    } else select(selected===i?null:i);
   }
-  return board;
-};
-const matchedIndexes = (board: Board): Set<number> => {
-  const found = new Set<number>();
-  const visited = new Set<number>();
-  // Match any orthogonally connected cluster of 3+ identical tiles.
-  // This supports straight lines, L, T, U, zig-zag and larger 4/5/6+ groups.
-  for (let start = 0; start < board.length; start++) {
-    const first = board[start];
-    if (!first || visited.has(start)) continue;
-    const type = first.type;
-    const stack = [start];
-    const component: number[] = [];
-    visited.add(start);
-    while (stack.length) {
-      const index = stack.pop()!;
-      component.push(index);
-      const row = Math.floor(index / SIZE);
-      const col = index % SIZE;
-      const neighbours = [
-        col > 0 ? index - 1 : -1,
-        col < SIZE - 1 ? index + 1 : -1,
-        row > 0 ? index - SIZE : -1,
-        row < ROWS - 1 ? index + SIZE : -1,
-      ];
-      for (const neighbour of neighbours) {
-        if (neighbour < 0 || visited.has(neighbour)) continue;
-        if (board[neighbour]?.type !== type) continue;
-        visited.add(neighbour);
-        stack.push(neighbour);
-      }
-    }
-    if (component.length >= 3) component.forEach((index) => found.add(index));
-  }
-  return found;
-};
-const collapse = (board: Board): Board => {
-  const next = [...board];
-  for (let col = 0; col < SIZE; col++) {
-    const kept: Array<{ gem: Gem; from: number }> = [];
-    for (let row = ROWS - 1; row >= 0; row--) {
-      const from = row * SIZE + col;
-      const gem = next[from];
-      if (gem) kept.push({ gem, from });
-    }
-    for (let row = ROWS - 1; row >= 0; row--) {
-      const target = row * SIZE + col;
-      const item = kept[ROWS - 1 - row];
-      next[target] = item ? { ...item.gem, fallRows: Math.max(0, item.from / SIZE - row), fresh: false } : null;
-    }
-  }
-  return next;
-};
-const fill = (board: Board, ids: CardId[]): Board => board.map((gem) => gem ?? {
-  id: Math.random(), type: ids[Math.floor(Math.random() * ids.length)], fresh: true,
-});
-const swap = (board: Board, a: number, b: number): Board => {
-  const next = [...board]; [next[a], next[b]] = [next[b], next[a]]; return next;
-};
-const emptyBars = (ids: CardId[]) => Object.fromEntries(ids.map((id) => [id, 0])) as Record<CardId, number>;
-const fmt = (n: number) => String(Math.max(0, n)).padStart(2, '0');
+  return <div className={s.board} data-enemy={!onMove} data-quake={p.times.quake>now} data-wave={p.times.wave>now}>
+    {p.board.map((id,i)=>{
+      const mist=p.times.duman>now&&p.fog.includes(i);
+      const ice=p.times.ice>now&&p.frozen.includes(i);
+      const wire=p.times.tikanli>now&&p.wire.includes(i);
+      return <button key={i} className={s.stone} style={tint(id)} data-id={id} data-on={selected===i}
+        data-cover={mist?'fog':ice?'ice':wire?'wire':''} disabled={!onMove||stopped||ice||wire}
+        aria-label={mist?'Duman':stones[id][0]} onPointerDown={e=>{
+          if(!e.isPrimary) return;
+          e.currentTarget.setPointerCapture(e.pointerId);
+          drag.current={i,x:e.clientX,y:e.clientY,rev:p.rev};
+        }} onPointerCancel={()=>{drag.current=null;}} onPointerUp={release}
+        onClick={e=>{
+          if(e.detail!==0||!onMove) return;
+          if(selected!==null&&Math.abs(selected%6-i%6)+Math.abs(Math.floor(selected/6)-Math.floor(i/6))===1) {
+            onMove(selected,i);select(null);
+          } else select(selected===i?null:i);
+        }}>
+        {!mist&&<span key={p.changed?.includes(i)?p.rev:0}><Stone id={id}/></span>}
+      </button>;
+    })}
+    {active.length>0&&<div className={s.conditions}>{active.map(id=><b key={id}>{effects[id]||stones[id]?.[0]} · {seconds(p.times[id]-now)}s</b>)}</div>}
+  </div>;
+}
 
-export default function GemMatchPractice({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const { myProfile, activeAlliance } = useAllianceBrain();
-  // Hide the floating alliance chat preview while this full-screen game page is open.
-  useAllianceScreenHold(open);
-  // Hide only the app's floating bottom tab bar while the full-screen Gem Match arena is open.
-  useEffect(() => {
-    document.body.classList.toggle('gem-match-open', open);
-    return () => document.body.classList.remove('gem-match-open');
-  }, [open]);
-  const [selected, setSelected] = useState<CardId[]>([]);
-  const [started, setStarted] = useState(false);
-  const [playerBoard, setPlayerBoard] = useState<Board>([]);
-  const [aiBoard, setAiBoard] = useState<Board>([]);
-  const [playerBars, setPlayerBars] = useState<Record<string, number>>({});
-  const [aiBars, setAiBars] = useState<Record<string, number>>({});
-  const [playerXP, setPlayerXP] = useState(0);
-  const [aiXP, setAiXP] = useState(0);
-  const [playerSeconds, setPlayerSeconds] = useState(120);
-  const [aiSeconds, setAiSeconds] = useState(120);
-  const [selectedCell, setSelectedCell] = useState<number | null>(null);
-  const [dragOffset, setDragOffset] = useState<{ index: number; x: number; y: number } | null>(null);
-  const dragOriginRef = useRef<{ x: number; y: number } | null>(null);
-  const [aiBusyUntil, setAiBusyUntil] = useState(0);
-  const [smokeUntil, setSmokeUntil] = useState(0);
-  const [spyUntil, setSpyUntil] = useState(0);
-  const [doubleUntil, setDoubleUntil] = useState(0);
-  const [notice, setNotice] = useState('');
-  const [choiceCard, setChoiceCard] = useState<CardId | null>(null);
-  const [finished, setFinished] = useState(false);
-  const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
-  const aiRef = useRef<ReturnType<typeof setInterval> | null>(null);
-  const dragStartRef = useRef<number | null>(null);
-  const suppressClickRef = useRef(false);
-  const resolvingRef = useRef(false);
-  const aiIds = useMemo(() => CARDS.filter((card) => !selected.includes(card.id)).slice(0, 5).map((card) => card.id), [selected]);
+function Hand({p,show,activate}:{p:Fighter;show:boolean;activate?:(id:string)=>void}) {
+  return <div className={s.hand} data-enemy={!activate}>
+    {p.deck.map(id=>{
+      const need=getMatch3CardRule(id)!.energy*2;
+      const total=p.bars[id]||0, stock=count(p,id);
+      return <button key={id} style={tint(id)} data-ready={show&&stock>0}
+        aria-label={stones[id][0]+(show?' · '+stock+' istifadə':'')} disabled={!activate||!stock} onClick={()=>activate?.(id)}>
+        <img src={art(id)} alt="" draggable={false}/>
+        <span><Stone id={id}/></span>
+        {activate&&<b>{stones[id][0]}</b>}
+        {show&&<><div className={s.track} key={stock}><i style={{width:(stock&&total%need===0?100:total%need/need*100)+'%'}}/></div>
+          <em key={'count'+stock}>{stock>0?'×'+stock:total+'/'+need}</em></>}
+      </button>;
+    })}
+  </div>;
+}
 
-  const reset = useCallback(() => {
-    setStarted(false); setFinished(false); setPlayerSeconds(120); setAiSeconds(120); setPlayerXP(0); setAiXP(0);
-    setPlayerBars({}); setAiBars({}); setPlayerBoard([]); setAiBoard([]); setSelectedCell(null);
-    setAiBusyUntil(0); setSmokeUntil(0); setSpyUntil(0); setDoubleUntil(0);
-    setNotice(''); setChoiceCard(null);
-  }, []);
-
-  useEffect(() => {
-    if (!open) { if (timerRef.current) clearInterval(timerRef.current); if (aiRef.current) clearInterval(aiRef.current); reset(); }
-    return () => { if (timerRef.current) clearInterval(timerRef.current); if (aiRef.current) clearInterval(aiRef.current); };
-  }, [open, reset]);
-
-  const start = () => {
-    if (selected.length !== 5) return;
-    setPlayerBoard(makeBoard(selected));
-    setAiBoard(makeBoard(aiIds.length === 5 ? aiIds : CARDS.slice(0, 5).map((c) => c.id)));
-    setPlayerBars(emptyBars(selected)); setAiBars(emptyBars(aiIds.length === 5 ? aiIds : CARDS.slice(0, 5).map((c) => c.id)));
-    setPlayerSeconds(120); setAiSeconds(120); setPlayerXP(0); setAiXP(0); setFinished(false); setStarted(true); setNotice('İki dəqiqə başladı. Daşları sürüşdür və üç və daha çox eyni daşı birləşdir.');
-  };
-
-  useEffect(() => {
-    if (!started || finished) return;
-    timerRef.current = setInterval(() => {
-      setPlayerSeconds((v) => Math.max(0, v - 1));
-      setAiSeconds((v) => Math.max(0, v - 1));
-    }, 1000);
-    return () => { if (timerRef.current) clearInterval(timerRef.current); };
-  }, [started, finished]);
-
-  useEffect(() => { if (started && (playerSeconds <= 0 || aiSeconds <= 0)) setFinished(true); }, [started, playerSeconds, aiSeconds]);
-
-  const wait = (ms: number) => new Promise<void>((resolve) => window.setTimeout(resolve, ms));
-  const resolveAnimated = useCallback(async (side: Side, initial: Board, ids: CardId[]) => {
-    if (resolvingRef.current) return;
-    resolvingRef.current = true;
-    const setBoard = side === 'player' ? setPlayerBoard : setAiBoard;
-    let board = [...initial];
-    let total = 0;
-    const counts: Partial<Record<CardId, number>> = {};
-    try {
-      for (let step = 0; step < 20; step++) {
-        const matches = matchedIndexes(board);
-        if (!matches.size) break;
-        matches.forEach((index) => {
-          const type = board[index]?.type;
-          if (type) counts[type] = (counts[type] ?? 0) + 1;
-          board[index] = null;
-        });
-        total += matches.size;
-        setBoard([...board]);
-        await wait(150);
-        board = collapse(board);
-        setBoard([...board]);
-        await wait(190);
-        board = fill(board, ids);
-        setBoard([...board]);
-        await wait(230);
-      }
-      if (total) {
-        const multiplier = side === 'player' && Date.now() < doubleUntil ? 2 : 1;
-        if (side === 'player') setPlayerXP((v) => v + total * 10 * multiplier);
-        else setAiXP((v) => v + total * 10);
-        const setBars = side === 'player' ? setPlayerBars : setAiBars;
-        setBars((old) => {
-          const next = { ...old };
-          Object.entries(counts).forEach(([id, amount]) => { next[id] = Math.min(CHARGE, (next[id] ?? 0) + (amount ?? 0)); });
-          return next;
-        });
-      }
-      setBoard(board.map((gem) => gem ? { ...gem, fallRows: 0, fresh: false } : gem));
-    } finally {
-      resolvingRef.current = false;
-    }
-  }, [doubleUntil]);
-
-  const trySwap = (from: number, to: number) => {
-    if (!started || finished || resolvingRef.current || from === to) return;
-    const adjacent = Math.abs(Math.floor(from / SIZE) - Math.floor(to / SIZE)) + Math.abs((from % SIZE) - (to % SIZE)) === 1;
-    if (!adjacent) return;
-    const candidate = swap(playerBoard, from, to);
-    if (!matchedIndexes(candidate).size) {
-      setNotice('Ən azı 3 eyni rəng bir sırada düzülməlidir.');
-      setSelectedCell(null);
+function Duel({close}:{close:()=>void}) {
+  const {userId,myProfile,activeAlliance}=useAllianceBrain();
+  const [match,setMatch]=useState<Match|null>(null);
+  const [draft,setDraft]=useState<string[]|null>(null);
+  const [waiting,setWaiting]=useState(false);
+  const [pending,setPending]=useState(false);
+  const [error,setError]=useState('');
+  const [hint,setHint]=useState('');
+  const [choice,setChoice]=useState('');
+  const [confirm,setConfirm]=useState(false);
+  const [now,setNow]=useState(Date.now);
+  const offset=useRef(0);
+  const onExit=useRef(close);
+  useEffect(()=>{onExit.current=close;},[close]);
+  const state=useRef<Match|null>(null);
+  const busy=useRef(false);
+  const alive=useRef(true);
+  const queue=useRef<Request[]>([]);
+  const searching=useRef(false);
+  const boundaryPoll=useRef(0);
+  const pump=useRef<()=>void>(()=>{});
+  const request=useCallback(async (action:Request)=>{
+    if(busy.current) {
+      if(action.op==='pick') queue.current=queue.current.filter(x=>x.op!=='pick');
+      if(action.op!=='poll'&&queue.current.length<6) queue.current.push(action);
       return;
     }
-    setSelectedCell(null);
-    setNotice('');
-    void resolveAnimated('player', candidate, selected);
-  };
-  const finishBoardDrag = (event: ReactPointerEvent<HTMLDivElement>) => {
-    const from = dragStartRef.current;
-    dragStartRef.current = null;
-    setDragOffset(null);
-    dragOriginRef.current = null;
-    if (from === null) return;
-    const hit = document.elementFromPoint(event.clientX, event.clientY)?.closest<HTMLElement>('[data-gem-index]');
-    const to = hit ? Number(hit.dataset.gemIndex) : from;
-    if (to !== from) {
-      trySwap(from, to);
-      suppressClickRef.current = true;
-      window.setTimeout(() => { suppressClickRef.current = false; }, 180);
+    busy.current=true;
+    const current=state.current;
+    if(action.op==='join') {setPending(true);searching.current=true;}
+    const payload={userId,...action,...(current?{id:current.id,seq:current.me.seq+1}:{})};
+    const sent=Date.now();
+    try {
+      const data=await callSecureApi<typeof payload,Reply>('/api/gem-duel','gemDuel',payload);
+      if(!alive.current) return;
+      setError('');
+      searching.current=data.state==='waiting';
+      setWaiting(searching.current);
+      if('me' in data) {
+        offset.current=data.now-(sent+Date.now())/2;
+        setNow(Date.now()+offset.current);
+        state.current=data;setMatch(data);
+        if(!queue.current.some(x=>x.op==='pick')) setDraft(null);
+        if(data.state==='play') setChoice(old=>old&&!count(data.me,old)?'':old);
+        if(!data.accepted) setHint(action.card==='joker'?'Rəqibin hazır kartı yoxdur':'Gediş alınmadı');
+        if(data.state==='done') {queue.current=[];setChoice('');setConfirm(false);}
+      } else if(action.op==='cancel') onExit.current();
+    } catch(err) {
+      const msg=String(err);
+      if(action.op==='join') searching.current=false;
+      if(action.op==='pick') setDraft(null);
+      setError(msg.includes('XP_REQUIRED')?'Döyüş üçün balansında XP olmalıdır.':msg.includes('PROFILE_LINK_MISMATCH')?'Profilin Firebase hesabına bağlanmayıb.':current?'Bağlantı bərpa olunur…':'Serverə qoşulmaq mümkün olmadı. Yenidən cəhd et.');
+    } finally {
+      busy.current=false;setPending(false);
+      if(alive.current&&queue.current.length) window.setTimeout(()=>pump.current(),200);
     }
-  };
-
-  const aiMove = useCallback(() => {
-    if (!started || finished || resolvingRef.current || Date.now() < aiBusyUntil) return;
-    let best: Board | null = null, bestScore = 0;
-    for (let i = 0; i < aiBoard.length; i++) {
-      const neighbours = [i % SIZE < SIZE - 1 ? i + 1 : -1, i + SIZE < SIZE * ROWS ? i + SIZE : -1].filter((v) => v >= 0);
-      for (const n of neighbours) {
-        const candidate = swap(aiBoard, i, n), score = matchedIndexes(candidate).size;
-        if (score > bestScore) { best = candidate; bestScore = score; }
+  },[userId]);
+  pump.current=()=>{if(alive.current&&!busy.current&&queue.current.length) void request(queue.current.shift()!);};
+  useEffect(()=>{
+    alive.current=true;
+    const tick=window.setInterval(()=>{
+      const m=state.current;
+      if(!m||m.state==='done') return;
+      const at=Date.now()+offset.current;setNow(at);
+      if(!busy.current&&!queue.current.length&&at>=(m.state==='pick'?m.start:m.end)&&at-boundaryPoll.current>950) {
+        boundaryPoll.current=at;void request({op:'poll'});
       }
-    }
-    if (best && bestScore) void resolveAnimated('ai', best, aiIds);
-    else {
-      const a = Math.floor(Math.random() * (SIZE * ROWS)); const neighbours = [a % SIZE < SIZE - 1 ? a + 1 : -1, a % SIZE > 0 ? a - 1 : -1, a + SIZE < SIZE * ROWS ? a + SIZE : -1, a - SIZE >= 0 ? a - SIZE : -1].filter((v) => v >= 0); const b = neighbours[Math.floor(Math.random() * neighbours.length)];
-      const moved = swap(aiBoard, a, b);
-      void resolveAnimated('ai', moved, aiIds);
-    }
-  }, [aiBoard, aiBusyUntil, aiIds, finished, resolveAnimated, started]);
-  useEffect(() => {
-    if (!started || finished) return;
-    aiRef.current = setInterval(aiMove, 1450);
-    return () => { if (aiRef.current) clearInterval(aiRef.current); };
-  }, [started, finished, aiMove]);
-
-  const activate = (id: CardId) => {
-    if (!started || finished || (playerBars[id] ?? 0) < CHARGE) return;
-    setPlayerBars((old) => ({ ...old, [id]: 0 }));
-    switch (id) {
-      case 'smoke': setSmokeUntil(Date.now() + 2000); setNotice('Duman: rəqib sahəsinin bir hissəsi 2 saniyə örtüldü.'); break;
-      case 'earthquake': case 'tsunami': setChoiceCard(id); break;
-      case 'fire': { const stolen = Math.max(25, Math.floor(aiXP * .08)); setAiXP((v) => Math.max(0, v - stolen)); setPlayerXP((v) => v + stolen); setNotice(`Yanğın: ${stolen} XP alındı.`); break; }
-      case 'ice': setAiBusyUntil(Date.now() + 2500); setNotice('Buz: rəqibin gedişi 2,5 saniyə ləngidildi.'); break;
-      case 'thief': {
-        const stolen = Math.max(30, Math.floor(aiXP * .12)); setAiXP((v) => Math.max(0, v - stolen)); setPlayerXP((v) => v + stolen); setNotice(`Oğru: ${stolen} XP rəqibdən alındı.`); break;
-      }
-      case 'joker': {
-        const full = Object.entries(aiBars).find(([, value]) => value >= CHARGE);
-        if (full) { const [target] = full; setAiBars((old) => ({ ...old, [target]: 0 })); const next = selected.find((card) => card !== id) ?? selected[0]; setPlayerBars((old) => ({ ...old, [next]: CHARGE })); setNotice(`Joker: rəqibin ${CARDS.find((c) => c.id === target)?.name} barını oğurladı və ${CARDS.find((c) => c.id === next)?.name} kartını doldurdu.`); }
-        else setNotice('Joker: rəqibdə dolmuş bar yoxdur.'); break;
-      }
-      case 'wizard': setAiBoard(makeBoard(aiIds)); setNotice('Sehrbaz: rəqibin daşları qarışdırıldı.'); break;
-      case 'wire': setAiBusyUntil(Date.now() + 3000); setNotice('Tikanlı məftil: rəqibin bir zolağı 3 saniyə bağlandı.'); break;
-      case 'double': setDoubleUntil(Date.now() + 15000); setNotice('2X aktivdir: növbəti 15 saniyə XP ikiqatdır.'); break;
-      case 'mirror': setPlayerSeconds((v) => v + 5); setNotice('Güzgü: sənə 5 saniyə əlavə olundu.'); break;
-      case 'spy': setSpyUntil(Date.now() + 7000); setNotice('Casus: rəqibin kart barları 7 saniyə görünür.'); break;
-    }
+    },180);
+    const poll=window.setInterval(()=>{
+      if(!busy.current&&!queue.current.length&&(searching.current||(state.current&&state.current.state!=='done'))) void request({op:'poll'});
+    },1450);
+    return ()=>{alive.current=false;clearInterval(tick);clearInterval(poll);};
+  },[request]);
+  useEffect(()=>{
+    if(!hint) return;
+    const t=setTimeout(()=>setHint(''),1200);return ()=>clearTimeout(t);
+  },[hint]);
+  function exit() {
+    if(match&&match.state!=='done') setConfirm(true);
+    else if(waiting) void request({op:'cancel'});
+    else if(!pending) close();
+  }
+  const me=match?.me,other=match?.other;
+  const chosen=draft??me?.deck??[];
+  const left=match?seconds(match.end-now):0;
+  const event=[me?.event,other?.event].sort((a,b)=>(b?.at||0)-(a?.at||0))[0];
+  const eventLabel=event&&now-event.at<2100?(event===me?.event?'Sən':'Rəqib')+' · '+(effects[event.effect]||stones[event.effect]?.[0])+(event.reflected?' ↩':''):'';
+  const gap=other?now-other.seen:0;
+  const activate=(card:string,variant?:string)=>{
+    if(!left) return;
+    if(!variant&&variants[card]) {setChoice(card);return;}
+    setChoice('');void request({op:'use',card,choice:variant||''});
   };
-
-  const applyChoice = (choice: 'xp' | 'time') => {
-    const id = choiceCard; setChoiceCard(null);
-    if (choice === 'xp') {
-      const stolen = Math.max(40, Math.floor(aiXP * .15));
-      setAiXP((v) => Math.max(0, v - stolen)); setPlayerXP((v) => v + stolen);
-      setNotice(`${id === 'earthquake' ? 'Zəlzələ' : 'Sunami'}: ${stolen} XP oğurlandı.`);
-    } else {
-      setAiSeconds((v) => Math.max(0, v - 4));
-      if (id === 'earthquake') setAiBusyUntil(Date.now() + 2000);
-      setNotice(`${id === 'earthquake' ? 'Zəlzələ' : 'Sunami'}: rəqibdən 4 saniyə vaxt oğurlandı.`);
-    }
-  };
-
-  if (!open) return null;
-  const playerName = myProfile?.displayName || 'Sən';
-  const playerAvatar = myProfile?.avatarUrl;
-  const aiName = 'GESBIX AI';
-  const renderBoard = (board: Board, side: Side) => (
-    <div className={styles.gemBoardWrap}>
-      <div className={styles.gemBoard} aria-label={side === 'player' ? 'Sənin daşların' : 'AI daşları'} onPointerUp={side === 'player' ? finishBoardDrag : undefined}
-        onPointerMove={side === 'player' ? (event) => {
-          const from = dragStartRef.current;
-          const origin = dragOriginRef.current;
-          if (from === null || !origin) return;
-          const dx = event.clientX - origin.x;
-          const dy = event.clientY - origin.y;
-          if (Math.hypot(dx, dy) > 5) setDragOffset({ index: from, x: dx, y: dy });
-        } : undefined}
-        onPointerCancel={side === 'player' ? () => { dragStartRef.current = null; dragOriginRef.current = null; setDragOffset(null); } : undefined}>
-        {board.map((gem, index) => {
-          const def = gem ? CARDS.find((card) => card.id === gem.type) : undefined;
-          return <button type="button" key={gem?.id ?? index} className={styles.gemStone + (side === 'player' && selectedCell === index ? ' ' + styles.gemStoneSelected : '') + (gem?.fresh ? ' ' + styles.gemStoneFresh : '') + (gem?.fallRows ? ' ' + styles.gemStoneFalling : '')}
-            data-gem-index={index}
-            onPointerDown={side === 'player' ? (event) => {
-              if (!started || finished || !gem) return;
-              dragStartRef.current = index;
-              dragOriginRef.current = { x: event.clientX, y: event.clientY };
-              setDragOffset({ index, x: 0, y: 0 });
-              event.currentTarget.parentElement?.setPointerCapture?.(event.pointerId);
-              event.preventDefault();
-            } : undefined}
-            style={{ '--gem-color': def?.color ?? '#64748b', '--gem-focus-y': def?.id ? (GEM_FOCAL_Y[def.id] ?? '50%') : '50%', '--drag-x': dragOffset?.index === index ? `${dragOffset.x}px` : '0px', '--drag-y': dragOffset?.index === index ? `${dragOffset.y}px` : '0px', '--fall-y': `${(gem?.fallRows ?? 0) * -100}%` } as CSSProperties}
-            onClick={() => {
-              if (side !== 'player' || suppressClickRef.current) return;
-              if (selectedCell === null) { setSelectedCell(index); return; }
-              const from = selectedCell;
-              if (from === index) { setSelectedCell(null); return; }
-              trySwap(from, index);
-            }} disabled={side === 'ai' || !started || finished}>
-            <span className={styles.gemStoneArt}><img src={def?.image ?? ''} alt={def?.name ?? ''} draggable={false} /></span>
-          </button>;
-        })}
-      </div>
-      {side === 'ai' && Date.now() < smokeUntil ? <div className={styles.gemSmokeOverlay}>☁ DUMAN</div> : null}
-      {side === 'ai' && Date.now() < spyUntil ? <div className={styles.gemSpyOverlay}>CASUS AKTİVDİR</div> : null}
-    </div>
-  );
-
-  const renderCards = (ids: CardId[], bars: Record<string, number>, side: Side) => (
-    <div className={styles.gemHand}>
-      {ids.map((id) => {
-        const card = CARDS.find((c) => c.id === id)!; const value = bars[id] ?? 0;
-        return <button type="button" key={id} className={styles.gemHandCard + (side === 'player' && value >= CHARGE ? ' ' + styles.gemCardReady : '')}
-          onClick={() => side === 'player' && activate(id)} disabled={side !== 'player' || !started || finished || value < CHARGE}>
-          <span className={styles.gemHandIcon} style={{ '--gem-color': card.color } as CSSProperties}><img src={card.image} alt="" draggable={false} /></span>
-          <b>{card.name}</b>
-          <span className={styles.gemChargeTrack}><i style={{ width: `${Math.min(100, value / CHARGE * 100)}%` }} /></span>
-          <small>{side === 'player' ? (value >= CHARGE ? 'İSTİFADƏ ET' : `${value}/${CHARGE}`) : Date.now() < spyUntil ? `${value}/${CHARGE}` : 'GİZLİ'}</small>
-        </button>;
-      })}
-    </div>
-  );
-
-  return <div className={styles.gemMatchBackdrop} role="dialog" aria-modal="true" aria-label="Gesbix Gem Match">
-    <section className={styles.gemMatchShell}>
-      <header className={styles.gemMatchHeader}>
-        <div><span>GESBIX ARCADE · GEM MATCH</span><h2>Daşları birləşdir</h2></div>
-        <button type="button" onClick={onClose} aria-label="Oyunu bağla">×</button>
-      </header>
-      {!started ? <div className={styles.gemSelectScreen}>
-        <div className={cardInfoStyles.selectionIntro}>
-          <h3>5 kartını seç</h3>
-          <p>Yeni 1v1 rejiminin kart qaydaları aşağıdadır. Hazırda AI sınaq rejimi əvvəlki mexanizmlə işləyir.</p>
-          <p>{MATCH3_RULES_NOTE}</p>
+  return <div className={s.overlay} role="dialog" aria-modal="true" aria-label="Gespix Match-3">
+    <StoneLibrary/>
+    <div className={s.shell}>
+      {!match&&<div className={s.lobby}>
+        <button className={s.close} onClick={exit} aria-label="Bağla"><X/></button>
+        <div className={s.orbit} data-spin={waiting}>
+          {['qutb','ogru','joker','felaket','2x'].map((id,i)=><div key={id} style={{...tint(id),'--i':i} as CSSProperties}><img src={art(id)} alt=""/></div>)}
         </div>
-        <div className={styles.gemSelectGrid + ' ' + cardInfoStyles.selectionGrid}>
-          {MODEL_CARD_INFO_DEFS.map((model) => {
-            const mapping = CARD_MODEL_MAP.find((item) => item.modelId === model.id);
-            const card = CARDS.find((item) => item.id === mapping?.id);
-            const rule = getMatch3CardRule(model.id);
-            if (!rule) return null;
-            const isSelected = !!card && selected.includes(card.id);
-            return (
-              <button type="button" key={model.id} disabled={!card} aria-pressed={isSelected}
-                onClick={() => {
-                  if (!card) return;
-                  setSelected((old) => old.includes(card.id) ? old.filter((id) => id !== card.id) : old.length < 5 ? [...old, card.id] : old);
-                }}
-                className={styles.gemSelectCard + ' ' + cardInfoStyles.selectionCard + (isSelected ? ' ' + styles.gemSelectCardActive : '')}
-                style={{ '--gem-color': model.accent } as CSSProperties}>
-                <span className={styles.gemSelectArt}><img src={modelCardImageUrl(model)} alt="" draggable={false} /></span>
-                <b>{model.title}</b>
-                <small><strong>{match3RuleStats(rule)}</strong>{rule.description}</small>
-                <em>{!card ? 'YENİ REJİMDƏ AÇILACAQ' : isSelected ? 'SEÇİLİB' : 'SEÇ'}</em>
-              </button>
-            );
-          })}
+        <h1>{waiting?'Rəqib axtarılır…':'Match-3'}</h1>
+        <p>{myProfile?.displayName||'Sən'} · {activeAlliance?.name||myProfile?.allianceName||'İttifaqsız'}</p>
+        <div className={s.rules}>
+          <b><Swords size={18}/> 1v1 · 90 saniyə · 5 kart</b>
+          <p>Daşları sürüşdürüb eyni növdən ən azı 3-nü birləşdir. Hər dolan bar bir istifadə haqqı verir. XP üçün hazır karta toxun.</p>
+          <p>Qalib xal fərqi qədər XP alır. İtki mövcud balansla məhdudlaşır. Bağlantı 10 saniyə ərzində bərpa olunmasa, məğlubiyyət və 500 XP-yə qədər itki qeydə alınır.</p>
         </div>
-        <button type="button" className={styles.gemStartButton} disabled={selected.length !== 5} onClick={start}>AI İLƏ OYNA · {selected.length}/5</button>
-      </div> : <div className={styles.gemBattleScreen}>
-        <div className={styles.gemBattleTop}>
-          <div className={styles.gemPlayerIdentity}>
-            <span className={styles.gemAvatar}>{aiName.slice(0, 1)}</span>
-            <div><b>{aiName}</b><small>Süni rəqib · GESBIX</small><strong>{aiXP.toLocaleString('en-US')} XP</strong><small className={styles.gemPlayerTimer + (aiSeconds <= 10 ? ' ' + styles.gemClockUrgent : '')}>Vaxt: {fmt(Math.floor(aiSeconds / 60))}:{fmt(aiSeconds % 60)}</small></div>
-          </div>
-        </div>
-        {renderCards(aiIds, aiBars, 'ai')}
-        {renderBoard(aiBoard, 'ai')}
-        <div className={styles.gemMidline}><span>VS</span><small>{notice}</small></div>
-        {renderBoard(playerBoard, 'player')}
-        {renderCards(selected, playerBars, 'player')}
-        <div className={styles.gemBattleBottom}>
-          <div className={styles.gemPlayerIdentity}>
-            {playerAvatar ? <img src={playerAvatar} alt="" /> : <span className={styles.gemAvatar}>{playerName.slice(0, 1).toUpperCase()}</span>}
-            <div><b>{playerName}</b><small>{activeAlliance?.name || 'İttifaqsız'}</small><strong>{playerXP.toLocaleString('en-US')} XP</strong><small className={styles.gemPlayerTimer + (playerSeconds <= 10 ? ' ' + styles.gemClockUrgent : '')}>Vaxt: {fmt(Math.floor(playerSeconds / 60))}:{fmt(playerSeconds % 60)}</small></div>
-          </div>
-          <span className={styles.gemLocalPractice}>AI MƏŞQİ · REAL XP-YƏ TƏSİR ETMİR</span>
-        </div>
-        {finished ? <div className={styles.gemResult}><h3>{playerXP > aiXP ? 'QƏLƏBƏ!' : playerXP < aiXP ? 'MƏĞLUBİYYƏT' : 'HEÇ-HEÇƏ'}</h3><p>{playerXP.toLocaleString('en-US')} XP — {aiXP.toLocaleString('en-US')} XP</p><button type="button" onClick={reset}>YENİDƏN BAŞLA</button></div> : null}
+        {error&&<p role="alert">{error}</p>}
+        <button className={s.primary} disabled={pending} onClick={()=>waiting?exit():void request({op:'join'})}>{waiting?'Axtarışı dayandır':pending?'Qoşulur…':'Rəqib axtar'}</button>
       </div>}
-      {choiceCard ? <div className={styles.gemChoiceBackdrop}><div className={styles.gemChoicePanel}><h3>{CARDS.find((c) => c.id === choiceCard)?.name}</h3><p>Hansını etmək istəyirsən?</p><button type="button" onClick={() => applyChoice('xp')}>Rəqibin XP-sini oğurla</button><button type="button" onClick={() => applyChoice('time')}>4 saniyə vaxt əldə et</button></div></div> : null}
-    </section>
+      {match&&me&&other&&match.state==='pick'&&<div className={s.picker}>
+        <header><b>5 kart seç · {chosen.length}/5</b><span><Timer size={17}/> {seconds(match.start-now)} s</span><button onClick={exit} aria-label="Çıx"><X/></button></header>
+        <p>{other.name} · {other.alliance||'İttifaqsız'}<br/>{error||'Vaxt bitəndə boş yerlər avtomatik tamamlanacaq.'}</p>
+        <section>{cards.map(c=>{
+          const rule=getMatch3CardRule(c.id)!;
+          const on=chosen.includes(c.id);
+          return <button key={c.id} style={tint(c.id)} aria-pressed={on} disabled={!on&&chosen.length>=5}
+            onClick={()=>{
+              const deck=on?chosen.filter(k=>k!==c.id):[...chosen,c.id];
+              setDraft(deck);
+              void request({op:'pick',deck});
+            }}>
+            <img src={art(c.id)} alt=""/><div><b>{on?'✓ ':''}{c.title}</b><small>{match3RuleStats(rule)}</small>{rule.description}</div>
+          </button>;
+        })}</section>
+      </div>}
+      {match&&me&&other&&match.state==='play'&&<div className={s.arena}>
+        <Profile p={other} now={now} enemy/>
+        <Hand p={other} show={me.times.casus>now}/>
+        <Board p={other} now={now}/>
+        <div className={s.mid}>
+          <button onClick={exit} aria-label="Çıx"><X size={19}/></button>
+          <div className={s.line}><i style={{width:left/90*100+'%'}}/></div>
+          <strong data-urgent={left<=10}><Timer size={16}/>{clock(left)}</strong>
+          <div className={s.line}><i style={{width:left/90*100+'%'}}/></div>
+          <Swords size={19}/>
+          {(hint||error||gap>4500||eventLabel)&&<span key={event?.at}>{error||(gap>4500?'Rəqib yenidən qoşulur · '+seconds(10000-gap)+' s':hint||eventLabel)}</span>}
+        </div>
+        <Board p={me} now={now} onMove={(a,b)=>{if(left) void request({op:'move',a,b,rev:me.rev});}}/>
+        <Hand p={me} show activate={activate}/>
+        <Profile p={me} now={now}/>
+      </div>}
+      {match?.result&&<div className={s.lobby}>
+        {match.result.reason==='offline'?<WifiOff size={46}/>:<Trophy size={54} color="#ffe58d"/>}
+        <h1>{{win:'Qələbə',loss:'Məğlubiyyət',draw:'Heç-heçə'}[match.result.status]}</h1>
+        <p>{match.me.name} · {match.me.score} — {match.other.score} · {match.other.name}</p>
+        <h2>{match.result.delta>0?'+':''}{match.result.delta} XP</h2>
+        <p>{match.result.reason==='time'?'Vaxt bitdi':'Bağlantı bərpa olunmadı'}{!match.ranked?' · XP rejimi bağlıdır':''}</p>
+        <button className={s.primary} onClick={close}>İttifaqa qayıt</button>
+      </div>}
+      {(choice||confirm)&&<div className={s.scrim}><section>
+        <h3>{confirm?'Döyüşdən çıxırsan?':'Təsiri seç'}</h3>
+        {confirm?<><p>10 saniyəyə qayıtmasan, 500 XP-yə qədər itirə bilərsən.</p><button onClick={close}>Çıx</button></>:
+          variants[choice].map(v=><button key={v} onClick={()=>activate(choice,v)}>{effects[v]}</button>)}
+        <button onClick={()=>{setConfirm(false);setChoice('');}}>Geri</button>
+      </section></div>}
+    </div>
   </div>;
+}
+
+export default function GemMatchPractice({open,onClose}:{open:boolean;onClose:()=>void}) {
+  useAllianceScreenHold(open);
+  useEffect(()=>{
+    if(!open) return;
+    document.body.classList.add('gem-match-open');
+    return ()=>{document.body.classList.remove('gem-match-open');};
+  },[open]);
+  return open&&typeof document!=='undefined'?createPortal(<Duel close={onClose}/>,document.body):null;
 }

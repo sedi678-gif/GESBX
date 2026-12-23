@@ -1,5 +1,4 @@
-/** The confirmed rules for the upcoming real-player Match-3 mode.
- * Keep this separate from the existing card-battle definitions and AI practice engine. */
+/** Match-3 card descriptions shared between the catalog and selection screen. */
 export type Match3CardRule = {
   energy: 3 | 4 | 5;
   description: string;
@@ -29,3 +28,4 @@ export function match3RuleStats(rule: Match3CardRule): string {
 
 export const MATCH3_RULES_NOTE =
   'Daşların birləşməsi XP vermir, yalnız uyğun kartın barını doldurur. Hər tam dolma 1 istifadə haqqı yaradır; haqlar yığılır və hər aktivləşdirmədə biri sərf olunur. Qalan haqlar döyüş sonunda silinir. Müddətli effektlər ardıcıl istifadə olunanda müddətləri toplanır.';
+

@@ -80,7 +80,6 @@ function ModelCardInfoModal({
         <hr className={cardInfoStyles.ruleDivider} />
         <section className={cardInfoStyles.ruleSection} aria-label="Match-3 oyunu">
           <h4>Match-3 oyunu</h4>
-          <p className={cardInfoStyles.statusNote}>Yeni 1v1 rejiminin qaydaları — hələ aktiv deyil</p>
           {match3Rule && <>
             <p className={cardInfoStyles.ruleStats}>{match3RuleStats(match3Rule)}</p>
             <p className={styles.modelCardInfoBody}>{match3Rule.description}</p>
@@ -158,3 +157,4 @@ export default function ModelCardsGrid() {
     </>
   );
 }
+
