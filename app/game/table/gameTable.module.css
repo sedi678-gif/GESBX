@@ -1274,3 +1274,29 @@
   .duel .readout { font-size:10px; }
   .duel .initiative { margin:2px 0; padding-block:4px; }
 }
+
+/* 1v1 arena: luminous current travels along the existing engraved geometry. */
+.duel .felt .dial { color:#8069cf80; opacity:.95; }
+.duel .felt .dial > circle,
+.duel .felt .dial > g > path {
+  stroke: #8b7cff;
+  stroke-linecap:round;
+  filter:drop-shadow(0 0 2px currentColor);
+  animation: arenaNeonFlow 7s linear infinite;
+}
+.duel .felt .dial > circle:nth-of-type(2) { animation-delay:-2.3s; }
+.duel .felt .dial > circle:nth-of-type(3) { animation-delay:-4.6s; }
+.duel .felt .dial > circle:nth-of-type(4) { animation-delay:-1.2s; }
+.duel .felt .dial > g > path { stroke-dasharray:12 7 3 8; }
+.duel .felt .dial > g:nth-of-type(3n+1) > path { animation-delay:-2.3s; }
+.duel .felt .dial > g:nth-of-type(3n+2) > path { animation-delay:-4.6s; }
+.duel .felt .dial > circle:not(:first-of-type) { stroke-dasharray:26 12 5 12; }
+@keyframes arenaNeonFlow {
+  0% { stroke-dashoffset:0; stroke:#38bdf8; color:#38bdf8; }
+  33% { stroke:#a78bfa; color:#a78bfa; }
+  66% { stroke:#22d3ee; color:#22d3ee; }
+  100% { stroke-dashoffset:-110; stroke:#38bdf8; color:#38bdf8; }
+}
+@media (prefers-reduced-motion:reduce) {
+  .duel .felt .dial > circle, .duel .felt .dial > g > path { animation:none; }
+}
