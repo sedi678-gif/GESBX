@@ -8531,3 +8531,31 @@
   max-width: calc(100% - 38px) !important;
   min-width: 0 !important;
 }
+
+
+/* GESBX open chat bubbles: sent purple, received blue. Inbox previews remain unchanged. */
+.msgHubChatOpen .bubbleMine {
+  background: linear-gradient(135deg, #6366f1 0%, #7c3aed 55%, #9333ea 100%) !important;
+  color: #ffffff !important;
+  border-color: rgba(196, 181, 253, 0.28) !important;
+  box-shadow: 0 3px 10px rgba(99, 102, 241, 0.20) !important;
+}
+
+.msgHubChatOpen .bubbleTheirs {
+  background: linear-gradient(135deg, #2563eb 0%, #3b82f6 100%) !important;
+  color: #ffffff !important;
+  border-color: rgba(147, 197, 253, 0.28) !important;
+  box-shadow: 0 3px 10px rgba(59, 130, 246, 0.18) !important;
+}
+
+.msgHubChatOpen .bubbleMine .bubbleText,
+.msgHubChatOpen .bubbleTheirs .bubbleText {
+  color: #ffffff !important;
+}
+
+.msgHubChatOpen .bubbleMine .bubbleTime,
+.msgHubChatOpen .bubbleMine .bubbleMeta,
+.msgHubChatOpen .bubbleTheirs .bubbleTime,
+.msgHubChatOpen .bubbleTheirs .bubbleMeta {
+  color: rgba(255, 255, 255, 0.78) !important;
+}
