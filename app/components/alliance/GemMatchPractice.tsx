@@ -17,7 +17,7 @@ type Fighter = {
   name:string; avatar:string; alliance:string; seen:number; score:number; bars:Record<string,number>;
   board:string[]; deck:string[]; seq:number; rev:number; times:Record<string,number>;
   shield:number; mirror:number; double:number; frozen:number[]; fog:number[]; wire:number[];
-  changed?:number[]; event?:{at:number;effect:string;reflected:boolean};
+  changed?:number[]; event?:{id:string;at:number;effect:string;reflected:boolean};
 };
 type Match = {
   state:'pick'|'play'|'done'; id:string; now:number; start:number; end:number; ranked:boolean; practice?:boolean;
@@ -76,7 +76,8 @@ function Board({p,now,onMove,hit}:{p:Fighter;now:number;hit?:Fighter['event'];on
       onMove(selected,i);select(null);
     } else select(selected===i?null:i);
   }
-  const impact=hit&&now-hit.at<1300?hit.effect:'';
+  const impact=hit&&now-hit.at<1450?hit.effect:'';
+  const cast=p.event&&now-p.event.at<1450?p.event:null;
   return <div className={s.board} data-enemy={!onMove} data-quake={p.times.quake>now} data-wave={p.times.wave>now}>
     {p.board.map((id,i)=>{
       const mist=p.times.duman>now&&p.fog.includes(i);
@@ -95,16 +96,28 @@ function Board({p,now,onMove,hit}:{p:Fighter;now:number;hit?:Fighter['event'];on
             onMove(selected,i);select(null);
           } else select(selected===i?null:i);
         }}>
-        {!mist&&<span key={p.changed?.includes(i)?p.rev:0}><img src={art(id)} style={portrait(id)} alt="" draggable={false}/></span>}
+        {mist?<i className={s.smoke}/> : <span key={p.changed?.includes(i)?p.rev:0}><img src={art(id)} style={portrait(id)} alt="" draggable={false}/></span>}
       </button>;
     })}
     {p.times.duman>now&&<div className={s.vapor} aria-hidden="true"><i/><i/><i/></div>}
-    {p.times.quake>now&&<div className={s.fracture} aria-hidden="true"><i/><i/><i/></div>}
-    {p.times.wave>now&&<div className={s.tide} aria-hidden="true"><i/><i/></div>}
+    {p.times.quake>now&&<div className={s.fracture} aria-hidden="true"><i/><i/><i/>
+      {Array.from({length:18},(_,i)=><span key={i} style={{left:(i*37%98)+'%',top:(i*17%80+10)+'%',animationDelay:-(i%9)*.12+'s',width:5+(i%5)*2+'px'}}/>)}
+    </div>}
+    {p.times.wave>now&&<div className={s.tide} aria-hidden="true"><i/><i/>{Array.from({length:20},(_,i)=><span key={i} style={{left:(i*31%98)+'%',animationDelay:-(i%11)*.13+'s'}}/>)}</div>}
+    {cast&&<div className={s.cast} key={'cast'+cast.at} data-card={cast.id} aria-hidden="true" style={tint(cast.id)}>
+      <img src={art(cast.id)} alt=""/>
+      {cast.id==='joker'&&<img src={art(({fire:'qutb',ice:'qutb',wave:'felaket',quake:'felaket',blocked:'qaya'} as Record<string,string>)[cast.effect]||cast.effect)} alt=""/>}
+    </div>}
     {impact&&<div key={hit?.at} className={s.impact} data-kind={impact} aria-hidden="true">
+      <b/>
+      {impact==='2x'&&<strong>2×</strong>}
+      {impact==='casus'&&<em><Eye size={34}/></em>}
+      {(impact==='qaya'||impact==='blocked')&&<em><Shield size={44}/></em>}
+      {impact==='guzgu'&&<em>↩</em>}
+      {impact==='ogru'&&<em>XP</em>}
       {Array.from({length:14},(_,i)=><i key={i} style={{'--angle':(i*360/14)+'deg','--delay':(i%4)*48+'ms'} as CSSProperties}/>)}
     </div>}
-    {active.length>0&&<div className={s.conditions}>{active.map(id=><b key={id}>{effects[id]||stones[id]?.[0]} · {seconds(p.times[id]-now)}s</b>)}</div>}
+    {active.length>0&&<div className={s.conditions}>{active.map(id=><b key={id} data-fx={id}>{effects[id]||stones[id]?.[0]} · {seconds(p.times[id]-now)} s</b>)}</div>}
   </div>;
 }
 
@@ -237,9 +250,10 @@ function Duel({close}:{close:()=>void}) {
   const left=match?seconds(match.end-now):0;
   const event=[me?.event,other?.event].sort((a,b)=>(b?.at||0)-(a?.at||0))[0];
   const eventLabel=event&&now-event.at<2100?(event===me?.event?'Sən':'Rəqib')+' · '+(effects[event.effect]||stones[event.effect]?.[0])+(event.reflected?' ↩':''):'';
-  const strikes=['ogru','fire','ice','quake','wave','duman','tikanli','sehrbaz'];
+  const strikes=['ogru','fire','ice','quake','wave','duman','tikanli','sehrbaz','blocked'];
   const landsOnOpponent=(e:Fighter['event'])=>!!e&&strikes.includes(e.effect)&&!e.reflected;
-  const incoming=event===me?.event?landsOnOpponent(event):!landsOnOpponent(event);
+  const latestHit=(own:Fighter,rival:Fighter)=>[own.event&&!landsOnOpponent(own.event)?own.event:undefined,
+    rival.event&&landsOnOpponent(rival.event)?rival.event:undefined].sort((a,b)=>(b?.at||0)-(a?.at||0))[0];
   const gap=other?now-other.seen:0;
   const activate=(card:string,variant?:string)=>{
     if(!left) return;
@@ -286,16 +300,14 @@ function Duel({close}:{close:()=>void}) {
       {match&&me&&other&&match.state==='play'&&<div className={s.arena}>
         <Profile p={other} now={now} enemy/>
         <Hand p={other} show={me.times.casus>now}/>
-        <Board p={other} now={now} hit={incoming?event:undefined}/>
+        <Board p={other} now={now} hit={latestHit(other,me)}/>
         <div className={s.mid}>
           <button onClick={exit} aria-label="Çıx"><X size={19}/></button>
-          <div className={s.line}><i style={{width:left/90*100+'%'}}/></div>
-          <strong data-urgent={left<=10}><Timer size={16}/>{clock(left)}</strong>
-          <div className={s.line}><i style={{width:left/90*100+'%'}}/></div>
+          <strong data-urgent={left<=10}><i className={s.dial} style={{'--arc':left*4+'deg'} as CSSProperties}/>{clock(left)}</strong>
           <b className={s.versus}>{match.practice?'AI':'VS'}</b>
           {(hint||error||gap>4500||eventLabel)&&<span key={event?.at}>{error||(gap>4500?'Rəqib yenidən qoşulur · '+seconds(10000-gap)+' s':hint||eventLabel)}</span>}
         </div>
-        <Board p={me} now={now} hit={!incoming?event:undefined} onMove={(a,b)=>{if(left) void request({op:'move',a,b,rev:me.rev});}}/>
+        <Board p={me} now={now} hit={latestHit(me,other)} onMove={(a,b)=>{if(left) void request({op:'move',a,b,rev:me.rev});}}/>
         <Hand p={me} show activate={activate}/>
         <Profile p={me} now={now}/>
       </div>}
