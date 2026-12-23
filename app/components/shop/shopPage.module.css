@@ -74,28 +74,26 @@
 }
 
 .wallet {
-  display: flex;
+  display: inline-flex;
   flex: 0 0 auto;
   align-items: center;
+  justify-content: center;
   gap: 7px;
   min-width: 0;
-  padding: 7px 11px;
-  border: 1px solid rgba(251, 191, 36, 0.24);
+  padding: 8px 13px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
   border-radius: 12px;
-  background: rgba(120, 75, 10, 0.16);
+  color: #ffffff;
+  background: linear-gradient(135deg, #3b82f6 0%, #6366f1 52%, #9333ea 100%);
+  box-shadow: 0 3px 14px rgba(99, 102, 241, 0.28);
 }
 
 .walletIcon {
-  display: grid;
-  width: 34px;
-  height: 34px;
-  flex: 0 0 34px;
-  place-items: center;
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  border-radius: 11px;
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
   color: #ffffff;
-  background: linear-gradient(135deg, #3b82f6 0%, #6366f1 52%, #9333ea 100%);
-  box-shadow: 0 3px 12px rgba(99, 102, 241, 0.28);
   font-size: 20px;
   font-weight: 900;
   line-height: 1;
@@ -115,7 +113,7 @@
 }
 
 .walletAmount {
-  color: #fef3c7;
+  color: #ffffff;
   font-size: 14px;
   font-weight: 900;
   letter-spacing: -0.02em;
@@ -305,11 +303,12 @@
 }
 :global([data-theme="light"]) .hero { border-bottom-color: rgba(100,116,139,.2); }
 :global([data-theme="light"]) .wallet {
-  background: rgba(255,255,255,.82);
-  border-color: rgba(217,119,6,.22);
+  color: #ffffff;
+  background: linear-gradient(135deg, #3b82f6 0%, #6366f1 52%, #9333ea 100%);
+  border-color: rgba(255,255,255,.2);
 }
 :global([data-theme="light"]) .walletLabel { color: #64748b; }
-:global([data-theme="light"]) .walletAmount { color: #854d0e; }
+:global([data-theme="light"]) .walletAmount { color: #ffffff; }
 :global([data-theme="light"]) .shopTabs {
   background: rgba(226,232,240,.8);
   border-color: rgba(100,116,139,.16);
