@@ -2,10 +2,12 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { CSSProperties, PointerEvent as ReactPointerEvent } from 'react';
-import { MODEL_CARD_DEFS, modelCardImageUrl } from './modelCardsCatalog';
+import { MODEL_CARD_DEFS, MODEL_CARD_INFO_DEFS, modelCardImageUrl } from './modelCardsCatalog';
 import { useAllianceBrain } from './AllianceBrainContext';
 import { useAllianceScreenHold } from './AllianceScreenBusy';
 import styles from './alliance.module.css';
+import cardInfoStyles from './match3CardInfo.module.css';
+import { getMatch3CardRule, match3RuleStats, MATCH3_RULES_NOTE } from './match3CardRules';
 
 type CardId = 'smoke' | 'earthquake' | 'tsunami' | 'fire' | 'ice' | 'thief' | 'joker' | 'wizard' | 'wire' | 'double' | 'mirror' | 'spy';
 type Gem = { id: number; type: CardId; fallRows?: number; fresh?: boolean };
@@ -386,11 +388,34 @@ export default function GemMatchPractice({ open, onClose }: { open: boolean; onC
         <button type="button" onClick={onClose} aria-label="Oyunu bağla">×</button>
       </header>
       {!started ? <div className={styles.gemSelectScreen}>
-        <h3>5 kartını seç</h3><p>Seçdiyin kartların daşlarını birləşdirərək onların gücünü doldur. Daş adam kartı bu oyunda yoxdur.</p>
-        <div className={styles.gemSelectGrid}>{CARDS.map((card) => <button type="button" key={card.id} onClick={() => setSelected((old) => old.includes(card.id) ? old.filter((id) => id !== card.id) : old.length < 5 ? [...old, card.id] : old)}
-          className={styles.gemSelectCard + (selected.includes(card.id) ? ' ' + styles.gemSelectCardActive : '')} style={{ '--gem-color': card.color } as CSSProperties}>
-          <span className={styles.gemSelectArt}><img src={card.image} alt="" draggable={false} /></span><b>{card.name}</b><small>{card.hint}</small><em>{selected.includes(card.id) ? 'SEÇİLİB' : 'SEÇ'}</em>
-        </button>)}</div>
+        <div className={cardInfoStyles.selectionIntro}>
+          <h3>5 kartını seç</h3>
+          <p>Yeni 1v1 rejiminin kart qaydaları aşağıdadır. Hazırda AI sınaq rejimi əvvəlki mexanizmlə işləyir.</p>
+          <p>{MATCH3_RULES_NOTE}</p>
+        </div>
+        <div className={styles.gemSelectGrid + ' ' + cardInfoStyles.selectionGrid}>
+          {MODEL_CARD_INFO_DEFS.map((model) => {
+            const mapping = CARD_MODEL_MAP.find((item) => item.modelId === model.id);
+            const card = CARDS.find((item) => item.id === mapping?.id);
+            const rule = getMatch3CardRule(model.id);
+            if (!rule) return null;
+            const isSelected = !!card && selected.includes(card.id);
+            return (
+              <button type="button" key={model.id} disabled={!card} aria-pressed={isSelected}
+                onClick={() => {
+                  if (!card) return;
+                  setSelected((old) => old.includes(card.id) ? old.filter((id) => id !== card.id) : old.length < 5 ? [...old, card.id] : old);
+                }}
+                className={styles.gemSelectCard + ' ' + cardInfoStyles.selectionCard + (isSelected ? ' ' + styles.gemSelectCardActive : '')}
+                style={{ '--gem-color': model.accent } as CSSProperties}>
+                <span className={styles.gemSelectArt}><img src={modelCardImageUrl(model)} alt="" draggable={false} /></span>
+                <b>{model.title}</b>
+                <small><strong>{match3RuleStats(rule)}</strong>{rule.description}</small>
+                <em>{!card ? 'YENİ REJİMDƏ AÇILACAQ' : isSelected ? 'SEÇİLİB' : 'SEÇ'}</em>
+              </button>
+            );
+          })}
+        </div>
         <button type="button" className={styles.gemStartButton} disabled={selected.length !== 5} onClick={start}>AI İLƏ OYNA · {selected.length}/5</button>
       </div> : <div className={styles.gemBattleScreen}>
         <div className={styles.gemBattleTop}>

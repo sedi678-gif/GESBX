@@ -303,7 +303,7 @@ export default function VipShopPanel({ userId, manat, cosmetics, avatarUrl, disp
                     </span>
                   )}
                   {product.styleClass && product.category === 'nameStyle' && (
-                    <span className={`${styles.vipPreviewName} ${styles[`preview_${product.styleClass}`]`}>{displayName}</span>
+                    <span className={`${styles.vipPreviewName} ${styles[`preview_${product.styleClass}`]}`}>{displayName}</span>
                   )}
                   {!product.styleClass && product.category !== 'frame' && product.category !== 'banner' && product.category !== 'vip' && (
                     <span className={styles.vipPreviewEmoji}>{product.previewEmoji ?? '✨'}</span>

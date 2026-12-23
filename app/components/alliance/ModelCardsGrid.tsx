@@ -10,6 +10,8 @@ import {
   parseModelCardInfo,
 } from './modelCardsCatalog';
 import styles from './alliance.module.css';
+import cardInfoStyles from './match3CardInfo.module.css';
+import { getMatch3CardRule, match3RuleStats, MATCH3_RULES_NOTE } from './match3CardRules';
 
 interface LoadedCard {
   def: ModelCardDef;
@@ -54,6 +56,7 @@ function ModelCardInfoModal({
   }, []);
 
   if (!target) return null;
+  const match3Rule = getMatch3CardRule(card.def.id);
 
   return createPortal(
     <div className={styles.modelCardInfoOverlay} onClick={onClose} role="presentation">
@@ -70,7 +73,20 @@ function ModelCardInfoModal({
             ✕
           </button>
         </div>
-        <p className={styles.modelCardInfoBody}>{card.body}</p>
+        <section className={cardInfoStyles.ruleSection} aria-label="Kart oyunu">
+          <h4>Kart oyunu</h4>
+          <p className={styles.modelCardInfoBody}>{card.body}</p>
+        </section>
+        <hr className={cardInfoStyles.ruleDivider} />
+        <section className={cardInfoStyles.ruleSection} aria-label="Match-3 oyunu">
+          <h4>Match-3 oyunu</h4>
+          <p className={cardInfoStyles.statusNote}>Yeni 1v1 rejiminin qaydaları — hələ aktiv deyil</p>
+          {match3Rule && <>
+            <p className={cardInfoStyles.ruleStats}>{match3RuleStats(match3Rule)}</p>
+            <p className={styles.modelCardInfoBody}>{match3Rule.description}</p>
+            <p className={cardInfoStyles.generalNote}>{MATCH3_RULES_NOTE}</p>
+          </>}
+        </section>
       </div>
     </div>,
     target
