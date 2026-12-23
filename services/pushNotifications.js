@@ -3,7 +3,7 @@ const { getMessaging } = require('firebase-admin/messaging');
 const { getAdminApp, getAdminAuth, getAdminFirestore } = require('./firebaseAdmin');
 
 const inboxCache = new Map();
-const INBOX_CACHE_TTL_MS = 5_000;
+const INBOX_CACHE_TTL_MS = 30_000;
 // Short-lived warm-instance caches reduce repeated Firestore reads on the
 // call path. Cache misses still use Firestore; this is not a quota bypass.
 const profileCache = new Map();
@@ -68,7 +68,10 @@ async function authenticate(req) {
   const match = String(req.headers.authorization || '').match(/^Bearer\s+(.+)$/i);
   if (!match) return null;
   try { return await getAdminAuth().verifyIdToken(match[1], true); }
-  catch { return null; }
+  catch (error) {
+    console.warn('[Push] authentication failed:', error?.code || 'UNKNOWN');
+    return null;
+  }
 }
 
 async function register(req, res) {
@@ -88,6 +91,7 @@ async function register(req, res) {
     const db = getAdminFirestore();
     const profile = await getCachedUserProfile(db, profileId);
     if (!profile.exists || String(profile.data?.firebaseUid || '') !== identity.uid) {
+      console.warn('[Push] registration profile ownership mismatch', { profileId });
       return res.status(403).json({ error: 'PROFILE_ACCOUNT_MISMATCH' });
     }
     await db.doc(`push_devices/${tokenId(token)}`).set({
@@ -220,7 +224,10 @@ async function send(req, res) {
       ...(['like', 'comment', 'comment_like'].includes(type) && clean(body.postId, 180) ? { postId: clean(body.postId, 180) } : {}),
       ...(clean(body.callType, 12) ? { callType: clean(body.callType, 12) } : {}),
     };
-    if (notificationRef && !existing?.exists) await notificationRef.create(data);
+    if (notificationRef && !existing?.exists) {
+      await notificationRef.create(data);
+      inboxCache.delete(targetId);
+    }
 
     const devices = await getCachedPushDevices(db, targetId);
     const tokens = devices
@@ -290,15 +297,21 @@ async function send(req, res) {
         staleRefs.push(tokens[index].ref.path);
       }
     });
+    if (response.failureCount) {
+      console.warn('[Push] FCM delivery errors:', { type, successCount: response.successCount,
+        failureCount: response.failureCount, codes: [...new Set(response.responses.filter(item => !item.success).map(item => item.error?.code || 'UNKNOWN'))] });
+    }
     if (stale.length) {
       await Promise.allSettled(stale);
       const staleSet = new Set(staleRefs);
       writeCache(deviceCache, targetId, devices.filter((item) => !staleSet.has(item.ref.path)));
     }
     if (response.successCount > 0 && notificationRef) {
-      await notificationRef.set({ pushSentAt: true, pushSentAtAt: Date.now() }, { merge: true });
+      // FCM already accepted this notification; do not report it as unsent if bookkeeping fails.
+      try { await notificationRef.set({ pushSentAt: true, pushSentAtAt: Date.now() }, { merge: true }); }
+      catch (error) { console.warn('[Push] delivery status write failed:', error?.code || 'UNKNOWN'); }
     }
-    return res.status(200).json({ sent: response.successCount > 0, saved: !isIncomingCall, devices: tokens.length, successCount: response.successCount });
+    return res.status(200).json({ sent: response.successCount > 0, saved: !isIncomingCall, devices: tokens.length, successCount: response.successCount, ...(response.successCount === 0 ? { reason: 'FCM_DELIVERY_FAILED' } : {}) });
   } catch (error) {
     console.error('[Push] send failed:', error?.message || error);
     if (Number(error?.code) === 8 || error?.code === 'RESOURCE_EXHAUSTED') {
@@ -319,8 +332,8 @@ async function inbox(req, res) {
     const profileId = clean(req.query?.profileId, 20);
     if (!/^\d{1,20}$/.test(profileId)) return res.status(400).json({ error: 'PROFILE_ID_INVALID' });
     const db = getAdminFirestore();
-    const profile = await db.doc(`users/${profileId}`).get();
-    if (!profile.exists || String(profile.data()?.firebaseUid || '') !== identity.uid) {
+    const profile = await getCachedUserProfile(db, profileId);
+    if (!profile.exists || String(profile.data?.firebaseUid || '') !== identity.uid) {
       return res.status(403).json({ error: 'PROFILE_ACCOUNT_MISMATCH' });
     }
     const cached = inboxCache.get(profileId);
@@ -343,6 +356,9 @@ async function inbox(req, res) {
     return res.status(200).json({ notifications });
   } catch (error) {
     console.error('[Push] inbox load failed:', error?.message || error);
+    if (Number(error?.code) === 8 || error?.code === 'RESOURCE_EXHAUSTED') {
+      return res.status(503).json({ error: 'FIRESTORE_QUOTA_EXCEEDED' });
+    }
     return res.status(500).json({ error: 'PUSH_INBOX_FAILED' });
   }
 }
@@ -369,6 +385,7 @@ async function markRead(req, res) {
     const batch = db.batch();
     ids.forEach((id) => batch.update(db.doc(`user_notifications/${profileId}/items/${id}`), { read: true }));
     await batch.commit();
+    inboxCache.delete(profileId);
     return res.status(200).json({ updated: ids.length });
   } catch (error) {
     console.error('[Push] mark-read failed:', error?.message || error);

@@ -17,19 +17,29 @@ export default function NotificationBell() {
       return;
     }
     let active = true;
+    let refreshing = false;
+    let retryAfter = 0;
     const refresh = async () => {
+      if (refreshing || document.visibilityState === 'hidden' || Date.now() < retryAfter) return;
+      refreshing = true;
       try {
         const notifications = await fetchNotificationInbox(profileId);
         if (active) setUnread(notifications.filter((item) => item.read !== true).length);
       } catch (error) {
+        if (String(error).includes('FIRESTORE_QUOTA_EXCEEDED')) retryAfter = Date.now() + 5 * 60_000;
         if (active) console.warn('[Notifications] unread badge unavailable:', error);
+      } finally {
+        refreshing = false;
       }
     };
     void refresh();
-    const timer = window.setInterval(() => void refresh(), 15000);
+    const timer = window.setInterval(() => void refresh(), 60_000);
+    const onVisible = () => { if (document.visibilityState === 'visible') void refresh(); };
+    document.addEventListener('visibilitychange', onVisible);
     return () => {
       active = false;
       window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', onVisible);
     };
   }, [profileId]);
 

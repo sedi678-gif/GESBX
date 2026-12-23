@@ -425,10 +425,11 @@ async function sendMessagePush(db, message, meta) {
       ref: doc.ref,
       token: doc.data()?.token,
       enabled: doc.data()?.enabled,
-    })).filter((item) => item.enabled === true
+    }));
+    const enabledDevices = devices.filter((item) => item.enabled === true
       && typeof item.token === 'string' && item.token.length > 40);
-    if (!devices.length) {
-      console.warn('[Push] message has no registered recipient device:', message.recipientId);
+    if (!enabledDevices.length) {
+      console.warn(devices.length ? '[Push] message recipient notifications disabled or invalid:' : '[Push] message has no registered recipient device:', message.recipientId);
       return;
     }
     const senderName = text(meta.senderName, 100) || 'İstifadəçi';
@@ -437,7 +438,7 @@ async function sendMessagePush(db, message, meta) {
     const notificationTitle = 'Yeni mesaj';
     const notificationBody = senderName + ': ' + preview;
     const result = await getMessaging(getAdminApp()).sendEachForMulticast({
-      tokens: devices.map((item) => item.token),
+      tokens: enabledDevices.map((item) => item.token),
       notification: { title: notificationTitle, body: notificationBody },
       data: {
         type: 'message',
@@ -445,7 +446,7 @@ async function sendMessagePush(db, message, meta) {
         body: notificationBody,
         senderId: String(message.senderId),
         senderName,
-        route: '/messages',
+        route: `/messages?user=${encodeURIComponent(String(message.senderId))}&messageId=${encodeURIComponent(String(message.id))}`,
         eventId,
         targetId: String(message.id),
         createdAt: String(message.createdAt || Date.now()),
@@ -460,6 +461,7 @@ async function sendMessagePush(db, message, meta) {
           defaultSound: true,
           defaultVibrateTimings: true,
           tag: 'gesbx-message-' + message.id,
+          clickAction: 'az.gesbx.app.OPEN_NOTIFICATION',
         },
       },
     });
@@ -468,7 +470,7 @@ async function sendMessagePush(db, message, meta) {
       if (!response.success && [
         'messaging/registration-token-not-registered',
         'messaging/invalid-registration-token',
-      ].includes(response.error?.code)) stale.push(devices[index].ref.delete());
+      ].includes(response.error?.code)) stale.push(enabledDevices[index].ref.delete());
     });
     if (stale.length) await Promise.allSettled(stale);
     if (result.failureCount) {

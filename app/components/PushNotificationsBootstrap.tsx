@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect } from 'react';
+import { Capacitor } from '@capacitor/core';
 import { useUser } from '@/context/UserContext';
 import { getAppUserId } from '@/app/lib/userId';
 import { registerNativePushDevice } from '@/app/lib/pushNotifications';
@@ -10,20 +11,25 @@ export default function PushNotificationsBootstrap() {
   const profileId = getAppUserId(userId);
 
   useEffect(() => {
-    if (!user || !/^[0-9]{1,20}$/.test(String(profileId || ''))) return;
+    if (Capacitor.getPlatform() !== 'android' || !user || !/^[0-9]{1,20}$/.test(String(profileId || ''))) return;
     let active = true;
     let retryTimer: number | undefined;
     let attempt = 0;
-    let registered = false;
+    let firstAttempt = true;
+    let retryAfter = 0;
     let registering = false;
 
     const register = async (requestPermission = false) => {
-      if (!active || registered || registering) return;
+      if (!active || registering || Date.now() < retryAfter || (!requestPermission && document.visibilityState === 'hidden')) return;
       registering = true;
+      const askPermission = firstAttempt || requestPermission;
+      firstAttempt = false;
       try {
-        const success = await registerNativePushDevice(profileId, { requestPermission });
+        const success = await registerNativePushDevice(profileId, { requestPermission: askPermission });
         if (!active) return;
-        if (success) { registered = true; return; }
+        attempt = 0;
+        retryAfter = Date.now() + 15_000;
+        if (success) return;
         // Permission is checked without prompting on resume. If the user later
         // enables notifications in Android Settings, the next resume registers
         // the same FCM token as enabled.
@@ -34,9 +40,13 @@ export default function PushNotificationsBootstrap() {
         const reason = error instanceof Error ? error.message : String(error);
         // A quota failure is a project-level block, not a transient device issue.
         // Retrying it here would multiply Firestore writes while the project is throttled.
-        if (reason.includes('FIRESTORE_QUOTA_EXCEEDED')) return;
+        if (reason.includes('FIRESTORE_QUOTA_EXCEEDED')) {
+          retryAfter = Date.now() + 5 * 60_000;
+          return;
+        }
         if (attempt < 3) {
           attempt += 1;
+          if (retryTimer !== undefined) window.clearTimeout(retryTimer);
           retryTimer = window.setTimeout(() => void register(), attempt * 2500);
         }
       } finally {
@@ -47,7 +57,6 @@ export default function PushNotificationsBootstrap() {
     const retryOnResume = () => {
       if (document.visibilityState === 'visible') {
         attempt = 0;
-        registered = false;
         void register(false);
       }
     };
@@ -57,9 +66,11 @@ export default function PushNotificationsBootstrap() {
     window.addEventListener('online', retryOnResume);
     // Let Firebase Auth restore the linked profile and the first screen render
     // before requesting the current FCM token and syncing it to the backend.
-    retryTimer = window.setTimeout(() => void register(true), 1800);
+    retryTimer = window.setTimeout(() => void register(), 1800);
+    const periodic = window.setInterval(() => void register(), 60_000);
     return () => {
       active = false;
+      window.clearInterval(periodic);
       document.removeEventListener('visibilitychange', retryOnResume);
       window.removeEventListener('focus', retryOnResume);
       window.removeEventListener('pageshow', retryOnResume);

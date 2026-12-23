@@ -9,6 +9,9 @@ const PUSH_API = apiBaseUrl + '/api/push-notifications';
 // Avoid writing the same FCM token to Firestore on every app focus/resume.
 // A rotated token naturally misses this cache and is registered immediately.
 let lastRegisteredProfileId = '';
+let lastRegisteredUid = '';
+let lastRegisteredAt = 0;
+const REGISTRATION_REFRESH_MS = 15 * 60_000;
 let lastRegisteredFcmToken = '';
 let lastRegisteredNotificationsEnabled: boolean | null = null;
 
@@ -27,7 +30,9 @@ export async function registerNativePushDevice(
   profileId: string,
   options: { requestPermission?: boolean } = {},
 ): Promise<boolean> {
-  if (!Capacitor.isNativePlatform() || !/^\d{1,20}$/.test(String(profileId || ''))) return false;
+  if (Capacitor.getPlatform() !== 'android' || !/^\d{1,20}$/.test(String(profileId || ''))) return false;
+  const user = await ensureFirebaseAuth();
+  if (!user) throw new Error('AUTH_REQUIRED');
   // Ask once on first app entry. Resume checks must never reopen Android's
   // permission dialog; they only detect whether the user enabled it in Settings.
   // Older installed APKs do not expose checkPermission yet. Keep their already
@@ -37,13 +42,14 @@ export async function registerNativePushDevice(
     try {
       permission = await PushBridge.checkPermission();
     } catch (error) {
-      // A previously installed APK may not yet contain checkPermission.
-      // Preserve its already registered FCM state instead of breaking push.
-      if (lastRegisteredProfileId === String(profileId) && lastRegisteredFcmToken) {
-        const previouslyEnabled = lastRegisteredNotificationsEnabled === true;
-        permission = { granted: previouslyEnabled, notificationsEnabled: previouslyEnabled };
+      // Older APKs without checkPermission must still register on a fresh session.
+      // Only fall back for a missing/unimplemented method, not arbitrary failures.
+      const reason = String((error as { code?: string })?.code || '') + ' ' + String(error);
+      if (!/unimplemented|not implemented|not available|does not exist/i.test(reason)) throw error;
+      if (lastRegisteredProfileId === String(profileId) && lastRegisteredUid === user.uid && lastRegisteredFcmToken) {
+        permission = { granted: lastRegisteredNotificationsEnabled === true };
       } else {
-        throw error;
+        permission = await PushBridge.requestPermission();
       }
     }
   } else {
@@ -60,11 +66,9 @@ export async function registerNativePushDevice(
   // after the user grants notification access. This avoids losing device identity.
   const { token } = await PushBridge.getToken();
   if (!token) throw new Error('Firebase FCM token boş qaytardı.');
-  if (lastRegisteredProfileId === String(profileId) && lastRegisteredFcmToken === token
-    && lastRegisteredNotificationsEnabled === permission.granted) return permission.granted;
-
-  const user = await ensureFirebaseAuth();
-  if (!user) return false;
+  if (lastRegisteredProfileId === String(profileId) && lastRegisteredUid === user.uid
+    && lastRegisteredFcmToken === token && lastRegisteredNotificationsEnabled === permission.granted
+    && Date.now() - lastRegisteredAt < REGISTRATION_REFRESH_MS) return permission.granted;
   const response = await fetch(PUSH_API + '?action=register', {
     method: 'POST',
     headers: {
@@ -79,6 +83,8 @@ export async function registerNativePushDevice(
   }
 
   lastRegisteredProfileId = String(profileId);
+  lastRegisteredUid = user.uid;
+  lastRegisteredAt = Date.now();
   lastRegisteredFcmToken = token;
   lastRegisteredNotificationsEnabled = permission.granted;
   // Full-screen call access is optional; never open Android Settings during normal startup.
@@ -100,7 +106,7 @@ export async function sendPushNotification(input: {
   if (!input.senderId || !input.targetProfileId || input.senderId === input.targetProfileId) return;
   const user = await ensureFirebaseAuth();
   if (!user) return;
-  const requestBody = JSON.stringify(input);
+  const requestBody = JSON.stringify({ ...input, eventId: input.eventId || crypto.randomUUID() });
   const maxAttempts = input.type === 'call' ? 3 : 2;
   for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
     let response: Response;
@@ -129,7 +135,7 @@ export async function sendPushNotification(input: {
       await new Promise((resolve) => window.setTimeout(resolve, 500 * (attempt + 1)));
       continue;
     }
-    throw new Error(String(payload.error || ('PUSH_SEND_FAILED_' + response.status)));
+    throw new Error(String(payload.error || payload.reason || ('PUSH_SEND_FAILED_' + response.status)));
   }
 }
 
@@ -164,10 +170,15 @@ async function authenticatedPushRequest(path: string, profileId: string, method:
   });
 }
 
+let inboxQuotaRetryAt = 0;
 export async function fetchNotificationInbox(profileId: string): Promise<AppNotification[]> {
+  if (Date.now() < inboxQuotaRetryAt) throw new Error('FIRESTORE_QUOTA_EXCEEDED');
   const response = await authenticatedPushRequest('inbox', profileId, 'GET');
   const payload = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(String(payload.error || 'PUSH_INBOX_FAILED'));
+  if (!response.ok) {
+    if (payload.error === 'FIRESTORE_QUOTA_EXCEEDED') inboxQuotaRetryAt = Date.now() + 5 * 60_000;
+    throw new Error(String(payload.error || 'PUSH_INBOX_FAILED'));
+  }
   return Array.isArray(payload.notifications) ? payload.notifications as AppNotification[] : [];
 }
 
