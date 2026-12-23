@@ -293,30 +293,29 @@ export default function PostCommentsSheet(props: PostCommentsSheetProps) {
         </div>
         <div className={styles.commentQuickReactions} aria-label="Sürətli reaksiyalar">
           {[
-            { label: 'Bəyən', emoji: '👍', icon: 'like' },
-            { label: 'Ürək', emoji: '❤️', icon: 'heart' },
-            { label: 'Bəyənmə', emoji: '👎', icon: 'dislike' },
             { label: 'Gülüş', emoji: '😂', icon: 'laugh' },
+            { label: 'Ürək', emoji: '❤️', icon: 'heart' },
+            { label: 'Bərk gülüş', emoji: '🤣', icon: 'rolling' },
+            { label: 'Bəyən', emoji: '👍', icon: 'like' },
+            { label: 'Sevgi', emoji: '😍', icon: 'love' },
             { label: 'Alov', emoji: '🔥', icon: 'fire' },
-            { label: 'Alqış', emoji: '👏', icon: 'clap' },
           ].map((reaction) => (
             <button key={reaction.icon} type="button" aria-label={reaction.label} title={reaction.label}
               onClick={() => { setText((value) => (value + reaction.emoji).slice(0, 500)); }}>
               <svg className={styles.commentReactionIcon} viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false">
                 <defs>
                   <linearGradient id={`commentReactionGradient-${reaction.icon}`} x1="0" y1="0" x2="1" y2="1">
-                    <stop offset="0%" stopColor="#28b9e8" />
-                    <stop offset="55%" stopColor="#8062e8" />
-                    <stop offset="100%" stopColor="#a44fe7" />
+                    <stop offset="0%" stopColor="#3b82f6" />
+                    <stop offset="52%" stopColor="#6366f1" />
+                    <stop offset="100%" stopColor="#9333ea" />
                   </linearGradient>
                 </defs>
-                {reaction.icon === 'like' && <path d="M7 10v11H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3Zm0 0 4-8c1.7 0 2.5 1.2 2 3l-1 5h6.5a2 2 0 0 1 2 2l-1.5 7a2 2 0 0 1-2 2H7" />}
-                {reaction.icon === 'heart' && <path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1-1.1a5.5 5.5 0 0 0 0-7.8Z" />}
-                {reaction.icon === 'dislike' && <path d="M7 14V3H4a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h3Zm0 0 4 8c1.7 0 2.5-1.2 2-3l-1-5h6.5a2 2 0 0 0 2-2l-1.5-7a2 2 0 0 0-2-2H7" />}
-                {reaction.icon === 'laugh' && <><circle cx="12" cy="12" r="9" /><path d="M8 14s1.3 3 4 3 4-3 4-3M9 9h.01M15 9h.01" /></>}
-                {reaction.icon === 'fire' && <path d="M12 22c4.2 0 7-2.9 7-7 0-3-1.8-5.3-4.5-8-.1 2.1-1.1 3.2-2.1 3.8C12.8 7.1 10.8 3.9 8 2c.5 4.2-3 6.5-3 11.5C5 18.3 7.8 22 12 22Zm0-3a3 3 0 0 1-3-3c0-1.4.8-2.6 2.1-4 .2 1.5 1 2.2 1.8 2.7.8-1 1-1.7 1-2.5 1 1.1 1.1 2 1.1 3.1A3 3 0 0 1 12 19Z" />}
-                {reaction.icon === 'clap' && <><path d="M5.2 13.2 7.4 7a1.45 1.45 0 0 1 2.75.98l-1.05 3.1 2.2-5.2a1.45 1.45 0 0 1 2.68 1.08l-1.65 4.1 1.75-3.1a1.4 1.4 0 0 1 2.48 1.3l-1.4 3 1.15-1.65a1.35 1.35 0 0 1 2.25 1.5l-2.65 4.55a5.7 5.7 0 0 1-7.75 2.05l-2.1-1.2a1.75 1.75 0 0 1 1.7-3.05l1.35.72-1.9-1.1a1.55 1.55 0 0 1 .95-2.9Z"/><path d="m4.2 5.1-1.1-1.3M8.2 3.4 8 1.8m11.3 4.1 1.4-1.1" strokeWidth="1.65" /></>}
-                <path d="M0 0" stroke="none" />
+                <g stroke={`url(#commentReactionGradient-${reaction.icon})`} strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+                  {reaction.icon === 'heart' && <path d="M20.8 4.8a5.5 5.5 0 0 0-7.8 0L12 5.9l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.3 1-1.1a5.5 5.5 0 0 0 0-7.8Z" fill={`url(#commentReactionGradient-${reaction.icon})`} fillOpacity=".18" />}
+                  {(reaction.icon === 'laugh' || reaction.icon === 'rolling' || reaction.icon === 'love') && <><circle cx="12" cy="12" r="9.2" fill={`url(#commentReactionGradient-${reaction.icon})`} fillOpacity=".12" /><path d={reaction.icon === 'love' ? "M7.5 9.5c.8-1.4 2.4-1.4 3.2 0M13.3 9.5c.8-1.4 2.4-1.4 3.2 0M8 14c1 2.1 2.4 3 4 3s3-1 4-3" : "M7.5 9.5c.8-1.4 2.4-1.4 3.2 0M13.3 9.5c.8-1.4 2.4-1.4 3.2 0M7.5 13.5c1.1 2.6 3 3.7 4.5 3.7s3.4-1.1 4.5-3.7"} />{reaction.icon === 'rolling' && <path d="M4 18.5c2.2 1.7 4.8 2.5 8 2.5" />}{reaction.icon === 'love' && <><path d="m8.8 10 1.1 1.1-1.1 1.1-1.1-1.1ZM15.2 10l1.1 1.1-1.1 1.1-1.1-1.1Z" fill={`url(#commentReactionGradient-${reaction.icon})`} /><path d="M12 18.5v.1" /></>}</>}
+                  {reaction.icon === 'like' && <path d="M7.5 10.5v9H5a1.5 1.5 0 0 1-1.5-1.5v-6a1.5 1.5 0 0 1 1.5-1.5h2.5Zm0 0 4-7c1.4 0 2.1 1 1.7 2.5l-.8 4h5.2a1.8 1.8 0 0 1 1.8 2.1l-1.2 6a1.8 1.8 0 0 1-1.8 1.4H7.5" fill={`url(#commentReactionGradient-${reaction.icon})`} fillOpacity=".16" />}
+                  {reaction.icon === 'fire' && <path d="M12 22c4 0 6.5-2.7 6.5-6.5 0-2.8-1.6-5-4.2-7.5-.1 1.9-1 3-2 3.5C12.4 8 10.5 4.8 8 3c.4 3.8-2.5 6-2.5 10.5C5.5 18.2 8 22 12 22Z" fill={`url(#commentReactionGradient-${reaction.icon})`} fillOpacity=".2" />}
+                </g>
               </svg>
             </button>
           ))}
