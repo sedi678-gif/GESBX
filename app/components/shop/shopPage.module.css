@@ -161,8 +161,16 @@
   gap: 5px;
 }
 
-.shopTabVip .shopTabLabel {
+.shopTabVip .shopTabLabel,
+.shopTabFortress .shopTabLabel {
   font-size: 22px;
+}
+
+.castleIcon {
+  display: inline-block;
+  font-size: 22px;
+  line-height: 1;
+  vertical-align: middle;
 }
 
 .shopTab:hover {
