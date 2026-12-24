@@ -8220,7 +8220,7 @@
 .xpGamesHeader h2 {
   margin: 5px 0 4px;
   color: #fff;
-  font-size: clamp(19px, 4.8vw, 25px);
+  font-size: clamp(21px, 5.4vw, 28px);
   font-weight: 950;
   letter-spacing: -.025em;
 }
