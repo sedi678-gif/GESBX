@@ -9400,3 +9400,8 @@
 .worldCastleHub .allianceHubStats .allianceHubMembersButton * {
   color: #ffffff !important;
 }
+
+/* Alliance quick-action labels: a subtle text-only size increase; panel geometry stays unchanged. */
+.worldCastleHub .mapRoundBtnLabel {
+  font-size: 11px !important;
+}
