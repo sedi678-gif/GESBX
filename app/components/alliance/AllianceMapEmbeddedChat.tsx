@@ -56,7 +56,8 @@ export default function AllianceMapEmbeddedChat({
     const missingIds = Array.from(new Set(messages
       .map((message) => message.userId)
       .filter((id): id is string => Boolean(id))))
-      .filter((id) => !players.some((player) => player.odId === id && player.avatarUrl)
+       .filter((id) => !messages.some((message) => message.userId === id && message.avatarUrl)
+        && !players.some((player) => player.odId === id && player.avatarUrl)
         && !resolvedAvatars[id]
         && !avatarLookupStarted.current.has(id));
 
@@ -175,7 +176,7 @@ export default function AllianceMapEmbeddedChat({
                 const profile = message.userId
                   ? players.find((player) => player.odId === message.userId)
                   : undefined;
-                const avatarUrl = profile?.avatarUrl || (message.userId ? resolvedAvatars[message.userId] : undefined);
+                const avatarUrl = message.avatarUrl || profile?.avatarUrl || (message.userId ? resolvedAvatars[message.userId] : undefined);
                 return (
                   <AllianceHubMessage
                     key={message.id}
