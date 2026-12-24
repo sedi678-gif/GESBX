@@ -3,6 +3,8 @@
 import React from 'react';
 import { MessageData } from '@/app/components/alliance/types';
 import styles from './chatUi.module.css';
+import { useState } from 'react';
+import { blockUser, reportContent } from '@/app/lib/socialService';
 
 export function isSystemChatMessage(msg: MessageData): boolean {
   return msg.kind === 'system' || msg.user === 'Sistem' || msg.id.startsWith('welcome-');
@@ -24,12 +26,16 @@ export function AllianceHubMessage({
   currentUserName,
   avatarUrl,
   conversationStyle = false,
+  currentUserId,
 }: {
   msg: MessageData;
   currentUserName: string;
   avatarUrl?: string;
   conversationStyle?: boolean;
+  currentUserId?: string;
 }) {
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [actionBusy, setActionBusy] = useState(false);
   const liveWatchMatch = msg.text.match(/\[\[LIVE_ARENA_WATCH\|([^|]+)\|([^\]]+)\]\]/);
   const visibleSystemText = liveWatchMatch ? msg.text.replace(liveWatchMatch[0], '').trim() : msg.text;
 
@@ -58,19 +64,60 @@ export function AllianceHubMessage({
   }
 
   const mine = msg.user === currentUserName;
+  const canOpenUserMenu = Boolean(conversationStyle && msg.userId && !mine && currentUserId && currentUserId !== msg.userId);
+
+  const openProfile = () => {
+    if (!msg.userId) return;
+    window.location.href = `/profile?user=${encodeURIComponent(msg.userId)}`;
+  };
+
+  const handleReport = async () => {
+    if (!msg.userId || !currentUserId || actionBusy) return;
+    const reason = window.prompt('Şikayət səbəbini yazın:');
+    if (!reason?.trim()) return;
+    setActionBusy(true);
+    try {
+      await reportContent({ reporterId: currentUserId, targetUserId: msg.userId, reason: reason.trim(), type: 'user' });
+      window.alert('Şikayət göndərildi.');
+      setMenuOpen(false);
+    } catch {
+      window.alert('Şikayət göndərilmədi. Bir daha cəhd edin.');
+    } finally { setActionBusy(false); }
+  };
+
+  const handleBlock = async () => {
+    if (!msg.userId || !currentUserId || actionBusy) return;
+    if (!window.confirm(`${msg.user} istifadəçisini bloklamaq istəyirsiniz?`)) return;
+    setActionBusy(true);
+    try {
+      await blockUser(currentUserId, msg.userId);
+      window.alert('İstifadəçi bloklandı.');
+      setMenuOpen(false);
+    } catch {
+      window.alert('İstifadəçi bloklanmadı. Bir daha cəhd edin.');
+    } finally { setActionBusy(false); }
+  };
 
   return (
     <div className={`${styles.hubRow} ${conversationStyle ? styles.hubConversationRow : ''}`}>
-      <div className={styles.hubAvatar} aria-hidden="true">
+      <button type="button" className={`${styles.hubAvatar} ${canOpenUserMenu ? styles.hubAvatarAction : ''}`} aria-label={`${msg.user} profil menyusunu aç`} onClick={() => canOpenUserMenu && setMenuOpen((open) => !open)} disabled={!canOpenUserMenu}>
         {avatarUrl ? <img className={styles.hubAvatarImage} src={avatarUrl} alt="" /> : msg.user.charAt(0).toUpperCase()}
-      </div>
+      </button>
       <div className={`${styles.hubBody} ${conversationStyle ? styles.hubConversationBody : ''}`}>
         <div className={styles.hubHead}>
-          <span className={`${styles.hubAuthor} ${mine ? styles.hubAuthorMine : ''} ${conversationStyle ? styles.hubConversationText : ''}`}>{msg.user}</span>
+          <button type="button" className={`${styles.hubAuthor} ${canOpenUserMenu ? styles.hubAuthorAction : ''}`} onClick={() => canOpenUserMenu && setMenuOpen((open) => !open)} disabled={!canOpenUserMenu}>{msg.user}</button>
+          <span className={`${styles.hubAuthor} ${mine ? styles.hubAuthorMine : ''} ${conversationStyle ? styles.hubConversationText : ''`} hidden>{msg.user}</span>
           <span className={`${styles.hubTime} ${conversationStyle ? styles.hubConversationText : ''}`}>{msg.time}</span>
         </div>
         <span className={`${styles.hubText} ${conversationStyle ? styles.hubConversationText : ''}`}>{msg.text}</span>
       </div>
+      {menuOpen && canOpenUserMenu ? (
+        <div className={styles.hubUserMenu} role="menu" aria-label={`${msg.user} üçün əməliyyatlar`}>
+          <button type="button" role="menuitem" onClick={openProfile}>👤 Profilə bax</button>
+          <button type="button" role="menuitem" onClick={handleReport} disabled={actionBusy}>⚑ Şikayət et</button>
+          <button type="button" role="menuitem" className={styles.hubUserMenuDanger} onClick={handleBlock} disabled={actionBusy}>⊘ İstifadəçini blokla</button>
+        </div>
+      ) : null}
     </div>
   );
 }
