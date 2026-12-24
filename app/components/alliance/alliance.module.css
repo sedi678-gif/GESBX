@@ -9534,3 +9534,16 @@
   -webkit-text-fill-color: transparent;
   text-shadow: none !important;
 }
+
+
+/* Match the alliance rename pencil to the blue-purple alliance text for every user. */
+.worldCastleHub .allianceHubNameColumn .allianceRenameBtn,
+.worldCastleHub .allianceHubNameColumn .allianceRenameBtn svg {
+  color: #818cf8 !important;
+  stroke: #818cf8 !important;
+}
+.worldCastleHub .allianceHubNameColumn .allianceRenameBtn:active,
+.worldCastleHub .allianceHubNameColumn .allianceRenameBtn:active svg {
+  color: #c084fc !important;
+  stroke: #c084fc !important;
+}
