@@ -3,6 +3,7 @@ export interface MessageData {
   id: string;
   user: string;
   userId?: string;
+  avatarUrl?: string;
   text: string;
   time: string;
   createdAt: number;
