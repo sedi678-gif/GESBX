@@ -12,7 +12,7 @@ const contentModeration = require('./src/contentModeration');
 const publicPlayerProjection = require('./src/publicPlayerProjection');
 const socialCounters = require('./src/socialCounters');
 const creatorAdRevenue = require('./src/creatorAdRevenue');
-const gameAdPools = require('./src/gameAdPools');
+const { onSchedule } = require('firebase-functions/v2/scheduler');
 const soloArena = require('./src/soloArena');
 
 exports.awardArenaMatchRewards = arenaRewards.awardArenaMatchRewards;
@@ -33,9 +33,11 @@ exports.listOfflineSoloArenaOpponents = soloArena.listOfflineSoloArenaOpponents;
 exports.listAllianceArenaMatches = soloArena.listAllianceArenaMatches;
 exports.startOfflineSoloArenaMatch = soloArena.startOfflineSoloArenaMatch;
 exports.onCreatorReelViewCreated = creatorAdRevenue.onCreatorReelViewCreated;
+exports.onVerifiedCreatorReelViewCreated = creatorAdRevenue.onVerifiedCreatorReelViewCreated;
 exports.settleMonthlyCreatorAdRevenue = creatorAdRevenue.settleMonthlyCreatorAdRevenue;
-exports.settleDailyGamePlayerAdPool = gameAdPools.settleDailyGamePlayerAdPool;
-exports.settleWeeklyGameAllianceAdPool = gameAdPools.settleWeeklyGameAllianceAdPool;
+// Legacy schedule names retained to prevent destructive deployment; Vercel owns game settlements.
+exports.settleDailyGamePlayerAdPool = onSchedule('59 23 * * *', async () => {});
+exports.settleWeeklyGameAllianceAdPool = onSchedule('59 23 * * 0', async () => {});
 
 exports.purchaseCosmetic = economy.purchaseCosmetic;
 exports.equipCosmetic = economy.equipCosmetic;

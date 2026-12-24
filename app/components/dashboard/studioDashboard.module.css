@@ -611,3 +611,38 @@
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
+
+/* Gespix Creator Studio – condensed responsive tools, with an expanded VIP view. */
+.studio {
+  --yt-bg: #0b1020;
+  --yt-raised: #151d32;
+  --yt-menu: #1f2b48;
+  --yt-hover: #293856;
+  --yt-text: #f3f6ff;
+  --yt-muted: #a3b2cf;
+  --yt-red: #8b7bff;
+  --yt-red-dark: #6455bc;
+  --yt-line: rgba(143, 167, 255, .17);
+}
+.creatorGrid { display: grid; gap: 14px; grid-template-columns: repeat(2,minmax(0,1fr)); }
+.creatorHero { grid-column: 1/-1; padding: 22px; background: linear-gradient(135deg,#16284b,#302051); border: 1px solid #6c79ca; border-radius: 20px; box-shadow: 0 10px 38px #11152c80; }
+.creatorHero h2 { font-size: 25px; margin: 12px 0 20px; color: #f6f7ff; }
+.creatorHero p,.creatorTile p { font-size: 13px; line-height: 1.55; color: #b6c4df; margin: 12px 0 0; }
+.creatorEyebrow { color: #b7c6ff; font-size: 11px; letter-spacing: .08em; font-weight: 700; }
+.creatorBalance { display: grid; gap: 5px; }
+.creatorBalance small,.creatorMetrics small { font-size: 12px; color: #aebbd6; }
+.creatorBalance strong { font-size: clamp(30px,6vw,42px); line-height: 1.1; }
+.creatorTile { border: 1px solid var(--yt-line); background: var(--yt-raised); border-radius: 17px; padding: 16px; min-width: 0; }
+.creatorTile h3 { font-size: 15px; color: var(--yt-text); margin: 0 0 14px; }
+.creatorBig { display: block; font-size: 24px; color: #c1ceff; margin-bottom: 12px; }
+.creatorTrack { height: 8px; border-radius: 8px; background: #293656; overflow: hidden; }
+.creatorTrack i { display: block; height: 100%; background: linear-gradient(90deg,#38bdf8,#a78bfa); border-radius: inherit; transition: width .25s; }
+.creatorMetrics { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; margin: 10px 0 17px; }
+.creatorMetrics div { background: #0e1729; padding: 11px; border-radius: 12px; display: grid; gap: 6px; }
+.creatorMetrics strong { font-size: 20px; color: #dce5ff; }
+.creatorVideoRow { width: 100%; border: 1px solid transparent; display: flex; background: #111b30; color: #dce5ff; padding: 11px; gap: 10px; border-radius: 10px; margin: 7px 0; justify-content: space-between; text-align: left; }
+.creatorVideoRow span { overflow-wrap: anywhere; }
+.creatorVideoRow[aria-pressed=true] { border-color: #8d8bff; background: #263655; }
+.creatorBarRow { display: grid; align-items: center; grid-template-columns: 76px 1fr 42px; gap: 8px; font-size: 12px; margin: 9px 0; }
+.creatorBarRow b { text-align: right; }
+@media (max-width: 650px) { .creatorGrid { grid-template-columns: minmax(0,1fr); } .creatorHero { padding: 18px; } }

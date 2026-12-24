@@ -2127,7 +2127,9 @@ service cloud.firestore {
           'manat', 'coins', 'xp', 'lifetimeXpEarned', 'lifetimeXpSpent', 'lifetimeXpSources',
           'lifetimeBattleLostXp', 'lifetimeXpBackfilledAt', 'xpStatsVersion', 'xpLifetimeVersion', 'xpLedgerUpdatedAt',
           'hasAppliedReferral', 'energy', 'maxEnergy', 'battleCards', 'activeShields',
-          'cosmetics', 'userPlan', 'hasVipPass', 'isVipLifetime', 'proPanelActive', 'identityVerifiedAt'
+          'cosmetics', 'userPlan', 'hasVipPass', 'isVipLifetime', 'proPanelActive', 'identityVerifiedAt',
+          'creatorPanelExpiresAt', 'adFreeUntil', 'freeCreatorPanelClaimedAt',
+          'creatorVipLifetimeViews', 'creatorStandardLifetimeViews', 'walletActivatedAt', 'walletStatus'
         ])
         && (
           !request.resource.data.diff(resource.data).affectedKeys().hasAny(['score', 'dailyScore', 'lifetimeScore'])
@@ -3157,6 +3159,21 @@ service cloud.firestore {
 
     // View aggregates, their idempotency markers, revenue reports, and settlement
     // logs are private server data. Admin SDK functions bypass client rules.
+    match /creator_monthly_views/{monthId}/creators/{creatorId} {
+      allow get: if isSignedIn() && hasLinkedUserProfile(creatorId, request.auth.uid);
+      allow write: if false;
+      match /videos/{videoId} {
+        allow read: if isSignedIn() && hasLinkedUserProfile(creatorId, request.auth.uid)
+          && (get(/databases/$(database)/documents/players/$(creatorId)).data.get('isVipLifetime', false) == true
+            || (get(/databases/$(database)/documents/players/$(creatorId)).data.get('userPlan', '') == 'VIP_PRO'
+              && get(/databases/$(database)/documents/players/$(creatorId)).data.get('creatorPanelExpiresAt', 0) > request.time.toMillis()));
+        allow write: if false;
+      }
+    }
+    match /ad_wallet_remainders/{playerId} {
+      allow get: if isSignedIn() && resource.data.authUid == request.auth.uid;
+      allow write: if false;
+    }
     match /creator_monthly_views/{monthId}/{document=**} {
       allow read, write: if false;
     }

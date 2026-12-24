@@ -1,8 +1,6 @@
 const crypto = require('node:crypto');
-const { getFirestore, FieldValue } = require('firebase-admin/firestore');
-const { onSchedule } = require('firebase-functions/v2/scheduler');
-
-const db = getFirestore();
+const { creditAdWallet, isReceivedReport } = require('./adWalletCredit');
+const { readAllianceXpRanking } = require('./xpAllianceRanking');
 const TIME_ZONE = 'Asia/Baku';
 const SCALE = 10_000;
 const PLAYER_POOL_BPS = 4_000;
@@ -75,7 +73,7 @@ function weekDayKeys(weekKey) {
 
 function normalizeCurrency(currency) {
   const value = String(currency || '').trim().toUpperCase();
-  if (!/^[A-Z]{3}$/.test(value)) throw new Error('Game ad revenue report needs a valid ISO currency.');
+  if (value !== 'AZN') throw new Error('Game ad revenue report needs a valid ISO currency.');
   return value;
 }
 
@@ -138,32 +136,56 @@ function allocateByScore(poolUnits, rows, weightField) {
   };
 }
 
-async function attachWalletOwners(recipientType, payouts) {
-  if (!payouts.length) return [];
-  const recipientRefs = payouts.map((payout) => db.doc(
-    recipientType === 'player' ? `players/${payout.recipientId}` : `alliances/${payout.recipientId}`,
-  ));
-  const recipientSnaps = await db.getAll(...recipientRefs);
-  if (recipientType === 'player') {
-    return payouts.map((payout, index) => {
-      const snap = recipientSnaps[index];
-      const authUid = String(snap.exists ? snap.data().firebaseUid || '' : '');
-      if (!authUid) throw new Error(`Leaderboard player ${payout.recipientId} has no linked Firebase account.`);
-      return { ...payout, authUid };
-    });
-  }
+const DAILY_WEIGHTS = [25, 20, 15, 11, 9, 7, 5, 4, 3, 1];
+function dailyRankRows(rows) {
+  return [...rows].filter(row => Number(row.score) > 0)
+    .sort((a,b) => Number(b.score) - Number(a.score) || String(b.id).localeCompare(String(a.id)))
+    .slice(0, 10).map((row, index) => ({ ...row, weight: DAILY_WEIGHTS[index] }));
+}
 
-  const leaderIds = recipientSnaps.map((snap, index) => {
-    if (!snap.exists) throw new Error(`Leaderboard alliance ${payouts[index].recipientId} no longer exists.`);
-    const leaderId = String(snap.data().leaderId || '');
-    if (!leaderId) throw new Error(`Leaderboard alliance ${payouts[index].recipientId} has no leader.`);
-    return leaderId;
+function createGameAdPools(db, FieldValue) {
+async function captureDay(dayKey) {
+  const ref = db.doc(`game_xp_snapshots/daily_${dayKey}`);
+  if ((await ref.get()).exists) return;
+  if (dayKey >= bakuDayKey()) throw new Error('Day still open');
+  const board = await db.collection(`xp_leaderboard_daily/${dayKey}/entries`).orderBy('score', 'desc').limit(10).get();
+  const rows = dailyRankRows(board.docs.map(doc => ({ id: doc.id, name: String(doc.data().name || doc.id), score: Number(doc.data().score) || 0 })));
+  await db.runTransaction(async tx => {
+    if (!(await tx.get(ref)).exists) tx.create(ref, { periodKey: dayKey, rows, closedAt: FieldValue.serverTimestamp() });
   });
-  const leaderSnaps = await db.getAll(...leaderIds.map((id) => db.doc(`users/${id}`)));
+}
+
+async function captureWeek(weekKey) {
+  const ref = db.doc(`game_xp_snapshots/weekly_${weekKey}`);
+  if ((await ref.get()).exists) return;
+  if (addDays(weekKey, 7) > bakuDayKey()) throw new Error('Week still open');
+  const ranks = await readAllianceXpRanking(db, weekKey);
+  const winner = ranks[0];
+  let rows = [];
+  if (winner) {
+    const alliance = await db.doc(`alliances/${winner.id}`).get();
+    const members = Array.from(new Set((alliance.data()?.members || []).map(String))).filter(id => /^\d{1,20}$/.test(id));
+    if (members.length > 50) throw new Error('Alliance roster exceeds supported limit');
+    const refs = members.map(id => db.doc(`xp_alliance_members_weekly/${weekKey}/alliances/${winner.id}/members/${id}`));
+    const scores = refs.length ? await db.getAll(...refs) : [];
+    rows = members.map((id, i) => {
+      const member = scores[i].data();
+      const score = Number(member?.score) || 0;
+      return { id, name: String(member?.name || id), score, weight: Math.max(0, Math.round(score*10)) };
+    }).filter(row => row.weight > 0).sort((a,b)=>b.score-a.score || a.id.localeCompare(b.id));
+  }
+  await db.runTransaction(async tx => {
+    if (!(await tx.get(ref)).exists) tx.create(ref, { periodKey: weekKey, winningAllianceId: winner?.id || null, rows, closedAt: FieldValue.serverTimestamp() });
+  });
+}
+async function attachWalletOwners(recipientType, payouts) {
+  if (recipientType !== 'player') throw new Error('Only individual wallet payouts are supported');
+  if (!payouts.length) return [];
+  const snaps = await db.getAll(...payouts.map(payout => db.doc(`players/${payout.recipientId}`)));
   return payouts.map((payout, index) => {
-    const authUid = String(leaderSnaps[index].exists ? leaderSnaps[index].data().firebaseUid || '' : '');
-    if (!authUid) throw new Error(`Alliance leader ${leaderIds[index]} has no linked Firebase account.`);
-    return { ...payout, authUid, leaderId: leaderIds[index] };
+    const authUid = String(snaps[index].data()?.firebaseUid || '');
+    if (!authUid) throw new Error(`Leaderboard player ${payout.recipientId} has no linked Firebase account.`);
+    return { ...payout, authUid };
   });
 }
 
@@ -172,41 +194,11 @@ function walletDocumentId(recipientType, recipientId, currency) {
 }
 
 async function creditGameAdPayout({ periodKind, periodKey, recipientType, currency, payout }) {
-  const walletRef = db.doc(`game_ad_wallets/${walletDocumentId(recipientType, payout.recipientId, currency)}`);
-  const payoutRef = walletRef.collection('payouts').doc(`${periodKind}_${periodKey}`);
-  return db.runTransaction(async (tx) => {
-    const [walletSnap, payoutSnap] = await Promise.all([tx.get(walletRef), tx.get(payoutRef)]);
-    if (payoutSnap.exists) return Number(payoutSnap.data().amount) || 0;
-    const wallet = walletSnap.exists ? walletSnap.data() : {};
-    if (wallet.currency && wallet.currency !== currency) throw new Error(`Game ad wallet currency mismatch for ${payout.recipientId}.`);
-    if (recipientType === 'player' && wallet.authUid && wallet.authUid !== payout.authUid) {
-      throw new Error(`Game ad player wallet owner mismatch for ${payout.recipientId}.`);
-    }
-    const balanceUnits = addUnits(toUnits(wallet.balanceAmount || 0), payout.amountUnits);
-    tx.set(walletRef, {
-      recipientType,
-      recipientId: payout.recipientId,
-      recipientName: payout.name,
-      authUid: payout.authUid,
-      leaderId: payout.leaderId || null,
-      currency,
-      balanceAmount: fromUnits(balanceUnits),
-      updatedAt: FieldValue.serverTimestamp(),
-    }, { merge: true });
-    tx.create(payoutRef, {
-      periodKind,
-      periodKey,
-      recipientType,
-      recipientId: payout.recipientId,
-      recipientName: payout.name,
-      authUid: payout.authUid,
-      currency,
-      scoreWeight: payout.weight,
-      amount: payout.amount,
-      createdAt: FieldValue.serverTimestamp(),
-    });
-    return payout.amount;
-  });
+  const legacyRef = db.doc(`game_ad_wallets/${walletDocumentId(recipientType, payout.recipientId, currency)}/payouts/${periodKind}_${periodKey}`);
+  await creditAdWallet({ db, FieldValue, playerId: payout.recipientId, authUid: payout.authUid,
+    source: `game_${periodKind}_${periodKey}`, amountUnits: payout.amountUnits, legacyRef });
+  return payout.amount;
+
 }
 
 async function creditPayouts({ periodKind, periodKey, recipientType, currency, payouts }) {
@@ -251,7 +243,7 @@ async function settleDailyGamePlayerPool(dayKey) {
   if (!validDayKey(dayKey)) throw new Error('Invalid daily settlement key. Expected YYYY-MM-DD.');
   const weekKey = weekKeyForDay(dayKey);
   const revenueRef = db.doc(`game_ad_revenue/${dayKey}`);
-  const boardRef = db.doc(`leaderboard_daily/${dayKey}`);
+  const boardRef = db.doc(`game_xp_snapshots/daily_${dayKey}`);
   const previousPoolRef = db.doc(`daily_player_pool/${addDays(dayKey, -1)}`);
   const weeklyPoolRef = db.doc(`weekly_alliance_pool/${weekKey}`);
   const logRef = dailyLogRef(dayKey);
@@ -265,23 +257,23 @@ async function settleDailyGamePlayerPool(dayKey) {
     if (existing.status === 'processing' && Number(existing.lockUntil) > Date.now()) {
       throw new Error(`Daily game ad pool ${dayKey} is already processing.`);
     }
-    if (!revenueSnap.exists || revenueSnap.data().status !== 'ready') {
-      throw new Error(`Daily game ad revenue game_ad_revenue/${dayKey} is missing or not ready.`);
-    }
+    if (!revenueSnap.exists || !isReceivedReport(revenueSnap.data()) || !boardSnap.exists || dayKey >= bakuDayKey()) return { acquired: false, pending: true };
+    if (existing.planHash && existing.schemaVersion !== 2) throw new Error('Legacy game payout needs reconciliation.');
     const revenue = revenueSnap.data();
     const currency = normalizeCurrency(revenue.currency);
     const previousPool = previousPoolSnap.exists ? previousPoolSnap.data() : null;
-    if (previousPool && previousPool.status !== 'processed') {
+    if (previousPool && previousPool.schemaVersion === 2 && previousPool.status !== 'processed') {
       throw new Error(`Previous daily player pool ${addDays(dayKey, -1)} is not settled yet.`);
     }
-    if (previousPool?.currency && previousPool.currency !== currency) {
+    if (previousPool?.schemaVersion === 2 && previousPool.currency && previousPool.currency !== currency) {
       throw new Error(`Daily player rollover ${addDays(dayKey, -1)} currency mismatch.`);
     }
     const weeklyPool = weeklyPoolSnap.exists ? weeklyPoolSnap.data() : {};
+    if (weeklyPoolSnap.exists && weeklyPool.schemaVersion !== 2) throw new Error('Legacy weekly pool must be reconciled.');
     if (weeklyPool.currency && weeklyPool.currency !== currency) {
       throw new Error(`Weekly alliance pool ${weekKey} currency mismatch.`);
     }
-    const carryInUnits = previousPool && previousPool.rolloverAppliedToDayKey !== dayKey
+    const carryInUnits = previousPool && previousPool.schemaVersion === 2 && previousPool.rolloverAppliedToDayKey !== dayKey
       ? toUnits(previousPool.carryForwardAmount || 0)
       : 0;
     const board = boardSnap.exists ? boardSnap.data() : { rows: [] };
@@ -295,6 +287,7 @@ async function settleDailyGamePlayerPool(dayKey) {
       periodKind: 'daily',
       periodKey: dayKey,
       status: 'processing',
+      schemaVersion: 2,
       lockToken,
       lockUntil: Date.now() + 15 * 60_000,
       updatedAt: FieldValue.serverTimestamp(),
@@ -312,10 +305,10 @@ async function settleDailyGamePlayerPool(dayKey) {
       platformRevenueUnits,
     };
   });
-  if (!lock.acquired) return { periodKind: 'daily', periodKey: dayKey, status: 'already_processed' };
+  if (!lock.acquired) return { periodKind: 'daily', periodKey: dayKey, status: lock.pending ? 'awaiting_receipt_or_snapshot' : 'already_processed' };
 
   try {
-    const allocation = allocateByScore(lock.playerPoolUnits, lock.board.rows, 'score');
+    const allocation = allocateByScore(lock.playerPoolUnits, lock.board.rows, 'weight');
     const payouts = await attachWalletOwners('player', allocation.payouts);
     const plan = {
       currency: lock.currency,
@@ -363,6 +356,7 @@ async function settleDailyGamePlayerPool(dayKey) {
       if (!contributionSnap.exists) {
         tx.set(weeklyPoolRef, {
           weekKey,
+          schemaVersion: 2,
           currency: lock.currency,
           balanceAmount: fromUnits(addUnits(toUnits(weeklyPool.balanceAmount || 0), lock.allianceContributionUnits)),
           totalContributedAmount: fromUnits(addUnits(toUnits(weeklyPool.totalContributedAmount || 0), lock.allianceContributionUnits)),
@@ -407,6 +401,7 @@ async function settleDailyGamePlayerPool(dayKey) {
       tx.set(currentPoolRef, {
         dayKey,
         weekKey,
+        schemaVersion: 2,
         currency: lock.currency,
         dailyRevenueShareAmount: fromUnits(lock.playerRevenueUnits),
         carryInAmount: fromUnits(lock.carryInUnits),
@@ -455,7 +450,7 @@ async function requireDailyWeekSettled(weekKey) {
   const days = weekDayKeys(weekKey);
   const refs = days.map((dayKey) => dailyLogRef(dayKey));
   const snaps = await db.getAll(...refs);
-  const missing = snaps.map((snap, index) => snap.exists && snap.data().status === 'processed' ? '' : days[index]).filter(Boolean);
+  const missing = snaps.map((snap, index) => snap.exists && snap.data().status === 'processed' && snap.data().schemaVersion === 2 ? '' : days[index]).filter(Boolean);
   if (missing.length) throw new Error(`Game ad daily settlements are incomplete for ${weekKey}: ${missing.join(', ')}.`);
 }
 
@@ -465,7 +460,7 @@ async function settleWeeklyGameAlliancePool(weekKey) {
   }
   await requireDailyWeekSettled(weekKey);
   const poolRef = db.doc(`weekly_alliance_pool/${weekKey}`);
-  const boardRef = db.doc(`leaderboard_weekly/${weekKey}`);
+  const boardRef = db.doc(`game_xp_snapshots/weekly_${weekKey}`);
   const logRef = weeklyLogRef(weekKey);
   const nextWeekKey = addDays(weekKey, 7);
   const nextPoolRef = db.doc(`weekly_alliance_pool/${nextWeekKey}`);
@@ -478,7 +473,8 @@ async function settleWeeklyGameAlliancePool(weekKey) {
       throw new Error(`Weekly alliance ad pool ${weekKey} is already processing.`);
     }
     const pool = poolSnap.exists ? poolSnap.data() : {};
-    if (!poolSnap.exists) throw new Error(`Weekly alliance pool ${weekKey} does not exist.`);
+    if (!poolSnap.exists || !boardSnap.exists || pool.schemaVersion !== 2) return { acquired: false, pending: true };
+    if (existing.planHash && existing.schemaVersion !== 2) throw new Error('Legacy game payout needs reconciliation.');
     const currency = normalizeCurrency(pool.currency);
     const balanceUnits = toUnits(pool.balanceAmount || 0);
     const board = boardSnap.exists ? boardSnap.data() : { rows: [] };
@@ -487,6 +483,7 @@ async function settleWeeklyGameAlliancePool(weekKey) {
       periodKind: 'weekly',
       periodKey: weekKey,
       status: 'processing',
+      schemaVersion: 2,
       lockToken,
       lockUntil: Date.now() + 15 * 60_000,
       updatedAt: FieldValue.serverTimestamp(),
@@ -496,9 +493,9 @@ async function settleWeeklyGameAlliancePool(weekKey) {
   if (!lock.acquired) return { periodKind: 'weekly', periodKey: weekKey, status: 'already_processed' };
 
   try {
-    // The weekly board ranks on its official score; rawScore is the alliance's total points.
-    const allocation = allocateByScore(lock.balanceUnits, lock.board.rows, 'rawScore');
-    const payouts = await attachWalletOwners('alliance', allocation.payouts);
+    // Frozen winning alliance, split only between members with positive individual contribution.
+    const allocation = allocateByScore(lock.balanceUnits, lock.board.rows, 'weight');
+    const payouts = await attachWalletOwners('player', allocation.payouts);
     const plan = {
       currency: lock.currency,
       balanceUnits: lock.balanceUnits,
@@ -517,7 +514,7 @@ async function settleWeeklyGameAlliancePool(weekKey) {
     });
 
     const paidUnits = await creditPayouts({
-      periodKind: 'weekly', periodKey: weekKey, recipientType: 'alliance', currency: lock.currency, payouts,
+      periodKind: 'weekly', periodKey: weekKey, recipientType: 'player', currency: lock.currency, payouts,
     });
     const completed = await db.runTransaction(async (tx) => {
       const [logSnap, poolSnap, nextPoolSnap] = await Promise.all([tx.get(logRef), tx.get(poolRef), tx.get(nextPoolRef)]);
@@ -530,12 +527,13 @@ async function settleWeeklyGameAlliancePool(weekKey) {
         throw new Error(`Weekly alliance pool ${weekKey} balance changed during settlement.`);
       }
       const nextPool = nextPoolSnap.exists ? nextPoolSnap.data() : {};
-      if (allocation.unallocatedUnits > 0 && nextPool.currency && nextPool.currency !== lock.currency) {
+      if (allocation.unallocatedUnits > 0 && nextPoolSnap.exists && (nextPool.schemaVersion !== 2 || nextPool.status === 'processed' || nextPool.currency !== lock.currency)) {
         throw new Error(`Next weekly alliance pool ${nextWeekKey} currency mismatch.`);
       }
       if (allocation.unallocatedUnits > 0) {
         tx.set(nextPoolRef, {
           weekKey: nextWeekKey,
+          schemaVersion: 2,
           currency: lock.currency,
           balanceAmount: fromUnits(addUnits(toUnits(nextPool.balanceAmount || 0), allocation.unallocatedUnits)),
           status: 'open',
@@ -578,38 +576,6 @@ async function settleWeeklyGameAlliancePool(weekKey) {
   }
 }
 
-const settleDailyGamePlayerAdPool = onSchedule({
-  schedule: '59 23 * * *',
-  timeZone: TIME_ZONE,
-  region: 'us-central1',
-  retryCount: 5,
-  maxRetrySeconds: 60 * 60,
-  timeoutSeconds: 540,
-  maxInstances: 1,
-  concurrency: 1,
-}, async (event) => settleDailyGamePlayerPool(dayKeyFromSchedule(event)));
-
-const settleWeeklyGameAllianceAdPool = onSchedule({
-  schedule: '59 23 * * 0',
-  timeZone: TIME_ZONE,
-  region: 'us-central1',
-  retryCount: 5,
-  maxRetrySeconds: 60 * 60,
-  timeoutSeconds: 540,
-  maxInstances: 1,
-  concurrency: 1,
-}, async (event) => {
-  const sundayKey = dayKeyFromSchedule(event);
-  const weekKey = weekKeyForDay(sundayKey);
-  await settleDailyGamePlayerPool(sundayKey);
-  return settleWeeklyGameAlliancePool(weekKey);
-});
-
-module.exports = {
-  allocateByScore,
-  weekKeyForDay,
-  settleDailyGamePlayerPool,
-  settleWeeklyGameAlliancePool,
-  settleDailyGamePlayerAdPool,
-  settleWeeklyGameAllianceAdPool,
-};
+return { captureDay, captureWeek, settleDailyGamePlayerPool, settleWeeklyGameAlliancePool };
+}
+module.exports = { createGameAdPools, dailyRankRows, allocateByScore, bakuDayKey, addDays, weekKeyForDay, weekDayKeys };

@@ -6,7 +6,7 @@ const {
   sendJson,
   verifySecureRequest,
   sha256,
-} = require('../apiSecurity');
+} = require('./apiSecurity');
 const { calculateViewXp, isXpEnabled, writeXpLedgerTx, bakuDayKey, VIEW_DAILY_LIMIT } = require('../functions/src/xpEngine');
 const { settlePendingReferralsForPlayer } = require('./xpReferralAutomation');
 
@@ -186,11 +186,18 @@ module.exports = async function reelRewardsHandler(req, res) {
       const played = Number(payload.playedSeconds);
       const required = Math.min(videoSeconds, Math.max(5, videoSeconds * 0.7));
       const heartbeats = Math.max(1, Math.floor(required / 8));
-      if (elapsed + 1 < required || played < required || played > elapsed + 3) {
-        throw new ApiError(409, 'WATCH_TIME_NOT_MET');
-      }
-      if ((Number(session.heartbeatCount) || 0) < heartbeats) throw new ApiError(409, 'WATCH_ACTIVITY_NOT_CONFIRMED');
       if (elapsed > Math.max(180, videoSeconds * 4)) throw new ApiError(408, 'SESSION_EXPIRED');
+      if (elapsed + 1 < required || played < required || played > elapsed + 3
+          || (Number(session.heartbeatCount) || 0) < heartbeats) {
+        // Session-bound exit telemetry never awards XP or eligible revenue.
+        const watched = Math.max(0, Math.min(played, videoSeconds, elapsed));
+        tx.update(sessionRef, { status: 'completed', completedAt: now, updatedAt: FieldValue.serverTimestamp() });
+        tx.create(completionRef, { authUid: identity.uid, playerId: String(payload.userId),
+          videoId: session.videoId, ownerId: String(videoSnap.data().userId),
+          dateKey: date, xp: 0, analyticsOnly: true, completedAt: now,
+          playedSeconds: watched, durationSeconds: videoSeconds, createdAt: FieldValue.serverTimestamp() });
+        return { xp: 0, dailyXp: Number(daily.earnedXp) || 0, watchQualified: false };
+      }
 
       const dailyViews = Math.max(0, Math.trunc(Number(daily.viewsCount ?? daily.count) || 0));
       const dailyXp = Math.max(0, Number(daily.earnedXp) || 0);
@@ -208,7 +215,10 @@ module.exports = async function reelRewardsHandler(req, res) {
       tx.update(sessionRef, { status: 'completed', completedAt: now, updatedAt: FieldValue.serverTimestamp() });
       tx.create(completionRef, {
         authUid: identity.uid, playerId: String(payload.userId), videoId: session.videoId,
-        dateKey: date, xp: award, viewNumber, createdAt: FieldValue.serverTimestamp(),
+        dateKey: date, xp: award, viewNumber, creatorVerified: true,
+        ownerId: String(videoSnap.data().userId), completedAt: now,
+        playedSeconds: Math.min(played, videoSeconds), durationSeconds: videoSeconds,
+        createdAt: FieldValue.serverTimestamp(),
       });
       if (!sharedDedupeSnap.exists) {
         tx.create(sharedDedupeRef, {

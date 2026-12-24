@@ -124,6 +124,15 @@ function writeXpLedgerTx({ tx, db, FieldValue, ref, input, now = Date.now() }) {
   }
 
   const allianceId = String(input.allianceId || '').trim();
+  // Track the player's alliance-specific contribution for weekly cash distribution.
+  // Same-alliance transfers balance to zero at the alliance level, but each
+  // participant retains their own contribution.
+  if (allianceId && /^[A-Za-z0-9_-]{1,128}$/.test(allianceId) && allianceDelta !== 0) {
+    tx.set(db.doc('xp_alliance_members_weekly/' + weekKey + '/alliances/' + allianceId + '/members/' + playerId), {
+      playerId, name: String(input.name || playerId).slice(0, 64),
+      score: FieldValue.increment(allianceDelta), updatedAt: FieldValue.serverTimestamp(),
+    }, { merge: true });
+  }
   if (input.skipAllianceAggregation !== true
     && allianceId && /^[A-Za-z0-9_-]{1,128}$/.test(allianceId)
     && (allianceDelta !== 0 || earned > 0 || allianceLoss > 0)) {

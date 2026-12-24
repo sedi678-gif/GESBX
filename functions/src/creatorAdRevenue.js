@@ -4,6 +4,7 @@ const { onDocumentCreated } = require('firebase-functions/v2/firestore');
 const { onSchedule } = require('firebase-functions/v2/scheduler');
 
 const db = getFirestore();
+const { isReceivedReport, creditAdWallet } = require('./adWalletCredit');
 const SCALE = 10_000; // wallet and payout precision: 4 decimal places
 const VIP_POOL_BPS = 5_000;
 const STANDARD_POOL_BPS = 3_000;
@@ -33,11 +34,12 @@ function percentageUnits(units, basisPoints) {
 }
 
 function monthIdFor(date) {
-  return `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, '0')}`;
+  return new Date(date.getTime() + 4 * 3600000).toISOString().slice(0, 7);
 }
 
 function previousMonthId(now = new Date()) {
-  return monthIdFor(new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 1, 1)));
+  const baku = new Date(now.getTime() + 4 * 3600000);
+  return monthIdFor(new Date(Date.UTC(baku.getUTCFullYear(), baku.getUTCMonth() - 1, 1)));
 }
 
 function nextMonthId(monthId) {
@@ -47,9 +49,7 @@ function nextMonthId(monthId) {
 
 function isVipCreator(player, user, atMillis) {
   if (player.isVipLifetime === true) return true;
-  const playerVip = player.cosmetics?.vip;
-  if (playerVip && ['gold', 'platinum'].includes(playerVip.tier) && Number(playerVip.expiresAt) > atMillis) return true;
-  return ['gold', 'platinum'].includes(user.vipTier) && Number(user.vipExpiresAt) > atMillis;
+  return player.userPlan === 'VIP_PRO' && Number(player.creatorPanelExpiresAt) > atMillis;
 }
 
 /**
@@ -119,7 +119,7 @@ function calculateCreatorRevenuePayouts({ totalRevenueAmount, vipRolloverAmount 
   const vipPoolUnits = addUnits(vipRevenueUnits, vipRolloverUnits);
   const standardPoolUnits = addUnits(standardRevenueUnits, standardRolloverUnits);
   const vip = allocatePool(vipPoolUnits, creators, 'vipViews');
-  const standard = allocatePool(standardPoolUnits, creators, 'standardViews');
+  const standard = allocatePool(standardPoolUnits, creators.filter(creator => Number(creator.standardViews) >= 30000), 'standardViews');
   return {
     totalRevenueAmount: fromUnits(revenueUnits),
     vipPoolAmount: fromUnits(vipPoolUnits),
@@ -133,14 +133,14 @@ function calculateCreatorRevenuePayouts({ totalRevenueAmount, vipRolloverAmount 
 }
 
 async function aggregateEligibleReelView(event) {
-  const view = event.data?.data();
-  const viewerAuthUid = String(event.params.viewerAuthUid || '');
-  if (!view || view.viewerAuthUid !== viewerAuthUid) return;
-  if (!view.postId || !view.ownerId || !view.viewerId || view.ownerId === view.viewerId) return;
-
-  const eventMillis = Date.parse(event.time || '');
-  if (!Number.isFinite(eventMillis)) return;
-  const eventId = crypto.createHash('sha256').update(String(event.id)).digest('hex');
+  const raw = event.data?.data();
+  if (!raw || raw.duplicate === true || raw.creatorVerified !== true && raw.analyticsOnly !== true) return;
+  const view = { postId: raw.videoId, ownerId: raw.ownerId, viewerId: raw.playerId, viewerAuthUid: raw.authUid };
+  const viewerAuthUid = String(raw.authUid || '');
+  if (!viewerAuthUid || !view.postId || !view.ownerId || !view.viewerId || view.ownerId === view.viewerId) return;
+  const eventMillis = Number(raw.completedAt);
+  if (!Number.isFinite(eventMillis) || eventMillis <= 0) return;
+  const eventId = String(event.params.viewId);
   const markerRef = db.doc(`creator_view_events/${eventId}`);
   const postRef = db.doc(`posts/${view.postId}`);
   const viewerRef = db.doc(`users/${view.viewerId}`);
@@ -155,9 +155,10 @@ async function aggregateEligibleReelView(event) {
   const viewer = viewerSnap.data();
   const creator = creatorSnap.data();
   const player = playerSnap.data();
-  if (post.userId !== String(view.ownerId) || post.mediaType !== 'video' || post.moderationStatus !== 'approved') return;
+  if (String(post.userId) !== String(view.ownerId) || post.mediaType !== 'video' || post.moderationStatus !== 'approved') return;
   if (viewer.firebaseUid !== viewerAuthUid || !viewerSnap.data().id || String(viewer.id) !== String(view.viewerId)) return;
   if (creator.firebaseUid !== player.firebaseUid || !creator.firebaseUid || !player.identityVerifiedAt) return;
+  if (!(Number(player.freeCreatorPanelClaimedAt) > 0 && Number(player.freeCreatorPanelClaimedAt) <= eventMillis) && !isVipCreator(player, creator, eventMillis)) return;
   if (player.banned === true || player.frozen === true || creator.banned === true || creator.frozen === true) return;
 
   const monthId = monthIdFor(new Date(eventMillis));
@@ -173,58 +174,46 @@ async function aggregateEligibleReelView(event) {
     // cannot change the payout snapshot while a run or retry is in progress.
     if (settlementSnap.exists && settlementSnap.data().status !== 'collecting') return;
     const prior = aggregateSnap.exists ? aggregateSnap.data() : {};
-    const field = creatorIsVip ? 'vipViews' : 'standardViews';
-    tx.set(creatorRefForMonth, {
+    const qualified = raw.creatorVerified === true;
+    const field = creatorIsVip ? 'verifiedVipViews' : 'verifiedStandardViews';
+    if (qualified) tx.set(creatorRefForMonth, {
       creatorId: String(view.ownerId),
       authUid: creator.firebaseUid,
-      vipViews: Math.max(0, Number(prior.vipViews) || 0) + (field === 'vipViews' ? 1 : 0),
-      standardViews: Math.max(0, Number(prior.standardViews) || 0) + (field === 'standardViews' ? 1 : 0),
-      totalViews: Math.max(0, Number(prior.totalViews) || 0) + 1,
+      verifiedVipViews: Math.max(0, Number(prior.verifiedVipViews) || 0) + (field === 'verifiedVipViews' ? 1 : 0),
+      verifiedStandardViews: Math.max(0, Number(prior.verifiedStandardViews) || 0) + (field === 'verifiedStandardViews' ? 1 : 0),
+      verifiedTotalViews: FieldValue.increment(1),
       updatedAt: FieldValue.serverTimestamp(),
     }, { merge: true });
     // Lifetime eligible social-video views are stored on the creator profile,
     // separately for standard and VIP creators. Game/rewarded-ad views never enter here.
+    const played = Math.max(0, Math.min(Number(raw.playedSeconds) || 0, Number(raw.durationSeconds) || 0));
+    const duration = Math.max(0, Number(raw.durationSeconds) || 0);
+    tx.set(creatorRefForMonth.collection('videos').doc(view.postId), {
+      authUid: creator.firebaseUid, title: String(post.title || '').slice(0, 200),
+      verifiedViews: FieldValue.increment(qualified ? 1 : 0), sessions: FieldValue.increment(1), watchedSeconds: FieldValue.increment(played),
+      durationSeconds: FieldValue.increment(duration),
+      fullViews: FieldValue.increment(duration > 0 && played >= duration * .95 ? 1 : 0),
+      exitEarly: FieldValue.increment(duration > 0 && played / duration < .25 ? 1 : 0),
+      exitQuarter: FieldValue.increment(duration > 0 && played / duration >= .25 && played / duration < .5 ? 1 : 0),
+      exitHalf: FieldValue.increment(duration > 0 && played / duration >= .5 && played / duration < .75 ? 1 : 0),
+      exitLate: FieldValue.increment(duration > 0 && played / duration >= .75 && played / duration < .95 ? 1 : 0),
+      updatedAt: FieldValue.serverTimestamp(),
+    }, { merge: true });
     const lifetimeField = creatorIsVip ? 'creatorVipLifetimeViews' : 'creatorStandardLifetimeViews';
-    tx.set(creatorRef, { [lifetimeField]: FieldValue.increment(1), updatedAt: FieldValue.serverTimestamp() }, { merge: true });
-    tx.set(creatorPlayerRef, { [lifetimeField]: FieldValue.increment(1), updatedAt: FieldValue.serverTimestamp() }, { merge: true });
+    if (qualified) tx.set(creatorRef, { [lifetimeField]: FieldValue.increment(1), updatedAt: FieldValue.serverTimestamp() }, { merge: true });
+    if (qualified) tx.set(creatorPlayerRef, { [lifetimeField]: FieldValue.increment(1), updatedAt: FieldValue.serverTimestamp() }, { merge: true });
     tx.create(markerRef, { monthId, creatorId: String(view.ownerId), eventId: event.id, countedAt: FieldValue.serverTimestamp() });
   });
 }
 
 async function creditCreatorPayout({ monthId, pool, currency, payout, rpm }) {
   if (!payout.authUid) throw new Error(`Creator ${payout.creatorId} has no verified Firebase UID.`);
-  const walletRef = db.doc(`user_wallets/${payout.creatorId}`);
-  const payoutRef = walletRef.collection('payouts').doc(`${monthId}_${pool}`);
-  return db.runTransaction(async (tx) => {
-    const [walletSnap, payoutSnap] = await Promise.all([tx.get(walletRef), tx.get(payoutRef)]);
-    if (payoutSnap.exists) return { credited: false, amount: Number(payoutSnap.data().amount) || 0 };
-    const wallet = walletSnap.exists ? walletSnap.data() : {};
-    if (wallet.authUid && wallet.authUid !== payout.authUid) {
-      throw new Error(`Wallet owner mismatch for creator ${payout.creatorId}.`);
-    }
-    if (wallet.currency && wallet.currency !== currency) {
-      throw new Error(`Currency mismatch in creator wallet ${payout.creatorId}.`);
-    }
-    const balanceUnits = addUnits(toUnits(wallet.balance || 0), payout.amountUnits);
-    tx.set(walletRef, {
-      creatorId: payout.creatorId,
-      authUid: payout.authUid,
-      currency,
-      balance: fromUnits(balanceUnits),
-      updatedAt: FieldValue.serverTimestamp(),
-    }, { merge: true });
-    tx.create(payoutRef, {
-      monthId,
-      pool,
-      authUid: payout.authUid,
-      currency,
-      views: payout.views,
-      rpm,
-      amount: payout.amount,
-      createdAt: FieldValue.serverTimestamp(),
-    });
-    return { credited: true, amount: payout.amount };
-  });
+  if (currency !== 'AZN') throw new Error('Only reconciled AZN revenue is supported.');
+  const legacyRef = db.doc(`user_wallets/${payout.creatorId}/payouts/${monthId}_${pool}`);
+  await creditAdWallet({ db, FieldValue, playerId: payout.creatorId, authUid: payout.authUid,
+    source: `creator_${monthId}_${pool}`, amountUnits: payout.amountUnits, legacyRef });
+  return { credited: true, amount: payout.amount };
+
 }
 
 async function creditPoolPayouts({ monthId, pool, currency, payouts, rpm }) {
@@ -257,14 +246,15 @@ async function settleCreatorAdRevenue(monthId) {
       throw new Error(`Settlement for ${monthId} is already running.`);
     }
     const revenueSnap = await tx.get(revenueRef);
-    if (!revenueSnap.exists) throw new Error(`Revenue report creator_ad_revenue/${monthId} does not exist.`);
+    if (!revenueSnap.exists || !isReceivedReport(revenueSnap.data()) || monthId >= monthIdFor(new Date())) return { acquired: false, pending: true };
     const revenue = revenueSnap.data();
-    if (revenue.status !== 'ready') throw new Error(`Revenue report ${monthId} is not marked ready.`);
+    if (existing.planHash && existing.schemaVersion !== 2) throw new Error('Legacy payout in progress: reconciliation required.');
     const currency = String(revenue.currency || '').trim().toUpperCase();
     if (!/^[A-Z]{3}$/.test(currency)) throw new Error(`Revenue report ${monthId} has an invalid ISO currency.`);
     tx.set(logRef, {
       monthId,
       status: 'processing',
+      schemaVersion: 2,
       lockToken,
       // Longer than the maximum function timeout to prevent overlapping runs.
       lockUntil: Date.now() + 15 * 60_000,
@@ -272,18 +262,18 @@ async function settleCreatorAdRevenue(monthId) {
     }, { merge: true });
     return { acquired: true, revenue };
   });
-  if (!lock.acquired) return { monthId, status: 'already_processed' };
+  if (!lock.acquired) return { monthId, status: lock.pending ? 'awaiting_receipt' : 'already_processed' };
 
   try {
     const creatorsRef = db.collection(`creator_monthly_views/${monthId}/creators`);
     const revenue = lock.revenue;
     const currency = String(lock.revenue.currency).trim().toUpperCase();
     const creatorsSnap = await creatorsRef.get();
-    const creators = creatorsSnap.docs.map((docSnap) => ({ creatorId: docSnap.id, ...docSnap.data() }));
+    const creators = creatorsSnap.docs.map((docSnap) => ({ creatorId: docSnap.id, ...docSnap.data(), standardViews: docSnap.data().verifiedStandardViews || 0, vipViews: docSnap.data().verifiedVipViews || 0 }));
     const payoutPlan = calculateCreatorRevenuePayouts({
       totalRevenueAmount: revenue.totalRevenueAmount,
-      vipRolloverAmount: revenue.vipRolloverAmount || 0,
-      standardRolloverAmount: revenue.standardRolloverAmount || 0,
+      vipRolloverAmount: revenue.vipRolloverAznV2 || 0,
+      standardRolloverAmount: revenue.standardRolloverAznV2 || 0,
       creators,
     });
     const planHash = crypto.createHash('sha256')
@@ -315,8 +305,8 @@ async function settleCreatorAdRevenue(monthId) {
       const nextRef = db.doc(`creator_ad_revenue/${nextMonthId(monthId)}`);
       const nextRevenue = nextRevenueSnap.exists ? nextRevenueSnap.data() : {};
       tx.set(nextRef, {
-        vipRolloverAmount: fromUnits(addUnits(toUnits(nextRevenue.vipRolloverAmount || 0), toUnits(payoutPlan.vipRolloverAmount))),
-        standardRolloverAmount: fromUnits(addUnits(toUnits(nextRevenue.standardRolloverAmount || 0), toUnits(payoutPlan.standardRolloverAmount))),
+        vipRolloverAznV2: fromUnits(addUnits(toUnits(nextRevenue.vipRolloverAznV2 || 0), toUnits(payoutPlan.vipRolloverAmount))),
+        standardRolloverAznV2: fromUnits(addUnits(toUnits(nextRevenue.standardRolloverAznV2 || 0), toUnits(payoutPlan.standardRolloverAmount))),
         updatedAt: FieldValue.serverTimestamp(),
       }, { merge: true });
       tx.update(logRef, { rolloverApplied: true, updatedAt: FieldValue.serverTimestamp() });
@@ -367,21 +357,34 @@ async function settleCreatorAdRevenue(monthId) {
   }
 }
 
+// Retain the previous trigger name/path as an inert migration shim.
 const onCreatorReelViewCreated = onDocumentCreated(
-  { document: 'post_views/{viewerAuthUid}/views/{viewId}', retry: true },
+  { document: 'post_views/{viewerAuthUid}/views/{viewId}', retry: true }, async () => {},
+);
+const onVerifiedCreatorReelViewCreated = onDocumentCreated(
+  { document: 'reel_reward_views/{viewId}', retry: true },
   aggregateEligibleReelView,
 );
 
 const settleMonthlyCreatorAdRevenue = onSchedule({
-  schedule: '0 3 2 * *',
-  timeZone: 'UTC',
+  schedule: '0 3 * * *',
+  timeZone: 'Asia/Baku',
   region: 'us-central1',
   retryCount: 3,
   maxRetrySeconds: 60 * 60,
   timeoutSeconds: 540,
   maxInstances: 1,
   concurrency: 1,
-}, async () => settleCreatorAdRevenue(previousMonthId()));
+}, async () => {
+  const reports = await db.collection('creator_ad_revenue').where('status', '==', 'received').get();
+  for (const report of reports.docs.sort((a, b) => a.id.localeCompare(b.id))) {
+    if (!isReceivedReport(report.data())) continue;
+    const result = await settleCreatorAdRevenue(report.id);
+    if (result.status === 'processed' || result.status === 'already_processed') {
+      await report.ref.set({ status: 'settled', settledAt: FieldValue.serverTimestamp() }, { merge: true });
+    }
+  }
+});
 
 module.exports = {
   allocatePool,
@@ -389,5 +392,6 @@ module.exports = {
   previousMonthId,
   settleCreatorAdRevenue,
   onCreatorReelViewCreated,
+  onVerifiedCreatorReelViewCreated,
   settleMonthlyCreatorAdRevenue,
 };

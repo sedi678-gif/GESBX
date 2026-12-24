@@ -1,4 +1,4 @@
-import { callSecureApi } from '@/app/lib/secureFunctions';
+import { callSecureApi, callSecureFunction } from '@/app/lib/secureFunctions';
 import { sanitizePlayerId } from '@/app/lib/battleEventLog/sanitizeBattleEventMeta';
 import {
   DEFAULT_USER_PLAN_STATE,
@@ -9,15 +9,15 @@ import {
 /** 30 AZN VIP Creator: one month tools/ad-free plus six-month shop pass. */
 export async function purchaseVipProPlan(playerId: string): Promise<UserPlanState> {
   const id = sanitizePlayerId(playerId);
-  return callSecureApi<{ userId: string; creatorType: 'vip' }, UserPlanState>(
-    '/api/set-xp-mode', 'purchaseVipProPlan', { userId: id, creatorType: 'vip' },
+  return callSecureFunction<{ userId: string }, UserPlanState>(
+    'purchaseVipProPlan', { userId: id },
   );
 }
 
 export async function activateFreeCreatorPanel(playerId: string): Promise<UserPlanState> {
   const id = sanitizePlayerId(playerId);
-  return callSecureApi<{ userId: string; creatorType: 'standard' }, UserPlanState>(
-    '/api/set-xp-mode', 'activateFreeCreatorPanel', { userId: id, creatorType: 'standard' },
+  return callSecureFunction<{ userId: string }, UserPlanState>(
+    'activateFreeCreatorPanel', { userId: id },
   );
 }
 

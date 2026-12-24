@@ -173,7 +173,7 @@ export default function ReelsVerticalFeed({ userId }: ReelsVerticalFeedProps) {
             >('/api/referrals?action=heartbeatReelRewardView', 'heartbeatReelRewardView', { userId, sessionId });
             heartbeatCount = heartbeat.heartbeatCount;
           }
-          if (heartbeatCount < 1) return null;
+          // Early exits are recorded for creator analytics, never as rewarded views.
           return callSecureApi<
             { userId: string; sessionId: string; playedSeconds: number },
             { xp: number; dailyXp: number }

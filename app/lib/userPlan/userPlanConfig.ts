@@ -49,7 +49,7 @@ export function hasActiveCreatorAccess(_user: Pick<UserPlanState, 'userPlan' | '
 
 export function canViewAnalytics(user: Pick<UserPlanState, 'userPlan' | 'creatorPanelExpiresAt' | 'isVipLifetime'> | null | undefined): boolean {
   // Advanced analytics remain part of the paid Creator/VIP plan.
-  return user?.isVipLifetime === true || ((user?.userPlan === 'PRO' || user?.userPlan === 'VIP_PRO') && Number(user?.creatorPanelExpiresAt) > Date.now());
+  return user?.isVipLifetime === true || ((user?.userPlan === 'VIP_PRO') && Number(user?.creatorPanelExpiresAt) > Date.now());
 }
 
 export function canAccessAllFeatures(user: Pick<UserPlanState, 'userPlan' | 'creatorPanelExpiresAt' | 'isVipLifetime'> | null | undefined): boolean {

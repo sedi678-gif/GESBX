@@ -17,6 +17,7 @@ import {
   shouldShowAds,
 } from '@/app/lib/userPlan';
 import ChannelDashboard from './ChannelDashboard';
+import CreatorRevenuePanel from './CreatorRevenuePanel';
 import { useChannelStudio } from './useChannelStudio';
 import { useAppStrings } from '@/app/lib/useAppStrings';
 import styles from './studioDashboard.module.css';
@@ -84,6 +85,9 @@ export default function PlanDashboard() {
   const analyticsOpen = canViewAnalytics(plan);
   const creatorAccess = hasActiveCreatorAccess(plan);
   const showAds = shouldShowAds(plan);
+  const standardActiveNow = vipActiveNow || plan.freeCreatorPanelClaimedAt > 0 || activatedCreatorType === 'standard' || activatedCreatorType === 'vip';
+  const visibleNav = NAV_ICONS.filter(item => item.id !== 'analytics' || analyticsOpen);
+  useEffect(() => { if (!analyticsOpen && tab === 'analytics') setTab('dashboard'); }, [analyticsOpen, tab]);
 
   const run = async (fn: () => Promise<unknown>, successMessage = ''): Promise<boolean> => {
     if (!userId || busy) return false;
@@ -157,7 +161,7 @@ export default function PlanDashboard() {
     <div className={styles.studio}>
       <div className={styles.layout}>
         <nav className={styles.rail} aria-label="Studio">
-          {NAV_ICONS.map((item) => (
+          {visibleNav.map((item) => (
             <button
               key={item.id}
               type="button"
@@ -205,7 +209,7 @@ export default function PlanDashboard() {
               onClick={handleCreateClick}
               disabled={busy}
             >
-              {t.studio.create}
+              {standardActiveNow ? (vipActiveNow ? 'VIP Creator' : 'Adi Creator') : 'Kreator ol'}
             </button>
           </header>
 
@@ -272,7 +276,7 @@ export default function PlanDashboard() {
           ) : null}
           {notice ? <p role="status" className={styles.empty}>{notice}</p> : null}
           <div className={styles.tabs} role="tablist">
-            {NAV_ICONS.map((item) => (
+            {visibleNav.map((item) => (
               <button
                 key={item.id}
                 type="button"
@@ -286,7 +290,11 @@ export default function PlanDashboard() {
             ))}
           </div>
 
-          {tab === 'earn' ? (
+          {tab === 'dashboard' ? (
+            <CreatorRevenuePanel data={data} vip={vipActiveNow} active={standardActiveNow} balance={manat} />
+          ) : tab === 'analytics' && analyticsOpen ? (
+            <CreatorRevenuePanel data={data} vip active={standardActiveNow} balance={manat} analytics />
+          ) : tab === 'earn' ? (
             <div className={styles.grid}>
               <article className={`${styles.card} ${styles.span2}`}>
                 <div className={styles.cardHead}>
@@ -297,9 +305,10 @@ export default function PlanDashboard() {
                 <p className={styles.empty}>{showAds ? t.studio.adsHint : t.studio.vipHint}</p>
                 <p className={styles.cardMeta}>Mağaza VIP Pass və Creator alətlərinin müddətləri ayrıdır.</p>
                 <ul className={styles.earnList}>
-                  <li>{t.studio.planFree}</li>
-                  <li>{t.studio.planPro}</li>
-                  <li>{t.studio.planVip}</li>
+                  <li>Adi: aylıq 30 000 təsdiqlənmiş baxış; Shorts hovuzunun 30%-i.</li>
+                  <li>VIP: minimum baxış şərti yoxdur; Shorts hovuzunun 50%-i və geniş video analitikası.</li>
+                  <li>Qalan 20% tətbiqə qalır. Boost reklamından gəlir tamamilə tətbiqə məxsusdur.</li>
+                  <li>Ödəniş yalnız reklam gəliri faktiki alındıqdan sonra cüzdana köçürülür.</li>
                 </ul>
                 {creatorAccess ? (
                   <p className={styles.empty} style={{ marginTop: 12 }}>
@@ -307,9 +316,10 @@ export default function PlanDashboard() {
                       ? `${t.studio.toolsOpen} ${manat.toLocaleString('az-AZ')} ₼`
                       : vipActiveNow
                         ? `${t.studio.creatorActiveUntil} ${new Date(plan.creatorPanelExpiresAt).toLocaleString('az-AZ', { timeZone: 'Asia/Baku' })}`
-                        : 'Adi Creator paneli pulsuz və aktivdir.'}
+                        : standardActiveNow ? 'Adi Creator paneli pulsuz və aktivdir.' : 'Adi Creator panelini pulsuz aktivləşdir.'}
                   </p>
                 ) : null}
+                {!standardActiveNow ? <button className={styles.buyBtn} disabled={busy} onClick={() => void chooseStandardCreator()}>Adi Creator — pulsuz aktivləşdir</button> : null}
                 {!plan.isVipLifetime ? (
                   <button
                     type="button"
