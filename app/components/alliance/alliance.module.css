@@ -9589,3 +9589,30 @@
   line-height: 1.25 !important;
   vertical-align: middle !important;
 }
+
+
+/* Fine-tune alliance identity: slightly farther left, light silver-gray text, and city line raised just a touch. */
+.worldCastleHub .allianceHubNameColumn {
+  transform: translateX(-8px) !important;
+}
+.worldCastleHub .allianceHubNameColumn .allianceMapSidebarMeta {
+  transform: translateY(-1px) !important;
+}
+.worldCastleHub .allianceHubNameColumn .allianceHubFieldLabel,
+.worldCastleHub .allianceHubNameColumn .allianceHubFieldValue,
+.worldCastleHub .allianceHubNameColumn .allianceRenameBtn,
+.worldCastleHub .allianceHubNameColumn .allianceRenameBtn svg {
+  color: #cbd5e1 !important;
+  -webkit-text-fill-color: #cbd5e1 !important;
+  stroke: #cbd5e1 !important;
+  background: none !important;
+  -webkit-background-clip: initial !important;
+  background-clip: initial !important;
+  text-shadow: none !important;
+}
+.worldCastleHub .allianceHubNameColumn .allianceRenameBtn:active,
+.worldCastleHub .allianceHubNameColumn .allianceRenameBtn:active svg {
+  color: #cbd5e1 !important;
+  -webkit-text-fill-color: #cbd5e1 !important;
+  stroke: #cbd5e1 !important;
+}
