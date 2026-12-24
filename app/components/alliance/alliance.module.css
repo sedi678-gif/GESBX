@@ -5482,7 +5482,8 @@
   position: fixed;
   left: 0;
   right: 0;
-  bottom: 0;
+  /* Counter the Android resized visual viewport so the app nav stays at the screen bottom while the keyboard is open. */
+  bottom: calc(-1 * var(--keyboard-inset, 0px));
   z-index: 55;
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
