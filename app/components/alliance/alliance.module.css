@@ -9453,3 +9453,23 @@
   align-items: center !important;
   justify-content: space-between !important;
 }
+
+
+/* Make the collapsed alliance chat preview 15% narrower without changing its height or contents. */
+.worldCastleHub .allianceChatStay.allianceChatStayCollapsed {
+  width: min(47.6vw, 357px) !important;
+  min-width: min(47.6vw, 357px) !important;
+  max-width: min(47.6vw, 357px) !important;
+}
+.worldCastleHub .allianceChatStayCollapsed .allianceChatPreviewButton {
+  width: 100% !important;
+  min-width: 100% !important;
+  max-width: 100% !important;
+}
+@media (max-width: 380px) {
+  .worldCastleHub .allianceChatStay.allianceChatStayCollapsed {
+    width: calc(85vw - 27px) !important;
+    min-width: calc(85vw - 27px) !important;
+    max-width: calc(85vw - 27px) !important;
+  }
+}
