@@ -1,5 +1,6 @@
 'use strict';
 
+const {readView, countOnce} = require('./viewIdentity');
 const crypto = require('node:crypto');
 const {
   ApiError, FieldValue, applyCors, getAdminFirestore, sendJson,
@@ -66,22 +67,18 @@ async function recordPostView(req, res, payload) {
   const db = getAdminFirestore();
   const now = Date.now();
   const dayKey = bakuDayKey(now);
-  const dedupeId = sha256(identity.uid + ':' + userId + ':' + postId + ':' + dayKey).slice(0, 48);
-  const dedupeRef = db.doc('post_view_dedup/' + dedupeId);
-  const socialEventRef = db.doc('social_counter_events/view-created-' + dedupeId);
-  const rewardRef = db.doc('xp_view_rewards/' + dedupeId);
   const playerRef = db.doc('players/' + userId);
   const userRef = db.doc('users/' + userId);
   const postRef = db.doc('posts/' + postId);
   const counterRef = db.doc('xp_view_counters/' + userId + '_' + dayKey);
 
   const result = await db.runTransaction(async (tx) => {
-    const [dedupeSnap, rewardSnap, socialEventSnap, playerSnap, userSnap, postSnap] = await Promise.all([
-      tx.get(dedupeRef), tx.get(rewardRef), tx.get(socialEventRef), tx.get(playerRef), tx.get(userRef), tx.get(postRef),
-    ]);
-    if (rewardSnap.exists) {
+    const state = await readView(tx, db, identity.uid, userId, postId, now);
+    const { id: dedupeId, rewardRef } = state;
+    if (state.rewarded || (state.counted && !payload.rewardEligible)) {
       return { recorded: false, duplicate: true, xp: 0 };
     }
+    const [playerSnap,userSnap,postSnap] = await Promise.all([tx.get(playerRef),tx.get(userRef),tx.get(postRef)]);
     if (!playerSnap.exists || !userSnap.exists || !postSnap.exists) throw new ApiError(404, 'POST_NOT_FOUND');
 
     const player = playerSnap.data() || {};
@@ -95,15 +92,13 @@ async function recordPostView(req, res, payload) {
       throw new ApiError(403, 'PROFILE_UNAVAILABLE');
     }
     const postOwnerId = String(post.userId || '');
-    if (!USER_ID.test(postOwnerId) || postOwnerId === userId
+    if (Number(post.expiresAt) <= now || !USER_ID.test(postOwnerId) || postOwnerId === userId
       || (payload.ownerId && String(payload.ownerId) !== postOwnerId)
       || post.moderationStatus !== 'approved'
       || !['image', 'video'].includes(post.mediaType)) {
       throw new ApiError(409, 'VIEW_NOT_ELIGIBLE');
     }
 
-    const ownerRef = db.doc('users/' + postOwnerId);
-    const ownerSnap = await tx.get(ownerRef);
     let award = 0;
     let viewNumber = null;
     let dailyXp = null;
@@ -125,22 +120,7 @@ async function recordPostView(req, res, payload) {
       }
     }
 
-    if (!socialEventSnap.exists) {
-      tx.create(socialEventRef, {
-        userId: postOwnerId, field: 'viewsReceived', delta: 1,
-        createdAt: FieldValue.serverTimestamp(),
-      });
-      tx.update(postRef, { views: FieldValue.increment(1), lastViewMarker: dedupeId });
-      if (ownerSnap.exists) {
-        tx.set(ownerRef, { viewsReceived: FieldValue.increment(1), updatedAt: now }, { merge: true });
-      }
-    }
-    if (payload.rewardEligible && !dedupeSnap.exists) {
-      tx.create(dedupeRef, {
-        viewerId: userId, viewerUid: identity.uid, postId, ownerId: postOwnerId,
-        dayKey, createdAt: FieldValue.serverTimestamp(), source: 'post',
-      });
-    }
+    countOnce(tx, db, FieldValue, state, userId, postId, postOwnerId, now);
 
     if (payload.rewardEligible) {
       if (overDailyLimit) {

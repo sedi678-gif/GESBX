@@ -1,3 +1,4 @@
+const { readView, countOnce } = require('./viewIdentity');
 const {
   ApiError,
   FieldValue,
@@ -162,17 +163,17 @@ module.exports = async function reelRewardsHandler(req, res) {
         || String(videoSnap.data()?.userId || '') === String(payload.userId)) {
         throw new ApiError(409, 'VIDEO_NOT_ELIGIBLE');
       }
-      const sharedDedupeId = sha256(identity.uid + ':' + String(payload.userId) + ':' + String(session.videoId) + ':' + date).slice(0, 48);
-      const sharedDedupeRef = db.doc('post_view_dedup/' + sharedDedupeId);
-      const sharedRewardRef = db.doc('xp_view_rewards/' + sharedDedupeId);
-      const [sharedDedupeSnap, sharedRewardSnap] = await Promise.all([
-        tx.get(sharedDedupeRef), tx.get(sharedRewardRef),
-      ]);
+      const viewerId = String(payload.userId);
+      const postId = String(session.videoId);
+      const ownerId = String(videoSnap.data().userId || '');
+      if (!USER_ID.test(ownerId) || Number(videoSnap.data().expiresAt) <= now) throw new ApiError(409, 'VIDEO_NOT_ELIGIBLE');
+      const state = await readView(tx, db, identity.uid, viewerId, postId, now);
+      const sharedRewardRef = state.rewardRef;
       const daily = dailySnap.exists ? dailySnap.data() || {} : {};
       if (completionSnap.exists || session.status === 'completed') {
         return { xp: 0, dailyXp: Number(daily.earnedXp) || 0, duplicate: true };
       }
-      if (sharedRewardSnap.exists) {
+      if (state.rewarded) {
         tx.update(sessionRef, { status: 'completed', completedAt: now, updatedAt: FieldValue.serverTimestamp() });
         tx.create(completionRef, {
           authUid: identity.uid, playerId: String(payload.userId), videoId: session.videoId,
@@ -220,12 +221,7 @@ module.exports = async function reelRewardsHandler(req, res) {
         playedSeconds: Math.min(played, videoSeconds), durationSeconds: videoSeconds,
         createdAt: FieldValue.serverTimestamp(),
       });
-      if (!sharedDedupeSnap.exists) {
-        tx.create(sharedDedupeRef, {
-          viewerId: String(payload.userId), viewerUid: identity.uid, postId: String(session.videoId),
-          dayKey: date, source: 'reel', createdAt: FieldValue.serverTimestamp(),
-        });
-      }
+      countOnce(tx, db, FieldValue, state, viewerId, postId, ownerId, now);
       tx.create(sharedRewardRef, {
         viewerId: String(payload.userId), viewerUid: identity.uid, postId: String(session.videoId),
         ownerId: String(videoSnap.data()?.userId || ''), dayKey: date, viewNumber,
