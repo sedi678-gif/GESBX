@@ -7075,6 +7075,12 @@
   font-size: 20px;
 }
 
+.epChatTitleIcon svg {
+  display: block;
+  width: 23px;
+  height: 23px;
+}
+
 .epChatSubtitle {
   overflow: hidden;
   color: #a5b4fc;
