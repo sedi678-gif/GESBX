@@ -208,21 +208,13 @@ export function listenFollowCounts(
 }
 
 export async function blockUser(blockerId: string, blockedId: string): Promise<void> {
-  await ensureFirebaseAuth();
-  await setDoc(doc(db, 'blocks', `${blockerId}_${blockedId}`), {
-    blockerId,
-    blockedId,
-    createdAt: Date.now(),
-  });
+  const { privateMessagesRequest } = await import('./messageService');
+  await privateMessagesRequest('block', blockerId, 'POST', { targetUserId: blockedId });
 }
 
 export async function unblockUser(blockerId: string, blockedId: string): Promise<void> {
-  await setDoc(doc(db, 'blocks', `${blockerId}_${blockedId}`), {
-    blockerId,
-    blockedId,
-    removed: true,
-    createdAt: Date.now(),
-  });
+  const { privateMessagesRequest } = await import('./messageService');
+  await privateMessagesRequest('unblock', blockerId, 'POST', { targetUserId: blockedId });
 }
 
 export function listenBlockedUsers(

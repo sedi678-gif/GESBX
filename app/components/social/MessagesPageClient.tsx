@@ -198,10 +198,7 @@ function groupCallHistoryByDate(items: CallHistoryItem[]): Array<{ key: string; 
   return [...groups.values()];
 }
 
-function formatDuration(ms: number): string {
-  const sec = Math.max(1, Math.round(ms / 1000));
-  return `${sec}s`;
-}
+
 
 function chatSummaryToItem(chat: ChatSummary): ChatItem {
   return {

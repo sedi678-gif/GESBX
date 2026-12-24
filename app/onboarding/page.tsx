@@ -69,7 +69,8 @@ export default function OnboardingPage() {
                 try {
                   await sendEmailVerification(user);
                   setVerificationMessage('Təsdiq məktubu yenidən göndərildi. Gmail-in Spam qovluğunu da yoxla.');
-                } catch (error: any) {
+                } catch (caught) {
+      const error = caught instanceof Error ? caught as Error & { code?: string } : new Error(String(caught)) as Error & { code?: string };
                   setVerificationMessage(error?.code === 'auth/too-many-requests'
                     ? 'Çox tez-tez sorğu göndərilib. Bir az gözlə və yenidən yoxla.'
                     : 'Məktub göndərilmədi. İnternet bağlantısını yoxla və yenidən cəhd et.');

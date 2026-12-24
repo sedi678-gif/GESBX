@@ -100,12 +100,14 @@ async function recordPostView(req, res, payload) {
       throw new ApiError(409, 'VIEW_NOT_ELIGIBLE');
     }
 
+    // Video XP is awarded exclusively by the server-timed reel session.
+    const rewardEligible = payload.rewardEligible && post.mediaType === 'image';
     let award = 0;
     let viewNumber = null;
     let dailyXp = null;
     let xpAfter = storedXp(player);
     let overDailyLimit = false;
-    if (payload.rewardEligible) {
+    if (rewardEligible) {
       const dailySnap = await tx.get(counterRef);
       const daily = dailySnap.exists ? dailySnap.data() || {} : {};
       const currentDailyViews = Math.max(0, Math.trunc(Number(daily.viewsCount ?? daily.count) || 0));
@@ -123,7 +125,7 @@ async function recordPostView(req, res, payload) {
 
     countOnce(tx, db, FieldValue, state, userId, postId, postOwnerId, now);
 
-    if (payload.rewardEligible) {
+    if (rewardEligible) {
       if (overDailyLimit) {
         tx.create(rewardRef, {
           viewerId: userId, viewerUid: identity.uid, postId, ownerId: postOwnerId, mediaType: post.mediaType,

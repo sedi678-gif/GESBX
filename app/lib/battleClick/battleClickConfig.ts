@@ -14,14 +14,14 @@ const CLICK_CARDS = new Set(['qul', 'qutb', 'felaket', 'usyan']);
 
 export function cardClickScale(cardId: string): 0 | 1 | 2 {
   if (!isBattleLoadoutCardId(cardId) || !CLICK_CARDS.has(cardId)) return 0;
-  const module = getCardEffectModule(cardId);
-  const spec = module?.effects.find((item) => item.type === 'click_challenge');
+  const effectModule = getCardEffectModule(cardId);
+  const spec = effectModule?.effects.find((item) => item.type === 'click_challenge');
   return spec?.scale === 'double' ? 2 : 1;
 }
 
 export function officialClickTarget(cardId: string): BattleClickTarget {
-  const module = getCardEffectModule(cardId);
-  const spec = module?.effects.find((item) => item.type === 'click_challenge');
+  const effectModule = getCardEffectModule(cardId);
+  const spec = effectModule?.effects.find((item) => item.type === 'click_challenge');
   return spec?.target === 'own' ? 'own' : 'opponent';
 }
 

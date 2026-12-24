@@ -1,5 +1,6 @@
 'use client';
 
+import { useClock } from '@/app/lib/useClock';
 import { useEffect, useState } from 'react';
 import { collection, doc, getDoc, getDocs, limit, orderBy, query } from 'firebase/firestore';
 import { db } from '@/firebase';
@@ -13,7 +14,8 @@ type VideoStats = { id: string; title: string; verifiedViews: number; sessions: 
 export default function CreatorRevenuePanel({ data, vip, active, balance, analytics = false }: {
   data: ChannelStudioData; vip: boolean; active: boolean; balance: number; analytics?: boolean;
 }) {
-  const month = new Date(Date.now() + 4 * 3600000).toISOString().slice(0, 7);
+  const now = useClock();
+  const month = new Date(now + 4 * 3600000).toISOString().slice(0, 7);
   const [stats, setStats] = useState<{ standard: number; vip: number; videos: VideoStats[] } | null>(null);
   const [error, setError] = useState(false);
   const [selected, setSelected] = useState('');

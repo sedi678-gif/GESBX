@@ -343,7 +343,9 @@ async function buyVipPro({ uid, payload, operationId, rateLimit }) {
     if (balance < vipPrice) throw new HttpsError('failed-precondition', 'VIP Professional üçün 30 AZN lazımdır.');
     const nextBalance = balance - vipPrice;
     const oldCosmetics = normalizedCosmetics(owned.player.cosmetics);
-    const panelUntil = Math.max(Number(owned.player.creatorPanelExpiresAt) || 0, now) + month;
+    const oldPanelUntil = Number(owned.player.creatorPanelExpiresAt) || 0;
+    const panelUntil = Math.max(oldPanelUntil, now) + month;
+    const panelStartedAt = oldPanelUntil > now ? (Number(owned.player.creatorPanelStartedAt) || 0) : now;
     const adFreeUntil = Math.max(Number(owned.player.adFreeUntil) || 0, now) + month;
     const vipUntil = Math.max(oldCosmetics.vip.expiresAt, now) + sixMonths;
     const tier = oldCosmetics.vip.tier === 'platinum' && oldCosmetics.vip.expiresAt > now ? 'platinum' : 'gold';
@@ -352,12 +354,13 @@ async function buyVipPro({ uid, payload, operationId, rateLimit }) {
       userPlan: 'VIP_PRO', hasVipPass: true,
       isVipLifetime: owned.player.isVipLifetime === true,
       proPanelActive: owned.player.proPanelActive === true,
-      creatorPanelExpiresAt: panelUntil, adFreeUntil,
+      creatorPanelExpiresAt: panelUntil, creatorPanelStartedAt: panelStartedAt, adFreeUntil,
+      freeCreatorPanelClaimedAt: Number(owned.player.freeCreatorPanelClaimedAt) || now,
       cosmetics: cosmeticsState,
     };
     const result = { ...plan, balance: nextBalance };
     tx.set(owned.playerRef, { manat: nextBalance, coins: nextBalance, ...plan, updatedAt: now }, { merge: true });
-    tx.set(owned.userRef, { userPlan: 'VIP_PRO', hasVipPass: true, isVipLifetime: plan.isVipLifetime, creatorPanelExpiresAt: panelUntil, adFreeUntil, vipTier: tier, vipExpiresAt: vipUntil, equippedCosmetics: cosmeticsState.equipped, updatedAt: now }, { merge: true });
+    tx.set(owned.userRef, { userPlan: 'VIP_PRO', hasVipPass: true, isVipLifetime: plan.isVipLifetime, creatorPanelExpiresAt: panelUntil, creatorPanelStartedAt: panelStartedAt, freeCreatorPanelClaimedAt: plan.freeCreatorPanelClaimedAt, adFreeUntil, vipTier: tier, vipExpiresAt: vipUntil, equippedCosmetics: cosmeticsState.equipped, updatedAt: now }, { merge: true });
     writeWalletLedger(tx, ledger.ref, { uid, playerId: owned.playerId, operationId, type: 'vip_pro_purchase', amount: -vipPrice, balanceAfter: nextBalance, source: 'vip_pro', result });
     tx.set(rate.ref, rate.next);
     return result;

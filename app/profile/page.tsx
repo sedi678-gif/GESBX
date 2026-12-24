@@ -57,7 +57,7 @@ import socialStyles from '@/app/components/social/social.module.css';
 import profileStyles from '@/app/components/profile/profile.module.css';
 import { collection, doc, getDoc, getDocs, onSnapshot, query, setDoc, where } from 'firebase/firestore';
 import { apiBaseUrl, auth, db } from '@/firebase';
-import { setProPanelActive } from '@/app/lib/userPlan';
+
 import { callSecureApi, getFirebaseInstallationId, createSecureOperationId } from '@/app/lib/secureFunctions';
 import GoogleAdButton from '@/app/components/alliance/GoogleAdButton';
 import {
@@ -786,10 +786,10 @@ function ProfilePageContent() {
   const [boostNow, setBoostNow] = useState(() => Date.now());
   const activeBoost = isDiscoverBoostActive(discoverBoostUntil, boostNow);
   const eligibleBoostVideos = posts.filter(post => post.userId === userId && post.mediaType === 'video'
-    && post.moderationStatus === 'approved' && post.mediaUrl && post.expiresAt > Math.max(boostNow, Date.now()));
+    && post.moderationStatus === 'approved' && post.mediaUrl && post.expiresAt > boostNow);
   const selectedBoostVideo = eligibleBoostVideos.find(post => post.id === selectedBoostPostId);
   const selectedBoostUntil = Math.max(0, ...boostRecords.filter(boost => boost.userId === userId && boost.postId === selectedBoostPostId).map(boost => boost.until));
-  const selectedVideoTooShort = !!selectedBoostVideo && selectedBoostVideo.expiresAt <= Math.max(Date.now(), selectedBoostUntil) + selectedDiscoverBoostOption.durationMs;
+  const selectedVideoTooShort = !!selectedBoostVideo && selectedBoostVideo.expiresAt <= Math.max(boostNow, selectedBoostUntil) + selectedDiscoverBoostOption.durationMs;
   const retryPendingBoost = pendingBoost?.userId === userId ? pendingBoost : null;
 
   useEffect(() => {
@@ -1058,7 +1058,7 @@ function ProfilePageContent() {
   const [postsLoadError, setPostsLoadError] = useState('');
   const [likedPostIds, setLikedPostIds] = useState<Set<string>>(new Set());
   const likedPostIdsRef = useRef(likedPostIds);
-  likedPostIdsRef.current = likedPostIds;
+  useEffect(() => { likedPostIdsRef.current = likedPostIds; }, [likedPostIds]);
 
   useEffect(() => {
     if (!currentUser.id || !isRegistered) return;
@@ -1223,16 +1223,7 @@ function ProfilePageContent() {
     }
   };
 
-  const handleSave = (id: string) => {
-    setPosts(prev => prev.map(p => {
-      if (p.id === id) {
-        const newIsSaved = !p.isSaved;
-        alert(newIsSaved ? 'Paylaşım yaddaşa saxlandı! 💾' : 'Paylaşım yaddaşdan çıxarıldı.');
-        return { ...p, isSaved: newIsSaved };
-      }
-      return p;
-    }));
-  };
+
 
   const handleReport = async () => {
     if (!activePost) return;
@@ -1855,7 +1846,7 @@ function ProfilePageContent() {
             <section style={{ marginTop: 12, padding: 14, borderRadius: 16, border: '1px solid rgba(168,85,247,0.25)', background: 'rgba(15,23,42,0.55)' }}>
               <h3 style={{ margin: '0 0 8px', fontSize: 15, fontWeight: 800 }}>Dost dəvəti</h3>
               <p style={{ margin: '0 0 10px', color: '#c4b5fd', fontSize: 12, lineHeight: 1.5 }}>
-                Cüzdanı aktivləşdirmək üçün 2 dəvətin hər biri 6.500 XP toplamalı və aktiv status almalıdır.
+                Cüzdanı aktivləşdirmək üçün 2 dəvətin hər biri 8.000 XP toplamalı və aktiv status almalıdır.
               </p>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 10, padding: '8px 10px', borderRadius: 10, background: 'rgba(124,58,237,0.12)', color: '#e9d5ff', fontSize: 12 }}>
                 <span>
@@ -1906,7 +1897,7 @@ function ProfilePageContent() {
               <p style={{ margin: '0 0 10px', color: '#94a3b8', fontSize: 12 }}>
                 {walletActivated
                   ? 'Cüzdan aktivdir. Minimum 10 AZN; sorğu balansdan ayrılır və 48 saatlıq yoxlamaya keçir.'
-                  : 'Pul çıxarmaq üçün əvvəlcə 2 aktiv və hərəsi 6.500 XP toplamış referalla cüzdanı aktivləşdir.'}
+                  : 'Pul çıxarmaq üçün əvvəlcə 2 aktiv və hərəsi 8.000 XP toplamış referalla cüzdanı aktivləşdir.'}
               </p>
               <form onSubmit={handleCreateWithdrawal} style={{ display: 'grid', gap: 8 }}>
                 <input
@@ -2239,216 +2230,53 @@ function ProfilePageContent() {
   );
 }
 
-const fullScreenWrapperStyle: React.CSSProperties = {
-  width: '100%',
-  minHeight: '100vh',
-  backgroundColor: '#ffffff',
-  position: 'relative',
-  paddingBottom: '80px',
-  boxSizing: 'border-box'
-};
 
-const topHeaderStandardStyle: React.CSSProperties = {
-  display: 'flex',
-  justifyContent: 'space-between',
-  alignItems: 'center',
-  padding: '15px 20px',
-  borderBottom: '1px solid #f1f5f9',
-  backgroundColor: '#ffffff',
-  position: 'sticky',
-  top: 0,
-  zIndex: 80
-};
 
-const mainContentContainerStyle: React.CSSProperties = {
-  width: '100%',
-  maxWidth: '800px',
-  margin: '0 auto',
-  boxSizing: 'border-box'
-};
 
-const balanceHeaderContainerStyle: React.CSSProperties = {
-  display: 'flex',
-  justifyContent: 'space-between',
-  alignItems: 'center',
-  padding: '15px 20px',
-  borderBottom: '1px solid #f1f5f9',
-  flexWrap: 'wrap',
-  gap: '10px'
-};
 
-const uploadHeaderBtnStyle: React.CSSProperties = {
-  backgroundColor: '#4f46e5',
-  color: '#fff',
-  border: 'none',
-  padding: '8px 14px',
-  borderRadius: '8px',
-  fontSize: '12px',
-  fontWeight: 700,
-  cursor: 'pointer'
-};
 
-const toggleBalanceBtnStyle: React.CSSProperties = {
-  backgroundColor: '#f1f5f9',
-  color: '#334155',
-  border: 'none',
-  padding: '8px 12px',
-  borderRadius: '8px',
-  fontSize: '12px',
-  fontWeight: 600,
-  cursor: 'pointer'
-};
 
-const headerBannerStyle: React.CSSProperties = {
-  height: '160px',
-  width: '100%'
-};
 
-const profileInfoStyle: React.CSSProperties = {
-  padding: '0 20px 20px 20px',
-  position: 'relative',
-  borderBottom: '1px solid #f1f5f9'
-};
 
-const avatarWrapperStyle: React.CSSProperties = {
-  width: '90px',
-  height: '90px',
-  borderRadius: '50%',
-  border: '4px solid #fff',
-  overflow: 'hidden',
-  marginTop: '-45px',
-  backgroundColor: '#fff',
-  boxShadow: '0 4px 10px rgba(0,0,0,0.1)'
-};
 
-const avatarImgStyle: React.CSSProperties = {
-  width: '100%',
-  height: '100%',
-  objectFit: 'cover'
-};
 
-const nameTitleStyle: React.CSSProperties = {
-  fontSize: '18px',
-  fontWeight: 900,
-  color: '#0f172a',
-  margin: '8px 0 2px 0'
-};
 
-const handleTitleStyle: React.CSSProperties = {
-  fontSize: '12px',
-  color: '#64748b',
-  fontWeight: 600,
-  marginBottom: '15px'
-};
 
-const statsContainerStyle: React.CSSProperties = {
-  display: 'flex',
-  gap: '20px',
-  fontSize: '12px',
-  color: '#64748b',
-  flexWrap: 'wrap'
-};
 
-const gridContainerStyle: React.CSSProperties = {
-  display: 'grid',
-  gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))',
-  gap: '15px',
-  padding: '20px'
-};
 
-const postsGridStyle: React.CSSProperties = {
-  display: 'grid',
-  gridTemplateColumns: 'repeat(auto-fill, minmax(130px, 1fr))',
-  gap: '15px'
-};
 
-const cardStyle: React.CSSProperties = {
-  backgroundColor: '#ffffff',
-  border: '1px solid #e2e8f0',
-  borderRadius: '12px',
-  overflow: 'hidden',
-  display: 'flex',
-  flexDirection: 'column'
-};
 
-const cardHeaderStyle: React.CSSProperties = {
-  padding: '12px 16px',
-  backgroundColor: '#f8fafc',
-  borderBottom: '1px solid #e2e8f0',
-  fontSize: '11px',
-  fontWeight: 800,
-  color: '#475569',
-  letterSpacing: '0.5px'
-};
 
-const cardBodyStyle: React.CSSProperties = {
-  padding: '16px',
-  display: 'flex',
-  flexDirection: 'column',
-  flex: 1
-};
 
-const iconBoxStyle: React.CSSProperties = {
-  width: '36px',
-  height: '36px',
-  backgroundColor: '#f1f5f9',
-  borderRadius: '8px',
-  display: 'flex',
-  alignItems: 'center',
-  justifyContent: 'center',
-  fontSize: '18px',
-  flexShrink: 0
-};
 
-const cardFooterStyle: React.CSSProperties = {
-  display: 'flex',
-  justifyContent: 'space-between',
-  fontSize: '11px',
-  color: '#64748b',
-  marginBottom: '12px'
-};
 
-const actionButtonStyle: React.CSSProperties = {
-  width: '100%',
-  backgroundColor: '#4f46e5',
-  color: '#fff',
-  border: 'none',
-  padding: '10px',
-  borderRadius: '8px',
-  fontSize: '12px',
-  fontWeight: 700,
-  cursor: 'pointer'
-};
 
-const registerContainerStyle: React.CSSProperties = {
-  display: 'flex',
-  justifyContent: 'center',
-  alignItems: 'center',
-  minHeight: '100vh',
-  width: '100%',
-  backgroundColor: '#f8fafc',
-  padding: '20px',
-  boxSizing: 'border-box'
-};
 
-const registerCardStyle: React.CSSProperties = {
-  backgroundColor: '#ffffff',
-  padding: '24px',
-  borderRadius: '16px',
-  boxShadow: '0 10px 25px rgba(0,0,0,0.05)',
-  border: '1px solid #e2e8f0'
-};
 
-const inputStyle: React.CSSProperties = {
-  width: '100%',
-  padding: '10px 12px',
-  borderRadius: '8px',
-  border: '1px solid #cbd5e1',
-  fontSize: '12px',
-  outline: 'none',
-  marginTop: '4px',
-  boxSizing: 'border-box'
-};
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 const langBtnStyle: React.CSSProperties = {
   padding: '4px 8px',
@@ -2458,40 +2286,11 @@ const langBtnStyle: React.CSSProperties = {
   fontSize: '11px'
 };
 
-const bottomNavBarStyle: React.CSSProperties = {
-  height: '65px',
-  width: '100%',
-  backgroundColor: '#ffffff',
-  borderTop: '1px solid #f1f5f9',
-  display: 'flex',
-  justifyContent: 'space-around',
-  alignItems: 'center',
-  position: 'fixed',
-  bottom: 0,
-  left: 0,
-  zIndex: 90,
-  boxShadow: '0 -4px 20px rgba(0, 0, 0, 0.05)'
-};
 
-const navItemStyle: React.CSSProperties = {
-  display: 'flex',
-  flexDirection: 'column',
-  alignItems: 'center',
-  textDecoration: 'none',
-  gap: '3px'
-};
 
-const centerNavItemStyle: React.CSSProperties = {
-  width: '52px',
-  height: '52px',
-  backgroundColor: '#4f46e5',
-  borderRadius: '50%',
-  display: 'flex',
-  alignItems: 'center',
-  justifyContent: 'center',
-  boxShadow: '0 4px 15px rgba(79, 70, 229, 0.4)',
-  marginTop: '-8px'
-};
+
+
+
 
 const modalOverlayStyle: React.CSSProperties = {
   position: 'fixed',
@@ -2518,10 +2317,4 @@ const modalContentStyle: React.CSSProperties = {
   display: 'flex',
   flexDirection: 'column',
   boxSizing: 'border-box'
-};
-
-const modalBodyGridStyle: React.CSSProperties = {
-  display: 'grid',
-  gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))',
-  height: 'calc(100% - 60px)'
 };

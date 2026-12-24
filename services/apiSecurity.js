@@ -9,7 +9,7 @@ const {
   getServiceAccount,
 } = require('./firebaseAdmin');
 
-const REGION = 'us-central1';
+
 const PLAY_INTEGRITY_SCOPE = 'https://www.googleapis.com/auth/playintegrity';
 // Temporary site-testing switch. Auth, App Check, and rate limits remain enforced.
 const PLAY_INTEGRITY_ENABLED = false;

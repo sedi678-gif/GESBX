@@ -2,7 +2,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 require('firebase-admin/app').initializeApp({projectId:'demo-ad-revenue'});
 const { calculateCreatorRevenuePayouts } = require('../src/creatorAdRevenue');
-const { dailyRankRows, allocateByScore } = require('../src/gameAdPools');
+const { dailyRankRows, allocateByScore, allocateDailyPrize, allocateWeeklyPrize } = require('../src/gameAdPools');
 const { isReceivedReport, splitCredit } = require('../src/adWalletCredit');
 test('daily top ten has descending rank weights and every unit accounted for', () => {
   const rows = Array.from({length:12}, (_,i)=>({id:String(i+1),score:1000-i}));
@@ -33,4 +33,37 @@ test('receipt gate never accepts estimated or future payment and fractions prese
   assert.equal(isReceivedReport({...report,status:'ready'},101),false);
   assert.equal(isReceivedReport({...report,receivedAt:102},101),false);
   assert.deepEqual(splitCredit(10,9000,2000),{balance:11,remainder:1000,released:1});
+});
+
+test('daily ranking ties share occupied ranks, including the tenth-place boundary', () => {
+  const rows = Array.from({length:8}, (_,i)=>({id:String(i+1),score:30-i}));
+  rows.push({id:'9',score:2},{id:'10',score:2},{id:'11',score:2},{id:'12',score:1});
+  const ranks = dailyRankRows(rows);
+  assert.equal(ranks.length,11);
+  assert.equal(new Set(ranks.slice(8).map(row=>row.weight)).size,1);
+  const firstTie = dailyRankRows([{id:'1',score:9},{id:'2',score:9},{id:'3',score:3}]);
+  assert.equal(firstTie[0].weight, firstTie[1].weight);
+  const allocation = allocateDailyPrize(1_000_000, ranks);
+  assert.equal(allocation.payouts.reduce((sum,row)=>sum+row.amountUnits,0),1_000_000);
+  const amounts = allocation.payouts.filter(row=>['9','10','11'].includes(row.recipientId)).map(row=>row.amountUnits);
+  assert.ok(Math.max(...amounts)-Math.min(...amounts)<=1);
+  assert.equal(amounts.reduce((sum,amount)=>sum+amount,0), 40_000);
+});
+
+test('tied alliances split equally and a member with historical XP can receive both earned shares', () => {
+  const result=allocateWeeklyPrize(5000000,{winningAllianceIds:['a','b'],rows:[
+    {id:'1',allianceId:'a',weight:3},{id:'2',allianceId:'a',weight:2},
+    {id:'1',allianceId:'b',weight:1},{id:'3',allianceId:'b',weight:4},
+  ]});
+  assert.deepEqual(result.payouts.map(row=>[row.recipientId,row.amount]),[['1',200],['2',100],['3',200]]);
+});
+
+test('creator entitlement changes from VIP to standard without changing previously captured tier', () => {
+  const { creatorTierAt } = require('../src/creatorTier');
+  const player = { userPlan:'VIP_PRO', creatorPanelStartedAt:100, creatorPanelExpiresAt:200, freeCreatorPanelClaimedAt:100 };
+  assert.equal(creatorTierAt(player,99),null);
+  assert.equal(creatorTierAt(player,100),'vip');
+  assert.equal(creatorTierAt(player,199),'vip');
+  assert.equal(creatorTierAt(player,200),'standard');
+  assert.equal(creatorTierAt({...player,freeCreatorPanelClaimedAt:0},201),'standard');
 });

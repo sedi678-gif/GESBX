@@ -35,13 +35,13 @@ export function getCardEffectModule(cardId: string): CardEffectModule | null {
   return CARD_EFFECT_MODULES[cardId as BattleLoadoutCardId];
 }
 
-export function registerCardEffect(module: CardEffectModule) {
-  CARD_EFFECT_MODULES[module.cardId] = module;
+export function registerCardEffect(effectModule: CardEffectModule) {
+  CARD_EFFECT_MODULES[effectModule.cardId] = effectModule;
 }
 
 for (const id of BATTLE_LOADOUT_POOL) {
-  const module = CARD_EFFECT_MODULES[id];
-  if (!module || module.cardId !== id || module.effects.length === 0) {
+  const effectModule = CARD_EFFECT_MODULES[id];
+  if (!effectModule || effectModule.cardId !== id || effectModule.effects.length === 0) {
     throw new Error(`Kart effect modulu tapılmadı: ${id}`);
   }
 }

@@ -472,7 +472,7 @@ async function processPayout({ userId, amountUSD, recipientEmail, idempotencyKey
       signal: AbortSignal.timeout(20_000),
     });
     result = await response.json().catch(() => ({}));
-  } catch (error) {
+  } catch  {
     // A timeout or connection loss can happen after PayPal accepted the batch.
     // Keep the reservation pending and retry with the same idempotency IDs.
     await updatePayout(requestRef, {
@@ -733,7 +733,7 @@ async function paypalWebhook(req, res) {
     }
     await applyWebhookOutcome(event, requestRef, finalOutcome, failureCode);
     return sendJson(res, 200, { received: true });
-  } catch (error) {
+  } catch  {
     // Return 5xx so PayPal retries transient provider or database failures.
     return sendJson(res, 500, { error: 'WEBHOOK_PROCESSING_FAILED' });
   }

@@ -115,6 +115,7 @@ async function requireChat(db, chatId, profileId) {
   if (participants.length !== 2 || !participants.includes(profileId)) {
     throw new ApiError(403, 'CHAT_ACCESS_DENIED');
   }
+  await assertNotBlocked(db, participants[0], participants[1]);
   return { ref, data, participants };
 }
 
@@ -731,7 +732,12 @@ async function handlePost(req, res, db, profileId, action, identity) {
     // Mobil şəbəkədə cavab itərsə klient eyni message ID ilə sorğunu təkrar edir.
     // Mövcud mesajı yenidən yaratmağa çalışmaq əvəzinə əvvəlki nəticəni qaytar.
     const savedResult = await db.runTransaction(async (transaction) => {
-      const [savedSnap, freshChatSnap] = await Promise.all([transaction.get(messageRef), transaction.get(chatRef)]);
+      const [savedSnap, freshChatSnap, blockA, blockB] = await Promise.all([
+        transaction.get(messageRef), transaction.get(chatRef),
+        transaction.get(db.doc(`blocks/${senderId}_${recipientId}`)),
+        transaction.get(db.doc(`blocks/${recipientId}_${senderId}`)),
+      ]);
+      if ([blockA, blockB].some(snap => snap.exists && snap.data()?.removed !== true)) throw new ApiError(403, 'USER_BLOCKED');
       if (savedSnap.exists) {
         const saved = savedSnap.data() || {};
         if (String(saved.chatId || '') !== chatId || String(saved.senderId || '') !== senderId) throw new ApiError(409, 'MESSAGE_ID_CONFLICT');
@@ -933,6 +939,29 @@ async function handlePost(req, res, db, profileId, action, identity) {
       createdAt: Date.now(),
       removed: action === 'unblock',
     });
+    if (action === 'block') {
+      const chatId = chatIdFor(profileId, targetUserId);
+      const [messages, outgoingCalls, incomingCalls] = await Promise.all([
+        db.collection('private_messages').where('chatId', '==', chatId).get(),
+        db.collection('call_sessions').where('callerId', '==', profileId).get(),
+        db.collection('call_sessions').where('calleeId', '==', profileId).get(),
+      ]);
+      const refs = [
+        ...messages.docs.map(doc => doc.ref),
+        ...outgoingCalls.docs.filter(doc => String(doc.data().calleeId) === targetUserId).map(doc => doc.ref),
+        ...incomingCalls.docs.filter(doc => String(doc.data().callerId) === targetUserId).map(doc => doc.ref),
+        db.doc(`private_chats/${chatId}`),
+        db.doc(`user_message_reads/${profileId}/chats/${chatId}`),
+        db.doc(`user_message_reads/${targetUserId}/chats/${chatId}`),
+        db.doc(`follows/${profileId}_${targetUserId}`),
+        db.doc(`follows/${targetUserId}_${profileId}`),
+      ];
+      for (let offset = 0; offset < refs.length; offset += 450) {
+        const batch = db.batch();
+        refs.slice(offset, offset + 450).forEach(ref => batch.delete(ref));
+        await batch.commit();
+      }
+    }
     return sendJson(res, 200, { success: true });
   }
 

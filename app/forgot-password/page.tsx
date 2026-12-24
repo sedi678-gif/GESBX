@@ -20,7 +20,8 @@ export default function ForgotPasswordPage() {
     try {
       await sendPasswordResetEmail(auth, email);
       setMessage('Şifrəni sıfırlamaq üçün təlimat email ünvanınıza göndərildi! Zəhmət olmasa poçtunuzu yoxlayın.');
-    } catch (err: any) {
+    } catch (caught) {
+      const err = caught instanceof Error ? caught as Error & { code?: string } : new Error(String(caught)) as Error & { code?: string };
       console.error('Şifrə sıfırlama xətası:', err);
       if (err.code === 'auth/user-not-found') {
         setError('Bu email ünvanına uyğun istifadəçi tapılmadı!');

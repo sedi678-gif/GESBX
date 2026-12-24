@@ -1,5 +1,6 @@
 'use client';
 
+import { useClock } from '@/app/lib/useClock';
 import { useEffect, useMemo, useState } from 'react';
 import { listenFollowCounts } from '@/app/lib/socialService';
 import {
@@ -128,9 +129,10 @@ export function useChannelStudio(contextUserId?: string | null): ChannelStudioDa
     return listenPostComments(latest.id, setComments);
   }, [latest?.id]);
 
+  const now = useClock();
   const { series, engagement28d } = useMemo(
-    () => buildSeries(posts, Date.now()),
-    [posts]
+    () => buildSeries(posts, now),
+    [posts, now]
   );
 
   return {

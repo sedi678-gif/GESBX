@@ -4,6 +4,18 @@ import React, { useEffect, useState } from 'react';
 import { useUser } from '@/context/UserContext';
 import { callSecureApi } from '@/app/lib/secureFunctions';
 
+interface ReferralRecord {
+  id: string;
+  isActive: boolean;
+  createdAtMillis?: number;
+  referredPlayerId: string;
+  code: string;
+  progressPercent: number;
+  referredXp: number;
+  rewardEarned: number;
+  rewardPending?: boolean;
+}
+
 interface ReferralSectionProps {
   className?: string;
 }
@@ -13,7 +25,7 @@ export default function ReferralSection({ className }: ReferralSectionProps) {
   const [myReferralCode, setMyReferralCode] = useState<string>('');
   const [referralCodeLoading, setReferralCodeLoading] = useState(false);
   const [referralCodeError, setReferralCodeError] = useState('');
-  const [referrals, setReferrals] = useState<any[]>([]);
+  const [referrals, setReferrals] = useState<ReferralRecord[]>([]);
   const [referralsLoading, setReferralsLoading] = useState(false);
   const [totalEarnings, setTotalEarnings] = useState(0);
   const [activeCount, setActiveCount] = useState(0);
@@ -48,7 +60,7 @@ export default function ReferralSection({ className }: ReferralSectionProps) {
     try {
       const result = await callSecureApi<
         { userId: string },
-        { referrals: any[]; totalEarnings: number; activeCount: number; pendingCount: number; xpThreshold: number }
+        { referrals: ReferralRecord[]; totalEarnings: number; activeCount: number; pendingCount: number; xpThreshold: number }
       >('/api/referrals?action=getMyReferrals', 'getMyReferrals', { userId });
       setReferrals(result.referrals || []);
       setTotalEarnings(result.totalEarnings || 0);

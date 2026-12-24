@@ -47,10 +47,7 @@ function nextMonthId(monthId) {
   return monthIdFor(new Date(Date.UTC(year, month, 1)));
 }
 
-function isVipCreator(player, user, atMillis) {
-  if (player.isVipLifetime === true) return true;
-  return player.userPlan === 'VIP_PRO' && Number(player.creatorPanelExpiresAt) > atMillis;
-}
+const { creatorTierAt } = require('./creatorTier');
 
 /**
  * Allocate integer 1e-4 currency units proportionally. Largest-remainder
@@ -158,13 +155,14 @@ async function aggregateEligibleReelView(event) {
   if (String(post.userId) !== String(view.ownerId) || post.mediaType !== 'video' || post.moderationStatus !== 'approved') return;
   if (viewer.firebaseUid !== viewerAuthUid || !viewerSnap.data().id || String(viewer.id) !== String(view.viewerId)) return;
   if (creator.firebaseUid !== player.firebaseUid || !creator.firebaseUid || !player.identityVerifiedAt) return;
-  if (!(Number(player.freeCreatorPanelClaimedAt) > 0 && Number(player.freeCreatorPanelClaimedAt) <= eventMillis) && !isVipCreator(player, creator, eventMillis)) return;
+  const eventTier = Object.hasOwn(raw, 'creatorTier') ? raw.creatorTier : creatorTierAt(player, eventMillis);
+  if (!['standard', 'vip'].includes(eventTier)) return;
   if (player.banned === true || player.frozen === true || creator.banned === true || creator.frozen === true) return;
 
   const monthId = monthIdFor(new Date(eventMillis));
   const creatorRefForMonth = db.doc(`creator_monthly_views/${monthId}/creators/${view.ownerId}`);
   const settlementRef = db.doc(`revenue_payout_logs/${monthId}`);
-  const creatorIsVip = isVipCreator(player, creator, eventMillis);
+  const creatorIsVip = eventTier === 'vip';
   await db.runTransaction(async (tx) => {
     const [markerSnap, aggregateSnap, settlementSnap] = await Promise.all([
       tx.get(markerRef), tx.get(creatorRefForMonth), tx.get(settlementRef),

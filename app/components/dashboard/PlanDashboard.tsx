@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useClock } from '@/app/lib/useClock';
 import { useAppConfirm } from '@/context/AppConfirmContext';
 import { useUser } from '@/context/UserContext';
 import AppBottomNav from '@/app/components/AppBottomNav';
@@ -8,7 +9,6 @@ import AppLink from '@/app/components/AppLink';
 import {
   USER_PLAN_LABELS,
   VIP_PRO_PRICE_AZN,
-  canViewAnalytics,
   hasActiveCreatorAccess,
   normalizeUserPlanState,
   purchaseVipProPlan,
@@ -81,11 +81,12 @@ export default function PlanDashboard() {
     if (status === 'already') setNotice('Sən artıq Creatorsan. Creator panelin aktivdir.');
   }, []);
 
-  const vipActiveNow = plan.isVipLifetime || (plan.userPlan === 'VIP_PRO' && plan.creatorPanelExpiresAt > Date.now());
-  const analyticsOpen = canViewAnalytics(plan);
+  const now = useClock();
+  const vipActiveNow = plan.isVipLifetime || (plan.userPlan === 'VIP_PRO' && plan.creatorPanelExpiresAt > now);
+  const analyticsOpen = vipActiveNow;
   const creatorAccess = hasActiveCreatorAccess(plan);
   const showAds = shouldShowAds(plan);
-  const standardActiveNow = vipActiveNow || plan.freeCreatorPanelClaimedAt > 0 || activatedCreatorType === 'standard' || activatedCreatorType === 'vip';
+  const standardActiveNow = vipActiveNow || plan.creatorPanelExpiresAt > 0 || plan.freeCreatorPanelClaimedAt > 0 || activatedCreatorType === 'standard' || activatedCreatorType === 'vip';
   const visibleNav = NAV_ICONS.filter(item => item.id !== 'analytics' || analyticsOpen);
   useEffect(() => { if (!analyticsOpen && tab === 'analytics') setTab('dashboard'); }, [analyticsOpen, tab]);
 
@@ -135,7 +136,7 @@ export default function PlanDashboard() {
     setError(null);
     const vipActive = activatedCreatorType === 'vip'
       || plan.isVipLifetime
-      || (plan.userPlan === 'VIP_PRO' && plan.creatorPanelExpiresAt > Date.now());
+      || (plan.userPlan === 'VIP_PRO' && plan.creatorPanelExpiresAt > now);
     const standardActive = activatedCreatorType === 'standard' || plan.freeCreatorPanelClaimedAt > 0;
     if (vipActive) {
       setNotice('Siz artıq VIP Creatorsunuz. VIP Creator paneliniz aktivdir.');

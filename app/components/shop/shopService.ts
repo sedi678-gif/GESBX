@@ -1,27 +1,13 @@
 import { db } from '../../../firebase';
-import {
-  doc,
-  getDoc,
-  collection,
-  onSnapshot,
-  Unsubscribe,
-} from 'firebase/firestore';
-import { BattleCardId, BattleCardsMap, ActiveShield, AllianceWeeklyShop } from '../alliance/types';
-import {
-  BATTLE_CARD_PRODUCTS,
-  SHIELD_PRODUCTS,
-  ShieldDurationId,
-  WEEKLY_CARD_LIMIT,
-  getWeekId,
-  emptyWeeklyPurchases,
-  ALL_DISASTERS,
-} from './shopConfig';
-import { EMPTY_BATTLE_CARDS, normalizeBattleCards } from '../alliance/battleCardsConfig';
+import { doc, getDoc, onSnapshot, Unsubscribe } from 'firebase/firestore';
+import { BattleCardId, AllianceWeeklyShop } from '../alliance/types';
+import { ShieldDurationId, WEEKLY_CARD_LIMIT, getWeekId, emptyWeeklyPurchases } from './shopConfig';
+
 import { resolvePlayerManat } from '@/app/lib/manat';
 import { callSecureFunction } from '@/app/lib/secureFunctions';
 import { purchaseFortressLevel as purchaseFortressLevelCore } from '@/app/lib/allianceFortressService';
 import type { AllianceFortressLevel } from '@/app/lib/allianceFortressConfig';
-import { isSuperAdmin } from '@/app/lib/adminConfig';
+
 
 export function listenWeeklyShop(
   allianceId: string,

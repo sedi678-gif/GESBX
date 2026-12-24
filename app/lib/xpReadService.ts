@@ -14,7 +14,7 @@ export async function readServerXp<TPayload extends Record<string, unknown>, TRe
         callSecureFunction<TPayload, TResult>(action, payload),
         new Promise<TResult>((_, reject) => { timer = setTimeout(() => reject(new Error('Firebase callable unavailable')), 6500); }),
       ]);
-    } catch (error) {
+    } catch  {
       unavailableUntil.set(action, Date.now() + 5 * 60_000);
       console.warn('[XP read] Firebase callable unavailable; using authenticated server compatibility endpoint:', action);
     } finally {

@@ -38,10 +38,10 @@ function specsForVariant(cardId: string, effects: readonly EffectSpec[], variant
 /** Server-only: kart ID-dən rəsmi effekt. Zərər info.json düsturundan gəlir. */
 export function resolveCardEffect(cardId: string, variant?: CardVariant | null): ResolvedCardEffect | null {
   if (!isBattleLoadoutCardId(cardId)) return null;
-  const module = getCardEffectModule(cardId);
-  if (!module) return null;
+  const effectModule = getCardEffectModule(cardId);
+  if (!effectModule) return null;
   const chosen = variant === undefined ? defaultCardVariant(cardId) : variant;
-  const specs = specsForVariant(cardId, module.effects, chosen);
+  const specs = specsForVariant(cardId, effectModule.effects, chosen);
   if (specs.length === 0) return null;
 
   let merged = emptyContribution();

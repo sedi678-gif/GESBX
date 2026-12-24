@@ -4,6 +4,8 @@ import { loadHistory, preservePosition, rankExplore, remember } from '@/app/lib/
 import { buildUserInterests } from '@/app/lib/reelsForYou/forYou';
 import { readExploreInterests } from '@/app/lib/reelsForYou/forYouService';
 import { postShareUrl } from '@/app/lib/postShareUrl';
+import { useClock } from '@/app/lib/useClock';
+import { useVideoViewReward } from "@/app/lib/useVideoViewReward";
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useSettings } from '@/context/SettingsContext';
 import { useAppConfirm } from '@/context/AppConfirmContext';
@@ -123,7 +125,8 @@ export default function ExplorePageClient() {
   const [filters, setFilters] = useState({ q: '', region: 'all', gender: 'all' });
   const [feedError, setFeedError] = useState('');
   const [feedLoading, setFeedLoading] = useState(true);
-  const featuredFeed = useMemo(() => feed.filter(item => (item.boostedUntil || 0) > Date.now()), [feed]);
+  const now = useClock();
+  const featuredFeed = useMemo(() => feed.filter(item => (item.boostedUntil || 0) > now), [feed, now]);
   const featuredLoading = feedLoading;
   const featuredError = feedError;
   const [showFeatured, setShowFeatured] = useState(false);
@@ -377,6 +380,8 @@ export default function ExplorePageClient() {
     return () => clearTimeout(timer);
   }, [mediaId, currentUserId, myId]);
   const watchedVideo = useRef<string | null>(null);
+  const mediaType = media?.mediaType;
+  const trackVideo = useVideoViewReward(myId, mediaType === 'video' ? mediaId : undefined, currentUserId);
 
   useEffect(() => {
     setLiveCommentCount(0);
@@ -391,8 +396,8 @@ export default function ExplorePageClient() {
       currentUserId === myId
     ) return;
 
-    void recordPostView(mediaId, myId, currentUserId).catch((err) => console.warn('[Explore] view event failed:', err));
-  }, [currentUserId, mediaId, myId]);
+    void recordPostView(mediaId, myId, currentUserId, mediaType === "image").catch((err) => console.warn('[Explore] view event failed:', err));
+  }, [currentUserId, mediaId, myId, mediaType]);
 
   const applyFilters = () => {
     setFilters({ q: searchQuery.trim().toLocaleLowerCase('az'), region, gender });
@@ -748,7 +753,8 @@ export default function ExplorePageClient() {
                   ref={videoRef}
                   onTimeUpdate={event => {
                     const v = event.currentTarget;
-                    if (!document.hidden && !v.seeking && v.duration > 0 && v.currentTime >= v.duration * 0.8 &&
+                    trackVideo(v);
+                    if (!document.hidden && !v.seeking && v.duration > 0 && v.currentTime >= v.duration * 0.7 &&
                         watchedVideo.current !== media.id) {
                       watchedVideo.current = media.id;
                       signal.current?.(current.userId, media, 'watched');

@@ -47,10 +47,7 @@ function bakuDayKey(date = new Date()) {
   return `${values.year}-${values.month}-${values.day}`;
 }
 
-function dayKeyFromSchedule(event) {
-  const scheduled = Date.parse(event?.scheduleTime || '');
-  return bakuDayKey(Number.isFinite(scheduled) ? new Date(scheduled) : new Date());
-}
+
 
 function addDays(dayKey, amount) {
   if (!validDayKey(dayKey)) throw new Error('Invalid game ad pool day. Expected YYYY-MM-DD.');
@@ -138,9 +135,58 @@ function allocateByScore(poolUnits, rows, weightField) {
 
 const DAILY_WEIGHTS = [25, 20, 15, 11, 9, 7, 5, 4, 3, 1];
 function dailyRankRows(rows) {
-  return [...rows].filter(row => Number(row.score) > 0)
-    .sort((a,b) => Number(b.score) - Number(a.score) || String(b.id).localeCompare(String(a.id)))
-    .slice(0, 10).map((row, index) => ({ ...row, weight: DAILY_WEIGHTS[index] }));
+  const sorted = [...rows].filter(row => Number(row.score) > 0)
+    .sort((a,b) => Number(b.score) - Number(a.score) || String(a.id).localeCompare(String(b.id)));
+  const result = [];
+  for (let start = 0; start < Math.min(sorted.length, DAILY_WEIGHTS.length);) {
+    let end = start + 1;
+    while (end < sorted.length && Number(sorted[end].score) === Number(sorted[start].score)) end++;
+    const total = DAILY_WEIGHTS.slice(start, end).reduce((sum, weight) => sum + weight, 0);
+    // Fixed point weights support fractional shares while retaining the occupied rank budget.
+    const weight = Math.round(total * 1_000_000 / (end - start));
+    for (let index = start; index < end; index++) result.push({ ...sorted[index], weight, rankGroup: start + 1, rankGroupWeight: total });
+    start = end;
+  }
+  return result;
+}
+
+function allocateDailyPrize(poolUnits, rows) {
+  if (!rows?.length || rows.some(row => !Number.isInteger(row.rankGroup))) return allocateByScore(poolUnits, rows, 'weight');
+  const groups = new Map();
+  for (const row of rows) {
+    const groupId = String(row.rankGroup);
+    if (!groups.has(groupId)) groups.set(groupId, { weight: row.rankGroupWeight, members: [] });
+    groups.get(groupId).members.push(row);
+  }
+  const groupAllocation = allocateByScore(poolUnits, [...groups].map(([id, group])=>({id, weight:group.weight})), 'weight');
+  const payouts = [];
+  for (const group of groupAllocation.payouts) {
+    const members = groups.get(group.recipientId).members;
+    const allocation = allocateByScore(group.amountUnits, members.map(row=>({...row, weight:1})), 'weight');
+    payouts.push(...allocation.payouts);
+  }
+  return { ...groupAllocation, payouts: payouts.sort((a,b)=>a.recipientId.localeCompare(b.recipientId)) };
+}
+
+function allocateWeeklyPrize(poolUnits, board) {
+  const winners = Array.isArray(board.winningAllianceIds) ? [...new Set(board.winningAllianceIds)].sort() : [];
+  if (winners.length < 2) return allocateByScore(poolUnits, board.rows, 'weight');
+  const base = Math.floor(poolUnits / winners.length);
+  const remainder = poolUnits % winners.length;
+  const combined = new Map();
+  let totalWeight = 0;
+  let unallocatedUnits = 0;
+  for (const [index, allianceId] of winners.entries()) {
+    const allocation = allocateByScore(base + Number(index < remainder), board.rows.filter(row => row.allianceId === allianceId), 'weight');
+    totalWeight = addUnits(totalWeight, allocation.totalWeight);
+    unallocatedUnits = addUnits(unallocatedUnits, allocation.unallocatedUnits);
+    for (const payout of allocation.payouts) {
+      const prior = combined.get(payout.recipientId);
+      const amountUnits = addUnits(prior?.amountUnits || 0, payout.amountUnits);
+      combined.set(payout.recipientId, { ...payout, amountUnits, amount: fromUnits(amountUnits), weight: addUnits(prior?.weight || 0, payout.weight) });
+    }
+  }
+  return { totalWeight, unallocatedUnits, payouts: [...combined.values()].sort((a,b)=>a.recipientId.localeCompare(b.recipientId)) };
 }
 
 function createGameAdPools(db, FieldValue) {
@@ -149,7 +195,13 @@ async function captureDay(dayKey) {
   if ((await ref.get()).exists) return;
   if (dayKey >= bakuDayKey()) throw new Error('Day still open');
   const board = await db.collection(`xp_leaderboard_daily/${dayKey}/entries`).orderBy('score', 'desc').limit(10).get();
-  const rows = dailyRankRows(board.docs.map(doc => ({ id: doc.id, name: String(doc.data().name || doc.id), score: Number(doc.data().score) || 0 })));
+  const entries = new Map(board.docs.map(doc => [doc.id, doc]));
+  const cutoff = board.docs.at(-1)?.data()?.score;
+  if (board.size === 10 && Number(cutoff) > 0) {
+    const tied = await db.collection(`xp_leaderboard_daily/${dayKey}/entries`).where('score', '==', cutoff).get();
+    for (const doc of tied.docs) entries.set(doc.id, doc);
+  }
+  const rows = dailyRankRows([...entries.values()].map(doc => ({ id: doc.id, name: String(doc.data().name || doc.id), score: Number(doc.data().score) || 0 })));
   await db.runTransaction(async tx => {
     if (!(await tx.get(ref)).exists) tx.create(ref, { periodKey: dayKey, rows, closedAt: FieldValue.serverTimestamp() });
   });
@@ -160,22 +212,20 @@ async function captureWeek(weekKey) {
   if ((await ref.get()).exists) return;
   if (addDays(weekKey, 7) > bakuDayKey()) throw new Error('Week still open');
   const ranks = await readAllianceXpRanking(db, weekKey);
-  const winner = ranks[0];
-  let rows = [];
-  if (winner) {
-    const alliance = await db.doc(`alliances/${winner.id}`).get();
-    const members = Array.from(new Set((alliance.data()?.members || []).map(String))).filter(id => /^\d{1,20}$/.test(id));
-    if (members.length > 50) throw new Error('Alliance roster exceeds supported limit');
-    const refs = members.map(id => db.doc(`xp_alliance_members_weekly/${weekKey}/alliances/${winner.id}/members/${id}`));
-    const scores = refs.length ? await db.getAll(...refs) : [];
-    rows = members.map((id, i) => {
-      const member = scores[i].data();
+  const winners = ranks.filter(rank => rank.score === ranks[0]?.score);
+  const rows = [];
+  for (const winner of winners) {
+    // Membership is recorded at the moment XP is earned, including former members.
+    const contributions = await db.collection(`xp_alliance_members_weekly/${weekKey}/alliances/${winner.id}/members`).get();
+    rows.push(...contributions.docs.filter(doc => /^\d{1,20}$/.test(doc.id)).map(doc => {
+      const id = doc.id;
+      const member = doc.data();
       const score = Number(member?.score) || 0;
-      return { id, name: String(member?.name || id), score, weight: Math.max(0, Math.round(score*10)) };
-    }).filter(row => row.weight > 0).sort((a,b)=>b.score-a.score || a.id.localeCompare(b.id));
+      return { id, allianceId: winner.id, name: String(member?.name || id), score, weight: Math.max(0, Math.round(score*10)) };
+    }).filter(row => row.weight > 0).sort((a,b)=>b.score-a.score || a.id.localeCompare(b.id)));
   }
   await db.runTransaction(async tx => {
-    if (!(await tx.get(ref)).exists) tx.create(ref, { periodKey: weekKey, winningAllianceId: winner?.id || null, rows, closedAt: FieldValue.serverTimestamp() });
+    if (!(await tx.get(ref)).exists) tx.create(ref, { periodKey: weekKey, winningAllianceId: winners[0]?.id || null, winningAllianceIds: winners.map(winner => winner.id), rows, closedAt: FieldValue.serverTimestamp() });
   });
 }
 async function attachWalletOwners(recipientType, payouts) {
@@ -308,7 +358,7 @@ async function settleDailyGamePlayerPool(dayKey) {
   if (!lock.acquired) return { periodKind: 'daily', periodKey: dayKey, status: lock.pending ? 'awaiting_receipt_or_snapshot' : 'already_processed' };
 
   try {
-    const allocation = allocateByScore(lock.playerPoolUnits, lock.board.rows, 'weight');
+    const allocation = allocateDailyPrize(lock.playerPoolUnits, lock.board.rows);
     const payouts = await attachWalletOwners('player', allocation.payouts);
     const plan = {
       currency: lock.currency,
@@ -494,7 +544,7 @@ async function settleWeeklyGameAlliancePool(weekKey) {
 
   try {
     // Frozen winning alliance, split only between members with positive individual contribution.
-    const allocation = allocateByScore(lock.balanceUnits, lock.board.rows, 'weight');
+    const allocation = allocateWeeklyPrize(lock.balanceUnits, lock.board);
     const payouts = await attachWalletOwners('player', allocation.payouts);
     const plan = {
       currency: lock.currency,
@@ -578,4 +628,4 @@ async function settleWeeklyGameAlliancePool(weekKey) {
 
 return { captureDay, captureWeek, settleDailyGamePlayerPool, settleWeeklyGameAlliancePool };
 }
-module.exports = { createGameAdPools, dailyRankRows, allocateByScore, bakuDayKey, addDays, weekKeyForDay, weekDayKeys };
+module.exports = { createGameAdPools, dailyRankRows, allocateByScore, allocateDailyPrize, allocateWeeklyPrize, bakuDayKey, addDays, weekKeyForDay, weekDayKeys };

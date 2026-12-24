@@ -121,7 +121,7 @@ function burn(p,now) {
   resolve(p,now,false);
   p.changed=[...new Set([...removed,...p.changed])];
 }
-function useCard(p,other,id,choice,now) {
+function applyCard(p,other,id,choice,now) {
   if(!p.deck.includes(id)||p.bars[id]<energy[id]*2) return false;
   let effect=id;
   if(id==='joker') {
@@ -170,7 +170,7 @@ function useCard(p,other,id,choice,now) {
 function act(p,other,body,now) {
   if(body.seq!==p.seq+1||now-p.last<180) return false;
   const ok=body.op==='move'?body.rev===p.rev&&move(p,body.a,body.b,now):
-    body.op==='use'&&useCard(p,other,body.card,body.choice,now);
+    body.op==='use'&&applyCard(p,other,body.card,body.choice,now);
   if(ok) {p.seq++;p.last=now;}
   return ok;
 }

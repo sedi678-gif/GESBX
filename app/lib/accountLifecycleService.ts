@@ -96,7 +96,9 @@ export async function deleteOwnAccount(userId: string, password: string): Promis
   if (!current.email || !current.providerData.some(p => p.providerId === 'password')) throw new Error('Hesabı silmək üçün e-poçt və şifrə ilə daxil olun.');
   await reauthenticateWithCredential(current, EmailAuthProvider.credential(current.email, password));
   await current.getIdToken(true);
-  await callSecureApi<{ action: string }, { deleted: boolean }>('/api/account-lifecycle', 'accountLifecycle', { action: 'delete' });
+  const result = await callSecureApi<{ action: string }, { deleted: boolean; reviewPending?: boolean }>('/api/account-lifecycle', 'accountLifecycle', { action: 'delete' });
+  if (result.reviewPending) throw new Error('Sorğun adminə göndərildi. Balans yoxlanana qədər hesabın və pulun qorunacaq.');
+  if (!result.deleted) throw new Error('Hesab hələ silinməyib.');
   await signOut(auth).catch(() => undefined);
   try { localStorage.removeItem('explore-v1:' + userId); } catch { /* storage restricted */ }
   clearLocalAccountSession(userId);

@@ -1,4 +1,5 @@
 const { live } = require('./postExpiry');
+const { creatorTierAt } = require('../functions/src/creatorTier');
 const { readView, countOnce } = require('./viewIdentity');
 const {
   ApiError,
@@ -88,7 +89,7 @@ module.exports = async function reelRewardsHandler(req, res) {
         if (!postSnap.exists) throw new ApiError(404, 'VIDEO_NOT_FOUND');
         const post = postSnap.data() || {};
         if (String(post.userId) === String(payload.userId)) throw new ApiError(409, 'SELF_VIEW_NOT_REWARDED');
-        if (!live(post, now)) throw new ApiError(409, 'VIDEO_NOT_ELIGIBLE');
+        if (!live(post, now) || post.moderationStatus !== 'approved') throw new ApiError(409, 'VIDEO_NOT_ELIGIBLE');
         const duration = Number(post.durationSeconds ?? post.videoDurationSeconds);
         if (post.mediaType !== 'video' || !Number.isFinite(duration) || duration < 5 || duration > 3600) {
           throw new ApiError(409, 'VIDEO_NOT_ELIGIBLE');
@@ -168,6 +169,15 @@ module.exports = async function reelRewardsHandler(req, res) {
       const postId = String(session.videoId);
       const ownerId = String(videoSnap.data().userId || '');
       if (!USER_ID.test(ownerId) || !live(videoSnap.data(), now)) throw new ApiError(409, 'VIDEO_NOT_ELIGIBLE');
+      const [creatorPlayer, creatorUser] = await Promise.all([
+        tx.get(db.doc('players/' + ownerId)), tx.get(db.doc('users/' + ownerId)),
+      ]);
+      const creator = creatorPlayer.data() || {};
+      const creatorProfile = creatorUser.data() || {};
+      const creatorTier = creatorPlayer.exists && creatorUser.exists && creator.firebaseUid &&
+        creator.firebaseUid === creatorProfile.firebaseUid && creator.identityVerifiedAt &&
+        !creator.frozen && !creator.banned && !creatorProfile.frozen && !creatorProfile.banned
+        ? creatorTierAt(creator, now) : null;
       const state = await readView(tx, db, identity.uid, viewerId, postId, now);
       const sharedRewardRef = state.rewardRef;
       const daily = dailySnap.exists ? dailySnap.data() || {} : {};
@@ -186,8 +196,8 @@ module.exports = async function reelRewardsHandler(req, res) {
       const elapsed = (now - Number(session.startedAt)) / 1000;
       const videoSeconds = Number(session.durationSeconds);
       const played = Number(payload.playedSeconds);
-      const required = Math.min(videoSeconds, Math.max(5, videoSeconds * 0.7));
-      const heartbeats = Math.max(1, Math.floor(required / 8));
+      const required = videoSeconds * 0.7;
+      const heartbeats = Math.floor(required / 8);
       if (elapsed > Math.max(180, videoSeconds * 4)) throw new ApiError(408, 'SESSION_EXPIRED');
       if (elapsed + 1 < required || played < required || played > elapsed + 3
           || (Number(session.heartbeatCount) || 0) < heartbeats) {
@@ -196,7 +206,7 @@ module.exports = async function reelRewardsHandler(req, res) {
         tx.update(sessionRef, { status: 'completed', completedAt: now, updatedAt: FieldValue.serverTimestamp() });
         tx.create(completionRef, { authUid: identity.uid, playerId: String(payload.userId),
           videoId: session.videoId, ownerId: String(videoSnap.data().userId),
-          dateKey: date, xp: 0, analyticsOnly: true, completedAt: now,
+          dateKey: date, xp: 0, analyticsOnly: true, creatorTier, completedAt: now,
           playedSeconds: watched, durationSeconds: videoSeconds, createdAt: FieldValue.serverTimestamp() });
         return { xp: 0, dailyXp: Number(daily.earnedXp) || 0, watchQualified: false };
       }
@@ -208,7 +218,7 @@ module.exports = async function reelRewardsHandler(req, res) {
         tx.update(sessionRef, { status: 'completed', completedAt: now, updatedAt: FieldValue.serverTimestamp() });
         tx.create(completionRef, {
           authUid: identity.uid, playerId: viewerId, videoId: postId, ownerId,
-          dateKey: date, xp: 0, creatorVerified: true, completedAt: now,
+          dateKey: date, xp: 0, creatorVerified: true, creatorTier, completedAt: now,
           playedSeconds: Math.min(played, videoSeconds), durationSeconds: videoSeconds,
           createdAt: FieldValue.serverTimestamp(),
         });
@@ -230,7 +240,7 @@ module.exports = async function reelRewardsHandler(req, res) {
       tx.update(sessionRef, { status: 'completed', completedAt: now, updatedAt: FieldValue.serverTimestamp() });
       tx.create(completionRef, {
         authUid: identity.uid, playerId: String(payload.userId), videoId: session.videoId,
-        dateKey: date, xp: award, viewNumber, creatorVerified: true,
+        dateKey: date, xp: award, viewNumber, creatorVerified: true, creatorTier,
         ownerId: String(videoSnap.data().userId), completedAt: now,
         playedSeconds: Math.min(played, videoSeconds), durationSeconds: videoSeconds,
         createdAt: FieldValue.serverTimestamp(),

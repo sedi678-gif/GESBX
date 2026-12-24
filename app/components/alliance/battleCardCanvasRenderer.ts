@@ -71,40 +71,7 @@ function drawZombi(ctx: CanvasRenderingContext2D) {
   ctx.stroke();
 }
 
-function drawBarbar(ctx: CanvasRenderingContext2D) {
-  const cx = CARD_W / 2;
-  const cy = 150;
-  // Zireh
-  ctx.fillStyle = '#92400e';
-  ctx.fillRect(cx - 24, cy - 5, 48, 58);
-  ctx.fillStyle = '#78350f';
-  ctx.fillRect(cx - 20, cy, 40, 8);
-  ctx.fillRect(cx - 20, cy + 18, 40, 8);
-  // Baş + saç
-  ctx.fillStyle = '#fde68a';
-  ctx.beginPath();
-  ctx.arc(cx, cy - 24, 20, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.fillStyle = '#451a03';
-  ctx.beginPath();
-  ctx.moveTo(cx - 22, cy - 28);
-  ctx.lineTo(cx + 22, cy - 28);
-  ctx.lineTo(cx + 18, cy - 42);
-  ctx.lineTo(cx - 18, cy - 42);
-  ctx.closePath();
-  ctx.fill();
-  // Qılınc
-  ctx.strokeStyle = '#cbd5e1';
-  ctx.lineWidth = 4;
-  ctx.beginPath();
-  ctx.moveTo(cx + 28, cy - 20);
-  ctx.lineTo(cx + 58, cy + 45);
-  ctx.stroke();
-  ctx.fillStyle = '#64748b';
-  ctx.fillRect(cx + 52, cy + 38, 16, 10);
-  ctx.fillStyle = '#f59e0b';
-  ctx.fillRect(cx + 24, cy - 24, 8, 12);
-}
+
 
 function drawSadikIt(ctx: CanvasRenderingContext2D) {
   const cx = CARD_W / 2;
@@ -154,42 +121,7 @@ function drawSadikIt(ctx: CanvasRenderingContext2D) {
   ctx.fillRect(cx + 10, cy + 32, 8, 14);
 }
 
-function drawJoker(ctx: CanvasRenderingContext2D) {
-  const cx = CARD_W / 2;
-  const cy = 148;
-  // Şapka
-  ctx.fillStyle = '#6d28d9';
-  ctx.beginPath();
-  ctx.moveTo(cx - 32, cy + 8);
-  ctx.lineTo(cx, cy - 42);
-  ctx.lineTo(cx + 32, cy + 8);
-  ctx.closePath();
-  ctx.fill();
-  ctx.fillStyle = '#fbbf24';
-  ctx.beginPath();
-  ctx.arc(cx, cy - 38, 8, 0, Math.PI * 2);
-  ctx.fill();
-  // Üz
-  ctx.fillStyle = '#fde68a';
-  ctx.beginPath();
-  ctx.arc(cx, cy + 2, 18, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.fillStyle = '#451a03';
-  ctx.beginPath();
-  ctx.arc(cx - 7, cy - 2, 3, 0, Math.PI * 2);
-  ctx.arc(cx + 7, cy - 2, 3, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.strokeStyle = '#451a03';
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.arc(cx, cy + 8, 9, 0.15 * Math.PI, 0.85 * Math.PI);
-  ctx.stroke();
-  // J simvolu
-  ctx.font = 'bold 28px Georgia, serif';
-  ctx.fillStyle = '#ef4444';
-  ctx.textAlign = 'center';
-  ctx.fillText('J', cx, cy + 52);
-}
+
 
 function drawYarasa(ctx: CanvasRenderingContext2D) {
   const cx = CARD_W / 2;

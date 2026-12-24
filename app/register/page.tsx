@@ -51,7 +51,8 @@ export default function RegisterPage() {
           'Firebase hesab yaratma sorğusu 15 saniyədə cavab vermədi. Firebase Authentication və internet bağlantısını yoxlayın.'
         );
         user = userCredential.user;
-      } catch (createError: any) {
+      } catch (caught) {
+      const createError = caught instanceof Error ? caught as Error & { code?: string } : new Error(String(caught)) as Error & { code?: string };
         // A previous attempt may have created the account before the
         // verification/navigation step completed. Resume that account.
         if (createError?.code !== 'auth/email-already-in-use') throw createError;
@@ -80,7 +81,8 @@ export default function RegisterPage() {
         setSuccessMsg('E-poçt artıq təsdiqlənib. Profilinizi tamamlaya bilərsiniz.');
       }
       router.replace('/onboarding');
-    } catch (err: any) {
+    } catch (caught) {
+      const err = caught instanceof Error ? caught as Error & { code?: string } : new Error(String(caught)) as Error & { code?: string };
       console.error('Qeydiyyat xətası:', err);
       if (err.code === 'auth/weak-password') {
         setError(t.auth.errors.weakPassword);

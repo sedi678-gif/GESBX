@@ -57,7 +57,8 @@ export default function LoginPage() {
 
       router.push('/explore');
 
-    } catch (err: any) {
+    } catch (caught) {
+      const err = caught instanceof Error ? caught as Error & { code?: string } : new Error(String(caught)) as Error & { code?: string };
       console.error('Giriş xətası:', err);
       if (err.code === 'auth/invalid-credential' || err.code === 'auth/user-not-found' || err.code === 'auth/wrong-password') {
         setError(t.auth.errors.badCreds);

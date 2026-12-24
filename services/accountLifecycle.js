@@ -45,22 +45,30 @@ async function deleteAccount(db, uid, profile) {
   const playerRef = db.doc(`players/${userId}`);
   const walletRef = db.doc(`user_wallets/${userId}`);
   const jobRef = db.doc(`account_deletion_jobs/${uid}`);
-  await db.runTransaction(async tx => {
-    const [current, player, wallet, usdPending, aznPending] = await Promise.all([
+  const reviewRef = db.doc(`support_requests/account_delete_${uid}`);
+  const remainderRef = db.doc(`ad_wallet_remainders/${userId}`);
+  const pending = await db.runTransaction(async tx => {
+    const [current, player, wallet, usdPending, aznPending, remainder, review] = await Promise.all([
       tx.get(profile.ref), tx.get(playerRef), tx.get(walletRef),
       tx.get(db.collection('paypal_withdrawals').where('playerId', '==', userId)),
       tx.get(db.collection('withdrawal_requests').where('playerId', '==', userId)),
+      tx.get(remainderRef), tx.get(reviewRef),
     ]);
     if (!current.exists || current.data()?.firebaseUid !== uid) throw new ApiError(403, 'ACCOUNT_RESTRICTED');
     const state = player.data() || {};
     if (state.allianceId) throw new ApiError(409, 'LEAVE_ALLIANCE_FIRST');
-    if (Number(state.manat || 0) > 0 || Number(state.coins || 0) > 0 || Number(wallet.data()?.balance || 0) > 0 || usdPending.docs.some(d => ['PENDING', 'PROCESSING'].includes(d.data().status)) || aznPending.docs.some(d => !['rejected', 'completed', 'failed', 'cancelled', 'paid'].includes(d.data().status))) {
-      throw new ApiError(409, 'ACCOUNT_FUNDS_PENDING');
+    if (Number(state.manat || 0) > 0 || Number(state.coins || 0) > 0 || Number(wallet.data()?.balance || 0) > 0 || Number(remainder.data()?.units || 0) > 0 || usdPending.docs.some(d => ['PENDING', 'PROCESSING'].includes(d.data().status)) || aznPending.docs.some(d => !['rejected', 'completed', 'failed', 'cancelled', 'paid'].includes(d.data().status))) {
+      if (!review.exists) tx.create(reviewRef, { userId, subject: 'Hesab silinməsi: balansın yoxlanması',
+        message: 'İstifadəçi hesabın silinməsini istəyir. Qalan balans və çıxarışlar admin tərəfindən yoxlanmalıdır.',
+        status: 'open', createdAt: Date.now() });
+      return true;
     }
     tx.set(jobRef, { userId, status: 'cleanup', updatedAt: Date.now() }, { merge: true });
     tx.set(profile.ref, { frozen: true, frozenBy: 'self', deletionPending: true, updatedAt: Date.now() }, { merge: true });
     if (player.exists) tx.set(playerRef, { frozen: true, updatedAt: Date.now() }, { merge: true });
+    return false;
   });
+  if (pending) return { deleted: false, reviewPending: true };
   const chats = await db.collection('private_chats').where('participants', 'array-contains', userId).get();
   // R2 and legacy media are removed before deleting the source post, allowing retry.
   const posts = await db.collection('posts').where('userId', '==', userId).get();

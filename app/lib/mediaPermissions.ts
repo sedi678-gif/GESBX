@@ -60,7 +60,7 @@ export async function primeCallMedia(wantVideo: boolean): Promise<{
         video: { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 720 } },
       });
       return { stream, audio: true, video: true };
-    } catch (first) {
+    } catch  {
       try {
         const stream = await tryGum({ audio, video: true });
         return { stream, audio: true, video: true };

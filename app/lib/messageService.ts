@@ -11,7 +11,7 @@ import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
 import { apiBaseUrl, db, storage } from '@/firebase';
 import { ensureFirebaseAuth, blobToDataUrl, compressImage } from './firebaseAuth';
 import type { AppUserProfile } from './socialTypes';
-import { subscribeAppSocketStatus } from './appSocketHub';
+
 
 export type MessageType = 'text' | 'audio' | 'call' | 'image' | 'video' | 'file' | 'location';
 
@@ -63,7 +63,7 @@ const DEFAULT_AVATAR =
 const INLINE_LIMIT = 650_000;
 /** Kiçik səs mesajları üçün Storage əvəzinə inline saxlama */
 const VOICE_INLINE_PREFER = 350_000;
-export async function privateMessagesRequest<T = any>(
+export async function privateMessagesRequest<T = unknown>(
   action: string,
   profileId: string,
   method: 'GET' | 'POST' = 'GET',

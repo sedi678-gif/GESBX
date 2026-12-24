@@ -34,12 +34,12 @@ function parseServiceAccountJson(raw) {
     try {
       const repaired = cleaned.replace(/\n/g, '\\n');
       return JSON.parse(repaired);
-    } catch (e2) {
+    } catch  {
       // Iki defa escape edilmek \\n simvollarini duzeltirik.
       try {
         const repaired2 = cleaned.replace(/\\n/g, '\\n');
         return JSON.parse(repaired2);
-      } catch (e3) {
+      } catch  {
         throw e1;
       }
     }

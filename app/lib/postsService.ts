@@ -1,24 +1,8 @@
-import {
-  collection,
-  doc,
-  onSnapshot,
-  query,
-  where,
-  orderBy,
-  limit,
-  updateDoc,
-  deleteDoc,
-  getDoc,
-  getDocs,
-  increment,
-  runTransaction,
-  setDoc,
-  Unsubscribe,
-} from 'firebase/firestore';
+import { collection, doc, onSnapshot, query, where, orderBy, limit, updateDoc, deleteDoc, getDoc, getDocs, setDoc, Unsubscribe } from 'firebase/firestore';
 import { apiBaseUrl, db } from '@/firebase';
 import { ensureFirebaseAuth, requireFirebaseAuth, compressImageSafe, withTimeout } from './firebaseAuth';
 import { SocialPost, UserFeedItem, AppUserProfile, PostComment } from './socialTypes';
-import { isDiscoverBoostActive, listenDiscoverBoostMap, type DiscoverBoost } from '@/app/lib/discoverBoost';
+import { listenDiscoverBoostMap, type DiscoverBoost } from '@/app/lib/discoverBoost';
 import { callSecureApi, getFirebaseInstallationId } from './secureFunctions';
 import { getUserProfile } from './socialService';
 import { sendPushNotification } from './pushNotifications';

@@ -1,26 +1,4 @@
-import {
-
-  collection,
-
-  doc,
-
-  setDoc,
-
-  onSnapshot,
-
-  updateDoc,
-
-  arrayUnion,
-
-  query,
-
-  where,
-
-  Unsubscribe,
-
-  QuerySnapshot,
-
-} from 'firebase/firestore';
+import { doc, setDoc, onSnapshot, updateDoc, arrayUnion, Unsubscribe } from 'firebase/firestore';
 
 import { db } from '@/firebase';
 

@@ -1,5 +1,6 @@
 "use client";
 
+import { useVideoViewReward } from "@/app/lib/useVideoViewReward";
 import React, { useEffect, useRef, useState } from 'react';
 import { privateMessagesRequest } from '@/app/lib/messageService';
 import { useAppConfirm } from '@/context/AppConfirmContext';
@@ -187,11 +188,13 @@ export default function OtherUserProfile({ targetUserId, myId, linkedPostId, ope
   }, [loading, profilePrivate, profile, showActivity, linkedPostId, posts, openComments]);
 
   const visiblePostId = selectedPost?.id;
+  const visiblePostType = selectedPost?.mediaType;
+  const trackVideo = useVideoViewReward(myId, !profilePrivate && showActivity && visiblePostType === 'video' ? visiblePostId : undefined, targetUserId);
   useEffect(() => {
     if (!visiblePostId || !/^\d+$/.test(myId) || myId === targetUserId || profilePrivate || !showActivity) return;
-    void recordPostView(visiblePostId, myId, targetUserId).catch(error =>
+    void recordPostView(visiblePostId, myId, targetUserId, visiblePostType === "image").catch(error =>
       console.warn('[Profile] view event failed:', error));
-  }, [visiblePostId, myId, targetUserId, profilePrivate, showActivity]);
+  }, [visiblePostId, visiblePostType, myId, targetUserId, profilePrivate, showActivity]);
 
   useEffect(() => {
     if (selectedPost && !posts.some(post => post.id === selectedPost.id)) {
@@ -437,7 +440,7 @@ export default function OtherUserProfile({ targetUserId, myId, linkedPostId, ope
             </div>
             <div style={{ width: '100%', maxHeight: '58dvh', marginTop: 10, background: '#000', borderRadius: 12, overflow: 'hidden', display: 'grid', placeItems: 'center' }}>
               {selectedPost.mediaType === 'video'
-                ? <video src={selectedPost.mediaUrl} poster={selectedPost.thumbnailUrl} controls autoPlay playsInline style={{ width: '100%', maxHeight: '58dvh', objectFit: 'contain' }} />
+                ? <video key={selectedPost.id} onTimeUpdate={event => trackVideo(event.currentTarget)} src={selectedPost.mediaUrl} poster={selectedPost.thumbnailUrl} controls autoPlay playsInline style={{ width: '100%', maxHeight: '58dvh', objectFit: 'contain' }} />
                 : <img src={selectedPost.mediaUrl} alt={selectedPost.title} style={{ width: '100%', maxHeight: '58dvh', objectFit: 'contain' }} />}
             </div>
             <button type="button" className={styles.primaryBtn} onClick={() => setShowPostComments(true)} style={{ marginTop: 12 }}>
