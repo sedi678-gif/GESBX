@@ -64,7 +64,7 @@ export default function AllianceMapSidebar({ onOpenAllianceLocation }: AllianceM
               </div>
               <div className={styles.allianceHubNameColumn}>
                 <div className={styles.allianceMapSidebarTitleRow}>
-                  <h1 className={styles.allianceMapSidebarTitle}><span className={styles.allianceHubFieldLabel}>İttifaq adı - </span>{hubVisuals.allianceName}</h1>
+                  <h1 className={styles.allianceMapSidebarTitle}><span className={styles.allianceHubFieldLabel}>İttifaq adı</span><span className={styles.allianceHubFieldValue}>{hubVisuals.allianceName}</span></h1>
                   <button
                     type="button"
                     className={styles.allianceRenameBtn}
@@ -83,7 +83,7 @@ export default function AllianceMapSidebar({ onOpenAllianceLocation }: AllianceM
                   aria-label={`${activeAlliance.region} lokasiyasını xəritədə aç`}
                   style={{ display: 'block', marginTop: 0, padding: 0, border: 0, background: 'transparent', textAlign: 'left', cursor: 'pointer', font: 'inherit', color: 'inherit' }}
                 >
-                  <span className={styles.allianceHubFieldLabel}>Şəhər - </span>{activeAlliance.region}
+                  <span className={styles.allianceHubFieldLabel}>Şəhər</span><span className={styles.allianceHubFieldValue}>{activeAlliance.region}</span>
                 </button>
               </div>
             </div>
