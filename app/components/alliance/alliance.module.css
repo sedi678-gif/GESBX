@@ -9418,3 +9418,19 @@
 .worldCastleHub .epChatTitleGroup strong {
   font-size: 14px !important;
 }
+
+/* Align the collapsed alliance chat icon and title on one compact row. */
+.worldCastleHub .allianceChatStayCollapsed .allianceChatPreviewHead {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 6px !important;
+  font-size: 11px !important;
+  line-height: 1 !important;
+  letter-spacing: 0 !important;
+}
+.worldCastleHub .allianceChatStayCollapsed .allianceChatPreviewIcon {
+  width: 18px !important;
+  height: 18px !important;
+  flex: 0 0 18px !important;
+}
