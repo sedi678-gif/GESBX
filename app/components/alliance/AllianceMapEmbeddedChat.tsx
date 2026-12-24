@@ -70,10 +70,9 @@ export default function AllianceMapEmbeddedChat({
             </>
           ) : (
             <>
-              <span className={styles.epChatTitleIcon} aria-hidden="true">✦</span>
+              <span className={styles.epChatTitleIcon} aria-hidden="true">🛡️</span>
               <div>
                 <strong>QLOBAL SÖHBƏT</strong>
-                <span className={styles.epChatSubtitle}>Bütün oyunçular üçün açıq söhbət</span>
               </div>
             </>
           )}
@@ -81,7 +80,7 @@ export default function AllianceMapEmbeddedChat({
         {channel === 'alliance' ? (
           <span className={styles.epChatMembersOnly}>YALNIZ ÜZVLƏR</span>
         ) : (
-          <span className={styles.epChatGlobalTag}>HAMı ÜÇÜN</span>
+          <span className={styles.epChatGlobalTag}>Hamı üçün</span>
         )}
         {onCollapse ? (
           <button
@@ -124,12 +123,6 @@ export default function AllianceMapEmbeddedChat({
         </div>
       ) : (
         <>
-          {channel === 'global' ? (
-            <div className={styles.epChatPrivacyLine}>
-              <span className={styles.epChatGlobalDot} />
-              Qlobal söhbət bütün oyunçular üçün açıqdır
-            </div>
-          ) : null}
 
           <div ref={scrollRef} className={styles.epChatMessages}>
             {messages.length === 0 ? (
