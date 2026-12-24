@@ -211,7 +211,7 @@ export const sendChatMessage = async (
   text: string,
   currentUserName: string,
   channel: 'global' | 'alliance',
-  options?: { userId?: string; allianceId?: string }
+  options?: { userId?: string; allianceId?: string; avatarUrl?: string }
 ) => {
   if (!text.trim()) return;
   if (channel === 'alliance' && !options?.allianceId) {
@@ -222,6 +222,7 @@ export const sendChatMessage = async (
   const payload: Record<string, string | number> = {
     user: currentUserName,
     userId: options?.userId || 'anonim',
+    ...(options?.avatarUrl ? { avatarUrl: options.avatarUrl } : {}),
     text: text.trim(),
     time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
     createdAt: Date.now(),
