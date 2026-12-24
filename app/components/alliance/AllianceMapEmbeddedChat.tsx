@@ -107,7 +107,19 @@ export default function AllianceMapEmbeddedChat({
             </>
           ) : (
             <>
-              <span className={styles.epChatTitleIcon} aria-hidden="true">🛡️</span>
+              <span className={styles.epChatTitleIcon} aria-hidden="true">
+                <svg viewBox="0 0 24 24" role="img" focusable="false">
+                  <defs>
+                    <linearGradient id="globalShieldGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+                      <stop offset="0%" stopColor="#3b82f6" />
+                      <stop offset="52%" stopColor="#6366f1" />
+                      <stop offset="100%" stopColor="#9333ea" />
+                    </linearGradient>
+                  </defs>
+                  <path d="M12 2.5 20 5.5v5.7c0 5.1-3.4 8.5-8 10.3-4.6-1.8-8-5.2-8-10.3V5.5l8-3Z" fill="none" stroke="url(#globalShieldGradient)" strokeWidth="2" strokeLinejoin="round" />
+                  <path d="m8.5 12 2.2 2.2 4.8-5" fill="none" stroke="url(#globalShieldGradient)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+              </span>
               <div>
                 <strong>QLOBAL SÖHBƏT</strong>
               </div>
