@@ -151,7 +151,7 @@ export default function AllianceMapEmbeddedChat({
           className={channel === 'alliance' ? styles.epChatTabActive : styles.epChatTab}
           onClick={() => setChannel('alliance')}
         >
-          🛡️ İttifaq
+          <span className={styles.epChatTabIcon} aria-hidden="true">🛡️</span><span>İttifaq</span>
         </button>
         <button
           type="button"
@@ -160,7 +160,7 @@ export default function AllianceMapEmbeddedChat({
           className={channel === 'global' ? styles.epChatTabActive : styles.epChatTab}
           onClick={() => setChannel('global')}
         >
-          🌍 Qlobal
+          <span className={styles.epChatTabIcon} aria-hidden="true">🌍</span><span>Qlobal</span>
         </button>
       </div>
 
