@@ -9650,3 +9650,9 @@
 .worldCastleHub .mapRoundBtnActive {
   color: #ffffff !important;
 }
+
+
+/* Raise the city label/value slightly without shifting the alliance name. */
+.worldCastleHub .allianceHubNameColumn .allianceMapSidebarMeta {
+  transform: translateY(-3px) !important;
+}
