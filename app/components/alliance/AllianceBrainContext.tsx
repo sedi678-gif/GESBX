@@ -640,13 +640,14 @@ export function AllianceBrainProvider({ userId, userName, firebaseUid = null, en
       await sendChatMessage(text, userName, channel, {
         userId,
         allianceId: activeAlliance?.id,
+        avatarUrl: myProfile?.avatarUrl,
       });
       if (channel === 'alliance' && activeAlliance?.id) {
         void incrementQuestProgress(activeAlliance.id, 'chat', 1);
       }
       emitAllianceHubEvent('chat_message', { userId, channel });
     },
-    [userId, userName, activeAlliance?.id]
+    [userId, userName, activeAlliance?.id, myProfile?.avatarUrl]
   );
 
   const handleRenameAlliance = useCallback(
