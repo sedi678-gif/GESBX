@@ -81,7 +81,7 @@ export default function AllianceMapSidebar({ onOpenAllianceLocation }: AllianceM
                   onClick={() => onOpenAllianceLocation(activeAlliance.id)}
                   title={`${activeAlliance.region} — xəritədə ittifaq qalasını göstər`}
                   aria-label={`${activeAlliance.region} lokasiyasını xəritədə aç`}
-                  style={{ display: 'block', marginTop: 2, padding: 0, border: 0, background: 'transparent', textAlign: 'left', cursor: 'pointer', font: 'inherit', color: 'inherit' }}
+                  style={{ display: 'block', marginTop: 0, padding: 0, border: 0, background: 'transparent', textAlign: 'left', cursor: 'pointer', font: 'inherit', color: 'inherit' }}
                 >
                   <span className={styles.allianceHubFieldLabel}>Şəhər - </span>{activeAlliance.region}
                 </button>
