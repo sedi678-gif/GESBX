@@ -9405,3 +9405,9 @@
 .worldCastleHub .mapRoundBtnLabel {
   font-size: 11px !important;
 }
+
+/* Alliance emblem-side stats: set both labels and values to 11px; keep layout unchanged. */
+.worldCastleHub .allianceHubStats b,
+.worldCastleHub .allianceHubStats strong {
+  font-size: 11px !important;
+}
