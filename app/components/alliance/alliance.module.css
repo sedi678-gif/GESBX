@@ -7140,9 +7140,7 @@
 .epChatMessages {
   padding: 14px 13px 16px !important;
   gap: 9px !important;
-  background:
-    radial-gradient(ellipse 90% 55% at 50% 0%, rgba(79, 70, 229, .12), transparent 70%),
-    linear-gradient(180deg, rgba(7, 15, 32, .98), rgba(10, 24, 43, .98)) !important;
+  background: rgba(10, 24, 43, .98) !important;
 }
 
 .epChatEmpty {
