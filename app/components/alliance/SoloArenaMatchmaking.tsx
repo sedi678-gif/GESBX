@@ -244,9 +244,7 @@ export default function SoloArenaMatchmaking() {
             <div className={styles.xpGamesPanel}>
               <div className={styles.xpGamesHeader}>
                 <div>
-                  <span className={styles.xpGamesEyebrow}>GESBIX ARCADE</span>
-                  <h2>Gesbix XP oyunları</h2>
-                  <p>Oynamaq istədiyin bölməni seç.</p>
+                  <h2>XP oyunları</h2>
                 </div>
                 <button type="button" className={styles.xpGamesClose} onClick={() => setGamePickerOpen(false)} aria-label="Bağla">×</button>
               </div>
@@ -291,7 +289,7 @@ export default function SoloArenaMatchmaking() {
                   </span>
                 </button>
               </div>
-              <div className={styles.xpGamesFooter}>İki fərqli oyun dünyası · Bir Gesbix təcrübəsi</div>
+              <div className={styles.xpGamesFooter}>İki fərqli oyun dünyası</div>
             </div>
           </div>
         ) : null}
