@@ -85,7 +85,13 @@ const moderateUploadedPost = onObjectFinalized({ retry: true, timeoutSeconds: 54
     });
   }
   if (!post.mediaUrl) throw new Error(`Post ${postId} upload URL is not ready for approval yet.`);
-  await postRef.update({ moderationStatus: 'approved', moderationProvider: verdict.provider, moderatedAt: Date.now() });
+  await db.runTransaction(async tx => {
+    const latest = await tx.get(postRef);
+    if (latest.data()?.moderationStatus !== 'pending') return;
+    const now = Date.now();
+    tx.update(postRef, { moderationStatus: 'approved', moderationProvider: verdict.provider,
+      moderatedAt: now, createdAt: now, expiresAt: now + 86400000 });
+  });
   await hideIfReportThresholdReached(postRef);
 });
 

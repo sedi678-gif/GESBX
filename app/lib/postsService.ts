@@ -13,7 +13,6 @@ import {
   increment,
   runTransaction,
   setDoc,
-  writeBatch,
   Unsubscribe,
 } from 'firebase/firestore';
 import { apiBaseUrl, db } from '@/firebase';
@@ -50,18 +49,9 @@ function isExpired(raw: Record<string, unknown>, now = Date.now()): boolean {
   return !Number.isFinite(expiresAt) || expiresAt <= now;
 }
 
-function scheduleExpiredPostDelete(postId: string) {
-  void clearPostMedia(postId)
-    .then(() => deleteDoc(doc(db, 'posts', postId)))
-    .catch((error) => { console.warn('Expired post cleanup failed', error); });
-}
-
-async function clearPostMedia(postId: string): Promise<void> {
-  const media = await getDocs(collection(db, 'posts', postId, 'media'));
-  if (media.empty) return;
-  const batch = writeBatch(db);
-  media.docs.forEach((chunk) => batch.delete(chunk.ref));
-  await batch.commit();
+function scheduleExpiry(posts: SocialPost[], refresh: () => void) {
+  const next = posts.reduce((min, post) => Math.min(min, post.expiresAt), Infinity);
+  if (Number.isFinite(next)) return setTimeout(refresh, Math.max(0, Math.min(2147000000, next - Date.now())));
 }
 
 function mapPostDoc(
@@ -73,7 +63,6 @@ function mapPostDoc(
   const ownerReviewStatus = includePending && (moderationStatus === 'pending' || moderationStatus === 'rejected');
   if (moderationStatus !== 'approved' && !ownerReviewStatus) return null;
   if (isExpired(raw)) {
-    scheduleExpiredPostDelete(id);
     return null;
   }
 
@@ -469,9 +458,13 @@ export function listenExploreFeed(
   let ordinary: SocialPost[] = [];
   let featured: UserFeedItem[] = [];
   let ready = false;
+  let expiryTimer: ReturnType<typeof setTimeout> | undefined;
   let featuredReady = false;
   const emit = () => {
     if (!ready || !featuredReady) return;
+    clearTimeout(expiryTimer);
+    ordinary = ordinary.filter(post => post.expiresAt > Date.now());
+    expiryTimer = scheduleExpiry(ordinary, emit);
     // Paid videos are merged independently of the ordinary feed's 20-post limit.
     const ids = new Set(featured.flatMap(item => item.mediaList.map(media => media.id)));
     callback([...featured, ...postsToFeed(ordinary.filter(post => !ids.has(post.id) && post.expiresAt > Date.now()))]);
@@ -489,7 +482,7 @@ export function listenExploreFeed(
     onError?.('Paylaşımlar yüklənmədi. İnternet bağlantısını yoxlayın.');
   });
   const unsubscribeBoosts = listenFeaturedExploreFeed(next => { featured = next; featuredReady = true; emit(); }, blockedUserIds, message => { featuredReady = true; emit(); onError?.(message); });
-  return () => { unsubscribePosts(); unsubscribeBoosts(); };
+  return () => { clearTimeout(expiryTimer); unsubscribePosts(); unsubscribeBoosts(); };
 }
 
 /** Active selected videos only. Legacy purchases without a target are honored
@@ -580,7 +573,11 @@ export function listenUserPosts(
   const pendingMediaUrls = new Map<string, string>();
   const pendingMediaLoads = new Set<string>();
 
+  let expiryTimer: ReturnType<typeof setTimeout> | undefined;
   const publish = () => {
+    clearTimeout(expiryTimer);
+    latestPosts = latestPosts.filter(post => post.expiresAt > Date.now());
+    expiryTimer = scheduleExpiry(latestPosts, publish);
     callback(latestPosts
       .map((post) => post.moderationStatus !== 'approved'
         ? { ...post, mediaUrl: pendingMediaUrls.get(post.id) || '' }
@@ -671,12 +668,14 @@ export function listenUserPosts(
         : code
           ? `Paylaşımlar yüklənmədi (${code}).`
           : 'Paylaşımlar yüklənmədi. İnternet bağlantısını yoxlayıb yenidən cəhd edin.');
-      callback([]);
+      latestPosts = [];
+      publish();
     }
   );
 
   return () => {
     active = false;
+    clearTimeout(expiryTimer);
     unsubscribe();
     pendingMediaUrls.forEach((url) => URL.revokeObjectURL(url));
     pendingMediaUrls.clear();

@@ -79,6 +79,7 @@ function hashtagsFromTitle(title: string): string[] {
 }
 
 function mapCandidate(id: string, raw: Record<string, unknown>): ForYouVideoCandidate | null {
+  if (!(Number(raw.expiresAt) > Date.now())) return null;
   if (raw.mediaType && raw.mediaType !== 'video') return null;
   const mediaUrl = String(raw.mediaUrl || '');
   const createdAt = Number(raw.createdAt);

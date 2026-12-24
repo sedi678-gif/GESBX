@@ -1,3 +1,4 @@
+const { live } = require('./postExpiry');
 'use strict';
 
 const {readView, countOnce} = require('./viewIdentity');
@@ -92,7 +93,7 @@ async function recordPostView(req, res, payload) {
       throw new ApiError(403, 'PROFILE_UNAVAILABLE');
     }
     const postOwnerId = String(post.userId || '');
-    if (Number(post.expiresAt) <= now || !USER_ID.test(postOwnerId) || postOwnerId === userId
+    if (!live(post, now) || !USER_ID.test(postOwnerId) || postOwnerId === userId
       || (payload.ownerId && String(payload.ownerId) !== postOwnerId)
       || post.moderationStatus !== 'approved'
       || !['image', 'video'].includes(post.mediaType)) {

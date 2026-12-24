@@ -3338,7 +3338,8 @@ service cloud.firestore {
         && request.resource.data.commentsCount == 0
         && request.resource.data.giftCount == 0
         && request.resource.data.createdAt is int
-        && request.resource.data.expiresAt is int;
+        && request.resource.data.expiresAt is int
+        && request.resource.data.expiresAt == request.resource.data.createdAt + 86400000;
       allow update: if isSignedIn()
         && request.resource.data.userId == resource.data.userId
         && (
@@ -3412,19 +3413,8 @@ service cloud.firestore {
 
     match /post_likes/{likeId} {
       allow read: if true;
-      allow create: if isSignedIn()
-        && request.resource.data.userId is string
-        && ownsProfileId(request.resource.data.userId)
-        && request.resource.data.postId is string
-        && likeId == request.resource.data.postId + '_' + request.resource.data.userId
-        && exists(/databases/$(database)/documents/posts/$(request.resource.data.postId))
-        && request.resource.data.keys().hasOnly(['postId', 'userId', 'ownerId', 'createdAt'])
-        && request.resource.data.ownerId == get(/databases/$(database)/documents/posts/$(request.resource.data.postId)).data.userId
-        && request.resource.data.createdAt is int;
-      allow delete: if isSignedIn()
-        && resource.data.userId is string
-        && ownsProfileId(resource.data.userId);
-      allow update: if false;
+      // Only the authenticated API can toggle a like on a live post.
+      allow write: if false;
     }
 
     match /post_views/{viewerAuthUid}/views/{viewId} {
@@ -3439,6 +3429,7 @@ service cloud.firestore {
         && ownsProfileId(request.resource.data.userId)
         && request.resource.data.postId is string
         && exists(/databases/$(database)/documents/posts/$(request.resource.data.postId))
+        && get(/databases/$(database)/documents/posts/$(request.resource.data.postId)).data.expiresAt > request.time.toMillis()
         && request.resource.data.text is string
         && request.resource.data.text.size() > 0
         && request.resource.data.text.size() <= 1000

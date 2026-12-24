@@ -1,3 +1,4 @@
+const { live } = require('../services/postExpiry');
 const {
   ApiError,
   applyCors,
@@ -48,12 +49,14 @@ function isValidChunk(chunk, index, chunkCount, ownerId, contentType) {
 }
 
 
-function redirectToR2(res, key, method) {
-  const signedUrl = presignGet(key, 3600, method);
+function redirectToR2(res, key, method, expiresAt) {
+  const ttl = Math.min(3600, Math.floor((expiresAt - Date.now()) / 1000));
+  if (!(ttl > 0)) return sendJson(res, 404, { error: 'MEDIA_NOT_FOUND' });
+  const signedUrl = presignGet(key, ttl, method);
   res.status(302);
   res.setHeader('Location', signedUrl);
-  res.setHeader('Cache-Control', 'public, max-age=60, stale-while-revalidate=300');
-  res.setHeader('Vercel-CDN-Cache-Control', 'public, s-maxage=60, stale-while-revalidate=300');
+  res.setHeader('Cache-Control', 'public, max-age=' + Math.min(60, ttl));
+  res.setHeader('Vercel-CDN-Cache-Control', 'public, s-maxage=' + Math.min(60, ttl));
   res.setHeader('X-Content-Type-Options', 'nosniff');
   return res.end();
 }
@@ -158,19 +161,19 @@ module.exports = async function postMediaHandler(req, res) {
       post = postSnap.data() || {};
       setApprovedPostCache(postId, post);
     }
-    if (post.moderationStatus !== 'approved') {
+    if (!live(post)) {
       approvedPostCache.delete(postId);
       return sendJson(res, 404, { error: 'MEDIA_NOT_FOUND' });
     }
     if (post.mediaStorage === 'r2') {
       const key = String(post.mediaPath || '');
       if (!key.startsWith(`posts/${post.userId}/${postId}/`)) return sendJson(res, 404, { error: 'MEDIA_NOT_FOUND' });
-      return redirectToR2(res, key, req.method);
+      return redirectToR2(res, key, req.method, post.expiresAt);
     }
     const migratedKey = await migrateLegacyMediaToR2(db, postId, post);
     post = { ...post, mediaStorage: 'r2', mediaPath: migratedKey };
     setApprovedPostCache(postId, post);
-    return redirectToR2(res, migratedKey, req.method);
+    return redirectToR2(res, migratedKey, req.method, post.expiresAt);
   } catch (error) {
     const status = error instanceof ApiError ? error.status : 500;
     const known = new Set(['AUTH_HEADERS_REQUIRED', 'AUTH_TOKEN_INVALID', 'RATE_LIMITED', 'R2_CONFIGURATION_MISSING', 'INVALID_POST_ID', 'POST_NOT_FOUND', 'POST_OWNER_FORBIDDEN', 'MEDIA_PATH_INVALID', 'MEDIA_INVALID']);

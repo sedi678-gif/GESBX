@@ -1,3 +1,4 @@
+const { live } = require('./postExpiry');
 const { getUserPreferences, notificationAllowed } = require('./settingsPolicy');
 const crypto = require('node:crypto');
 const {
@@ -175,17 +176,17 @@ module.exports = async function socialLikes(req, res) {
     }
 
     if (kind === 'likes-recount') {
-      // Bərpa: əvvəlki versiyalarda post_likes saxlanılırdı, amma
-      // users.likesReceived sayğacı artırılmırdı. Davamlı tarixçədən yenidən hesabla.
-      const likesCountSnap = await db.collection('post_likes')
-        .where('ownerId', '==', profileId)
-        .count()
-        .get();
-      const likesReceived = Math.max(0, Number(likesCountSnap.data().count) || 0);
-      await db.doc(`users/${profileId}`).set({
-        likesReceived,
-        likesReceivedUpdatedAt: Date.now(),
-      }, { merge: true });
+      // Repair missing historical totals once, without replacing an older,
+      // higher total or racing a live like/unlike transaction.
+      const likesReceived = await db.runTransaction(async tx => {
+        const user = await tx.get(profile.ref);
+        const existing = Math.max(0, Number(user.data()?.likesReceived) || 0);
+        if (user.data()?.likesHistoryChecked) return existing;
+        const history = await tx.get(db.collection('post_likes').where('ownerId', '==', profileId).count());
+        const total = Math.max(existing, history.data().count);
+        tx.update(profile.ref, { likesReceived: total, likesHistoryChecked: true, likesReceivedUpdatedAt: Date.now() });
+        return total;
+      });
       return sendJson(res, 200, { likesReceived });
     }
 
@@ -295,7 +296,7 @@ module.exports = async function socialLikes(req, res) {
       const commentRef = db.collection('post_comments').doc();
       const targetProfileId = await db.runTransaction(async (tx) => {
         const postSnap = await tx.get(postRef);
-        if (!postSnap.exists) throw new ApiError(404, 'POST_NOT_FOUND');
+        if (!live(postSnap.data())) throw new ApiError(404, 'POST_NOT_FOUND');
         let notificationTarget = String(postSnap.data()?.userId || '');
         if (parentRef) {
           const parentSnap = await tx.get(parentRef);
@@ -323,23 +324,25 @@ module.exports = async function socialLikes(req, res) {
         const postRef = db.doc(`posts/${targetId}`);
         const likeRef = db.doc(`post_likes/${targetId}_${profileId}`);
         const [postSnap, likeSnap] = await Promise.all([tx.get(postRef), tx.get(likeRef)]);
-        if (!postSnap.exists) throw new ApiError(404, 'POST_NOT_FOUND');
+        if (!live(postSnap.data())) throw new ApiError(404, 'POST_NOT_FOUND');
         const post = postSnap.data() || {};
         const likes = Math.max(0, Number(post.likes) || 0);
-        if (likeSnap.exists) {
-          // İkinci toxunuş mövcud post bəyənməsini ləğv edir.
-          tx.delete(likeRef);
-          const nextLikes = Math.max(0, likes - 1);
-          tx.update(postRef, { likes: nextLikes });
-          return { liked: false, likes: nextLikes, alreadyLiked: false };
-        }
-
         const ownerId = String(post.userId || '');
         if (!ownerId) throw new ApiError(400, 'POST_OWNER_MISSING');
         const ownerRef = db.doc(`users/${ownerId}`);
         const ownerSnap = await tx.get(ownerRef);
         const ownerLikes = Math.max(0, Number(ownerSnap.data()?.likesReceived) || 0);
+        if (likeSnap.exists) {
+          // İkinci toxunuş mövcud post bəyənməsini ləğv edir.
+          tx.delete(likeRef);
+          tx.update(ownerRef, { likesReceived: Math.max(0, ownerLikes - 1), likesReceivedUpdatedAt: Date.now() });
+          const nextLikes = Math.max(0, likes - 1);
+          tx.update(postRef, { likes: nextLikes });
+          return { liked: false, likes: nextLikes, alreadyLiked: false };
+        }
+
         tx.create(likeRef, {
+          countedByApi: true,
           postId: targetId,
           userId: profileId,
           ownerId,
@@ -413,6 +416,7 @@ module.exports = async function socialLikes(req, res) {
       const comment = commentSnap.data() || {};
       const postRef = db.doc(`posts/${String(comment.postId || '')}`);
       const postSnap = await tx.get(postRef);
+      if (!live(postSnap.data())) throw new ApiError(404, 'POST_NOT_FOUND');
       const isPostOwner = postSnap.exists && String(postSnap.data()?.userId || '') === profileId;
       const canFeature = isPostOwner && !comment.parentCommentId && String(comment.userId || '') !== profileId;
 

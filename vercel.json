@@ -69,6 +69,7 @@
     }
   ],
   "crons": [
+    { "path": "/api/expire-posts", "schedule": "*/5 * * * *" },
     {
       "path": "/api/game-ad-settlement",
       "schedule": "15 2,5,8,11,14,17,20,23 * * *"

@@ -24,7 +24,7 @@ async function applyCounterEvent(eventId, userId, field, delta) {
 
 const onLikeCreated = onDocumentCreated('post_likes/{likeId}', async (event) => {
   const like = event.data?.data();
-  if (!like || typeof like.postId !== 'string') return;
+  if (!like || like.countedByApi || typeof like.postId !== 'string') return;
   const post = await db.doc(`posts/${like.postId}`).get();
   if (!post.exists) return;
   await applyCounterEvent(`like-created-${event.id}`, post.data().userId, 'likesReceived', 1);
@@ -32,7 +32,7 @@ const onLikeCreated = onDocumentCreated('post_likes/{likeId}', async (event) => 
 
 const onLikeDeleted = onDocumentDeleted('post_likes/{likeId}', async (event) => {
   const like = event.data?.data();
-  if (!like || typeof like.postId !== 'string') return;
+  if (!like || like.countedByApi || typeof like.postId !== 'string') return;
   let ownerId = like.ownerId;
   if (!ownerId) {
     const post = await db.doc(`posts/${like.postId}`).get();

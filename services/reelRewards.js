@@ -1,3 +1,4 @@
+const { live } = require('./postExpiry');
 const { readView, countOnce } = require('./viewIdentity');
 const {
   ApiError,
@@ -87,7 +88,7 @@ module.exports = async function reelRewardsHandler(req, res) {
         if (!postSnap.exists) throw new ApiError(404, 'VIDEO_NOT_FOUND');
         const post = postSnap.data() || {};
         if (String(post.userId) === String(payload.userId)) throw new ApiError(409, 'SELF_VIEW_NOT_REWARDED');
-        if (post.moderationStatus !== 'approved') throw new ApiError(409, 'VIDEO_NOT_ELIGIBLE');
+        if (!live(post, now)) throw new ApiError(409, 'VIDEO_NOT_ELIGIBLE');
         const duration = Number(post.durationSeconds ?? post.videoDurationSeconds);
         if (post.mediaType !== 'video' || !Number.isFinite(duration) || duration < 5 || duration > 3600) {
           throw new ApiError(409, 'VIDEO_NOT_ELIGIBLE');
@@ -166,7 +167,7 @@ module.exports = async function reelRewardsHandler(req, res) {
       const viewerId = String(payload.userId);
       const postId = String(session.videoId);
       const ownerId = String(videoSnap.data().userId || '');
-      if (!USER_ID.test(ownerId) || Number(videoSnap.data().expiresAt) <= now) throw new ApiError(409, 'VIDEO_NOT_ELIGIBLE');
+      if (!USER_ID.test(ownerId) || !live(videoSnap.data(), now)) throw new ApiError(409, 'VIDEO_NOT_ELIGIBLE');
       const state = await readView(tx, db, identity.uid, viewerId, postId, now);
       const sharedRewardRef = state.rewardRef;
       const daily = dailySnap.exists ? dailySnap.data() || {} : {};

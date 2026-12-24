@@ -1,3 +1,4 @@
+const { publicationTimes } = require('../services/postExpiry');
 const {
   ApiError,
   FieldValue,
@@ -196,6 +197,7 @@ async function decidePost(db, postId, decision) {
     const media = validateCompleteMedia(post, chunksSnap.docs);
     const now = Date.now();
     transaction.update(postRef, {
+      ...(decision === 'approve' ? publicationTimes(now) : {}),
       moderationStatus: decision === 'approve' ? 'approved' : 'rejected',
       moderationProvider: 'manual-admin',
       moderationAdminId: ADMIN_PROFILE_ID,
@@ -291,12 +293,13 @@ async function publishOwnedPost(db, identity, postId, userId, thumbnailUrl) {
       || (initialPost.mediaType === 'image') !== isImage) throw new ApiError(409, 'MEDIA_TOO_LARGE');
     await postRef.update({
       ...(thumbnailUrl ? { thumbnailUrl } : {}),
+      ...publicationTimes(),
       moderationStatus: 'approved',
       moderationProvider: 'verified-owner-publish-r2',
       moderatedAt: Date.now(),
       mediaUrl: `/api/post-media?postId=${encodeURIComponent(postId)}`,
       mediaStorage: 'r2',
-    });
+    }, { lastUpdateTime: initialPostSnap.updateTime });
     return { id: postId, status: 'approved' };
   }
 
@@ -331,6 +334,7 @@ async function publishOwnedPost(db, identity, postId, userId, thumbnailUrl) {
     }
     transaction.update(postRef, {
       ...(thumbnailUrl ? { thumbnailUrl } : {}),
+      ...publicationTimes(),
       moderationStatus: 'approved',
       moderationProvider: 'verified-owner-publish',
       moderatedAt: Date.now(),
