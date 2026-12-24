@@ -116,7 +116,7 @@ export default function AllianceMapEmbeddedChat({
                       <stop offset="100%" stopColor="#9333ea" />
                     </linearGradient>
                   </defs>
-                  <path d="M12 2.5 20 5.5v5.7c0 5.1-3.4 8.5-8 10.3-4.6-1.8-8-5.2-8-10.3V5.5l8-3Z" fill="none" stroke="url(#globalShieldGradient)" strokeWidth="2.2" strokeLinejoin="round" />
+                  <path d="M12 2.5 20 5.5v5.7c0 5.1-3.4 8.5-8 10.3-4.6-1.8-8-5.2-8-10.3V5.5l8-3Z" fill="url(#globalShieldGradient)" stroke="url(#globalShieldGradient)" strokeWidth="1.4" strokeLinejoin="round" />
                 </svg>
               </span>
               <div>
