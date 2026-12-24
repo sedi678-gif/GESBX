@@ -14,6 +14,7 @@ export interface SocialPost {
   id: string;
   userId: string;
   mediaGroupId?: string;
+  categoryId?: string;
   moderationStatus: 'approved' | 'pending' | 'rejected';
   userName: string;
   userHandle: string;
@@ -50,6 +51,8 @@ export interface UserFeedItem {
     title: string;
     createdAt: number;
     likes: number;
+    views?: number;
+    categoryId?: string;
     commentsCount: number;
   }[];
   likes: number;

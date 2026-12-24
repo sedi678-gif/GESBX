@@ -1,5 +1,8 @@
 "use client";
 
+import { loadHistory, preservePosition, rankExplore, remember } from '@/app/lib/reelsForYou/explore';
+import { buildUserInterests } from '@/app/lib/reelsForYou/forYou';
+import { readExploreInterests } from '@/app/lib/reelsForYou/forYouService';
 import { postShareUrl } from '@/app/lib/postShareUrl';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useSettings } from '@/context/SettingsContext';
@@ -193,20 +196,45 @@ export default function ExplorePageClient() {
     });
   }, [myId]);
 
+  const visibleId = useRef<string | undefined>(undefined);
+  const enteredAt = useRef(0);
+  const signal = useRef<((author: string, media: UserFeedItem['mediaList'][number],
+    action: Parameters<typeof remember>[3]) => void) | null>(null);
+  const uid = user?.uid;
   useEffect(() => {
+    let active = true;
+    const personal = Boolean(myId && myId !== 'guest' && myId !== 'anonim_user_id');
+    let history = personal ? loadHistory(myId) : [];
+    let interests = buildUserInterests(null, []);
+    let candidates: UserFeedItem[] | undefined;
+    const refresh = () => {
+      if (!active || !candidates) return;
+      const next = rankExplore(candidates, history, interests, Date.now(), myId);
+      const anchor = visibleId.current;
+      setFeed(previous => preservePosition(previous, next, anchor));
+      setFeedLoading(false);
+    };
+    signal.current = (author, item, action) => {
+      if (!personal || author === myId) return;
+      history = remember(history, author, item, action, Date.now());
+      try { localStorage.setItem('explore-v1:' + myId, JSON.stringify(history)); } catch { /* session only */ }
+      if (action !== 'opened') refresh();
+    };
+    if (personal && uid) {
+      void readExploreInterests(uid).then(value => {
+        if (active) { interests = value; refresh(); }
+      }).catch(() => { /* Local preferences work offline too. */ });
+    }
     setFeedError('');
-    return listenExploreFeed(
-      (items) => {
-        setFeedLoading(false);
-        setFeed(items);
-      },
+    const unsubscribe = listenExploreFeed(
+      items => { candidates = items; refresh(); },
       blockedIds,
-      (message) => {
-        setFeedLoading(false);
-        setFeedError(message);
+      message => {
+        if (active) { setFeedLoading(false); setFeedError(message); }
       }
     );
-  }, [blockedIds]);
+    return () => { active = false; signal.current = null; unsubscribe(); };
+  }, [blockedIds, myId, uid]);
 
   const filtered = useMemo(() => (showFeatured ? featuredFeed : feed).filter(item =>
     (!filters.q || item.userName.toLocaleLowerCase('az').includes(filters.q) ||
@@ -334,6 +362,21 @@ export default function ExplorePageClient() {
   }, [media?.id, soundEnabled, autoPlay]);
   const currentUserId = current?.userId;
   const mediaId = media?.id;
+  const activeMedia = useRef(media);
+  useEffect(() => { activeMedia.current = media; }, [media]);
+  useEffect(() => {
+    visibleId.current = mediaId;
+    enteredAt.current = Date.now();
+    const item = activeMedia.current;
+    if (!item || !currentUserId) return;
+    signal.current?.(currentUserId, item, 'opened');
+    if (item.mediaType !== 'image') return;
+    const timer = setTimeout(() => {
+      if (!document.hidden) signal.current?.(currentUserId, item, 'watched');
+    }, 5000);
+    return () => clearTimeout(timer);
+  }, [mediaId, currentUserId, myId]);
+  const watchedVideo = useRef<string | null>(null);
 
   useEffect(() => {
     setLiveCommentCount(0);
@@ -417,6 +460,10 @@ export default function ExplorePageClient() {
     // Ignore diagonal movement; only deliberate vertical swipes change feed items.
     if (Math.abs(dx) >= Math.abs(dy)) return;
     if (dy > 0) {
+      if (media && current && Date.now() - enteredAt.current < 3000 &&
+        (mediaIndex + 1 < current.mediaList.length || userIndex + 1 < filtered.length)) {
+        signal.current?.(current.userId, media, 'skipped');
+      }
       // Swipe up: show the next post/video in this feed before moving to another user.
       if (current && mediaIndex < current.mediaList.length - 1) {
         setMediaIndex((i) => i + 1);
@@ -456,6 +503,7 @@ export default function ExplorePageClient() {
     });
     try {
       const result = await toggleLikePost(likedMediaId, myId);
+      if (current) signal.current?.(current.userId, media, result.liked ? 'liked' : 'unliked');
       setLikedPostIds((prev) => {
         const next = new Set(prev);
         if (result.liked) next.add(likedMediaId); else next.delete(likedMediaId);
@@ -544,6 +592,7 @@ export default function ExplorePageClient() {
       // Web Share API works in supported Android WebViews and browsers.
       if (typeof navigator.share === 'function') {
         await navigator.share({ title: shareData.title, text: shareData.text, url: shareData.url });
+        signal.current?.(current.userId, media, 'shared');
         return;
       }
     } catch (webShareError) {
@@ -553,6 +602,7 @@ export default function ExplorePageClient() {
     try {
       if (Capacitor.isNativePlatform() && Capacitor.getPlatform() === 'android') {
         await NativeShare.share(shareData);
+        signal.current?.(current.userId, media, 'shared');
         return;
       }
       alert('Bu cihazda paylaşım pəncərəsi dəstəklənmir. Bağlantını ayrıca kopyalaya bilərsiniz.');
@@ -691,6 +741,14 @@ export default function ExplorePageClient() {
                 <video
                   key={media.id}
                   ref={videoRef}
+                  onTimeUpdate={event => {
+                    const v = event.currentTarget;
+                    if (!document.hidden && !v.seeking && v.duration > 0 && v.currentTime >= v.duration * 0.8 &&
+                        watchedVideo.current !== media.id) {
+                      watchedVideo.current = media.id;
+                      signal.current?.(current.userId, media, 'watched');
+                    }
+                  }}
                   src={media.mediaUrl}
                   poster={media.thumbnailUrl}
                   className={styles.mediaFullPremium}

@@ -15,7 +15,7 @@ import {
   REEL_SIGNAL_EVENTS_COLLECTION,
   USER_PROFILE_SCORES_COLLECTION,
 } from './config';
-import { handleForYouFeed } from './forYou';
+import { buildUserInterests, handleForYouFeed } from './forYou';
 import { sanitizeReelCategoryId, sanitizeReelHashtags } from './policy';
 import type {
   ForYouHandlerOk,
@@ -143,4 +143,9 @@ export async function getReelsForYou(
   });
   if (!result.ok) throw new Error(result.error);
   return result;
+}
+
+export async function readExploreInterests(uid: string) {
+  const snapshot = await getDoc(doc(db, USER_PROFILE_SCORES_COLLECTION, uid));
+  return buildUserInterests(mapProfile(uid, snapshot.data()), []);
 }

@@ -72,6 +72,7 @@ function mapPostDoc(
   return {
     id,
     userId: String(raw.userId),
+    categoryId: String(raw.categoryId || raw.category || ""),
     mediaGroupId: typeof raw.mediaGroupId === 'string' && raw.mediaGroupId ? raw.mediaGroupId : undefined,
     moderationStatus: moderationStatus as SocialPost['moderationStatus'],
     userName: String(raw.userName || 'İstifadəçi'),
@@ -404,6 +405,8 @@ export function postsToFeed(posts: SocialPost[]): UserFeedItem[] {
       mediaType: post.mediaType,
       title: post.title,
       createdAt: post.createdAt,
+      views: post.views,
+      categoryId: post.categoryId,
       likes: post.likes,
       commentsCount: post.commentsCount,
     };
@@ -454,7 +457,12 @@ export function listenExploreFeed(
   callback: (feed: UserFeedItem[]) => void, blockedUserIds: string[] = [],
   onError?: (message: string) => void
 ): Unsubscribe {
-  const q = query(collection(db, 'posts'), where('moderationStatus', '==', 'approved'), limit(20));
+  const approved = where('moderationStatus', '==', 'approved');
+  const q = query(collection(db, 'posts'), approved, orderBy('createdAt', 'desc'), limit(36));
+  const popular = new Map<string, SocialPost>();
+  const watchers = new Map<string, Unsubscribe>();
+  let active = true;
+  const abort = new AbortController();
   let ordinary: SocialPost[] = [];
   let featured: UserFeedItem[] = [];
   let ready = false;
@@ -464,25 +472,70 @@ export function listenExploreFeed(
     if (!ready || !featuredReady) return;
     clearTimeout(expiryTimer);
     ordinary = ordinary.filter(post => post.expiresAt > Date.now());
-    expiryTimer = scheduleExpiry(ordinary, emit);
-    // Paid videos are merged independently of the ordinary feed's 20-post limit.
+    const combined = new Map(ordinary.map(post => [post.id, post]));
+    for (const [id, post] of popular) {
+      if (post.expiresAt > Date.now() && !combined.has(id)) combined.set(id, post);
+    }
+    const pool = [...combined.values()];
+    expiryTimer = scheduleExpiry(pool, emit);
+    // Paid videos are merged independently of the organic candidate pool.
     const ids = new Set(featured.flatMap(item => item.mediaList.map(media => media.id)));
-    callback([...featured, ...postsToFeed(ordinary.filter(post => !ids.has(post.id) && post.expiresAt > Date.now()))]);
+    callback([...featured, ...postsToFeed(pool.filter(post => !ids.has(post.id) && post.expiresAt > Date.now()))]);
   };
-  const unsubscribePosts = onSnapshot(q, snap => {
-    ordinary = snap.docs.flatMap(d => {
-      const p = mapPostDoc(d.id, d.data());
-      return p && !blockedUserIds.includes(p.userId) ? [p] : [];
+  let popularIds: string[] = [];
+  const syncPopular = () => {
+    if (!active || !ready) return;
+    const wanted = new Set(popularIds.filter(id => !ordinary.some(post => post.id === id)));
+    for (const [id, stop] of watchers) {
+      if (!wanted.has(id)) { stop(); watchers.delete(id); popular.delete(id); }
+    }
+    for (const id of wanted) {
+      if (watchers.has(id)) continue;
+      watchers.set(id, onSnapshot(doc(db, 'posts', id), snap => {
+        if (!active || !watchers.has(id)) return;
+        const post = snap.exists() ? mapPostDoc(id, snap.data()) : null;
+        if (post && !blockedUserIds.includes(post.userId)) popular.set(id, post);
+        else popular.delete(id);
+        emit();
+      }, () => { popular.delete(id); if (active) emit(); }));
+    }
+  };
+  void fetch(apiBaseUrl + '/api/explore-popular', { signal: abort.signal })
+    .then(response => response.ok ? response.json() : null)
+    .then(data => {
+      if (!active || !Array.isArray(data?.ids)) return;
+      popularIds = data.ids.filter((id: unknown) => typeof id === 'string' && /^[a-zA-Z0-9_-]{1,150}$/.test(id)).slice(0,16);
+      syncPopular();
+    }).catch(() => { /* The ordinary feed stays available offline. */ });
+  const subscribe = (ordered: boolean): Unsubscribe => onSnapshot(
+    ordered ? q : query(collection(db, 'posts'), approved, limit(36)), snap => {
+      ordinary = snap.docs.flatMap(d => {
+        const p = mapPostDoc(d.id, d.data());
+        return p && !blockedUserIds.includes(p.userId) ? [p] : [];
+      });
+      ready = true;
+      syncPopular();
+      emit();
+    }, error => {
+      if (!active) return;
+      if (ordered && error.code === 'failed-precondition') {
+        unsubscribePosts = subscribe(false);
+        return;
+      }
+      console.error('Kəşf et feed xətası:', error);
+      ready = true; ordinary = []; emit();
+      onError?.('Paylaşımlar yüklənmədi. İnternet bağlantısını yoxlayın.');
     });
-    ready = true;
-    emit();
-  }, error => {
-    console.error('Kəşf et feed xətası:', error);
-    ready = true; ordinary = []; emit();
-    onError?.('Paylaşımlar yüklənmədi. İnternet bağlantısını yoxlayın.');
-  });
+  let unsubscribePosts = subscribe(true);
   const unsubscribeBoosts = listenFeaturedExploreFeed(next => { featured = next; featuredReady = true; emit(); }, blockedUserIds, message => { featuredReady = true; emit(); onError?.(message); });
-  return () => { clearTimeout(expiryTimer); unsubscribePosts(); unsubscribeBoosts(); };
+  return () => {
+    active = false;
+    abort.abort();
+    watchers.forEach(stop => stop());
+    clearTimeout(expiryTimer);
+    unsubscribePosts();
+    unsubscribeBoosts();
+  };
 }
 
 /** Active selected videos only. Legacy purchases without a target are honored
