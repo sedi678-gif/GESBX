@@ -9634,3 +9634,19 @@
   -webkit-text-fill-color: #4f46e5 !important;
   stroke: #4f46e5 !important;
 }
+
+
+/* Keep alliance map action icons pure white in every state. */
+.worldCastleHub .mapRoundBtnIcon,
+.worldCastleHub .mapRoundBtnIcon svg,
+.worldCastleHub .mapAdXpBtn .epAdBtnIcon,
+.worldCastleHub .mapAdXpBtn .epAdBtnIcon svg {
+  color: #ffffff !important;
+  fill: none !important;
+  stroke: #ffffff !important;
+}
+.worldCastleHub .mapRoundBtn,
+.worldCastleHub .mapRoundBtn:hover:not(:disabled),
+.worldCastleHub .mapRoundBtnActive {
+  color: #ffffff !important;
+}
