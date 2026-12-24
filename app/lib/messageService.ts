@@ -8,7 +8,7 @@ import {
   Unsubscribe,
 } from 'firebase/firestore';
 import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
-import { db, storage } from '@/firebase';
+import { apiBaseUrl, db, storage } from '@/firebase';
 import { ensureFirebaseAuth, blobToDataUrl, compressImage } from './firebaseAuth';
 import type { AppUserProfile } from './socialTypes';
 import { subscribeAppSocketStatus } from './appSocketHub';
@@ -81,7 +81,7 @@ export async function privateMessagesRequest<T = any>(
 
   const send = async (forceRefresh: boolean) => {
     const token = await user.getIdToken(forceRefresh);
-    return fetch(`/api/messages?${params.toString()}`, {
+    return fetch(`${apiBaseUrl}/api/messages?${params.toString()}`, {
       method,
       headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
       body,

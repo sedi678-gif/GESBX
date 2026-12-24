@@ -1,7 +1,7 @@
 const { timingSafeEqual } = require('node:crypto');
 const { getAdminFirestore, FieldValue } = require('../services/firebaseAdmin');
 const { isReceivedReport } = require('../functions/src/adWalletCredit');
-const { createGameAdPools, bakuDayKey, addDays, weekKeyForDay } = require('../functions/src/gameAdPools');
+const { weekDayKeys, createGameAdPools, bakuDayKey, addDays, weekKeyForDay } = require('../functions/src/gameAdPools');
 module.exports = async function handler(req, res) {
   const secret = process.env.CRON_SECRET;
   const received = Buffer.from(String(req.headers.authorization || ''));
@@ -23,18 +23,27 @@ module.exports = async function handler(req, res) {
     });
     const closedWeek = addDays(weekKeyForDay(today), -7);
     // Only freeze the completed week close; never reconstruct a roster months later.
-    if (today === weekKeyForDay(today) && closedWeek > startDay) await pools.captureWeek(closedWeek);
+    if (today === weekKeyForDay(today) && closedWeek >= startDay) await pools.captureWeek(closedWeek);
     const reports = await db.collection('game_ad_revenue').where('status', '==', 'received').get();
     for (const report of reports.docs.filter(doc => isReceivedReport(doc.data()) && doc.id >= startDay && doc.id < today).sort((a,b)=>a.id.localeCompare(b.id)).slice(0,5)) {
+      // A missed cron must not leave a received day waiting forever.
+      await pools.captureDay(report.id);
       const result = await pools.settleDailyGamePlayerPool(report.id);
       if (result.status === 'processed' || result.status === 'already_processed') {
         await report.ref.set({status: 'settled', settledAt: FieldValue.serverTimestamp()}, {merge:true});
       }
     }
     const pending = await db.collection('weekly_alliance_pool').where('status', '==', 'open').get();
-    for (const week of pending.docs.filter(doc=>doc.data().schemaVersion === 2 && doc.id <= closedWeek && doc.id > startDay).slice(0,4)) {
-      const logs = await db.getAll(...Array.from({length:7}, (_, i)=>db.doc('game_ad_pool_logs/daily_' + addDays(week.id,i))));
-      if (logs.every(log=>log.exists && log.data().status === 'processed' && log.data().schemaVersion === 2)) await pools.settleWeeklyGameAlliancePool(week.id);
+    let remaining = 4;
+    for (const week of pending.docs.filter(doc=>doc.data().schemaVersion === 2 && doc.id <= closedWeek && doc.id >= startDay).sort((a,b) => a.id.localeCompare(b.id))) {
+      if (!remaining) break;
+      if (!(await db.doc('game_xp_snapshots/weekly_' + week.id).get()).exists) continue;
+      const days = weekDayKeys(week.id);
+      const logs = await db.getAll(...days.map(day => db.doc('game_ad_pool_logs/daily_' + day)));
+      if (logs.every(log=>log.exists && log.data().status === 'processed' && log.data().schemaVersion === 2)) {
+        await pools.settleWeeklyGameAlliancePool(week.id);
+        remaining--;
+      }
     }
     return res.status(200).json({ ok: true });
   } catch (error) {

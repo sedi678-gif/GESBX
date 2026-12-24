@@ -170,7 +170,10 @@ export function handleForYouFeed(input: ForYouHandlerInput): ForYouHandlerResult
 
   ranked.sort(compareRanked);
   const ordered = interests.coldStart ? interleaveByCategory(ranked) : ranked;
-  const page = ordered.filter((item) =>
+  // Cold-start interleaving is not monotonic in score. Continue at the
+  // actual cursor position whenever its video is still in the candidate set.
+  const position = cursor ? ordered.findIndex(item => item.videoId === cursor.videoId) : -1;
+  const page = position >= 0 ? ordered.slice(position + 1) : ordered.filter((item) =>
     isAfterForYouCursor({ score: item.score, createdAt: item.createdAt, videoId: item.videoId }, cursor)
   );
   const items = page.slice(0, limit);

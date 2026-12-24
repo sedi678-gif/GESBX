@@ -98,5 +98,6 @@ export async function deleteOwnAccount(userId: string, password: string): Promis
   await current.getIdToken(true);
   await callSecureApi<{ action: string }, { deleted: boolean }>('/api/account-lifecycle', 'accountLifecycle', { action: 'delete' });
   await signOut(auth).catch(() => undefined);
+  try { localStorage.removeItem('explore-v1:' + userId); } catch { /* storage restricted */ }
   clearLocalAccountSession(userId);
 }

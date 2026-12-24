@@ -56,7 +56,7 @@ import { ProfileCropKind } from '@/app/lib/profileImageCrop';
 import socialStyles from '@/app/components/social/social.module.css';
 import profileStyles from '@/app/components/profile/profile.module.css';
 import { collection, doc, getDoc, getDocs, onSnapshot, query, setDoc, where } from 'firebase/firestore';
-import { auth, db } from '@/firebase';
+import { apiBaseUrl, auth, db } from '@/firebase';
 import { setProPanelActive } from '@/app/lib/userPlan';
 import { callSecureApi, getFirebaseInstallationId, createSecureOperationId } from '@/app/lib/secureFunctions';
 import GoogleAdButton from '@/app/components/alliance/GoogleAdButton';
@@ -705,7 +705,7 @@ function ProfilePageContent() {
       if (!firebaseUser) throw new Error('Firebase hesabı yaradılmadı. İnternet bağlantısını yoxlayın.');
       accountUid = firebaseUser.uid;
       const installationId = await getFirebaseInstallationId();
-      const response = await fetch('/api/complete-profile-registration', {
+      const response = await fetch(apiBaseUrl + '/api/complete-profile-registration', {
         method: 'POST',
         headers: {
           Authorization: `Bearer ${await firebaseUser.getIdToken()}`,
@@ -859,7 +859,7 @@ function ProfilePageContent() {
       const result = await callSecureApi<
         { userId: string },
         { activeCount: number; pendingCount: number; walletActivated?: boolean }
-      >('/api/get-my-referrals', 'getMyReferrals', { userId: currentUser.id });
+      >('/api/referrals?action=getMyReferrals', 'getMyReferrals', { userId: currentUser.id });
       const activeCount = Math.max(0, Number(result.activeCount) || 0);
       setWalletReferralCount(activeCount);
       setWalletActivated(result.walletActivated === true);

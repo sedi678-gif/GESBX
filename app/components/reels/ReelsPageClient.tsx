@@ -12,7 +12,7 @@ export default function ReelsPageClient() {
 
   return (
     <div className="min-h-dvh bg-black">
-      <ReelsVerticalFeed userId={myId} />
+      <ReelsVerticalFeed key={myId} userId={myId} />
       <AppBottomNav activeTab="explore" />
     </div>
   );

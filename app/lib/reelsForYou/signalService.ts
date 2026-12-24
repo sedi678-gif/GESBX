@@ -23,7 +23,7 @@ function mapVideoMeta(videoId: string, raw: Record<string, unknown> | undefined)
     videoId,
     durationSeconds: Number.isFinite(duration) && duration > 0 ? duration : 0,
     categoryId,
-    hashtags,
+    hashtags: [...hashtags, ...(String(raw.title || '').match(/#[a-zA-Z0-9_]+/g) || [])],
   };
 }
 
@@ -54,11 +54,13 @@ export async function loadReelVideoMeta(videoId: string): Promise<ReelVideoMeta 
 
 /** Event-tracking API: siqnalı yazır və user_profile_scores yeniləyir. */
 export async function trackReelSignal(
-  authUserId: string,
+  profileId: string,
   body: ReelSignalRequestBody,
   serverNow = Date.now()
 ): Promise<ReelSignalHandlerOk> {
-  await ensureFirebaseAuth();
+  const account = await ensureFirebaseAuth();
+  if (!account || account.isAnonymous || !profileId) throw new Error('Reels üçün hesaba daxil olun.');
+  const authUserId = account.uid;
   const video = body.videoId ? await loadReelVideoMeta(String(body.videoId)) : null;
 
   const result = await runTransaction(db, async (tx) => {

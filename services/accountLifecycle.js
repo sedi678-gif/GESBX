@@ -75,6 +75,7 @@ async function deleteAccount(db, uid, profile) {
     await db.recursiveDelete(post.ref);
   }
   const queries = [
+    db.collection('reel_signal_events').where('userId', '==', uid),
     db.collection('global_chat').where('userId', '==', userId),
     db.collection('alliance_chat').where('userId', '==', userId),
     db.collection('post_comments').where('userId', '==', userId),
@@ -119,6 +120,7 @@ async function deleteAccount(db, uid, profile) {
     db.doc(`user_presence/${userId}`),
     db.doc(`app_presence/${userId}`),
     db.doc(`user_settings/${userId}`),
+    db.doc(`user_profile_scores/${uid}`),
     db.doc(`private_user_profiles/${uid}`),
     profile.ref,
   ].forEach((ref) => batch.delete(ref));

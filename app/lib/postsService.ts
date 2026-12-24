@@ -1163,8 +1163,8 @@ export function listenPostCommentLikes(postId: string, userId: string, callback:
         return;
       }
       const token = await firebaseUser.getIdToken();
-      const params = new URLSearchParams({ handler: 'social-likes', postId, userId });
-      const response = await fetch(`${apiBaseUrl}/api/paypal?${params.toString()}`, {
+      const params = new URLSearchParams({ postId, userId });
+      const response = await fetch(`${apiBaseUrl}/api/social-likes?${params.toString()}`, {
         method: 'GET',
         headers: { Authorization: `Bearer ${token}` },
         cache: 'no-store',

@@ -124,6 +124,9 @@ export default function OtherUserProfile({ targetUserId, myId, linkedPostId, ope
           console.warn('[OtherUserProfile] public player data unavailable:', publicPlayerError);
         }
 
+        const totalLikes = Math.max(Number(u.likesReceived) || 0, readCachedLikesReceived(targetUserId));
+        writeCachedLikesReceived(targetUserId, totalLikes);
+        setLikesReceived(totalLikes);
         setViewsReceived(Math.max(Number(u.viewsReceived) || 0, readCachedViewsReceived(targetUserId)));
         try {
           setCosmetics(await getPlayerCosmetics(targetUserId));

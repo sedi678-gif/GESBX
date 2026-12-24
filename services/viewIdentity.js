@@ -11,6 +11,7 @@ async function readView(tx, db, uid, viewer, post, now) {
   const ref = db.doc('post_view_dedup/' + id);
   const rewardRef = db.doc('xp_view_rewards/' + id);
   const [seen, paid] = await Promise.all([tx.get(ref), tx.get(rewardRef)]);
+  const reward = paid.exists ? paid.data() : {};
   let counted = seen.exists;
   let rewarded = paid.exists;
   // Old posts live for 24 hours and may straddle Baku midnight.
@@ -23,7 +24,11 @@ async function readView(tx, db, uid, viewer, post, now) {
     counted ||= old.some(([event]) => event.exists);
     rewarded ||= old.some(([,reward]) => reward.exists);
   }
-  return {id, ref, rewardRef, counted, rewarded, marked:seen.exists};
+  // A profile open can spend the XP entitlement before a qualified Reel.
+  // Legacy receipts without source information stay closed.
+  const canVerifyCreator = !rewarded || (paid.exists && reward.source !== 'reel'
+    && !reward.creatorVerified && reward.mediaType === 'video');
+  return {id, ref, rewardRef, counted, rewarded, canVerifyCreator, marked:seen.exists};
 }
 
 function countOnce(tx, db, FieldValue, state, viewerId, postId, ownerId, now) {

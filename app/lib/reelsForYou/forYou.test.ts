@@ -163,3 +163,15 @@ describe('reels For You ranking', () => {
     assert.deepEqual(res.items.map((i) => i.videoId), ['other']);
   });
 });
+
+it('continues after a mixed category cursor without dropping a stronger same-category clip', () => {
+  const input = {authUserId:'new', serverNow:now, profile:null, recentEvents:[],
+    candidates:[video({videoId:'v1',likes:90,views:100}),video({videoId:'v2',likes:70,views:100}),
+      video({videoId:'v3',likes:1,views:100,categoryId:'other'})]};
+  const first = handleForYouFeed({...input,query:{limit:2}});
+  assert.ok(first.ok && first.nextCursor);
+  assert.deepEqual(first.items.map(i=>i.videoId),['v1','v3']);
+  const next = handleForYouFeed({...input,query:{limit:2,cursor:first.nextCursor}});
+  assert.ok(next.ok);
+  assert.deepEqual(next.items.map(i=>i.videoId),['v2']);
+});

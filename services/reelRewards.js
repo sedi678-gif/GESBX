@@ -129,7 +129,7 @@ module.exports = async function reelRewardsHandler(req, res) {
         }
         const elapsed = now - Number(session.lastHeartbeatAt || session.startedAt);
         if (elapsed < 4_000) return { heartbeatCount: Number(session.heartbeatCount) || 0, accepted: false };
-        const heartbeatCount = Math.min(240, (Number(session.heartbeatCount) || 0) + 1);
+        const heartbeatCount = Math.min(450, (Number(session.heartbeatCount) || 0) + 1);
         tx.update(sessionRef, { heartbeatCount, lastHeartbeatAt: now, updatedAt: FieldValue.serverTimestamp() });
         return { heartbeatCount, accepted: true };
       });
@@ -174,7 +174,7 @@ module.exports = async function reelRewardsHandler(req, res) {
       if (completionSnap.exists || session.status === 'completed') {
         return { xp: 0, dailyXp: Number(daily.earnedXp) || 0, duplicate: true };
       }
-      if (state.rewarded) {
+      if (!state.canVerifyCreator) {
         tx.update(sessionRef, { status: 'completed', completedAt: now, updatedAt: FieldValue.serverTimestamp() });
         tx.create(completionRef, {
           authUid: identity.uid, playerId: String(payload.userId), videoId: session.videoId,
@@ -201,6 +201,19 @@ module.exports = async function reelRewardsHandler(req, res) {
         return { xp: 0, dailyXp: Number(daily.earnedXp) || 0, watchQualified: false };
       }
 
+      if (state.rewarded) {
+        // The shared receipt is read and updated atomically. Never repeat the
+        // viewer XP, daily counter or profile view when qualifying the creator.
+        tx.update(sharedRewardRef, { creatorVerified: true });
+        tx.update(sessionRef, { status: 'completed', completedAt: now, updatedAt: FieldValue.serverTimestamp() });
+        tx.create(completionRef, {
+          authUid: identity.uid, playerId: viewerId, videoId: postId, ownerId,
+          dateKey: date, xp: 0, creatorVerified: true, completedAt: now,
+          playedSeconds: Math.min(played, videoSeconds), durationSeconds: videoSeconds,
+          createdAt: FieldValue.serverTimestamp(),
+        });
+        return { xp: 0, dailyXp: Number(daily.earnedXp) || 0, watchQualified: true };
+      }
       const dailyViews = Math.max(0, Math.trunc(Number(daily.viewsCount ?? daily.count) || 0));
       const dailyXp = Math.max(0, Number(daily.earnedXp) || 0);
       const viewNumber = dailyViews + 1;

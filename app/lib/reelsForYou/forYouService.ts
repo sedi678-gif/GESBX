@@ -106,13 +106,18 @@ export async function getReelsForYou(
   queryInput: ForYouQuery = {},
   serverNow = Date.now()
 ): Promise<ForYouHandlerOk> {
-  await ensureFirebaseAuth();
+  const account = await ensureFirebaseAuth();
+  if (!account || account.isAnonymous) throw new Error('Reels üçün hesaba daxil olun.');
+  // Private preferences are keyed by Firebase UID. Post authors use numeric profile IDs.
+  const uid = account.uid;
 
-  const scoreSnap = await getDoc(doc(db, USER_PROFILE_SCORES_COLLECTION, authUserId));
+  const blockedSnap = await getDocs(query(collection(db, 'blocks'), where('blockerId', '==', authUserId)));
+  const blocked = new Set(blockedSnap.docs.filter(row => !row.data().removed).map(row => String(row.data().blockedId)));
+  const scoreSnap = await getDoc(doc(db, USER_PROFILE_SCORES_COLLECTION, uid));
   const eventSnap = await getDocs(
     query(
       collection(db, REEL_SIGNAL_EVENTS_COLLECTION),
-      where('userId', '==', authUserId),
+      where('userId', '==', uid),
       orderBy('createdAt', 'desc'),
       limit(400)
     )
@@ -131,13 +136,13 @@ export async function getReelsForYou(
     .filter((e): e is ReelSignalEvent => Boolean(e));
   const candidates = postSnap.docs
     .map((d) => mapCandidate(d.id, d.data() as Record<string, unknown>))
-    .filter((v): v is ForYouVideoCandidate => Boolean(v));
+    .filter((v): v is ForYouVideoCandidate => v !== null && !blocked.has(v.authorId));
 
   const result = handleForYouFeed({
     authUserId,
     serverNow,
     query: queryInput,
-    profile: mapProfile(authUserId, scoreSnap.data() as Record<string, unknown> | undefined),
+    profile: mapProfile(uid, scoreSnap.data() as Record<string, unknown> | undefined),
     recentEvents,
     candidates,
   });

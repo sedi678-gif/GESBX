@@ -1,4 +1,5 @@
-const { live } = require('./postExpiry');
+const { live, removeOwnedMedia } = require('./postExpiry');
+const { r2Request } = require('./r2Storage');
 const { getUserPreferences, notificationAllowed } = require('./settingsPolicy');
 const crypto = require('node:crypto');
 const {
@@ -200,6 +201,7 @@ module.exports = async function socialLikes(req, res) {
         throw new ApiError(403, 'POST_OWNER_REQUIRED');
       }
 
+      await removeOwnedMedia(postSnap, r2Request);
       const [commentsSnap, commentLikesSnap, mediaSnap] = await Promise.all([
         db.collection('post_comments').where('postId', '==', targetId).get(),
         db.collection('post_comment_likes').where('postId', '==', targetId).get(),

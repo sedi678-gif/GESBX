@@ -23,3 +23,15 @@ test('XP projections and lifetime/referral aggregates are server-owned', async (
     await assertFails(getDoc(doc(env.authenticatedContext('other').firestore(),'xp_ledger/entry')));
   } finally { await env.cleanup(); }
 });
+test('Reels can check a new signal before creating it, without exposing another viewer history',async()=>{
+ const env=await initializeTestEnvironment({projectId:'demo-gesbx-rules',firestore:{rules:await readFile(new URL('../firestore.rules',import.meta.url),'utf8')}});
+ try {
+  const db=env.authenticatedContext('viewer').firestore();
+  const id='viewer_video_watch_test';
+  const ref=doc(db,'reel_signal_events/'+id);
+  await assertSucceeds(getDoc(ref));
+  await assertSucceeds(setDoc(ref,{id,userId:'viewer',videoId:'video',eventType:'watch',watchDurationSeconds:6,watchPercentage:60,loopCount:0,requestId:'test',createdAt:Date.now(),schemaVersion:1}));
+  await assertSucceeds(getDoc(ref));
+  await assertFails(getDoc(doc(env.authenticatedContext('other').firestore(),'reel_signal_events/'+id)));
+ } finally {await env.cleanup()}
+});

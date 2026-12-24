@@ -572,9 +572,14 @@ async function handleGet(req, res, db, profileId, action, identity) {
   if (action === 'search-users') {
     const query = text(req.query?.q, 80).toLowerCase();
     if (query.length < 1) return sendJson(res, 200, { users: [] });
-    const snap = await db.collection('users').limit(1500).get();
+    const collection = db.collection('users');
+    const exact = /^\d{1,20}$/.test(query) ? await collection.doc(query).get() : null;
+    const byHandle = req.query?.mode === 'handle';
+    const matches = exact?.exists ? [exact] : byHandle
+      ? (await collection.where('handle', '>=', query).where('handle', '<=', query + '\uf8ff').limit(30).get()).docs
+      : (await collection.limit(1500).get()).docs;
     const users = [];
-    snap.forEach((doc) => {
+    matches.forEach((doc) => {
       if (doc.id === profileId) return;
       const data = doc.data() || {};
       if (data.banned === true || data.frozen === true) return;

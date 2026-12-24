@@ -43,6 +43,16 @@ export default function ReelsVerticalFeed({ userId }: ReelsVerticalFeedProps) {
   const rewardHeartbeats = useRef<Map<string, Promise<number>>>(new Map());
 
   const canTrack = Boolean(userId && userId !== 'anonim_user_id' && userId !== 'guest');
+  useEffect(() => {
+    if (!items.length) return;
+    const next = Math.min(...items.map(item => item.createdAt + 86400000));
+    const timer = window.setTimeout(() => {
+      const cutoff = Date.now() - 86400000;
+      setItems(prev => prev.filter(item => item.createdAt > cutoff));
+      setCommentItem(prev => prev && prev.createdAt <= cutoff ? null : prev);
+    }, Math.max(0, next - Date.now()));
+    return () => window.clearTimeout(timer);
+  }, [items]);
   const activeVideoId = items[activeIndex]?.videoId;
   const activeAuthorId = items[activeIndex]?.authorId;
 
@@ -57,7 +67,11 @@ export default function ReelsVerticalFeed({ userId }: ReelsVerticalFeedProps) {
       loadingMore.current = true;
       try {
         const page = await getReelsForYou(userId, { cursor: nextCursor, limit: 8 });
-        setItems((prev) => (replace ? page.items : [...prev, ...page.items]));
+        setItems(prev => {
+          if (replace) return page.items;
+          const shown = new Set(prev.map(item => item.videoId));
+          return [...prev, ...page.items.filter(item => !shown.has(item.videoId))];
+        });
         setCursor(page.nextCursor);
         setError('');
       } catch (err) {
@@ -106,9 +120,11 @@ export default function ReelsVerticalFeed({ userId }: ReelsVerticalFeedProps) {
         console.warn('[Reels] reward session could not start:', err);
         return null;
       });
+    rewardHeartbeats.current.delete(activeVideoId);
     rewardSessions.current.set(activeVideoId, sessionPromise);
 
     const heartbeat = window.setInterval(() => {
+      if (document.hidden) return;
       const heartbeatPromise = sessionPromise.then(async (sessionId) => {
         if (!sessionId) return 0;
         const result = await callSecureApi<
@@ -126,16 +142,18 @@ export default function ReelsVerticalFeed({ userId }: ReelsVerticalFeedProps) {
   useEffect(() => {
     const root = scrollerRef.current;
     if (!root || items.length === 0) return;
+    const visible = new Map<number, number>();
     const observer = new IntersectionObserver(
       (entries) => {
         let best: { index: number; ratio: number } | null = null;
         for (const entry of entries) {
           const index = Number((entry.target as HTMLElement).dataset.index);
           if (!Number.isFinite(index)) continue;
-          if (entry.intersectionRatio < VISIBLE_RATIO) continue;
-          if (!best || entry.intersectionRatio > best.ratio) {
-            best = { index, ratio: entry.intersectionRatio };
-          }
+          if (entry.intersectionRatio < VISIBLE_RATIO) visible.delete(index);
+          else visible.set(index, entry.intersectionRatio);
+        }
+        for (const [index, ratio] of visible) {
+          if (!best || ratio > best.ratio) best = { index, ratio };
         }
         setActiveIndex(best ? best.index : -1);
       },
@@ -163,9 +181,10 @@ export default function ReelsVerticalFeed({ userId }: ReelsVerticalFeedProps) {
       }).catch((err) => console.warn('[Reels] metadata update failed:', err));
       const sessionPromise = rewardSessions.current.get(payload.videoId);
       if (sessionPromise) {
+        const lastHeartbeat = rewardHeartbeats.current.get(payload.videoId);
         void sessionPromise.then(async (sessionId) => {
           if (!sessionId) return null;
-          let heartbeatCount = await (rewardHeartbeats.current.get(payload.videoId) || Promise.resolve(0));
+          let heartbeatCount = await (lastHeartbeat || Promise.resolve(0));
           if (heartbeatCount < 1) {
             const heartbeat = await callSecureApi<
               { userId: string; sessionId: string },
@@ -183,6 +202,7 @@ export default function ReelsVerticalFeed({ userId }: ReelsVerticalFeedProps) {
             playedSeconds: payload.watchDurationSeconds,
           });
         }).catch((err) => console.warn('[Reels] reward heartbeat/complete failed:', err)).finally(() => {
+          if (rewardSessions.current.get(payload.videoId) !== sessionPromise) return;
           rewardSessions.current.delete(payload.videoId);
           rewardHeartbeats.current.delete(payload.videoId);
         });

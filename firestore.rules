@@ -2815,6 +2815,9 @@ service cloud.firestore {
     }
 
     match /reel_signal_events/{eventId} {
+      // The transaction checks its own new event ID for existence before creating it.
+      allow get: if request.auth != null && resource == null
+        && eventId.matches('^[a-zA-Z0-9_-]+_.*') && eventId.matches('^' + request.auth.uid + '_.*');
       allow read: if request.auth != null && resource.data.userId == request.auth.uid;
       allow create: if request.auth != null
         && request.resource.data.userId == request.auth.uid

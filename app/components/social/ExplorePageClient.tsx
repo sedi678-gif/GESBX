@@ -402,8 +402,13 @@ export default function ExplorePageClient() {
   };
 
   const runUserSearch = async () => {
-    const results = await searchUsers(searchQuery, myId);
-    setSearchResults(results);
+    try {
+      const results = await searchUsers(searchQuery, myId);
+      setSearchResults(results.filter(profile => !blockedIds.includes(profile.id)));
+    } catch {
+      setSearchResults([]);
+      alert('Axtarış alınmadı. Yenidən cəhd edin.');
+    }
   };
 
   // Video taps toggle pause/play; vertical gestures still navigate the feed.

@@ -1,8 +1,6 @@
 import {
   collection,
-  getDocs,
   getDoc,
-  limit,
   addDoc,
   query,
   where,
@@ -12,7 +10,7 @@ import {
   deleteDoc,
   Unsubscribe,
 } from 'firebase/firestore';
-import { db } from '@/firebase';
+import { apiBaseUrl, db } from '@/firebase';
 import { ensureFirebaseAuth } from './firebaseAuth';
 import { AppUserProfile } from './socialTypes';
 import { sendPushNotification } from './pushNotifications';
@@ -23,29 +21,12 @@ export async function searchUsers(searchQuery: string, currentUserId?: string): 
   // meaningful prefix and use the indexed handle range with a strict cap.
   if (q.length < 2) return [];
 
-  const snap = await getDocs(query(
-    collection(db, 'users'),
-    where('handle', '>=', q),
-    where('handle', '<=', q + '\uf8ff'),
-    limit(30),
-  ));
-  const results: AppUserProfile[] = [];
-  snap.forEach((d) => {
-    const data = d.data() as AppUserProfile & { handle?: string };
-    const id = data.id || d.id;
-    if ((currentUserId && id === currentUserId) || data.frozen || data.banned) return;
-    const raw = data as unknown as Record<string, unknown>;
-    results.push({
-      id,
-      name: data.name || '',
-      surname: data.surname,
-      handle: data.handle || '',
-      gender: data.gender,
-      avatar: String(raw.avatar || raw.photoURL || raw.photoUrl || raw.userAvatar || raw.avatarUrl || raw.profileImage || raw.profilePhoto || '') || undefined,
-      region: data.region,
-    });
-  });
-  return results;
+  if (!currentUserId || !/^\d+$/.test(currentUserId)) return [];
+  const { privateMessagesRequest } = await import('./messageService');
+  const result = await privateMessagesRequest<{ users: AppUserProfile[] }>(
+    'search-users', currentUserId, 'GET', { q, mode: 'handle' }
+  );
+  return result.users;
 }
 
 function mapPublicUserProfile(userId: string, data: Record<string, unknown>): AppUserProfile {
@@ -127,7 +108,7 @@ export async function getUserProfile(userId: string): Promise<AppUserProfile | n
     const firebaseUser = await ensureFirebaseAuth();
     if (!firebaseUser) return localProfile;
     const token = await firebaseUser.getIdToken();
-    const response = await fetch(`/api/social-likes&profileId=${encodeURIComponent(userId)}`, {
+    const response = await fetch(`${apiBaseUrl}/api/social-likes?profileId=${encodeURIComponent(userId)}`, {
       method: 'GET',
       headers: { Authorization: `Bearer ${token}` },
       cache: 'no-store',

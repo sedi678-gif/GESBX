@@ -126,7 +126,7 @@ async function recordPostView(req, res, payload) {
     if (payload.rewardEligible) {
       if (overDailyLimit) {
         tx.create(rewardRef, {
-          viewerId: userId, viewerUid: identity.uid, postId, ownerId: postOwnerId,
+          viewerId: userId, viewerUid: identity.uid, postId, ownerId: postOwnerId, mediaType: post.mediaType,
           dayKey, viewNumber: VIEW_DAILY_LIMIT + 1, amount: 0, reason: 'daily_limit_reached',
           createdAt: FieldValue.serverTimestamp(),
         });
@@ -143,7 +143,7 @@ async function recordPostView(req, res, payload) {
         mediaType: post.mediaType, capped: viewNumber >= VIEW_DAILY_LIMIT,
       };
       tx.create(rewardRef, {
-        viewerId: userId, viewerUid: identity.uid, postId, ownerId: postOwnerId,
+        viewerId: userId, viewerUid: identity.uid, postId, ownerId: postOwnerId, mediaType: post.mediaType,
         dayKey, viewNumber, amount: award, reason, createdAt: FieldValue.serverTimestamp(),
       });
       tx.set(counterRef, {
