@@ -9487,3 +9487,16 @@
   transform: translateY(-1px) !important;
   line-height: 1 !important;
 }
+
+
+/* Small field labels; preserve the existing alliance name and city value styles. */
+.worldCastleHub .allianceHubNameColumn .allianceMapSidebarTitle .allianceHubFieldLabel {
+  font-size: 11px !important;
+  font-weight: 700 !important;
+  opacity: 0.82;
+}
+.worldCastleHub .allianceHubNameColumn .allianceMapSidebarMeta .allianceHubFieldLabel {
+  font-size: 9px !important;
+  font-weight: 600 !important;
+  opacity: 0.82;
+}
