@@ -9437,3 +9437,19 @@
   height: 18px !important;
   flex: 0 0 18px !important;
 }
+
+/* Force all three alliance stat rows to identical visible dimensions. */
+.worldCastleHub .allianceHubStats > span,
+.worldCastleHub .allianceHubStats > .allianceHubMembersButton {
+  width: 100% !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  height: 30px !important;
+  min-height: 30px !important;
+  max-height: 30px !important;
+  box-sizing: border-box !important;
+  padding: 0 5px !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+}
