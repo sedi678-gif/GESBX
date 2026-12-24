@@ -128,7 +128,7 @@ export default function AllianceMapEmbeddedChat({
         {channel === 'alliance' ? (
           <span className={styles.epChatMembersOnly}>YALNIZ ÜZVLƏR</span>
         ) : (
-          <span className={styles.epChatMembersOnly}>Hamı üçün</span>
+          <span className={styles.epChatMembersOnly}>HAMI ÜÇÜN</span>
         )}
         {onCollapse ? (
           <button
