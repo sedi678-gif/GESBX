@@ -5,6 +5,7 @@ import { AllianceData, ChatChannel, MessageData, PlayerProfile } from './types';
 import { AllianceHubMessage } from '@/app/components/chat/ChatUiParts';
 import { IconSend } from '@/app/components/messages/MessageHubIcons';
 import { getAllianceIconSrc } from './iconCatalog';
+import { getUserProfile } from '@/app/lib/socialService';
 import styles from './alliance.module.css';
 
 interface AllianceMapEmbeddedChatProps {
@@ -32,6 +33,8 @@ export default function AllianceMapEmbeddedChat({
   const [channel, setChannel] = useState<ChatChannel>('alliance');
   const [chatMessage, setChatMessage] = useState('');
   const scrollRef = useRef<HTMLDivElement>(null);
+  const avatarLookupStarted = useRef(new Set<string>());
+  const [resolvedAvatars, setResolvedAvatars] = useState<Record<string, string>>({});
   const canChatAlliance = Boolean(activeAlliance?.id);
   const messages = channel === 'alliance' ? allianceMessages : globalMessages;
 
@@ -48,6 +51,39 @@ export default function AllianceMapEmbeddedChat({
     onSendMessage(message, channel);
     setChatMessage('');
   };
+
+  useEffect(() => {
+    const missingIds = Array.from(new Set(messages
+      .map((message) => message.userId)
+      .filter((id): id is string => Boolean(id))))
+      .filter((id) => !players.some((player) => player.odId === id && player.avatarUrl)
+        && !resolvedAvatars[id]
+        && !avatarLookupStarted.current.has(id));
+
+    missingIds.forEach((id) => avatarLookupStarted.current.add(id));
+    if (missingIds.length === 0) return;
+
+    let cancelled = false;
+    void Promise.all(missingIds.map(async (id) => {
+      try {
+        const profile = await getUserProfile(id);
+        return [id, profile?.avatar || ''] as const;
+      } catch {
+        return [id, ''] as const;
+      }
+    })).then((entries) => {
+      if (cancelled) return;
+      setResolvedAvatars((current) => {
+        const next = { ...current };
+        entries.forEach(([id, avatar]) => {
+          if (avatar) next[id] = avatar;
+        });
+        return next;
+      });
+    });
+
+    return () => { cancelled = true; };
+  }, [messages, players, resolvedAvatars]);
 
   const placeholder = channel === 'global'
     ? 'Qlobal mesaj yaz...'
@@ -139,7 +175,7 @@ export default function AllianceMapEmbeddedChat({
                 const profile = message.userId
                   ? players.find((player) => player.odId === message.userId)
                   : undefined;
-                const avatarUrl = profile?.avatarUrl;
+                const avatarUrl = profile?.avatarUrl || (message.userId ? resolvedAvatars[message.userId] : undefined);
                 return (
                   <AllianceHubMessage
                     key={message.id}
