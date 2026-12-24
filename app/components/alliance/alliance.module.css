@@ -8545,7 +8545,9 @@
 .worldCastleHub .allianceHubStats .allianceHubMembersButton {
   appearance: none;
   -webkit-appearance: none;
-  width: 100%;
+  width: auto;
+  box-sizing: border-box;
+  align-self: stretch;
   display: flex;
   align-items: center;
   justify-content: space-between;
