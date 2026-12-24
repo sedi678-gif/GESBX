@@ -171,13 +171,28 @@
 }
 
 .hubConversationRow {
+  position: relative;
   align-items: flex-start;
   gap: 9px;
+  padding: 7px 0 11px;
+}
+
+.hubConversationRow:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  left: 43px;
+  right: 2px;
+  bottom: 0;
+  height: 1px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, rgba(59, 130, 246, .72) 0%, rgba(99, 102, 241, .78) 52%, rgba(147, 51, 234, .72) 100%);
+  opacity: .8;
 }
 
 .hubConversationRow .hubAvatar {
   width: 34px;
   height: 34px;
+  margin-top: 0;
   overflow: hidden;
   border: 1px solid rgba(196, 181, 253, .5);
   border-radius: 11px;
@@ -186,7 +201,7 @@
 
 .hubConversationBody {
   min-width: 0;
-  padding: 8px 11px 9px;
+  padding: 0 11px 0;
   border: 1px solid transparent;
   border-radius: 5px 14px 14px 14px;
   background: transparent;
