@@ -124,17 +124,12 @@ export default function AllianceMapEmbeddedChat({
         </div>
       ) : (
         <>
-          {channel === 'alliance' ? (
-            <div className={styles.epChatPrivacyLine}>
-              <span className={styles.epChatPrivacyDot} />
-              Bu kanal yalnız {activeAlliance?.name ?? 'ittifaqınız'} ittifaqının üzvlərinə açıqdır
-            </div>
-          ) : (
+          {channel === 'global' ? (
             <div className={styles.epChatPrivacyLine}>
               <span className={styles.epChatGlobalDot} />
               Qlobal söhbət bütün oyunçular üçün açıqdır
             </div>
-          )}
+          ) : null}
 
           <div ref={scrollRef} className={styles.epChatMessages}>
             {messages.length === 0 ? (
