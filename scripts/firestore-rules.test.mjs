@@ -123,10 +123,18 @@ test('profile owner can create a post with a numeric userAge field', async () =>
     commentsCount: 0,
     giftCount: 0,
     createdAt: 100,
-    expiresAt: 200,
+    expiresAt: 100 + 24 * 60 * 60 * 1000,
   });
 
   await assertSucceeds(setDoc(doc(db, 'posts/post-with-age'), post('post-with-age', 34)));
+  for (const delta of [-1, 1]) {
+    const id = 'invalid-lifetime-' + delta;
+    const candidate = post(id, 34);
+    await assertFails(setDoc(doc(db, 'posts/' + id), { ...candidate, expiresAt: candidate.expiresAt + delta }));
+  }
+  await assertFails(setDoc(doc(db, 'post_likes/post-with-age_owner-1'), {
+    postId: 'post-with-age', userId: 'owner-1', ownerId: 'owner-1', createdAt: Date.now(),
+  }));
   await assertFails(setDoc(doc(db, 'posts/post-with-invalid-age'), post('post-with-invalid-age', '34')));
   await assertSucceeds(setDoc(doc(db, 'posts/post-with-age/media/000'), {
     ownerId: 'owner-1',
