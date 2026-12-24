@@ -9547,3 +9547,24 @@
   color: #c084fc !important;
   stroke: #c084fc !important;
 }
+
+
+/* Use a consistent dark-gray tone for alliance labels, values, and rename pencil. */
+.worldCastleHub .allianceHubNameColumn .allianceHubFieldLabel,
+.worldCastleHub .allianceHubNameColumn .allianceHubFieldValue,
+.worldCastleHub .allianceHubNameColumn .allianceRenameBtn,
+.worldCastleHub .allianceHubNameColumn .allianceRenameBtn svg {
+  color: #1f2937 !important;
+  -webkit-text-fill-color: #1f2937 !important;
+  stroke: #1f2937 !important;
+  background: none !important;
+  -webkit-background-clip: initial !important;
+  background-clip: initial !important;
+  text-shadow: none !important;
+}
+.worldCastleHub .allianceHubNameColumn .allianceRenameBtn:active,
+.worldCastleHub .allianceHubNameColumn .allianceRenameBtn:active svg {
+  color: #1f2937 !important;
+  -webkit-text-fill-color: #1f2937 !important;
+  stroke: #1f2937 !important;
+}
