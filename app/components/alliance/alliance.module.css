@@ -9361,3 +9361,25 @@
 :global(body.gem-match-open) .epBottomNav {
   display: none !important;
 }
+
+/* GESBX app gradient: alliance quick-action panels and chat preview. */
+.worldCastleHub .mapRoundBtn,
+.worldCastleHub .mapRoundBtn::after {
+  background: linear-gradient(135deg, #3b82f6 0%, #6366f1 52%, #9333ea 100%) !important;
+}
+.worldCastleHub .mapRoundBtn::before {
+  background: linear-gradient(115deg, #3b82f6 0%, #6366f1 52%, #9333ea 100%) !important;
+  opacity: .9 !important;
+}
+.worldCastleHub .allianceChatStayCollapsed .allianceChatPreviewButton {
+  background: linear-gradient(135deg, #3b82f6 0%, #6366f1 52%, #9333ea 100%) !important;
+  border: 1px solid rgba(191, 219, 254, .72) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.2),
+    0 0 16px rgba(99, 102, 241, .28),
+    0 8px 22px rgba(2, 6, 23, .38) !important;
+}
+.worldCastleHub .allianceChatStayExpanded .mapChatPanel {
+  background: linear-gradient(145deg, #3b82f6 0%, #6366f1 52%, #9333ea 100%) !important;
+  border: 1px solid rgba(191, 219, 254, .72) !important;
+}
