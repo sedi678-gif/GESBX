@@ -9411,3 +9411,8 @@
 .worldCastleHub .allianceHubStats strong {
   font-size: 11px !important;
 }
+
+/* Alliance chat window title: improve heading readability without changing header layout. */
+.worldCastleHub .epChatTitleGroup strong {
+  font-size: 14px !important;
+}
