@@ -7,11 +7,12 @@ import { getAppUserId } from '@/app/lib/userId';
 import { registerNativePushDevice } from '@/app/lib/pushNotifications';
 
 export default function PushNotificationsBootstrap() {
-  const { userId, user } = useUser();
+  const { userId, user, authReady } = useUser();
   const profileId = getAppUserId(userId);
 
+  const signedIn = Boolean(user);
   useEffect(() => {
-    if (Capacitor.getPlatform() !== 'android' || !user || !/^[0-9]{1,20}$/.test(String(profileId || ''))) return;
+    if (Capacitor.getPlatform() !== 'android' || !authReady || !signedIn || !/^[0-9]{1,20}$/.test(String(profileId || ''))) return;
     let active = true;
     let retryTimer: number | undefined;
     let attempt = 0;
@@ -66,7 +67,7 @@ export default function PushNotificationsBootstrap() {
     window.addEventListener('online', retryOnResume);
     // Let Firebase Auth restore the linked profile and the first screen render
     // before requesting the current FCM token and syncing it to the backend.
-    retryTimer = window.setTimeout(() => void register(), 1800);
+    void register();
     const periodic = window.setInterval(() => void register(), 60_000);
     return () => {
       active = false;
@@ -77,7 +78,7 @@ export default function PushNotificationsBootstrap() {
       window.removeEventListener('online', retryOnResume);
       if (retryTimer !== undefined) window.clearTimeout(retryTimer);
     };
-  }, [profileId, user?.uid, user?.isAnonymous]);
+  }, [profileId, authReady, signedIn, user?.uid, user?.isAnonymous]);
 
   return null;
 }

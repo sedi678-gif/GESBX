@@ -100,6 +100,7 @@ export interface PlayerProfile {
   creatorPanelExpiresAt?: number;
   adFreeUntil?: number;
   freeCreatorPanelClaimedAt?: number;
+  walletActivatedAt?: number;
   updatedAt: number;
 }
 

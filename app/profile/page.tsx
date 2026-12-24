@@ -842,7 +842,8 @@ function ProfilePageContent() {
   const [referralBusy, setReferralBusy] = useState(false);
   const [referralMessage, setReferralMessage] = useState('');
   const [walletReferralCount, setWalletReferralCount] = useState(0);
-  const [walletActivated, setWalletActivated] = useState(false);
+  const [activatedWalletUserId, setActivatedWalletUserId] = useState('');
+  const walletActivated = Boolean(currentUser.id && (activatedWalletUserId === currentUser.id || (playerProfile?.odId === currentUser.id && Number(playerProfile.walletActivatedAt) > 0)));
   const [walletActivationBusy, setWalletActivationBusy] = useState(false);
   const [walletReferralProgressLoading, setWalletReferralProgressLoading] = useState(false);
   const [walletReferralProgressReady, setWalletReferralProgressReady] = useState(false);
@@ -862,7 +863,7 @@ function ProfilePageContent() {
       >('/api/referrals?action=getMyReferrals', 'getMyReferrals', { userId: currentUser.id });
       const activeCount = Math.max(0, Number(result.activeCount) || 0);
       setWalletReferralCount(activeCount);
-      setWalletActivated(result.walletActivated === true);
+      if (result.walletActivated === true) setActivatedWalletUserId(currentUser.id);
       setWalletReferralProgressReady(true);
     } catch (error) {
       setWalletReferralProgressReady(false);
@@ -921,7 +922,7 @@ function ProfilePageContent() {
   };
 
   const handleActivateWallet = async () => {
-    if (!currentUser.id || walletActivationBusy || walletReferralCount < 2 || walletActivated) return;
+    if (!currentUser.id || walletActivationBusy || walletActivated) return;
     setWalletActivationBusy(true);
     setReferralMessage('');
     try {
@@ -929,7 +930,7 @@ function ProfilePageContent() {
         { userId: string },
         { walletActivated: boolean; activatedAt: number }
       >('/api/activate-manat-wallet', 'activateManatWallet', { userId: currentUser.id });
-      setWalletActivated(result.walletActivated === true);
+      if (result.walletActivated === true) setActivatedWalletUserId(currentUser.id);
       setReferralMessage('Cüzdan uğurla aktivləşdirildi. İndi uyğun pul çıxarışını edə bilərsən.');
       void loadWalletReferralProgress();
     } catch (error) {
@@ -945,12 +946,8 @@ function ProfilePageContent() {
       setWithdrawMessage('Pul çıxarışı üçün Firebase hesabının emailini əvvəlcə təsdiqlə.');
       return;
     }
-    if (!walletReferralProgressReady || !walletActivated) {
-      setWithdrawMessage(
-        walletReferralProgressReady
-          ? 'Pul çıxarmaq üçün əvvəlcə cüzdanı ayrıca aktivləşdir.'
-          : walletReferralProgressError || 'Cüzdan statusu yoxlanır. Bir az sonra yenidən yoxla.',
-      );
+    if (!walletActivated) {
+      setWithdrawMessage('Pul çıxarmaq üçün əvvəlcə cüzdanı ayrıca aktivləşdir.');
       return;
     }
     const amount = Number(withdrawAmount);
@@ -1846,11 +1843,11 @@ function ProfilePageContent() {
             <section style={{ marginTop: 12, padding: 14, borderRadius: 16, border: '1px solid rgba(168,85,247,0.25)', background: 'rgba(15,23,42,0.55)' }}>
               <h3 style={{ margin: '0 0 8px', fontSize: 15, fontWeight: 800 }}>Dost dəvəti</h3>
               <p style={{ margin: '0 0 10px', color: '#c4b5fd', fontSize: 12, lineHeight: 1.5 }}>
-                Cüzdanı aktivləşdirmək üçün 2 dəvətin hər biri 8.000 XP toplamalı və aktiv status almalıdır.
+                Cüzdanı dəvət olmadan aktivləşdirə bilərsən. Dostun 8 000 XP qazandıqda sənə 1 000 XP verilir.
               </p>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 10, padding: '8px 10px', borderRadius: 10, background: 'rgba(124,58,237,0.12)', color: '#e9d5ff', fontSize: 12 }}>
                 <span>
-                  Aktiv referal: {walletReferralProgressReady ? `${Math.min(walletReferralCount, 2)}/2` : '—/2'}
+                  Aktiv referal: {walletReferralProgressReady ? walletReferralCount : '—'}
                 </span>
                 <button
                   type="button"
@@ -1872,7 +1869,7 @@ function ProfilePageContent() {
                 type="button"
                 className={walletActivated ? socialStyles.secondaryBtn : socialStyles.primaryBtn}
                 onClick={() => void handleActivateWallet()}
-                disabled={walletActivated || walletActivationBusy || !walletReferralProgressReady || walletReferralCount < 2}
+                disabled={walletActivated || walletActivationBusy}
                 style={{ marginTop: 8 }}
               >
                 {walletActivated ? 'Cüzdan aktivdir' : walletActivationBusy ? 'Aktivləşdirilir…' : 'Cüzdanı aktivləşdir'}
@@ -1897,7 +1894,7 @@ function ProfilePageContent() {
               <p style={{ margin: '0 0 10px', color: '#94a3b8', fontSize: 12 }}>
                 {walletActivated
                   ? 'Cüzdan aktivdir. Minimum 10 AZN; sorğu balansdan ayrılır və 48 saatlıq yoxlamaya keçir.'
-                  : 'Pul çıxarmaq üçün əvvəlcə 2 aktiv və hərəsi 8.000 XP toplamış referalla cüzdanı aktivləşdir.'}
+                  : 'Pul çıxarmaq üçün əvvəlcə cüzdanı aktivləşdir.'}
               </p>
               <form onSubmit={handleCreateWithdrawal} style={{ display: 'grid', gap: 8 }}>
                 <input
@@ -1908,7 +1905,7 @@ function ProfilePageContent() {
                   onChange={(event) => setWithdrawAmount(event.target.value)}
                   className={profileStyles.registerInput}
                   aria-label="Çıxarış məbləği, AZN"
-                  disabled={!walletReferralProgressReady || !walletActivated}
+                  disabled={!walletActivated}
                 />
                 <input
                   type="email"
@@ -1917,9 +1914,9 @@ function ProfilePageContent() {
                   placeholder="Təsdiqlənmiş PayPal emaili"
                   className={profileStyles.registerInput}
                   required
-                  disabled={!walletReferralProgressReady || walletReferralCount < 2}
+                  disabled={!walletActivated}
                 />
-                <button type="submit" className={socialStyles.primaryBtn} disabled={withdrawBusy || !accountEmailVerified || !walletReferralProgressReady || !walletActivated}>
+                <button type="submit" className={socialStyles.primaryBtn} disabled={withdrawBusy || !accountEmailVerified || !walletActivated}>
                   {withdrawBusy ? 'Sorğu göndərilir…' : 'Çıxarış sorğusu yarat'}
                 </button>
               </form>

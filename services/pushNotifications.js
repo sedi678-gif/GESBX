@@ -39,7 +39,7 @@ async function getCachedUserProfile(db, profileId) {
   return profile;
 }
 
-async function getCachedPushDevices(db, profileId) {
+async function getPushDevices(db, profileId) {
   const snap = await db.collection('push_devices').where('profileId', '==', profileId).get();
   const devices = snap.docs.map((doc) => ({
     ref: doc.ref,
@@ -86,8 +86,8 @@ async function register(req, res) {
       return res.status(400).json({ error: 'PUSH_REGISTRATION_INVALID' });
     }
     const db = getAdminFirestore();
-    const profile = await getCachedUserProfile(db, profileId);
-    if (!profile.exists || String(profile.data?.firebaseUid || '') !== identity.uid) {
+    const profile = await db.doc(`users/${profileId}`).get();
+    if (!profile.exists || String(profile.data()?.firebaseUid || '') !== identity.uid || profile.data()?.banned === true || profile.data()?.frozen === true) {
       console.warn('[Push] registration profile ownership mismatch', { profileId });
       return res.status(403).json({ error: 'PROFILE_ACCOUNT_MISMATCH' });
     }
@@ -150,11 +150,19 @@ async function send(req, res) {
     if (!senderProfile.exists || String(senderProfile.data?.firebaseUid || '') !== identity.uid) {
       return res.status(403).json({ error: 'SENDER_PROFILE_MISMATCH' });
     }
+    if (senderProfile.data?.banned === true || senderProfile.data?.frozen === true) {
+      return res.status(403).json({ error: 'SENDER_NOT_AVAILABLE' });
+    }
     if (!targetProfile.exists || targetProfile.data?.banned === true || targetProfile.data?.frozen === true) {
       return res.status(404).json({ error: 'RECIPIENT_NOT_AVAILABLE' });
     }
 
-    if (!notificationAllowed(await getUserPreferences(db, targetId), type)) return res.status(200).json({ sent: false, suppressed: true });
+    if (type === 'call' || type === 'message') {
+      const blockRefs = [db.doc(`blocks/${senderId}_${targetId}`), db.doc(`blocks/${targetId}_${senderId}`)];
+      const blocks = await db.getAll(...blockRefs);
+      if (blocks.some(block => block.exists && block.data()?.removed !== true)) return res.status(200).json({ sent: false, suppressed: true });
+    }
+    if (type !== 'call' && !notificationAllowed(await getUserPreferences(db, targetId), type)) return res.status(200).json({ sent: false, suppressed: true });
     const body = req.body || {};
     const targetRef = clean(body.targetId, 180);
     if (type === 'follow') {
@@ -199,7 +207,7 @@ async function send(req, res) {
       // the session write is deliberately best-effort and Firestore quota or
       // replication latency must not prevent the independent FCM wake-up.
     }
-    const senderName = clean(body.senderName || senderProfile.data?.name, 100) || 'İstifadəçi';
+    const senderName = clean(senderProfile.data?.name || body.senderName, 100) || 'İstifadəçi';
     const title = clean(body.title, 120) || ({
       follow: 'Yeni izləyici', like: 'Yeni bəyənmə', comment: 'Yeni rəy', comment_like: 'Rəyinə bəyənmə',
       message: 'Yeni mesaj', call: body.callType === 'video' ? 'Gələn video zəng' : 'Gələn səsli zəng',
@@ -246,7 +254,7 @@ async function send(req, res) {
       inboxCache.delete(targetId);
     }
 
-    const devices = await getCachedPushDevices(db, targetId);
+    const devices = await getPushDevices(db, targetId);
     const tokens = devices
       .filter((item) => item.enabled === true && typeof item.token === 'string' && item.token.length > 40);
     if (!tokens.length) {
@@ -270,7 +278,6 @@ async function send(req, res) {
       android: {
         priority: 'high',
         ttl: isIncomingCall ? 180_000 : 24 * 60 * 60 * 1000,
-        ...(isIncomingCall ? { collapseKey: 'gesbx-incoming-call' } : {}),
         // Include a system-rendered notification fallback for calls as well.
         // Android displays notification+data payloads while the app is backgrounded;
         // the native service still renders the richer Answer/Decline notification
@@ -307,11 +314,9 @@ async function send(req, res) {
       } : {}),
     });
     const stale = [];
-    const staleRefs = [];
     response.responses.forEach((result, index) => {
       if (!result.success && ['messaging/registration-token-not-registered', 'messaging/invalid-registration-token'].includes(result.error?.code)) {
         stale.push(tokens[index].ref.delete());
-        staleRefs.push(tokens[index].ref.path);
       }
     });
     if (response.failureCount) {
@@ -320,8 +325,6 @@ async function send(req, res) {
     }
     if (stale.length) {
       await Promise.allSettled(stale);
-      const staleSet = new Set(staleRefs);
-      writeCache(deviceCache, targetId, devices.filter((item) => !staleSet.has(item.ref.path)));
     }
     if (response.successCount > 0 && notificationRef) {
       // FCM already accepted this notification; do not report it as unsent if bookkeeping fails.

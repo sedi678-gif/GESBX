@@ -7,8 +7,6 @@ const {
   sha256,
   verifySecureRequest,
 } = require('../services/apiSecurity');
-const { getLifetimeEarnedXp, REFERRAL_XP_THRESHOLD } = require('../functions/src/xpEngine');
-
 const USER_ID_PATTERN = /^\d{1,20}$/;
 
 module.exports = async function activateManatWalletHandler(req, res) {
@@ -33,31 +31,27 @@ module.exports = async function activateManatWalletHandler(req, res) {
     const player = playerSnap.data() || {};
     const user = userSnap.data() || {};
     if (player.firebaseUid !== identity.uid || user.firebaseUid !== identity.uid) throw new ApiError(403, 'PROFILE_OWNER_MISMATCH');
-    if (player.frozen === true || user.frozen === true || user.banned === true) throw new ApiError(403, 'PROFILE_UNAVAILABLE');
+    if (player.banned === true || player.frozen === true || user.frozen === true || user.banned === true) throw new ApiError(403, 'PROFILE_UNAVAILABLE');
     if (Number(player.walletActivatedAt) > 0) {
       return sendJson(res, 200, { walletActivated: true, alreadyActive: true, activatedAt: Number(player.walletActivatedAt) });
     }
-
-    const referralsSnap = await db.collection('referrals')
-      .where('inviterPlayerId', '==', userId)
-      .where('status', '==', 'active')
-      .get();
-    const referralIds = [...new Set(referralsSnap.docs.map((doc) => String(doc.data()?.referredPlayerId || '').trim()).filter(Boolean))];
-    const referredPlayers = await Promise.all(referralIds.map((id) => db.doc(`players/${id}`).get()));
-    const qualification = await Promise.all(referredPlayers.map(async (snap) => snap.exists
-      && (await getLifetimeEarnedXp({ db, playerId: snap.id, player: snap.data() || {} })) >= REFERRAL_XP_THRESHOLD));
-    const qualifiedCount = qualification.filter(Boolean).length;
-    if (qualifiedCount < 2) throw new ApiError(409, 'TWO_QUALIFIED_REFERRALS_REQUIRED');
 
     const now = Date.now();
     const result = await db.runTransaction(async (tx) => {
       const [opSnap, currentPlayer, currentUser] = await Promise.all([
         tx.get(operationRef), tx.get(playerRef), tx.get(userRef),
       ]);
-      if (opSnap.exists) return opSnap.data().result;
+      if (opSnap.exists) {
+        const op = opSnap.data();
+        if (op.action !== 'activateManatWallet' || op.authUid !== identity.uid) throw new ApiError(409, 'IDEMPOTENCY_KEY_REUSED');
+        return op.result;
+      }
       if (!currentPlayer.exists || !currentUser.exists
         || currentPlayer.data()?.firebaseUid !== identity.uid
         || currentUser.data()?.firebaseUid !== identity.uid) throw new ApiError(403, 'PROFILE_OWNER_MISMATCH');
+      if ([currentPlayer, currentUser].some(snap => snap.data()?.banned || snap.data()?.frozen)) {
+        throw new ApiError(403, 'PROFILE_UNAVAILABLE');
+      }
       if (Number(currentPlayer.data()?.walletActivatedAt) > 0) {
         const already = { walletActivated: true, alreadyActive: true, activatedAt: Number(currentPlayer.data().walletActivatedAt) };
         tx.create(operationRef, { authUid: identity.uid, operationId: identity.operationId, action: 'activateManatWallet', result: already, createdAt: FieldValue.serverTimestamp() });
@@ -78,8 +72,7 @@ module.exports = async function activateManatWalletHandler(req, res) {
       'FIREBASE_SERVICE_ACCOUNT_PROJECT_MISMATCH', 'FIREBASE_AUTH_VERIFIER_UNAVAILABLE',
       'PLAY_INTEGRITY_REQUIRED', 'PLAY_INTEGRITY_NOT_CONFIGURED', 'PLAY_INTEGRITY_REJECTED',
       'PLAY_INTEGRITY_UNAVAILABLE', 'RATE_LIMITED', 'SECURITY_CONFIGURATION_MISSING',
-      'INVALID_REQUEST', 'PROFILE_NOT_FOUND', 'PROFILE_OWNER_MISMATCH', 'PROFILE_UNAVAILABLE',
-      'TWO_QUALIFIED_REFERRALS_REQUIRED',
+      'INVALID_REQUEST', 'IDEMPOTENCY_KEY_REUSED', 'PROFILE_NOT_FOUND', 'PROFILE_OWNER_MISMATCH', 'PROFILE_UNAVAILABLE',
     ]);
     const code = known.has(error.code) ? error.code : 'WALLET_ACTIVATION_FAILED';
     if (status >= 500) console.error('activate-manat-wallet failed:', error.message);

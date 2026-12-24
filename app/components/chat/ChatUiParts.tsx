@@ -63,7 +63,7 @@ export function AllianceHubMessage({
     );
   }
 
-  const mine = msg.user === currentUserName;
+  const mine = msg.userId && currentUserId ? msg.userId === currentUserId : msg.user === currentUserName;
   const canOpenUserMenu = Boolean(conversationStyle && msg.userId && !mine && currentUserId && currentUserId !== msg.userId);
 
   const openProfile = () => {
@@ -105,8 +105,7 @@ export function AllianceHubMessage({
       </button>
       <div className={`${styles.hubBody} ${conversationStyle ? styles.hubConversationBody : ''}`}>
         <div className={styles.hubHead}>
-          <button type="button" className={`${styles.hubAuthor} ${canOpenUserMenu ? styles.hubAuthorAction : ''}`} onClick={() => canOpenUserMenu && setMenuOpen((open) => !open)} disabled={!canOpenUserMenu}>{msg.user}</button>
-          <span className={`${styles.hubAuthor} ${mine ? styles.hubAuthorMine : ''} ${conversationStyle ? styles.hubConversationText : ''`} hidden>{msg.user}</span>
+          <button type="button" className={`${styles.hubAuthor} ${mine ? styles.hubAuthorMine : ''} ${conversationStyle ? styles.hubConversationText : ''} ${canOpenUserMenu ? styles.hubAuthorAction : ''}`} onClick={() => canOpenUserMenu && setMenuOpen((open) => !open)} disabled={!canOpenUserMenu}>{msg.user}</button>
           <span className={`${styles.hubTime} ${conversationStyle ? styles.hubConversationText : ''}`}>{msg.time}</span>
         </div>
         <span className={`${styles.hubText} ${conversationStyle ? styles.hubConversationText : ''}`}>{msg.text}</span>

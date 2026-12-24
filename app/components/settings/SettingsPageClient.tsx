@@ -1,10 +1,11 @@
 "use client";
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useSyncExternalStore } from 'react';
 import { useRouter } from 'next/navigation';
 import { signOut, EmailAuthProvider, reauthenticateWithCredential, updatePassword } from 'firebase/auth';
 import { auth } from '@/firebase';
-import { unregisterNativePushDevice } from '@/app/lib/pushNotifications';
+import { registerNativePushDevice, unregisterNativePushDevice } from '@/app/lib/pushNotifications';
+import { Capacitor } from '@capacitor/core';
 import AppLink from '@/app/components/AppLink';
 import AppBottomNav from '@/app/components/AppBottomNav';
 import { useSettings } from '@/context/SettingsContext';
@@ -26,6 +27,10 @@ import {
 
 import ReferralSection from './ReferralSection';
 import styles from '../social/social.module.css';
+
+const subscribeNative = () => () => {};
+const isAndroid = () => Capacitor.getPlatform() === 'android';
+const notNative = () => false;
 
 function Toggle({
   checked,
@@ -51,6 +56,9 @@ export default function SettingsPageClient() {
   const t = getSettingsStrings(language);
 
   const [toast, setToast] = useState('');
+  const [pushBusy, setPushBusy] = useState(false);
+  const [pushStatus, setPushStatus] = useState('');
+  const android = useSyncExternalStore(subscribeNative, isAndroid, notNative);
   const [feedback, setFeedback] = useState('');
   const [oldPass, setOldPass] = useState('');
   const [passwordBusy, setPasswordBusy] = useState(false);
@@ -233,6 +241,25 @@ export default function SettingsPageClient() {
 
         <section className={styles.settingsSection}>
           <h2>🔔 {t.notifications}</h2>
+          {android && canManageAccount && (
+            <div className={styles.settingsRow} style={{ flexWrap: 'wrap', gap: 8 }}>
+              <button type="button" disabled={pushBusy} onClick={async () => {
+                setPushBusy(true);
+                setPushStatus('');
+                try {
+                  const enabled = await registerNativePushDevice(userId, { requestPermission: true, forceRefresh: true });
+                  setPushStatus(enabled ? 'Cihaz bildiriş serverində qeydiyyatdan keçdi.' : 'Android bildiriş icazəsini sistem ayarlarında açın.');
+                } catch (error) {
+                  const message = error instanceof Error ? error.message : 'Naməlum xəta';
+                  setPushStatus('Bildiriş qeydiyyatı alınmadı: ' + message);
+                } finally {
+                  setPushBusy(false);
+                }
+              }}>{pushBusy ? 'Yoxlanılır…' : 'Zəng bildirişlərini yenilə'}</button>
+              {pushStatus && <small role="status">{pushStatus}</small>}
+            </div>
+          )}
+
           <Toggle
             label={t.notifMessages}
             checked={settings.notifications.messages}

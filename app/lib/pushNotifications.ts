@@ -1,7 +1,7 @@
 'use client';
 
 import { Capacitor, registerPlugin } from '@capacitor/core';
-import { ensureFirebaseAuth } from './firebaseAuth';
+import { ensureFirebaseAuth, withTimeout } from './firebaseAuth';
 import { apiBaseUrl, auth } from '@/firebase';
 
 const PUSH_API = apiBaseUrl + '/api/push-notifications';
@@ -26,9 +26,20 @@ interface PushBridgeApi {
 
 const PushBridge = registerPlugin<PushBridgeApi>('PushBridge');
 
+async function fetchWithDeadline(url: string, init: RequestInit, timeoutMs: number): Promise<Response> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetch(url, { ...init, signal: controller.signal });
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+
 export async function registerNativePushDevice(
   profileId: string,
-  options: { requestPermission?: boolean } = {},
+  options: { requestPermission?: boolean; forceRefresh?: boolean } = {},
 ): Promise<boolean> {
   if (Capacitor.getPlatform() !== 'android' || !/^\d{1,20}$/.test(String(profileId || ''))) return false;
   const user = await ensureFirebaseAuth();
@@ -64,19 +75,22 @@ export async function registerNativePushDevice(
   // Register the device token even while notification permission is disabled.
   // The server records it as disabled; the next app resume updates it to enabled
   // after the user grants notification access. This avoids losing device identity.
-  const { token } = await PushBridge.getToken();
+  const { token } = await withTimeout(PushBridge.getToken(), 15_000, 'FCM_TOKEN_TIMEOUT');
   if (!token) throw new Error('Firebase FCM token boş qaytardı.');
-  if (lastRegisteredProfileId === String(profileId) && lastRegisteredUid === user.uid
+  if (auth.currentUser?.uid !== user.uid) throw new Error('AUTH_SESSION_CHANGED');
+  if (!options.forceRefresh && lastRegisteredProfileId === String(profileId) && lastRegisteredUid === user.uid
     && lastRegisteredFcmToken === token && lastRegisteredNotificationsEnabled === permission.granted
     && Date.now() - lastRegisteredAt < REGISTRATION_REFRESH_MS) return permission.granted;
-  const response = await fetch(PUSH_API + '?action=register', {
+  const register = async (forceRefresh = false) => fetchWithDeadline(PUSH_API + '?action=register', {
     method: 'POST',
     headers: {
-      Authorization: `Bearer ${await user.getIdToken()}`,
+      Authorization: `Bearer ${await user.getIdToken(forceRefresh)}`,
       'Content-Type': 'application/json',
     },
     body: JSON.stringify({ profileId: String(profileId), token, platform: 'android', notificationsEnabled: permission.granted }),
-  });
+  }, 15_000);
+  let response = await register();
+  if (response.status === 401) response = await register(true);
   if (!response.ok) {
     const payload = await response.json().catch(() => ({}));
     throw new Error(`Push token qeydiyyatı alınmadı: ${response.status} ${String(payload.error || '')}`);
@@ -120,17 +134,18 @@ export async function sendPushNotification(input: {
 }): Promise<void> {
   if (!input.senderId || !input.targetProfileId || input.senderId === input.targetProfileId) return;
   const user = await ensureFirebaseAuth();
-  if (!user) return;
+  if (!user) throw new Error('AUTH_REQUIRED');
   const requestBody = JSON.stringify({ ...input, eventId: input.eventId || crypto.randomUUID() });
+  let refreshToken = false;
   const maxAttempts = input.type === 'call' ? 3 : 2;
   for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
     let response: Response;
     try {
-      response = await fetch(PUSH_API + '?action=send', {
+      response = await fetchWithDeadline(PUSH_API + '?action=send', {
         method: 'POST',
-        headers: { Authorization: 'Bearer ' + await user.getIdToken(), 'Content-Type': 'application/json' },
+        headers: { Authorization: 'Bearer ' + await user.getIdToken(refreshToken), 'Content-Type': 'application/json' },
         body: requestBody,
-      });
+      }, 12_000);
     } catch (error) {
       if (attempt + 1 < maxAttempts) {
         await new Promise((resolve) => window.setTimeout(resolve, 500 * (attempt + 1)));
@@ -142,6 +157,10 @@ export async function sendPushNotification(input: {
     // HTTP 200 yalnız bildiriş qeydə alındı deməkdir; FCM cihaz tokeninə
     // faktiki göndəriş etməyibsə bunu uğur kimi göstərmə.
     if (response.ok && (payload.sent === true || payload.duplicate === true || payload.suppressed === true)) return;
+    if (response.status === 401 && !refreshToken && attempt + 1 < maxAttempts) {
+      refreshToken = true;
+      continue;
+    }
     // Firestore quota exhaustion is not transient at the 500ms retry scale;
     // retrying it multiplies reads while the project is already throttled.
     const retryableServerError = response.status >= 500

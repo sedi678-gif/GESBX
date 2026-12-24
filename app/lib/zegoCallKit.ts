@@ -606,9 +606,12 @@ function bindZimListeners(zim: ZimLike) {
           // Set the camera flag first so the first joinRoom() is a video join.
           const acceptedCallType = pendingCallType;
           const acceptedRoomId = pendingRoomId;
+          const acceptStartedAt = Date.now();
           const primed = await primeCallMedia(acceptedCallType === 'video');
+          console.info('[Zego] accept media permission ms:', Date.now() - acceptStartedAt);
           joinWithCamera = acceptedCallType === 'video' && primed.video;
           releaseMediaStream(primed.stream);
+          if (pendingZimCallId !== callID || pendingRoomId !== acceptedRoomId) return;
           if (!primed.audio) {
             throw new Error(primed.error || 'Mikrofon icazəsi verilməyib.');
           }
@@ -618,6 +621,7 @@ function bindZimListeners(zim: ZimLike) {
           // Send acceptance immediately; both phones join media in parallel.
           // Waiting for this device's SDK startup here serializes the two joins
           // and adds several seconds before the caller can start connecting.
+          patchCallUiState({ mode: 'connecting', hint: undefined });
           void joinMediaRoom(acceptedRoomId, acceptedCallType).catch((err) => {
             console.error('[ZIM] media room startup after accept failed:', err);
             patchCallUiState({ hint: 'Səs bağlantısı qurulur. Bir an gözləyin.' });
@@ -653,7 +657,7 @@ function bindZimListeners(zim: ZimLike) {
         );
         window.setTimeout(() => {
           const incoming = getCallUiState();
-          if (incoming?.mode !== 'incoming') return;
+          if (incoming?.mode !== 'incoming' || pendingZimCallId !== callID) return;
           if (nativeAction === 'accept') incoming.accept?.();
           else incoming.refuse?.();
         }, 250);
@@ -697,7 +701,10 @@ function bindZimListeners(zim: ZimLike) {
         const prev = getCallUiState();
         if (prev && prev.mode !== 'active') setCallUiState({ ...prev, mode: 'connecting' });
         optionsRef.current.onOutgoingAccepted?.(user.userID);
-        if (pendingRoomId) void joinMediaRoom(pendingRoomId, pendingCallType);
+        if (pendingRoomId) void joinMediaRoom(pendingRoomId, pendingCallType).catch(err => {
+          console.error('[ZIM] outgoing media startup failed:', err);
+          stopCallUi('media_join_failed');
+        });
       }
       if (user.state === 2 || user.state === 6 || user.state === 10) {
         remoteZimUsers.delete(user.userID);
@@ -719,7 +726,8 @@ function bindZimListeners(zim: ZimLike) {
 
 function mediaRoomConfig(
   ZegoUIKitPrebuilt: ZegoUIKitModule['ZegoUIKitPrebuilt'],
-  callType: CallType
+  callType: CallType,
+  onRoomJoined: () => void
 ) {
   return {
     container: getOrCreateZegoStage(),
@@ -750,6 +758,7 @@ function mediaRoomConfig(
     onJoinRoom: () => {
       unmuteKit(mediaZp);
       void unlockCallAudio();
+      onRoomJoined();
     },
   };
 }
@@ -790,7 +799,8 @@ async function joinMediaRoom(roomId: string, callType: CallType): Promise<void> 
 async function performJoinMediaRoom(roomId: string, callType: CallType): Promise<void> {
   const rid = String(roomId || '');
   const uid = String(activeUserId || '');
-  if (!rid || !uid) return;
+  if (!rid || !uid || pendingRoomId !== rid) return;
+  const startedAt = Date.now();
   if (mediaZp && mediaRoomId === rid) {
     unmuteKit(mediaZp);
     return;
@@ -815,23 +825,38 @@ async function performJoinMediaRoom(roomId: string, callType: CallType): Promise
     String(activeUserName || uid),
     activeAppProfileId
   );
+  if (pendingRoomId !== rid || activeUserId !== uid) return;
   const zp = ZegoUIKitPrebuilt.create(kitToken);
   patchJoinRoom(zp);
   applyLiveStageStyle(getOrCreateZegoStage());
   mediaZp = zp;
   zpInstance = zp;
   mediaRoomId = rid;
-  zp.joinRoom(mediaRoomConfig(ZegoUIKitPrebuilt, callType));
+  remoteRoomPeers = 0;
+  const sdkJoinStartedAt = Date.now();
+  patchCallUiState({ mode: 'connecting', hint: undefined });
+  let joined = false;
+  zp.joinRoom(mediaRoomConfig(ZegoUIKitPrebuilt, callType, () => {
+    joined = true;
+    if (mediaZp !== zp || pendingRoomId !== rid) return;
+    console.info('[Zego] media join timing', { preparationMs: sdkJoinStartedAt - startedAt, sdkJoinMs: Date.now() - sdkJoinStartedAt });
+    patchCallUiState({ mode: 'active', callType, hint: undefined });
+  }));
+  window.setTimeout(() => {
+    if (!joined && mediaZp === zp && pendingRoomId === rid) {
+      console.error('[Zego] Media room join timed out');
+      stopCallUi('media_join_timeout');
+    }
+  }, 20_000);
   unmuteKit(zp);
   startMediaHarvest(pickExpress(zp));
   callSpeakerEnabled = true;
   applyCallSpeakerRoute();
   window.setTimeout(() => applyCallSpeakerRoute(), 350);
   window.setTimeout(() => applyCallSpeakerRoute(), 900);
-  remoteRoomPeers = 0;
-
   void (async () => {
     for (let i = 0; i < 20; i += 1) {
+      if (mediaZp !== zp || pendingRoomId !== rid) return;
       unmuteKit(zp);
       const express = pickExpress(zp);
       if (express) {
@@ -861,13 +886,6 @@ async function performJoinMediaRoom(roomId: string, callType: CallType): Promise
 
   if (pendingSessionId) watchSession(pendingSessionId);
 
-  const prev = getCallUiState();
-  setCallUiState({
-    mode: 'active',
-    callType,
-    peerName: prev?.peerName || 'İstifadəçi',
-    peerAvatar: prev?.peerAvatar,
-  });
 }
 
 function leaveMediaRoom(releasePreview = true, restoreKit = false): void {
@@ -1222,7 +1240,7 @@ export async function sendZegoCallInvitation(
   // Otherwise the callee sees a ghost call with no invitation to accept.
   if (activeUserId && result.callID && errors.length === 0) {
     void sendPushNotification({
-      senderId: activeUserId,
+      senderId: activeAppProfileId || activeUserId,
       targetProfileId: params.calleeId,
       type: 'call',
       callType: params.callType,
@@ -1232,7 +1250,12 @@ export async function sendZegoCallInvitation(
       targetId: pendingSessionId || result.callID,
       eventId: `call_${result.callID}`,
       body: callBody,
-    }).catch((error) => console.warn('[Push] incoming call notification failed:', error));
+    }).catch((error) => {
+      console.warn('[Push] incoming call notification failed:', error);
+      if (pendingZimCallId === result.callID && /NO_REGISTERED_DEVICE|NOTIFICATIONS_DISABLED/.test(String(error))) {
+        patchCallUiState({ hint: 'Qarşı tərəfin fon zəng bildirişləri aktiv deyil.' });
+      }
+    });
   }
   return { errorInvitees: errors.map((u) => ({ userID: u.userID })) };
 }

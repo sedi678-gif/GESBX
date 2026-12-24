@@ -823,7 +823,7 @@ export function writeCachedViewsReceived(userId: string, views: number): void {
   }
 }
 
-/** Post baxışını gündə bir dəfə qeyd edir; ümumi profil sayğacı post silinsə də qalır. */
+/** Post baxışını hər izləyici üçün bir dəfə qeyd edir; ümumi profil sayğacı post silinsə də qalır. */
 export async function recordPostView(
   postId: string,
   viewerId: string,
