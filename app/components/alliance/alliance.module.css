@@ -9568,3 +9568,24 @@
   -webkit-text-fill-color: #1f2937 !important;
   stroke: #1f2937 !important;
 }
+
+
+/* Refine alliance identity alignment: move the text block slightly left and align city label/value on one center line. */
+.worldCastleHub .allianceHubNameColumn {
+  transform: translateX(-4px) !important;
+}
+.worldCastleHub .allianceHubNameColumn .allianceMapSidebarMeta {
+  display: flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+  line-height: 1.25 !important;
+}
+.worldCastleHub .allianceHubNameColumn .allianceMapSidebarMeta .allianceHubFieldLabel,
+.worldCastleHub .allianceHubNameColumn .allianceMapSidebarMeta .allianceHubFieldValue {
+  display: inline-block !important;
+  margin: 0 !important;
+  padding-top: 0 !important;
+  padding-bottom: 0 !important;
+  line-height: 1.25 !important;
+  vertical-align: middle !important;
+}
