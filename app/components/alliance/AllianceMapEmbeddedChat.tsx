@@ -196,6 +196,7 @@ export default function AllianceMapEmbeddedChat({
                     currentUserName={currentUserName}
                     avatarUrl={avatarUrl}
                     conversationStyle
+                    currentUserId={currentUserId}
                   />
                 );
               })
