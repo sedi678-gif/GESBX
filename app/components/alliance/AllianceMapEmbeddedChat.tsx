@@ -4,6 +4,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { AllianceData, ChatChannel, MessageData, PlayerProfile } from './types';
 import { AllianceHubMessage } from '@/app/components/chat/ChatUiParts';
 import { IconSend } from '@/app/components/messages/MessageHubIcons';
+import { getAllianceIconSrc } from './iconCatalog';
 import styles from './alliance.module.css';
 
 interface AllianceMapEmbeddedChatProps {
@@ -58,15 +59,24 @@ export default function AllianceMapEmbeddedChat({
     <section className={styles.mapChatPanel} aria-label="Söhbət">
       <header className={styles.epChatHeader}>
         <div className={styles.epChatTitleGroup}>
-          <span className={styles.epChatTitleIcon} aria-hidden="true">✦</span>
-          <div>
-            <strong>{channel === 'alliance' ? 'İTTİFAQ SÖHBƏTİ' : 'QLOBAL SÖHBƏT'}</strong>
-            <span className={styles.epChatSubtitle}>
-              {channel === 'alliance'
-                ? activeAlliance?.name ?? 'Üzvlər üçün məxfi kanal'
-                : 'Bütün oyunçular üçün açıq söhbət'}
-            </span>
-          </div>
+          {channel === 'alliance' ? (
+            <>
+              <span className={styles.epChatAllianceEmblem} aria-hidden="true">
+                <img src={getAllianceIconSrc(activeAlliance?.iconId ?? 'viking-01')} alt="" draggable={false} />
+              </span>
+              <div>
+                <strong>{activeAlliance?.name ?? 'İttifaq söhbəti'}</strong>
+              </div>
+            </>
+          ) : (
+            <>
+              <span className={styles.epChatTitleIcon} aria-hidden="true">✦</span>
+              <div>
+                <strong>QLOBAL SÖHBƏT</strong>
+                <span className={styles.epChatSubtitle}>Bütün oyunçular üçün açıq söhbət</span>
+              </div>
+            </>
+          )}
         </div>
         {channel === 'alliance' ? (
           <span className={styles.epChatMembersOnly}>YALNIZ ÜZVLƏR</span>
