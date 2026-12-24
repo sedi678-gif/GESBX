@@ -9616,3 +9616,21 @@
   -webkit-text-fill-color: #cbd5e1 !important;
   stroke: #cbd5e1 !important;
 }
+
+
+/* Restore the app gradient on alliance name and city text for contrast over white clouds. */
+.worldCastleHub .allianceHubNameColumn .allianceHubFieldLabel,
+.worldCastleHub .allianceHubNameColumn .allianceHubFieldValue {
+  background: linear-gradient(100deg, #2563eb 0%, #4f46e5 52%, #7e22ce 100%) !important;
+  -webkit-background-clip: text !important;
+  background-clip: text !important;
+  color: transparent !important;
+  -webkit-text-fill-color: transparent !important;
+  text-shadow: none !important;
+}
+.worldCastleHub .allianceHubNameColumn .allianceRenameBtn,
+.worldCastleHub .allianceHubNameColumn .allianceRenameBtn svg {
+  color: #4f46e5 !important;
+  -webkit-text-fill-color: #4f46e5 !important;
+  stroke: #4f46e5 !important;
+}
