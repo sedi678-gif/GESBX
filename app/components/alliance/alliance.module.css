@@ -9500,3 +9500,9 @@
   font-weight: 600 !important;
   opacity: 0.82;
 }
+
+
+/* Bring the city line closer to the alliance name. */
+.worldCastleHub .allianceHubNameColumn .allianceMapSidebarMeta {
+  margin-top: -5px !important;
+}
