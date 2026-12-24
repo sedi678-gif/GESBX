@@ -9473,3 +9473,17 @@
     max-width: calc(85vw - 27px) !important;
   }
 }
+
+
+/* Align the alliance rename pencil with the alliance name and keep it compact. */
+.worldCastleHub .allianceHubNameColumn .allianceMapSidebarTitleRow {
+  align-items: center !important;
+}
+.worldCastleHub .allianceHubNameColumn .allianceRenameBtn {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  align-self: center !important;
+  transform: translateY(-1px) !important;
+  line-height: 1 !important;
+}
