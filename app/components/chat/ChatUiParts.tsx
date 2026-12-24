@@ -22,9 +22,13 @@ export function ChatSystemPill({ children, time, className }: { children: React.
 export function AllianceHubMessage({
   msg,
   currentUserName,
+  avatarUrl,
+  conversationStyle = false,
 }: {
   msg: MessageData;
   currentUserName: string;
+  avatarUrl?: string;
+  conversationStyle?: boolean;
 }) {
   const liveWatchMatch = msg.text.match(/\[\[LIVE_ARENA_WATCH\|([^|]+)\|([^\]]+)\]\]/);
   const visibleSystemText = liveWatchMatch ? msg.text.replace(liveWatchMatch[0], '').trim() : msg.text;
@@ -56,16 +60,16 @@ export function AllianceHubMessage({
   const mine = msg.user === currentUserName;
 
   return (
-    <div className={styles.hubRow}>
+    <div className={`${styles.hubRow} ${conversationStyle ? styles.hubConversationRow : ''}`}>
       <div className={styles.hubAvatar} aria-hidden="true">
-        {msg.user.charAt(0).toUpperCase()}
+        {avatarUrl ? <img className={styles.hubAvatarImage} src={avatarUrl} alt="" /> : msg.user.charAt(0).toUpperCase()}
       </div>
-      <div className={styles.hubBody}>
+      <div className={`${styles.hubBody} ${conversationStyle ? styles.hubConversationBody : ''}`}>
         <div className={styles.hubHead}>
-          <span className={`${styles.hubAuthor} ${mine ? styles.hubAuthorMine : ''}`}>{msg.user}</span>
-          <span className={styles.hubTime}>{msg.time}</span>
+          <span className={`${styles.hubAuthor} ${mine ? styles.hubAuthorMine : ''} ${conversationStyle ? styles.hubConversationText : ''}`}>{msg.user}</span>
+          <span className={`${styles.hubTime} ${conversationStyle ? styles.hubConversationText : ''}`}>{msg.time}</span>
         </div>
-        <span className={styles.hubText}>{msg.text}</span>
+        <span className={`${styles.hubText} ${conversationStyle ? styles.hubConversationText : ''}`}>{msg.text}</span>
       </div>
     </div>
   );
