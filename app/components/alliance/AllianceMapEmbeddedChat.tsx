@@ -148,11 +148,17 @@ export default function AllianceMapEmbeddedChat({
                     : undefined;
                 const safeName = profileName || (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(message.user) ? 'Oyunçu' : message.user);
                 const displayMessage = { ...message, user: safeName };
+                const profile = message.userId
+                  ? players.find((player) => player.odId === message.userId)
+                  : undefined;
+                const avatarUrl = profile?.avatarUrl;
                 return (
                   <AllianceHubMessage
                     key={message.id}
                     msg={displayMessage}
                     currentUserName={currentUserName}
+                    avatarUrl={avatarUrl}
+                    conversationStyle
                   />
                 );
               })
