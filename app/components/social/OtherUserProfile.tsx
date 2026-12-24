@@ -46,9 +46,11 @@ const DEFAULT_AVATAR = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/
 interface OtherUserProfileProps {
   targetUserId: string;
   myId: string;
+  linkedPostId?: string | null;
+  openComments?: boolean;
 }
 
-export default function OtherUserProfile({ targetUserId, myId }: OtherUserProfileProps) {
+export default function OtherUserProfile({ targetUserId, myId, linkedPostId, openComments }: OtherUserProfileProps) {
   const confirmAction = useAppConfirm();
   const { activeCall, startCall, inviteUser } = useCall();
   const [profilePrivate, setProfilePrivate] = useState(false);
@@ -84,7 +86,7 @@ export default function OtherUserProfile({ targetUserId, myId }: OtherUserProfil
   const [postMenuOpen, setPostMenuOpen] = useState(false);
   const [deletingPost, setDeletingPost] = useState(false);
   const [viewerProfile, setViewerProfile] = useState<{ name: string; surname?: string; avatar?: string } | null>(null);
-  const postGridRef = useRef<HTMLDivElement | null>(null);
+  const openedLink = useRef(false);
 
   useEffect(() => {
     void (async () => {
@@ -121,8 +123,7 @@ export default function OtherUserProfile({ targetUserId, myId }: OtherUserProfil
         } catch (publicPlayerError) {
           console.warn('[OtherUserProfile] public player data unavailable:', publicPlayerError);
         }
-        const initialLikes = Math.max(Number(u.likesReceived) || 0, readCachedLikesReceived(targetUserId));
-        setLikesReceived(initialLikes);
+
         setViewsReceived(Math.max(Number(u.viewsReceived) || 0, readCachedViewsReceived(targetUserId)));
         try {
           setCosmetics(await getPlayerCosmetics(targetUserId));
@@ -140,9 +141,9 @@ export default function OtherUserProfile({ targetUserId, myId }: OtherUserProfil
   }, [targetUserId, myId]);
 
   useEffect(() => {
-    if (loading || profilePrivate || !showActivity) { setPosts([]); return; }
+    if (loading || !profile || profile.frozen || profile.banned || profilePrivate || !showActivity) { setPosts([]); return; }
     return listenUserPosts(targetUserId, setPosts);
-  }, [targetUserId, loading, profilePrivate, showActivity]);
+  }, [targetUserId, loading, profile, profilePrivate, showActivity]);
 
   useEffect(() => {
     let active = true;
@@ -160,7 +161,7 @@ export default function OtherUserProfile({ targetUserId, myId }: OtherUserProfil
     }
     return listenUserLikesReceived(targetUserId, (likes) => {
       writeCachedLikesReceived(targetUserId, likes);
-      setLikesReceived((prev) => Math.max(prev, likes));
+      setLikesReceived(likes);
     });
   }, [targetUserId]);
 
@@ -174,38 +175,27 @@ export default function OtherUserProfile({ targetUserId, myId }: OtherUserProfil
   }, [targetUserId]);
 
   useEffect(() => {
-    const grid = postGridRef.current;
-    if (
-      !grid || !myId || myId === targetUserId || myId === 'anonim_user_id' ||
-      myId === 'guest' || posts.length === 0
-    ) return;
+    if (loading || profilePrivate || !profile || !showActivity || !linkedPostId || openedLink.current) return;
+    const post = posts.find(item => item.id === linkedPostId);
+    if (!post) return;
+    openedLink.current = true;
+    setSelectedPost(post);
+    setShowPostComments(Boolean(openComments));
+  }, [loading, profilePrivate, profile, showActivity, linkedPostId, posts, openComments]);
 
-    const nodes = grid.querySelectorAll<HTMLElement>('[data-post-view-id]');
-    const trackVisiblePost = (postId: string) => {
-      void recordPostView(postId, myId, targetUserId).catch((err) => console.warn('[Feed] view event failed:', err));
-    };
+  const visiblePostId = selectedPost?.id;
+  useEffect(() => {
+    if (!visiblePostId || !/^\d+$/.test(myId) || myId === targetUserId || profilePrivate || !showActivity) return;
+    void recordPostView(visiblePostId, myId, targetUserId).catch(error =>
+      console.warn('[Profile] view event failed:', error));
+  }, [visiblePostId, myId, targetUserId, profilePrivate, showActivity]);
 
-    if (typeof IntersectionObserver === 'undefined') {
-      nodes.forEach((node) => {
-        if (node.dataset.postViewId) trackVisiblePost(node.dataset.postViewId);
-      });
-      return;
+  useEffect(() => {
+    if (selectedPost && !posts.some(post => post.id === selectedPost.id)) {
+      setSelectedPost(null);
+      setShowPostComments(false);
     }
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (!entry.isIntersecting || entry.intersectionRatio < 0.5) return;
-          const postId = (entry.target as HTMLElement).dataset.postViewId;
-          if (postId) trackVisiblePost(postId);
-          observer.unobserve(entry.target);
-        });
-      },
-      { threshold: [0.5] }
-    );
-    nodes.forEach((node) => observer.observe(node));
-    return () => observer.disconnect();
-  }, [myId, posts, targetUserId]);
+  }, [posts, selectedPost]);
 
   useEffect(() => {
     const live = posts.reduce((sum, post) => sum + (Number(post.likes) || 0), 0);
@@ -417,9 +407,9 @@ export default function OtherUserProfile({ targetUserId, myId }: OtherUserProfil
         {posts.length === 0 ? (
           <div style={{ textAlign: 'center', padding: 24, color: '#64748b', fontSize: 13 }}>Paylaşım yoxdur</div>
         ) : (
-          <div ref={postGridRef} className={styles.postGrid} style={{ padding: 0 }}>
+          <div className={styles.postGrid} style={{ padding: 0 }}>
             {posts.map((post, index) => (
-              <button key={post.id} type="button" className={styles.postThumb} data-post-view-id={post.id} onClick={() => { setSelectedPost(post); setShowPostComments(false); }} aria-label="Paylaşımı aç">
+              <button key={post.id} type="button" className={styles.postThumb} onClick={() => { setSelectedPost(post); setShowPostComments(false); }} aria-label="Paylaşımı aç">
                 {post.mediaType === 'video' ? (
                   <VideoPostPreview src={post.mediaUrl} thumbnailUrl={post.thumbnailUrl} priority={index < 3} />
                 ) : (

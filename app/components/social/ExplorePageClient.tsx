@@ -1,5 +1,6 @@
 "use client";
 
+import { postShareUrl } from '@/app/lib/postShareUrl';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useSettings } from '@/context/SettingsContext';
 import { useAppConfirm } from '@/context/AppConfirmContext';
@@ -116,7 +117,7 @@ export default function ExplorePageClient() {
   const myId = userId;
 
   const [feed, setFeed] = useState<UserFeedItem[]>([]);
-  const [filtered, setFiltered] = useState<UserFeedItem[]>([]);
+  const [filters, setFilters] = useState({ q: '', region: 'all', gender: 'all' });
   const [feedError, setFeedError] = useState('');
   const [feedLoading, setFeedLoading] = useState(true);
   const featuredFeed = useMemo(() => feed.filter(item => (item.boostedUntil || 0) > Date.now()), [feed]);
@@ -207,19 +208,20 @@ export default function ExplorePageClient() {
     );
   }, [blockedIds]);
 
-  useEffect(() => {
-    const activeFeed = showFeatured ? featuredFeed : feed;
-    setFiltered(activeFeed);
-    setUserIndex((index) => Math.min(index, Math.max(0, activeFeed.length - 1)));
-  }, [showFeatured, featuredFeed, feed]);
-
-  useEffect(() => {
-    setMediaIndex(0);
-    setCaptionExpanded(false);
-  }, [userIndex]);
-
+  const filtered = useMemo(() => (showFeatured ? featuredFeed : feed).filter(item =>
+    (!filters.q || item.userName.toLocaleLowerCase('az').includes(filters.q) ||
+      item.userHandle.toLocaleLowerCase('az').includes(filters.q)) &&
+    (filters.region === 'all' || item.userRegion === filters.region) &&
+    (filters.gender === 'all' || item.userGender === filters.gender)
+  ), [showFeatured, featuredFeed, feed, filters]);
   const current = filtered[userIndex];
   const media = current?.mediaList[mediaIndex];
+  useEffect(() => {
+    if (!current || !media) {
+      setUserIndex(i => Math.min(i, Math.max(0, filtered.length - 1)));
+      setMediaIndex(0);
+    }
+  }, [current, media, filtered.length]);
 
   useEffect(() => {
     setIsFollowingAuthor(false);
@@ -259,6 +261,10 @@ export default function ExplorePageClient() {
 
   useEffect(() => {
     setCaptionExpanded(false);
+    lastVideoTapAt.current = 0;
+    if (singleVideoTapTimer.current) clearTimeout(singleVideoTapTimer.current);
+    setTapHeartNonce(null);
+    setPostMenuOpen(false);
   }, [media?.id]);
 
   // Warm only the next two image thumbnails while the device is idle.
@@ -346,18 +352,8 @@ export default function ExplorePageClient() {
   }, [currentUserId, mediaId, myId]);
 
   const applyFilters = () => {
-    const q = searchQuery.trim().toLowerCase();
-    const sourceFeed = showFeatured ? featuredFeed : feed;
-    const next = sourceFeed.filter((item) => {
-      const nameOk =
-        !q ||
-        item.userName.toLowerCase().includes(q) ||
-        item.userHandle.toLowerCase().includes(q);
-      const regionOk = region === 'all' || item.userRegion === region;
-      const genderOk = gender === 'all' || item.userGender === gender;
-      return nameOk && regionOk && genderOk;
-    });
-    setFiltered(next);
+    setFilters({ q: searchQuery.trim().toLocaleLowerCase('az'), region, gender });
+    setMediaIndex(0);
     setUserIndex(0);
     setShowSearch(false);
   };
@@ -425,6 +421,7 @@ export default function ExplorePageClient() {
       if (current && mediaIndex < current.mediaList.length - 1) {
         setMediaIndex((i) => i + 1);
       } else if (userIndex < filtered.length - 1) {
+        setMediaIndex(0);
         setUserIndex((i) => i + 1);
       }
     } else {
@@ -432,6 +429,7 @@ export default function ExplorePageClient() {
       if (mediaIndex > 0) {
         setMediaIndex((i) => i - 1);
       } else if (userIndex > 0) {
+        setMediaIndex(Math.max(0, filtered[userIndex - 1].mediaList.length - 1));
         setUserIndex((i) => i - 1);
       }
     }
@@ -488,7 +486,6 @@ export default function ExplorePageClient() {
       setPostMenuOpen(false);
       setCommentsOpen(false);
       setFeed((previous) => previous.map((entry) => ({ ...entry, mediaList: entry.mediaList.filter((item) => item.id !== postId) })).filter((entry) => entry.mediaList.length > 0));
-      setFiltered((previous) => previous.map((entry) => ({ ...entry, mediaList: entry.mediaList.filter((item) => item.id !== postId) })).filter((entry) => entry.mediaList.length > 0));
       setMediaIndex(0);
       alert('Paylaşım silindi.');
     } catch (error) {
@@ -534,8 +531,8 @@ export default function ExplorePageClient() {
   };
 
   const getCurrentShareUrl = () => {
-    if (!current) return window.location.href;
-    return `${window.location.origin}/profile?user=${encodeURIComponent(current.userId)}`;
+    if (!current || !media) return window.location.href;
+    return postShareUrl(current.userId, media.id);
   };
 
   const shareOutsideGesbx = async () => {
@@ -667,9 +664,14 @@ export default function ExplorePageClient() {
             </div>
           ) : (
             <div className={styles.emptyFeed}>
-              {showFeatured ? (
+              {!feedError && (filters.q || filters.region !== 'all' || filters.gender !== 'all') ? (
+                <><p>Filtrlərə uyğun paylaşım tapılmadı.</p><button type="button" className={styles.secondaryBtn} onClick={() => {
+                  setFilters({ q: '', region: 'all', gender: 'all' });
+                  setSearchQuery(''); setRegion('all'); setGender('all'); setUserIndex(0); setMediaIndex(0);
+                }}>Filtrləri sil</button></>
+              ) : showFeatured ? (
                 <><div className={styles.emptyFeedTitle}>{featuredError || 'Paylaşılan məzmun yoxdur'}</div><p>İstifadəçilər Kəşfet boostunu aktiv etdikdə onların videoları burada görünəcək.</p></>
-              ) : feedError ? <><div className={styles.emptyFeedTitle}>{feedError}</div><p>İnternet bağlantısını yoxlayın və yenidən cəhd edin.</p></> : null}
+              ) : feedError ? <><div className={styles.emptyFeedTitle}>{feedError}</div><p>İnternet bağlantısını yoxlayın və yenidən cəhd edin.</p></> : <p>Hələ paylaşım yoxdur.</p>}
             </div>
           )
         ) : (

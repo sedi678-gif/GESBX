@@ -1,5 +1,6 @@
 "use client";
 
+import { postShareUrl } from '@/app/lib/postShareUrl';
 import React, { useState, useEffect, Suspense, useRef, useCallback } from 'react';
 import { useAppConfirm } from '@/context/AppConfirmContext';
 import Link from 'next/link';
@@ -304,11 +305,12 @@ export default function ProfilePage() {
 function ProfilePageContent() {
   const confirmAction = useAppConfirm();
   const searchParams = useSearchParams();
-  const viewUserId = searchParams.get('user');
+  const requestedId = searchParams.get('user');
   const viewPostId = searchParams.get('post');
   const openPostComments = searchParams.get('comments') === '1';
 
   const { manat, playerProfile, spendManat, userId, user: firebaseUser, authReady } = useUser();
+  const viewUserId = requestedId === userId ? null : requestedId;
   const { language: settingsLang, setLanguage: setSettingsLang } = useSettings();
   const language = settingsLang;
   const t = translations[language] ?? translations.az;
@@ -497,11 +499,13 @@ function ProfilePageContent() {
       setStats((prev) => ({ ...prev, likes }));
     });
     // Köhnə post_likes tarixçəsini profilin daimi sayğacına bərpa et.
+    let active = true;
     void reconcileUserLikesReceived(currentUser.id).then((likes) => {
+      if (!active) return;
       writeCachedLikesReceived(currentUser.id, likes);
       setStats((prev) => ({ ...prev, likes }));
     }).catch((error) => console.warn('Profil bəyənmələri bərpa edilmədi:', error));
-    return unsubscribe;
+    return () => { active = false; unsubscribe(); };
   }, [currentUser.id, isRegistered]);
 
   useEffect(() => {
@@ -1124,22 +1128,29 @@ function ProfilePageContent() {
 
 
 
+  const openedLink = useRef('');
   const activePost = posts.find(p => p.id === selectedPostId);
 
   useEffect(() => {
-    if (!viewPostId || !isRegistered) return;
+    if (!viewPostId || viewUserId || !isRegistered) { openedLink.current = ''; return; }
+    const key = JSON.stringify([currentUser.id, viewPostId, openPostComments]);
+    if (openedLink.current === key) return;
     const targetPost = posts.find((post) => post.id === viewPostId);
     if (!targetPost) return;
 
+    openedLink.current = key;
     // Open the exact image/video in the profile viewer. For comment
     // notifications, open its comment sheet; for likes, keep comments closed.
     setSelectedPostId(targetPost.id);
     setShowProfileComments(openPostComments);
-  }, [viewPostId, openPostComments, posts, isRegistered]);
+  }, [viewPostId, viewUserId, currentUser.id, openPostComments, posts, isRegistered]);
 
+  const likeRequests = useRef(new Set<string>());
   const handleLike = async (id: string) => {
+    if (likeRequests.current.has(id)) return;
     const post = posts.find((p) => p.id === id);
     if (!post) return;
+    likeRequests.current.add(id);
     try {
       const result = await toggleLikePost(id, currentUser.id);
       setLikedPostIds((prev) => {
@@ -1152,16 +1163,11 @@ function ProfilePageContent() {
           p.id === id ? { ...p, isLiked: result.liked, likes: result.likes } : p
         )
       );
-      if (result.liked && !result.alreadyLiked) {
-        setStats((prev) => {
-          const nextLikes = prev.likes + 1;
-          writeCachedLikesReceived(currentUser.id, nextLikes);
-          return { ...prev, likes: nextLikes };
-        });
-      }
     } catch (err) {
       console.error(err);
       alert('Bəyənmə qeydə alınmadı.');
+    } finally {
+      likeRequests.current.delete(id);
     }
   };
 
@@ -1186,7 +1192,7 @@ function ProfilePageContent() {
     }
   };
   const handleSharePost = async (postId: string, title: string) => {
-    const url = `${window.location.origin}/profile?user=${currentUser.id}&post=${encodeURIComponent(postId)}`;
+    const url = postShareUrl(currentUser.id, postId);
     const shareTitle = `${currentUser.name} — ${title}`;
     if (navigator.share) {
       try {
@@ -1388,7 +1394,7 @@ function ProfilePageContent() {
   }
 
   if (viewUserId && viewUserId !== currentUser.id) {
-    return <OtherUserProfile targetUserId={viewUserId} myId={userId} />;
+    return <OtherUserProfile key={JSON.stringify([userId, viewUserId, viewPostId, openPostComments])} targetUserId={viewUserId} myId={userId} linkedPostId={viewPostId} openComments={openPostComments} />;
   }
 
   if (!isRegistered) {
@@ -1742,7 +1748,7 @@ function ProfilePageContent() {
                     type="button"
                     className={profileStyles.postViewerActionBtn}
                     onClick={() => handleLike(activePost.id)}
-                    disabled={activePost.isLiked}
+                    aria-pressed={activePost.isLiked}
                     aria-label="Bəyən"
                   >
                     <PostActionIcon kind={activePost.isLiked ? 'like-active' : 'like'} alt="Bəyən" size="sm" />
