@@ -42,10 +42,8 @@ export function normalizeUserPlanState(raw?: Partial<UserPlanState> | Record<str
   };
 }
 
-export function hasActiveCreatorAccess(_user: Pick<UserPlanState, 'userPlan' | 'creatorPanelExpiresAt' | 'isVipLifetime'> | null | undefined, _now = Date.now()): boolean {
-  // The standard Creator dashboard is free and available to every signed-in user.
-  return true;
-}
+// The standard Creator dashboard is free and available to every signed-in user.
+export const hasActiveCreatorAccess: (user: Pick<UserPlanState, 'userPlan' | 'creatorPanelExpiresAt' | 'isVipLifetime'> | null | undefined, now?: number) => boolean = () => true;
 
 export function canViewAnalytics(user: Pick<UserPlanState, 'userPlan' | 'creatorPanelExpiresAt' | 'isVipLifetime'> | null | undefined): boolean {
   // Advanced analytics remain part of the paid Creator/VIP plan.

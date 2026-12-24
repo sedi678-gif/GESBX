@@ -347,7 +347,6 @@ export async function sendMediaMessageFast(
   const msgRef = newMessageRef();
   const messageId = msgRef.id;
   const type = payload.mediaKind;
-  const lastMessage = type === 'image' ? '📷 Şəkil' : '🎬 Video';
   const localPreviewUrl = URL.createObjectURL(payload.file);
   const socketUrl = await toSocketTransferUrl(payload.file);
 

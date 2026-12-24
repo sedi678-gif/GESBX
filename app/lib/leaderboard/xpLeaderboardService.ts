@@ -13,7 +13,8 @@ export interface XpLeaderboardRow {
 /** Daily XP ranking; kept separate from battle-score and revenue-payout boards. */
 export function listenXpLeaderboardEntries(
   dayKey: string,
-  onChange: (rows: XpLeaderboardRow[]) => void
+  onChange: (rows: XpLeaderboardRow[]) => void,
+  onError?: (error: unknown) => void
 ): Unsubscribe {
   const entries = collection(db, 'xp_leaderboard_daily', dayKey, 'entries');
   const ranked = query(entries, orderBy('score', 'desc'), limit(100));
@@ -28,11 +29,11 @@ export function listenXpLeaderboardEntries(
         avatarUrl: String(data.avatar || data.photoURL || data.photoUrl || data.userAvatar || data.avatarUrl || data.profileImage || data.profilePhoto || '') || undefined,
       };
     }).filter((row) => row.score > 0)
-      .map((row, index) => ({ ...row, rank: index + 1 }));
+      .map((row, index, all) => ({ ...row, rank: all.findIndex(item => item.score === row.score) + 1 }));
     onChange(rows);
   }, (error) => {
     console.warn('[XP leaderboard] Listener failed:', error);
-    onChange([]);
+    onError?.(error);
   });
 }
 
@@ -50,7 +51,8 @@ export interface AllianceXpLeaderboardRow {
 /** Weekly alliance XP ranking, independent from the battle-score/payout board. */
 export function listenAllianceXpLeaderboardEntries(
   weekKey: string,
-  onChange: (rows: AllianceXpLeaderboardRow[]) => void
+  onChange: (rows: AllianceXpLeaderboardRow[]) => void,
+  onError?: (error: unknown) => void
 ): Unsubscribe {
   const entries = collection(db, 'xp_leaderboard_weekly', weekKey, 'entries');
   let active = true;
@@ -70,6 +72,7 @@ export function listenAllianceXpLeaderboardEntries(
       if (active && result.weekKey === weekKey) onChange(result.rows);
     } catch (error) {
       console.warn('[Alliance XP leaderboard] Server ranking failed:', error);
+      if (active) onError?.(error);
     } finally {
       inFlight = false;
       if (pending && active) schedule();

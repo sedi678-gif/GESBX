@@ -1,5 +1,6 @@
 "use client";
 
+import NextImage from 'next/image';
 import React, { useEffect, useState } from 'react';
 import { BattleCardId } from './types';
 import { getBattleCardAsset } from './battleCardAssets';
@@ -21,7 +22,9 @@ interface BattleCardArtProps {
   onClick?: () => void;
 }
 
-export default function BattleCardArt({
+export default function BattleCardArt(props: BattleCardArtProps) { return <CardArt key={props.id} {...props}/>; }
+
+function CardArt({
   id,
   size = 'thumb',
   count,
@@ -37,13 +40,12 @@ export default function BattleCardArt({
   const [imgFailed, setImgFailed] = useState(false);
 
   useEffect(() => {
-    if (useCanvas) {
-      const dataUrl = renderBattleCardCanvas(id);
-      if (dataUrl) setSrc(dataUrl);
-      return;
-    }
-    setSrc(asset.image);
-    setImgFailed(false);
+    if (!useCanvas) return;
+    const frame = requestAnimationFrame(() => {
+      try { setSrc(renderBattleCardCanvas(id) || asset.image); }
+      catch { setSrc(asset.image); }
+    });
+    return () => cancelAnimationFrame(frame);
   }, [id, useCanvas, asset.image]);
 
   const sizeClass =
@@ -66,7 +68,7 @@ export default function BattleCardArt({
         <BattleCardIcon id={id} size={size === 'full' ? 64 : size === 'md' ? 52 : 48} threeD />
       </div>
     ) : (
-      <img
+      <NextImage unoptimized width={320} height={440}
         src={src}
         alt={asset.title}
         className={artClasses}

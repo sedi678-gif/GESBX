@@ -1,5 +1,6 @@
 'use client';
 
+import NextImage from 'next/image';
 import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useAllianceBrain } from './AllianceBrainContext';
@@ -61,7 +62,7 @@ export default function AllianceFortressPanel({ open, onClose }: AllianceFortres
     <AllianceMapSheet open={open} onClose={onClose} title="İttifaq qalası" icon={<IconMapFortress />}>
       <div className={styles.fortressPanel}>
         <div className={styles.fortressPreviewRow}>
-          <img
+          <NextImage unoptimized height={84}
             src={getFortressHubBgUrl(fortressHub.level)}
             alt=""
             className={styles.fortressPreviewImg}

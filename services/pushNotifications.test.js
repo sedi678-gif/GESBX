@@ -27,9 +27,9 @@ function fixture({ blocked = false, removed = false, devices = ['stale', 'valid'
     status(code) { this.statusCode = code; return this; },
     json(payload) { this.payload = payload; return this; },
   };
-  const module = { exports: {} };
+  const mockModule = { exports: {} };
   vm.runInNewContext(fs.readFileSync(require.resolve('./pushNotifications'), 'utf8'), {
-    module, console: { warn() {}, error() {}, info() {} },
+    module: mockModule, console: { warn() {}, error() {}, info() {} },
     require(name) {
       if (name === './firebaseAdmin') return {
         getAdminApp: () => ({}), getAdminAuth: () => ({ verifyIdToken: async () => ({ uid: 'sender' }) }), getAdminFirestore: () => db,
@@ -44,7 +44,7 @@ function fixture({ blocked = false, removed = false, devices = ['stale', 'valid'
       return require(name);
     },
   });
-  const send = () => module.exports.send({ method: 'POST', headers: { authorization: 'Bearer auth' }, body: {
+  const send = () => mockModule.exports.send({ method: 'POST', headers: { authorization: 'Bearer auth' }, body: {
     senderId: '100', targetProfileId: '104', type: 'call', targetId: 'call-1', eventId: 'call_abc',
   } }, response);
   return { send, response, sent, deleted };

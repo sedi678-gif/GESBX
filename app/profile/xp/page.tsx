@@ -49,53 +49,53 @@ function formatDay(dateKey: string) {
 
 export default function XpStatisticsPage() {
   const { userId, authReady, playerProfile } = useUser();
+  return <XpStatisticsContent key={userId + ":" + authReady} userId={userId} authReady={authReady} playerProfile={playerProfile} />;
+}
+
+function XpStatisticsContent({ userId, authReady, playerProfile }: Pick<ReturnType<typeof useUser>, "userId" | "authReady" | "playerProfile">) {
+  const validUser = /^\d{1,20}$/.test(userId);
   const [statistics, setStatistics] = useState<XpStatistics | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(!authReady || validUser);
+  const [error, setError] = useState(authReady && !validUser ? 'İstifadəçi profili tapılmadı. Hesaba yenidən daxil olun.' : '');
   const [modeBusy, setModeBusy] = useState(false);
   const xpModeOn = playerProfile?.proPanelActive !== true;
-  const generation = useRef(0);
-  const busy = useRef(false);
-  const latestPlayer = useRef(userId);
-  latestPlayer.current = userId;
+  const requestState = useRef({ generation: 0, busy: false });
 
-  const loadStatistics = useCallback(async () => {
-    if (!/^\d{1,20}$/.test(userId)) {
-      setLoading(false);
-      setError('İstifadəçi profili tapılmadı. Hesaba yenidən daxil olun.');
-      return;
-    }
-
-    if (busy.current) return;
-    busy.current = true;
-    const request = ++generation.current;
-    setLoading(true);
-    setError('');
-    try {
-      const result = await readServerXp<{ userId: string }, XpStatistics>(
+  const loadStatistics = useCallback(() => {
+    if (!authReady || !validUser || requestState.current.busy) return;
+    const state = requestState.current;
+    state.busy = true;
+    const request = ++state.generation;
+    return readServerXp<{ userId: string }, XpStatistics>(
         'getXpStatistics',
         '/api/referrals?action=getXpStatistics',
         { userId },
-      );
-      if (latestPlayer.current === userId && request === generation.current) {
+      ).then(result => {
+      if (request === state.generation) {
         if (!Array.isArray(result.days) || typeof result.dailyXp !== 'number') throw new Error('XP serverinin yeni versiyası hələ aktiv deyil.');
         setStatistics(result);
+        setError('');
       }
-    } catch (loadError) {
+    }).catch(loadError => {
       console.error('[XP statistics] Firebase request failed:', loadError);
-      if (latestPlayer.current === userId && request === generation.current) setError(loadError instanceof Error ? loadError.message : 'XP statistikası yüklənmədi. Yenidən cəhd edin.');
-    } finally {
-      if (request === generation.current) { busy.current = false; setLoading(false); }
-    }
-  }, [userId]);
+      if (request === state.generation) setError(loadError instanceof Error ? loadError.message : 'XP statistikası yüklənmədi. Yenidən cəhd edin.');
+    }).finally(() => {
+      if (request === state.generation) { state.busy = false; setLoading(false); }
+    });
+  }, [userId, authReady, validUser]);
+
+  const refreshStatistics = () => {
+    if (!authReady || !validUser || requestState.current.busy) return;
+    setLoading(true);
+    setError('');
+    void loadStatistics();
+  };
 
   useEffect(() => {
-    generation.current++;
-    busy.current = false;
-    setStatistics(null);
-    if (authReady) void loadStatistics();
-    return () => { generation.current++; busy.current = false; };
-  }, [authReady, loadStatistics]);
+    const state = requestState.current;
+    void loadStatistics();
+    return () => { state.generation++; state.busy = false; };
+  }, [loadStatistics]);
   // Refresh once after a server balance change or returning to the app, not by polling.
   useEffect(() => {
     if (!authReady) return;
@@ -137,7 +137,7 @@ export default function XpStatisticsPage() {
           <p className={styles.eyebrow}>GESBX • STATİSTİKA</p>
           <h1>XP statistikası</h1>
         </div>
-        <button type="button" className={styles.refreshButton} onClick={() => void loadStatistics()} disabled={loading}>
+        <button type="button" className={styles.refreshButton} onClick={refreshStatistics} disabled={loading}>
           {loading ? '...' : 'Yenilə'}
         </button>
       </header>
@@ -211,7 +211,7 @@ export default function XpStatisticsPage() {
         ) : error ? (
           <div className={styles.errorState}>
             <p>{error}</p>
-            <button type="button" onClick={() => void loadStatistics()}>Yenidən yoxla</button>
+            <button type="button" onClick={refreshStatistics}>Yenidən yoxla</button>
           </div>
         ) : (
           <div className={styles.dayList}>

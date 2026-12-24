@@ -1,5 +1,6 @@
 'use client';
 
+import NextImage from 'next/image';
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useUser } from '@/context/UserContext';
@@ -7,6 +8,8 @@ import { getAppUserId } from '@/app/lib/userId';
 import { AppNotification, fetchNotificationInbox, markNotificationsRead } from '@/app/lib/pushNotifications';
 import { doc, getDoc } from 'firebase/firestore';
 import { db } from '@/firebase';
+
+function hasExpired(timestamp: number) { return Number.isFinite(timestamp) && timestamp > 0 && timestamp <= Date.now(); }
 
 function NotificationIcon({ type }: { type: string }) {
   const id = `notif-${type.replace(/[^a-z0-9]/gi, '')}`;
@@ -34,17 +37,19 @@ function NotificationIcon({ type }: { type: string }) {
 }
 
 export default function NotificationsPage() {
-  const router = useRouter();
   const { userId } = useUser();
   const profileId = getAppUserId(userId);
+  return <NotificationInbox key={profileId} profileId={profileId} />;
+}
+
+function NotificationInbox({ profileId }: { profileId: string }) {
+  const router = useRouter();
   const [items, setItems] = useState<AppNotification[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(/^\d{1,20}$/.test(profileId));
   const [expiredItem, setExpiredItem] = useState<AppNotification | null>(null);
 
   useEffect(() => {
     if (!profileId || !/^\d{1,20}$/.test(profileId)) {
-      setItems([]);
-      setLoading(false);
       return;
     }
     let active = true;
@@ -118,8 +123,7 @@ export default function NotificationsPage() {
           const postSnap = await getDoc(doc(db, 'posts', postId));
           const postData = postSnap.exists() ? postSnap.data() : null;
           const expiresAt = Number(postData?.expiresAt ?? item.postExpiresAt ?? 0);
-          const expired = Number.isFinite(expiresAt) && expiresAt > 0 && expiresAt <= Date.now();
-          if (expired || (!postSnap.exists() && Number(item.postExpiresAt || 0) > 0 && Number(item.postExpiresAt) <= Date.now())) {
+          if (hasExpired(expiresAt)) {
             setExpiredItem(item);
             return;
           }
@@ -182,7 +186,7 @@ export default function NotificationsPage() {
               <div style={{ margin: '0 18px', overflow: 'hidden', borderRadius: 16, background: '#020617', maxHeight: 300 }}>
                 {expiredItem.mediaType === 'video' && expiredItem.mediaPreviewUrl
                   ? <video src={expiredItem.mediaPreviewUrl} poster={expiredItem.mediaPosterUrl || undefined} controls playsInline style={{ display: 'block', width: '100%', maxHeight: 300, objectFit: 'contain' }} />
-                  : <img src={expiredItem.mediaPreviewUrl || expiredItem.mediaPosterUrl || ''} alt={expiredItem.mediaType === 'video' ? 'Bəyənilmiş video' : 'Bəyənilmiş şəkil'} style={{ display: 'block', width: '100%', maxHeight: 300, objectFit: 'contain' }} />}
+                  : <NextImage unoptimized width={640} height={640} src={expiredItem.mediaPreviewUrl || expiredItem.mediaPosterUrl || ''} alt={expiredItem.mediaType === 'video' ? 'Bəyənilmiş video' : 'Bəyənilmiş şəkil'} style={{ height: 'auto', display: 'block', width: '100%', maxHeight: 300, objectFit: 'contain' }} />}
               </div>
             )}
             <div style={{ padding: 18 }}>

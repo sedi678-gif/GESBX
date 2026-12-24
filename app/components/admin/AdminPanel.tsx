@@ -2,6 +2,8 @@
 
 
 
+import NextImage from 'next/image';
+import { useClock } from '@/app/lib/useClock';
 import React, { useCallback, useEffect, useState } from 'react';
 import { useAppConfirm } from '@/context/AppConfirmContext';
 
@@ -107,7 +109,10 @@ interface AdminPanelProps {
 
 
 
-export default function AdminPanel({ userId, displayName }: AdminPanelProps) {
+export default function AdminPanel(props: AdminPanelProps) { return <AdminContent key={props.userId} {...props}/>; }
+
+function AdminContent({ userId, displayName }: AdminPanelProps) {
+  const now = useClock(1000);
   const confirmAction = useAppConfirm();
 
   const [showGate, setShowGate] = useState(false);
@@ -276,47 +281,16 @@ export default function AdminPanel({ userId, displayName }: AdminPanelProps) {
 
   useEffect(() => {
 
-    if (!isSuper) {
-
-      lockAdminSession();
-
-      setUnlocked(false);
-
-      setShowGate(false);
-
-      setFirebaseAllowed(false);
-
-      return;
-
-    }
-
-    return listenSuperAdminAccess(userId, setFirebaseAllowed);
-
+    if (!isSuper) { lockAdminSession(); return; }
+    return listenSuperAdminAccess(userId, allowed => {
+      setFirebaseAllowed(allowed);
+      setUnlocked(allowed && isAdminSessionUnlocked());
+      if (!allowed) { setShowGate(false); setTab('users'); }
+    });
   }, [isSuper, userId]);
 
-
-
   useEffect(() => {
-
-    if (!isSuper || !firebaseAllowed) {
-
-      setUnlocked(false);
-
-      return;
-
-    }
-
-    setUnlocked(isAdminSessionUnlocked());
-
-  }, [isSuper, firebaseAllowed]);
-
-
-
-  useEffect(() => {
-
     if (!unlocked) return;
-
-    setPanelError('');
     void listAllUsers().then(setUsers).catch((error) => {
       console.error('[AdminPanel] users load failed:', error);
       setPanelError(error instanceof Error ? error.message : 'İstifadəçilər yüklənmədi.');
@@ -333,16 +307,6 @@ export default function AdminPanel({ userId, displayName }: AdminPanelProps) {
     return () => { u1(); u2(); u3(); u4(); };
 
   }, [unlocked]);
-
-  useEffect(() => {
-    if (!unlocked || tab !== 'security') return;
-    void refreshSecurityReviews();
-  }, [unlocked, tab, refreshSecurityReviews]);
-
-  useEffect(() => {
-    if (!unlocked || tab !== 'posts') return;
-    void refreshPendingPostReviews();
-  }, [unlocked, tab, refreshPendingPostReviews]);
 
   useEffect(() => () => {
     if (pendingPostPreview?.url) URL.revokeObjectURL(pendingPostPreview.url);
@@ -366,6 +330,7 @@ export default function AdminPanel({ userId, displayName }: AdminPanelProps) {
 
       await bootstrapAdminPanel(displayName);
 
+      setPanelError('');
       setUnlocked(true);
 
       setShowGate(false);
@@ -390,6 +355,7 @@ export default function AdminPanel({ userId, displayName }: AdminPanelProps) {
 
     lockAdminSession();
 
+    setTab('users');
     setUnlocked(false);
 
     setShowGate(false);
@@ -542,7 +508,11 @@ export default function AdminPanel({ userId, displayName }: AdminPanelProps) {
         {(['users', 'reports', 'messages', 'chat', 'commands', 'security', 'posts'] as const).map((t) => (
 
           <button key={t} type="button" aria-label={t === 'posts' ? 'Paylaşımları yoxla' : `Admin ${t}`}
-            className={`${styles.tabPill} ${tab === t ? styles.tabPillActive : ''}`} onClick={() => setTab(t)}>
+            className={`${styles.tabPill} ${tab === t ? styles.tabPillActive : ''}`} onClick={() => {
+              setTab(t);
+              if (t === 'security') void refreshSecurityReviews();
+              if (t === 'posts') void refreshPendingPostReviews();
+            }}>
 
             {t === 'users' ? '👥' : t === 'reports' ? '⚠️' : t === 'messages' ? '💬' : t === 'chat' ? '🏰' : t === 'security' ? '🛡️' : t === 'posts' ? '📝' : '📋'}
 
@@ -714,7 +684,7 @@ export default function AdminPanel({ userId, displayName }: AdminPanelProps) {
             <div style={{ margin: '8px 0 12px', padding: 8, borderRadius: 10, background: 'rgba(2,6,23,.75)' }}>
               {pendingPostPreview.mediaType === 'video'
                 ? <video src={pendingPostPreview.url} controls playsInline style={{ width: '100%', maxHeight: 280, objectFit: 'contain' }} />
-                : <img src={pendingPostPreview.url} alt="Yoxlanılan paylaşım" style={{ display: 'block', width: '100%', maxHeight: 280, objectFit: 'contain' }} />}
+                : <NextImage unoptimized width={640} height={640} src={pendingPostPreview.url} alt="Yoxlanılan paylaşım" style={{ height: 'auto', display: 'block', width: '100%', maxHeight: 280, objectFit: 'contain' }} />}
             </div>
           )}
           {!pendingPostReviewLoading && pendingPostReviews.length === 0 && !pendingPostReviewError && (
@@ -843,7 +813,7 @@ export default function AdminPanel({ userId, displayName }: AdminPanelProps) {
                   {item.riskFlags.length ? <div style={{ color: '#fbbf24', marginTop: 3 }}>Risk: {item.riskFlags.join(', ')}</div> : null}
                   <div style={{ display: 'flex', gap: 6, marginTop: 7 }}>
                     {item.status === 'pending_review' ? (
-                      <button type="button" className={styles.primaryBtn} disabled={securityBusyId === item.id || Date.now() < item.availableAt} title={Date.now() < item.availableAt ? '48 saatlıq gözləmə davam edir' : undefined} onClick={() => void reviewSecurityItem(item, 'approve')}>Təsdiqlə</button>
+                      <button type="button" className={styles.primaryBtn} disabled={securityBusyId === item.id || now < item.availableAt} title={now < item.availableAt ? '48 saatlıq gözləmə davam edir' : undefined} onClick={() => void reviewSecurityItem(item, 'approve')}>Təsdiqlə</button>
                     ) : (
                       <button type="button" className={styles.primaryBtn} disabled={securityBusyId === item.id} onClick={() => void reviewSecurityItem(item, 'paid')}>Ödənildi</button>
                     )}
@@ -856,7 +826,7 @@ export default function AdminPanel({ userId, displayName }: AdminPanelProps) {
                   <div>{item.rewardXp.toLocaleString('az-AZ')} XP · {new Date(item.createdAtMillis).toLocaleString('az-AZ')}</div>
                   {item.riskFlags.length ? <div style={{ color: '#fbbf24', marginTop: 3 }}>Risk: {item.riskFlags.join(', ')}</div> : null}
                   <div style={{ display: 'flex', gap: 6, marginTop: 7 }}>
-                    <button type="button" className={styles.primaryBtn} disabled={securityBusyId === item.id || Date.now() < item.eligibleAt} title={Date.now() < item.eligibleAt ? '7 günlük gözləmə davam edir' : undefined} onClick={() => void reviewSecurityItem(item, 'approve')}>Təsdiqlə</button>
+                    <button type="button" className={styles.primaryBtn} disabled={securityBusyId === item.id || now < item.eligibleAt} title={now < item.eligibleAt ? '7 günlük gözləmə davam edir' : undefined} onClick={() => void reviewSecurityItem(item, 'approve')}>Təsdiqlə</button>
                     <button type="button" className={styles.dangerBtn} disabled={securityBusyId === item.id} onClick={() => void reviewSecurityItem(item, 'reject')}>Rədd et</button>
                   </div>
                 </>

@@ -22,6 +22,7 @@ async function settleOneReferral(db, referralId) {
     const referralSnap = await tx.get(referralRef);
     if (!referralSnap.exists) return { settled: false, reason: 'referral_missing' };
     const referral = referralSnap.data() || {};
+    if (referral.riskFlags?.includes('shared_installation')) return { settled: false, reason: 'shared_installation' };
     if (referral.status !== 'pending') return { settled: false, reason: 'not_pending' };
 
     const inviteeRef = db.doc('players/' + referral.referredPlayerId);

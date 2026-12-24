@@ -1,5 +1,6 @@
 ﻿'use client';
 
+import NextImage from 'next/image';
 import AppLink from '@/app/components/AppLink';
 import type { ChannelStudioData } from './useChannelStudio';
 import { formatStudioAge, formatStudioCount } from './useChannelStudio';
@@ -42,7 +43,7 @@ function MediaThumb({
   if (type === 'video') {
     return <video className={className} src={url} muted playsInline preload="metadata" />;
   }
-  return <img className={className} src={url} alt={alt} />;
+  return <NextImage unoptimized width={640} height={640} className={className} src={url} alt={alt} />;
 }
 
 function Skeleton({ className }: { className: string }) {
@@ -266,7 +267,7 @@ export default function ChannelDashboard({
           comments.map((item) => (
             <div key={item.id} className={styles.comment}>
               {item.userAvatar ? (
-                <img className={styles.avatar} src={item.userAvatar} alt="" />
+                <NextImage unoptimized width={48} height={48} className={styles.avatar} src={item.userAvatar} alt="" />
               ) : (
                 <div className={styles.avatar} />
               )}

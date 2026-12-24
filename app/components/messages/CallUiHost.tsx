@@ -30,15 +30,18 @@ export default function CallUiHost() {
   const [cameraOn, setCameraOn] = useState(false);
   const [minimized, setMinimized] = useState(false);
 
-  useEffect(() => listenCallUiState(setUi), []);
+  useEffect(() => listenCallUiState(next => {
+    setUi(next);
+    if (!next) {
+      setMicMuted(false); setSpeakerOn(true); setCameraOn(false); setMinimized(false);
+    } else if (next.mode !== 'active') {
+      setCameraOn(next.callType === 'video'); setMinimized(false);
+    }
+  }), []);
   useEffect(() => listenCallMedia(setMedia), []);
 
   useEffect(() => {
     if (!ui) {
-      setMicMuted(false);
-      setSpeakerOn(true);
-      setCameraOn(false);
-      setMinimized(false);
       stopRingtone();
       stopCallPulse();
       return;
@@ -61,10 +64,6 @@ export default function CallUiHost() {
       /* */
     }
 
-    if (ui.mode !== 'active') {
-      setCameraOn(ui.callType === 'video');
-      setMinimized(false);
-    }
   }, [ui]);
 
   if (!ui) return null;

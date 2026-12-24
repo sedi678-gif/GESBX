@@ -364,8 +364,12 @@ interface AlliancePlayerRankTableProps {
 
 export function useServerLeaderboards() {
   const [period, setPeriod] = useState<{ dayKey: string; weekKey: string } | null>(null);
-  const [xpPlayers, setXpPlayers] = useState<RankRow[]>([]);
-  const [xpAlliances, setXpAlliances] = useState<Array<{ id: string; rank: number; name: string; score: number; activeUsers?: number }>>([]);
+  type Snapshot<T> = { key: string; rows: T[]; status: 'ready' | 'error' };
+  type AllianceRow = { id: string; rank: number; name: string; score: number; activeUsers?: number };
+  const [daily, setDaily] = useState<Snapshot<RankRow> | null>(null);
+  const [weekly, setWeekly] = useState<Snapshot<AllianceRow> | null>(null);
+  const dailyCurrent = daily?.key === period?.dayKey ? daily : null;
+  const weeklyCurrent = weekly?.key === period?.weekKey ? weekly : null;
 
   useEffect(() => {
     return listenServerClock(now => {
@@ -380,20 +384,22 @@ export function useServerLeaderboards() {
 
   useEffect(() => {
     if (!period?.dayKey) return;
-    return listenXpLeaderboardEntries(period.dayKey, setXpPlayers);
+    const key = period.dayKey;
+    return listenXpLeaderboardEntries(key, rows => setDaily({ key, rows, status: 'ready' }), () => setDaily({ key, rows: [], status: 'error' }));
   }, [period?.dayKey]);
 
   useEffect(() => {
     if (!period?.weekKey) return;
-    return listenAllianceXpLeaderboardEntries(period.weekKey, setXpAlliances);
+    const key = period.weekKey;
+    return listenAllianceXpLeaderboardEntries(key, rows => setWeekly({ key, rows, status: 'ready' }), () => setWeekly({ key, rows: [], status: 'error' }));
   }, [period?.weekKey]);
 
-  return { period, xpPlayers, xpAlliances };
+  return { period, xpPlayers: dailyCurrent?.rows ?? [], xpAlliances: weeklyCurrent?.rows ?? [], dailyStatus: dailyCurrent?.status ?? 'loading' as const, weeklyStatus: weeklyCurrent?.status ?? 'loading' as const };
 }
 
 
 export function AllianceRankingBoard({ sheetMode = false }: { sheetMode?: boolean }) {
-  const { period, xpPlayers, xpAlliances } = useServerLeaderboards();
+  const { period, xpPlayers, xpAlliances, dailyStatus, weeklyStatus } = useServerLeaderboards();
   return (
     <AllianceLeaderboardShowcase
       weekly={{ rows: xpAlliances }}
@@ -401,6 +407,8 @@ export function AllianceRankingBoard({ sheetMode = false }: { sheetMode?: boolea
       weekKey={period?.weekKey}
       dayKey={period?.dayKey}
       sheetMode={sheetMode}
+      dailyStatus={dailyStatus}
+      weeklyStatus={weeklyStatus}
     />
   );
 }

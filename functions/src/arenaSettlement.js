@@ -110,7 +110,7 @@ async function processArenaMatchXp({ db, FieldValue, matchId, uid, includeTotals
   const referralCandidates = new Set();
   for (let cursor = startIndex; cursor < historyEntries.length; cursor += 1) {
     const entry = historyEntries[cursor];
-    const { tick, index, score, side, tickAt, tickKey, legacyTickKey } = entry;
+    const { index, score, side, tickAt, tickKey, legacyTickKey } = entry;
     if (!tickKey || !side || score <= 0) continue;
 
     const attackerId = side === 'home' ? homeId : awayId;
@@ -273,7 +273,6 @@ async function processArenaMatchXp({ db, FieldValue, matchId, uid, includeTotals
     const legacyRef = db.doc('arena_xp_processed/' + matchId + '_' + entry.legacyTickKey);
     const [currentSnap, legacySnap] = await Promise.all([currentRef.get(), legacyRef.get()]);
     const currentAmount = currentSnap.exists ? Math.max(0, Number(currentSnap.data()?.amount) || 0) : 0;
-    const legacyAmount = legacySnap.exists ? Math.max(0, Number(legacySnap.data()?.amount) || 0) : 0;
     return currentAmount > 0 || !legacySnap.exists ? currentSnap : legacySnap;
   }));
   const totals = new Map();

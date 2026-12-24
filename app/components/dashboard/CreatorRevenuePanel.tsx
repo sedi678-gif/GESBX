@@ -11,20 +11,23 @@ const fmt = (v: number) => v.toLocaleString('az-AZ');
 const num = (v: unknown) => Math.max(0, Number(v) || 0);
 type VideoStats = { id: string; title: string; verifiedViews: number; sessions: number; watchedSeconds: number; durationSeconds: number; fullViews: number; exitEarly: number; exitQuarter: number; exitHalf: number; exitLate: number };
 
-export default function CreatorRevenuePanel({ data, vip, active, balance, analytics = false }: {
+type CreatorRevenueProps = {
   data: ChannelStudioData; vip: boolean; active: boolean; balance: number; analytics?: boolean;
-}) {
+};
+
+export default function CreatorRevenuePanel(props: CreatorRevenueProps) {
   const now = useClock();
   const month = new Date(now + 4 * 3600000).toISOString().slice(0, 7);
+  return <CreatorRevenueContent key={JSON.stringify([props.data.userId, month, props.vip, props.active, props.analytics])} {...props} month={month} />;
+}
+
+function CreatorRevenueContent({ data, vip, active, balance, analytics = false, month }: CreatorRevenueProps & { month: string }) {
   const [stats, setStats] = useState<{ standard: number; vip: number; videos: VideoStats[] } | null>(null);
   const [error, setError] = useState(false);
   const [selected, setSelected] = useState('');
   const [remainder, setRemainder] = useState<number | null>(null);
   useEffect(() => {
     let alive = true;
-    setStats(null);
-    setError(false);
-    setSelected('');
     if (!data.userId || !active) return;
     const ref = doc(db, 'creator_monthly_views', month, 'creators', data.userId);
     Promise.all([

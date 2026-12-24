@@ -6,7 +6,7 @@ try {
 } catch {
   // The Vercel fallback uses the transaction handlers directly; document
   // triggers remain deployed and active only in the Firebase Functions runtime.
-  onDocumentCreated = (_options, _handler) => null;
+  onDocumentCreated = () => null;
 }
 const { getMessaging } = require('firebase-admin/messaging');
 const { INVITE_RESPONSE_MS, inviteIsPending, inviteRecipientMatches } = require('./soloArenaInvitePolicy');

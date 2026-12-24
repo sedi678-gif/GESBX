@@ -1,5 +1,6 @@
 "use client";
 
+import { useBrowserReady } from '@/app/lib/useBrowserReady';
 import { useSettings } from '@/context/SettingsContext';
 import React, { useEffect, useRef, useState } from 'react';
 
@@ -25,16 +26,15 @@ export default function VideoPostPreview({
   const { settings } = useSettings();
   const autoPlay = settings?.account.autoPlayVideos !== false;
   const videoRef = useRef<HTMLVideoElement | null>(null);
-  const [shouldLoad, setShouldLoad] = useState(priority);
+  const [nearViewport, setShouldLoad] = useState(priority);
+  const browserReady = useBrowserReady();
+  const shouldLoad = priority || nearViewport || (browserReady && typeof IntersectionObserver === 'undefined');
 
   useEffect(() => {
     if (shouldLoad) return;
     const video = videoRef.current;
     if (!video) return;
-    if (typeof IntersectionObserver === 'undefined') {
-      setShouldLoad(true);
-      return;
-    }
+    if (typeof IntersectionObserver === 'undefined') return;
 
     const observer = new IntersectionObserver(
       (entries) => {

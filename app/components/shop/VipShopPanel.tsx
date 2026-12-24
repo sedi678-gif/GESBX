@@ -14,6 +14,8 @@ interface VipShopPanelProps {
 }
 
 /** VIP mağaza paneli hazırda boş saxlanılır. Qala paneli ayrıca işləyir. */
-export default function VipShopPanel(_props: VipShopPanelProps) {
+const VipShopPanel: React.FC<VipShopPanelProps> = () => {
   return null;
 }
+
+export default VipShopPanel;

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { useUser } from '@/context/UserContext';
 import { getLocalProfileDisplayName } from '@/app/lib/userId';
 import { useAllianceBrain } from './AllianceBrainContext';
@@ -26,9 +26,7 @@ export default function AllianceChatDock() {
     return profileName || (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(message.user) ? 'Oyunçu' : message.user);
   };
 
-  useEffect(() => {
-    if (busy) setOpen(false);
-  }, [busy]);
+  if (busy && open) setOpen(false);
 
   return (
     <div

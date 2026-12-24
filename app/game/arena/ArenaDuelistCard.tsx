@@ -1,5 +1,6 @@
 "use client";
 
+import NextImage from 'next/image';
 import { useEffect, useState } from 'react';
 import { collection, doc, getDoc, getDocs, query, where } from 'firebase/firestore';
 import { db } from '@/firebase';
@@ -89,7 +90,7 @@ export default function ArenaDuelistCard({ player, current, side, viewerSide = '
       </div>
       <div className={styles.duelistIdentity}>
         <div className={styles.duelistAvatar}>
-          {avatar ? <img src={avatar} alt="" /> : <span>{player.name.trim().slice(0, 1).toUpperCase()}</span>}
+          {avatar ? <NextImage unoptimized width={60} height={60} loading="eager" src={avatar} alt="" /> : <span>{player.name.trim().slice(0, 1).toUpperCase()}</span>}
           <i className={player.online ? styles.duelistOnline : styles.duelistOffline} />
         </div>
         <div className={styles.duelistNames}>

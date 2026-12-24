@@ -22,9 +22,9 @@ function fixture({ player = {}, user = {} } = {}) {
   class ApiError extends Error {
     constructor(status, code) { super(code); this.status = status; this.code = code; }
   }
-  const module = { exports: {} };
+  const mockModule = { exports: {} };
   vm.runInNewContext(fs.readFileSync(require.resolve('../api/activate-manat-wallet'), 'utf8'), {
-    module, console,
+    module: mockModule, console,
     require(name) {
       if (name !== '../services/apiSecurity') throw new Error('Unexpected dependency: ' + name);
       return {
@@ -37,7 +37,7 @@ function fixture({ player = {}, user = {} } = {}) {
   });
   const activate = async () => {
     const res = {};
-    await module.exports({ method: 'POST', body: { userId: '100' } }, res);
+    await mockModule.exports({ method: 'POST', body: { userId: '100' } }, res);
     return res;
   };
   return { data, activate };

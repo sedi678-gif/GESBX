@@ -102,7 +102,8 @@ module.exports = async function reelRewardsHandler(req, res) {
         });
         return { sessionId, startedAt: now, durationSeconds: duration };
       });
-      const { shouldCheckReferral, ...publicResult } = result || {};
+      const publicResult = { ...result };
+      delete publicResult.shouldCheckReferral;
     return sendJson(res, 200, publicResult);
     }
 

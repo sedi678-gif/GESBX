@@ -1,6 +1,8 @@
 'use client';
 
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import NextImage from 'next/image';
+import { useMemo, useState, type ReactNode } from 'react';
+import { useBrowserReady } from '@/app/lib/useBrowserReady';
 import { useClock } from '@/app/lib/useClock';
 import { useAppConfirm } from '@/context/AppConfirmContext';
 import { useUser } from '@/context/UserContext';
@@ -71,15 +73,12 @@ export default function PlanDashboard() {
   const [tab, setTab] = useState<StudioTab>('dashboard');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [notice, setNotice] = useState('');
+  const [noticeOverride, setNotice] = useState<string | null>(null);
+  const browserReady = useBrowserReady();
+  const creatorStatus = browserReady ? new URLSearchParams(window.location.search).get('creatorStatus') : null;
+  const notice = noticeOverride ?? (creatorStatus === 'activated' ? 'Creator paneli aktivləşdi.' : creatorStatus === 'already' ? 'Sən artıq Creatorsan. Creator panelin aktivdir.' : '');
   const [creatorChoiceOpen, setCreatorChoiceOpen] = useState(false);
   const [activatedCreatorType, setActivatedCreatorType] = useState<'standard' | 'vip' | null>(null);
-
-  useEffect(() => {
-    const status = new URLSearchParams(window.location.search).get('creatorStatus');
-    if (status === 'activated') setNotice('Creator paneli aktivləşdi.');
-    if (status === 'already') setNotice('Sən artıq Creatorsan. Creator panelin aktivdir.');
-  }, []);
 
   const now = useClock();
   const vipActiveNow = plan.isVipLifetime || (plan.userPlan === 'VIP_PRO' && plan.creatorPanelExpiresAt > now);
@@ -88,7 +87,7 @@ export default function PlanDashboard() {
   const showAds = shouldShowAds(plan);
   const standardActiveNow = vipActiveNow || plan.creatorPanelExpiresAt > 0 || plan.freeCreatorPanelClaimedAt > 0 || activatedCreatorType === 'standard' || activatedCreatorType === 'vip';
   const visibleNav = NAV_ICONS.filter(item => item.id !== 'analytics' || analyticsOpen);
-  useEffect(() => { if (!analyticsOpen && tab === 'analytics') setTab('dashboard'); }, [analyticsOpen, tab]);
+  if (!analyticsOpen && tab === 'analytics') setTab('dashboard');
 
   const run = async (fn: () => Promise<unknown>, successMessage = ''): Promise<boolean> => {
     if (!userId || busy) return false;
@@ -191,7 +190,7 @@ export default function PlanDashboard() {
           <header className={styles.topbar}>
             <div className={styles.brand}>
               {data.avatar ? (
-                <img className={styles.avatar} src={data.avatar} alt="" />
+                <NextImage unoptimized width={64} height={64} className={styles.avatar} src={data.avatar} alt="" />
               ) : (
                 <div className={styles.brandMark}>
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="#fff">

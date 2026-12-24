@@ -1,0 +1,32 @@
+.board{display:flex;flex-direction:column;gap:16px;width:100%;min-width:0;color:#edf2ff;--muted:#a5b3d2}
+.sheet{padding:4px 0 18px}
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:16px;background:#151a34;border:1px solid #303a64}
+.tabs button{display:flex;align-items:center;justify-content:center;gap:9px;min-width:0;min-height:53px;border:1px solid transparent;border-radius:12px;background:transparent;color:var(--muted);font-size:13px;font-weight:700;text-align:left}
+.tabs button[aria-selected=true]{background:linear-gradient(135deg,#1f4776,#473376);border-color:#716cd0;color:#fff;box-shadow:0 4px 12px #090e244d}
+.tabs small{display:block;font-size:11px;font-weight:500;margin-top:3px}
+.heading{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.heading h2{font-size:19px;margin:0 0 5px;letter-spacing:-.5px}
+.heading p,.heading>span{margin:0;font-size:11px;color:var(--muted)}
+.heading>span{white-space:nowrap}
+.podium{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.14fr) minmax(0,1fr);align-items:end;gap:8px;padding:18px 10px 0;border-radius:20px;background:radial-gradient(ellipse at 50% 10%,#63518c50,transparent 72%),linear-gradient(145deg,#172140,#10162c);border:1px solid #333d68;overflow:hidden}
+.contender{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:7px;min-width:0;position:relative;border:0;background:none;color:inherit;text-decoration:none;padding:0;font:inherit;cursor:pointer}
+.contender:focus-visible,.row:focus-visible,.tabs button:focus-visible{outline:2px solid #8edcff;outline-offset:3px}
+.gold{--medal:#ffda7a;--step:#a77727;--stepLight:#f3cd75}
+.silver{--medal:#d5e7ff;--step:#52698d;--stepLight:#acbfdb}
+.bronze{--medal:#ffc1a0;--step:#875645;--stepLight:#dc9a77}
+.crown{color:var(--medal);filter:drop-shadow(0 0 8px #ffcf6777)}
+.avatar{flex:none;display:grid;place-items:center;overflow:hidden;border-radius:50%;background:#344167;border:1px solid #7382af;font-weight:800}
+.avatar img{display:block;width:100%;height:100%;object-fit:cover}
+.name{font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%;font-weight:750}
+.score{font-size:12px;color:var(--medal);font-weight:800;white-space:nowrap;font-variant-numeric:tabular-nums}
+.step{width:100%;height:60px;border-radius:12px 12px 0 0;border:1px solid var(--stepLight);border-bottom:0;background:linear-gradient(145deg,var(--stepLight),var(--step) 40%,#17203d 170%);box-shadow:inset 0 3px 0 #ffffff40;display:grid;place-items:center}
+.step b{font-size:26px;color:#fff;text-shadow:0 2px 5px #0007}
+.first .step{height:88px}.first .score{font-size:14px}.first .name{font-size:13px}.vacant{min-width:0}
+.own{display:flex;justify-content:space-between;align-items:center;gap:10px;border:1px solid #596ab5;border-radius:15px;padding:13px;background:linear-gradient(110deg,#20385b,#2d2851);font-size:13px}
+.own>div{min-width:0}.own small{display:block;color:#b7c9ef;font-size:11px;margin-bottom:5px}.own strong{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.own>b{white-space:nowrap;color:#9ae4ff}
+.list{display:flex;flex-direction:column;border:1px solid #303a64;border-radius:15px;overflow:hidden;background:#151c34}
+.list header{display:flex;justify-content:space-between;color:var(--muted);font-size:11px;padding:12px 14px}
+.row{width:100%;display:grid;grid-template-columns:25px 35px minmax(0,1fr) auto;align-items:center;gap:9px;padding:11px 13px;border:0;border-top:1px solid #2a3455;background:transparent;color:inherit;text-decoration:none;text-align:left;font:inherit;cursor:pointer}
+.row b{font-size:13px;font-variant-numeric:tabular-nums}.rank{font-size:13px;color:#acbadc}.details{min-width:0}.details strong,.details small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.details strong{font-size:13px}.details small{margin-top:3px;font-size:11px;color:var(--muted)}
+.me{background:#273969}.state{display:flex;gap:12px;justify-content:center;align-items:center;min-height:100px;color:var(--muted);text-align:center;font-size:13px;border:1px dashed #3c4970;border-radius:16px;padding:18px}
+@media(max-width:360px){.podium{gap:4px;padding-inline:5px}.score{font-size:10px}.first .score{font-size:12px}.heading h2{font-size:16px}.row{padding:9px 7px;gap:6px}}

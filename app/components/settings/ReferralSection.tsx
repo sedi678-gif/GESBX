@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { useUser } from '@/context/UserContext';
 import { callSecureApi } from '@/app/lib/secureFunctions';
 
@@ -22,8 +22,12 @@ interface ReferralSectionProps {
 
 export default function ReferralSection({ className }: ReferralSectionProps) {
   const { userId } = useUser();
+  return <ReferralContent key={userId} userId={userId} className={className} />;
+}
+
+function ReferralContent({userId, className}: ReferralSectionProps & {userId: string}) {
   const [myReferralCode, setMyReferralCode] = useState<string>('');
-  const [referralCodeLoading, setReferralCodeLoading] = useState(false);
+  const [referralCodeLoading, setReferralCodeLoading] = useState(true);
   const [referralCodeError, setReferralCodeError] = useState('');
   const [referrals, setReferrals] = useState<ReferralRecord[]>([]);
   const [referralsLoading, setReferralsLoading] = useState(false);
@@ -35,26 +39,7 @@ export default function ReferralSection({ className }: ReferralSectionProps) {
   const [applyBusy, setApplyBusy] = useState(false);
   const [applyMessage, setApplyMessage] = useState('');
 
-  const loadMyReferralCode = async () => {
-    if (!userId || userId === 'anonim_user_id') return;
-    setReferralCodeLoading(true);
-    setReferralCodeError('');
-    try {
-      const result = await callSecureApi<
-        { userId: string },
-        { code: string }
-      >('/api/referrals?action=getMyReferralCode', 'getMyReferralCode', { userId });
-      setMyReferralCode(result.code);
-      void loadMyReferrals();
-    } catch (err) {
-      console.error('Referral code load error:', err);
-      setReferralCodeError(err instanceof Error ? err.message : 'Dəvət kodunu əldə etmək mümkün olmadı. Yenidən yoxlayın.');
-    } finally {
-      setReferralCodeLoading(false);
-    }
-  };
-
-  const loadMyReferrals = async () => {
+  const loadMyReferrals = useCallback(async () => {
     if (!userId || userId === 'anonim_user_id') return;
     setReferralsLoading(true);
     try {
@@ -72,7 +57,7 @@ export default function ReferralSection({ className }: ReferralSectionProps) {
     } finally {
       setReferralsLoading(false);
     }
-  };
+  }, [userId]);
 
   const checkReferralActivation = async (referralId: string) => {
     try {
@@ -133,11 +118,21 @@ export default function ReferralSection({ className }: ReferralSectionProps) {
     }
   };
 
+  const loadMyReferralCode = useCallback(() => {
+    return callSecureApi<{userId: string}, {code: string}>(
+      '/api/referrals?action=getMyReferralCode', 'getMyReferralCode', {userId}
+    ).then(result => {
+      setMyReferralCode(result.code);
+      setReferralCodeError('');
+      void loadMyReferrals();
+    }).catch(err => {
+      setReferralCodeError(err instanceof Error ? err.message : 'Dəvət kodu yüklənmədi.');
+    }).finally(() => setReferralCodeLoading(false));
+  }, [userId, loadMyReferrals]);
+
   useEffect(() => {
-    if (userId && userId !== 'anonim_user_id') {
-      loadMyReferralCode();
-    }
-  }, [userId]);
+    if (userId && userId !== 'anonim_user_id') void loadMyReferralCode();
+  }, [userId, loadMyReferralCode]);
 
   if (!userId || userId === 'anonim_user_id') {
     return null;
@@ -164,7 +159,7 @@ export default function ReferralSection({ className }: ReferralSectionProps) {
                   Kopyala
                 </button>
               ) : (
-                <button type="button" onClick={loadMyReferralCode} disabled={referralCodeLoading} style={{ background: 'rgba(255,255,255,0.2)', border: '1px solid rgba(255,255,255,0.3)', color: '#fff', padding: '6px 14px', borderRadius: 8, fontSize: 12, fontWeight: 700, cursor: referralCodeLoading ? 'default' : 'pointer', opacity: referralCodeLoading ? 0.7 : 1 }}>
+                <button type="button" onClick={() => { setReferralCodeLoading(true); void loadMyReferralCode(); }} disabled={referralCodeLoading} style={{ background: 'rgba(255,255,255,0.2)', border: '1px solid rgba(255,255,255,0.3)', color: '#fff', padding: '6px 14px', borderRadius: 8, fontSize: 12, fontWeight: 700, cursor: referralCodeLoading ? 'default' : 'pointer', opacity: referralCodeLoading ? 0.7 : 1 }}>
                   {referralCodeLoading ? 'Gözləyin…' : 'Göstər'}
                 </button>
               )}

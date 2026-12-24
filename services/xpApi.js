@@ -1,5 +1,5 @@
-const { live } = require('./postExpiry');
 'use strict';
+const { live } = require('./postExpiry');
 
 const {readView, countOnce} = require('./viewIdentity');
 const crypto = require('node:crypto');
@@ -178,7 +178,8 @@ async function recordPostView(req, res, payload) {
       console.error('[XP referral automation] view reward settlement failed:', error?.message || error);
     });
   }
-  const { shouldCheckReferral, ...response } = result;
+  const response = { ...result };
+  delete response.shouldCheckReferral;
   return response;
 }
 

@@ -50,6 +50,7 @@ module.exports = async function checkReferralActivationHandler(req, res) {
       if (referral.status === 'active') {
         return { referralId, status: 'active', alreadyActive: true };
       }
+      if (referral.riskFlags?.includes('shared_installation')) throw new ApiError(409, 'REFERRAL_REJECTED');
       if (referral.status === 'rejected') throw new ApiError(409, 'REFERRAL_REJECTED');
 
       const referredPlayerRef = db.doc('players/' + referral.referredPlayerId);

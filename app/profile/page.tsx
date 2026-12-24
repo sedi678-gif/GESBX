@@ -1,5 +1,6 @@
 "use client";
 
+import NextImage from 'next/image';
 import { postShareUrl } from '@/app/lib/postShareUrl';
 import React, { useState, useEffect, Suspense, useRef, useCallback } from 'react';
 import { useAppConfirm } from '@/context/AppConfirmContext';
@@ -56,9 +57,9 @@ import { ProfileCropKind } from '@/app/lib/profileImageCrop';
 import socialStyles from '@/app/components/social/social.module.css';
 import profileStyles from '@/app/components/profile/profile.module.css';
 import { collection, doc, getDoc, getDocs, onSnapshot, query, setDoc, where } from 'firebase/firestore';
-import { apiBaseUrl, auth, db } from '@/firebase';
+import { auth, db } from '@/firebase';
 
-import { callSecureApi, getFirebaseInstallationId, createSecureOperationId } from '@/app/lib/secureFunctions';
+import { callSecureApi, createSecureOperationId } from '@/app/lib/secureFunctions';
 import GoogleAdButton from '@/app/components/alliance/GoogleAdButton';
 import {
   activateDiscoverBoost,
@@ -303,25 +304,33 @@ export default function ProfilePage() {
 }
 
 function ProfilePageContent() {
+  const {user, userId, authReady} = useUser();
+  const params = useSearchParams();
+  if (!authReady) return <ProfileBootSkeleton />;
+  return <AccountProfile key={JSON.stringify([user?.uid, userId, params.toString()])} />;
+}
+
+function AccountProfile() {
   const confirmAction = useAppConfirm();
   const searchParams = useSearchParams();
   const requestedId = searchParams.get('user');
   const viewPostId = searchParams.get('post');
   const openPostComments = searchParams.get('comments') === '1';
 
-  const { manat, playerProfile, spendManat, userId, user: firebaseUser, authReady } = useUser();
+  const { manat, playerProfile, userId, user: firebaseUser, authReady } = useUser();
   const viewUserId = requestedId === userId ? null : requestedId;
   const { language: settingsLang, setLanguage: setSettingsLang } = useSettings();
   const language = settingsLang;
   const t = translations[language] ?? translations.az;
-  const [stats, setStats] = useState<Stats>({ followers: 0, following: 0, likes: 0, viewsReceived: 0, activeSeasonScore: 0 });
+  const [stats, setStats] = useState<Stats>(() => ({ followers: 0, following: 0, likes: readCachedLikesReceived(userId), viewsReceived: readCachedViewsReceived(userId), activeSeasonScore: 0 }));
   const [dailyXp, setDailyXp] = useState(0);
   const [followListMode, setFollowListMode] = useState<'followers' | 'following' | null>(null);
 
-  const [currentUser, setCurrentUser] = useState(DEFAULT_PROFILE_USER);
-  const [isRegistered, setIsRegistered] = useState(false);
-  const [profileBooting, setProfileBooting] = useState(true);
-  const [resolvedProfileRoute, setResolvedProfileRoute] = useState('');
+  const [stored] = useState(() => viewUserId ? null : readStoredProfile(firebaseUser?.uid ?? null));
+  const [currentUser, setCurrentUser] = useState<typeof DEFAULT_PROFILE_USER>(stored || DEFAULT_PROFILE_USER);
+  const [isRegistered, setIsRegistered] = useState(!!stored);
+  const [profileBooting, setProfileBooting] = useState(!viewUserId && !stored);
+  const [resolvedProfileRoute, setResolvedProfileRoute] = useState(viewUserId ? `user:${viewUserId}` : stored ? 'self' : '');
   const [inputName, setInputName] = useState('');
   const [inputSurname, setInputSurname] = useState('');
   const [inputHandle, setInputHandle] = useState('');
@@ -340,11 +349,11 @@ function ProfilePageContent() {
   const bannerInputRef = useRef<HTMLInputElement>(null);
   const mediaSyncPausedRef = useRef(false);
 
-  const restoreExistingProfile = async (expectedFirebaseUid?: string) => {
+  const restoreExistingProfile = async (signal: AbortSignal, expectedFirebaseUid?: string) => {
     try {
       const signedInUser = await ensureFirebaseAuth();
       if (
-        !signedInUser ||
+        signal.aborted || !signedInUser ||
         signedInUser.isAnonymous ||
         (expectedFirebaseUid && signedInUser.uid !== expectedFirebaseUid)
       ) return;
@@ -381,11 +390,10 @@ function ProfilePageContent() {
           createdAt: (data.createdAt || Date.now()) as number,
         };
 
+        if (signal.aborted) return;
         await ensurePlayerProfile(playerId, `${restoredUser.name} ${restoredUser.surname}`.trim(), signedInUser.uid);
-        setCurrentUser(restoredUser);
-        setIsRegistered(true);
-        localStorage.setItem('app_current_user_v6', JSON.stringify(restoredUser));
-        notifyUserIdChanged();
+        if (signal.aborted || auth.currentUser?.uid !== signedInUser.uid) return;
+        return restoredUser;
       }
     } catch (err) {
       console.error('Profil bərpası xətası:', err);
@@ -393,43 +401,22 @@ function ProfilePageContent() {
   };
 
   useEffect(() => {
-    if (viewUserId) {
-      setProfileBooting(false);
-      setResolvedProfileRoute(`user:${viewUserId}`);
-      return;
-    }
-    if (!authReady) {
-      setProfileBooting(true);
-      return;
-    }
-
-    let cancelled = false;
-    const loadAccountProfile = async () => {
-      setProfileBooting(true);
-      const stored = readStoredProfile(firebaseUser?.uid ?? null);
-      if (stored) {
-        setCurrentUser(stored);
+    if (viewUserId || stored) return;
+    const controller = new AbortController();
+    void restoreExistingProfile(controller.signal, firebaseUser?.uid).then(restoredUser => {
+      if (restoredUser && !controller.signal.aborted) {
+        setCurrentUser(restoredUser);
         setIsRegistered(true);
-        localStorage.setItem('app_current_user_v6', JSON.stringify(stored));
+        localStorage.setItem('app_current_user_v6', JSON.stringify(restoredUser));
         notifyUserIdChanged();
-      } else {
-        // Do not leave the previous account's profile visible while this
-        // Firebase UID is checked for its own profile.
-        setCurrentUser(DEFAULT_PROFILE_USER);
-        setIsRegistered(false);
-        await restoreExistingProfile(firebaseUser?.uid);
       }
-      if (!cancelled) {
-        setProfileBooting(false);
-        setResolvedProfileRoute('self');
-      }
-    };
-
-    void loadAccountProfile();
-    return () => {
-      cancelled = true;
-    };
-  }, [viewUserId, authReady, firebaseUser?.uid]);
+    }).catch(error => console.warn('Profil yaddaşa yazılmadı', error)).finally(() => {
+      if (controller.signal.aborted) return;
+      setProfileBooting(false);
+      setResolvedProfileRoute('self');
+    });
+    return () => controller.abort();
+  }, [viewUserId, stored, firebaseUser?.uid]);
 
   useEffect(() => {
     if (isRegistered) void ensureFirebaseAuth();
@@ -437,7 +424,6 @@ function ProfilePageContent() {
 
   useEffect(() => {
     if (!currentUser.id || !isRegistered || viewUserId) {
-      setDailyXp(0);
       return;
     }
 
@@ -451,7 +437,6 @@ function ProfilePageContent() {
       const dayKey = bakuNow.toISOString().slice(0, 10);
       const entryRef = doc(db, 'xp_leaderboard_daily', dayKey, 'entries', currentUser.id);
 
-      setDailyXp(0);
       unsubscribe = onSnapshot(entryRef, (snapshot) => {
         const data = snapshot.exists() ? snapshot.data() || {} : {};
         // Same signed daily score as the XP panel and daily leaderboard.
@@ -468,6 +453,7 @@ function ProfilePageContent() {
       ) - 4 * 60 * 60 * 1000;
       midnightTimer = setTimeout(() => {
         unsubscribe?.();
+        setDailyXp(0);
         subscribeToToday();
       }, Math.max(1000, nextBakuMidnightUtc - Date.now() + 250));
     };
@@ -490,10 +476,6 @@ function ProfilePageContent() {
 
   useEffect(() => {
     if (!currentUser.id || !isRegistered) return;
-    const cached = readCachedLikesReceived(currentUser.id);
-    if (cached > 0) {
-      setStats((prev) => ({ ...prev, likes: Math.max(prev.likes, cached) }));
-    }
     const unsubscribe = listenUserLikesReceived(currentUser.id, (likes) => {
       writeCachedLikesReceived(currentUser.id, likes);
       setStats((prev) => ({ ...prev, likes }));
@@ -510,10 +492,6 @@ function ProfilePageContent() {
 
   useEffect(() => {
     if (!currentUser.id || !isRegistered) return;
-    const cached = readCachedViewsReceived(currentUser.id);
-    if (cached > 0) {
-      setStats((prev) => ({ ...prev, viewsReceived: cached }));
-    }
     return listenUserViewsReceived(currentUser.id, (viewsReceived) => {
       writeCachedViewsReceived(currentUser.id, viewsReceived);
       setStats((prev) => ({ ...prev, viewsReceived }));
@@ -704,31 +682,13 @@ function ProfilePageContent() {
       const firebaseUser = await ensureFirebaseAuth();
       if (!firebaseUser) throw new Error('Firebase hesabı yaradılmadı. İnternet bağlantısını yoxlayın.');
       accountUid = firebaseUser.uid;
-      const installationId = await getFirebaseInstallationId();
-      const response = await fetch(apiBaseUrl + '/api/complete-profile-registration', {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${await firebaseUser.getIdToken()}`,
-          'Content-Type': 'application/json',
-          'X-Firebase-Installation-Id': installationId,
-        },
-        body: JSON.stringify({
-          name: inputName.trim(),
-          surname: inputSurname.trim(),
-          handle: inputHandle.trim(),
-          gender: inputGender,
-          birthDate: inputBirthDate,
-        }),
+      const result = await callSecureApi<Record<string, string>, {
+        userId: string; profile: Record<string, unknown>; birthDate: string;
+      }>('/api/complete-profile-registration', 'completeProfileRegistration', {
+        name: inputName.trim(), surname: inputSurname.trim(), handle: inputHandle.trim(),
+        gender: inputGender, birthDate: inputBirthDate,
       });
-      const result = await response.json().catch(() => ({})) as {
-        userId?: string;
-        profile?: Record<string, unknown>;
-        birthDate?: string;
-        error?: string;
-      };
-      if (!response.ok || !result.userId || !result.profile) {
-        throw new Error(result.error || 'PROFILE_REGISTRATION_FAILED');
-      }
+      if (!result.userId || !result.profile || auth.currentUser?.uid !== accountUid) throw new Error('Profil təsdiqlənmədi.');
       const generatedId = String(result.userId);
       const newUser = {
         ...result.profile,
@@ -758,8 +718,8 @@ function ProfilePageContent() {
 
   const [isBalanceVisible, setIsBalanceVisible] = useState<boolean>(true);
   const [posts, setPosts] = useState<PostItem[]>([]);
-  const [postsLoading, setPostsLoading] = useState(false);
-  const [selectedPostId, setSelectedPostId] = useState<string | null>(null);
+  const [postsLoading, setPostsLoading] = useState(true);
+  const [selectedPostId, setSelectedPostId] = useState<string | null>(viewPostId);
   const [ownPostMenuOpen, setOwnPostMenuOpen] = useState(false);
   const [showAllianceModal, setShowAllianceModal] = useState(false);
   const [showRankModal, setShowRankModal] = useState(false);
@@ -769,8 +729,14 @@ function ProfilePageContent() {
   const boostOptionsScrollRef = useRef<HTMLDivElement>(null);
   const [buyingDiscoverBoost, setBuyingDiscoverBoost] = useState(false);
   const boostPurchaseLock = useRef(false);
-  const [pendingBoost, setPendingBoost] = useState<{ userId: string; postId: string; durationMs: number; cost: number; operationId: string } | null>(null);
-  const [selectedBoostPostId, setSelectedBoostPostId] = useState('');
+  const [pendingBoost, setPendingBoost] = useState<{ userId: string; postId: string; durationMs: number; cost: number; operationId: string } | null>(() => {
+    try {
+      const pending = JSON.parse(localStorage.getItem('gespix_pending_boost_' + userId) || 'null');
+      if (pending?.userId === userId && typeof pending.postId === 'string' && typeof pending.operationId === 'string' && Number.isSafeInteger(pending.durationMs) && Number.isSafeInteger(pending.cost)) return pending;
+    } catch { /* Storage unavailable */ }
+    return null;
+  });
+  const [selectedBoostPostId, setSelectedBoostPostId] = useState(pendingBoost?.postId || '');
   const [discoverBoostOptions, setDiscoverBoostOptions] = useState<DiscoverBoostOption[]>([]);
   const [discoverBoostOptionsLoaded, setDiscoverBoostOptionsLoaded] = useState(false);
   const [discoverBoostOptionsError, setDiscoverBoostOptionsError] = useState('');
@@ -793,29 +759,10 @@ function ProfilePageContent() {
   const retryPendingBoost = pendingBoost?.userId === userId ? pendingBoost : null;
 
   useEffect(() => {
-    setSelectedBoostPostId('');
-    setBoostPurchaseError('');
-    try {
-      const pending = JSON.parse(localStorage.getItem('gespix_pending_boost_' + userId) || 'null');
-      if (pending?.userId === userId && typeof pending.postId === 'string' && typeof pending.operationId === 'string' && Number.isSafeInteger(pending.durationMs) && Number.isSafeInteger(pending.cost)) {
-        setPendingBoost(pending);
-        setSelectedBoostPostId(pending.postId);
-        return;
-      }
-    } catch { /* storage unavailable; keep the in-memory retry */ }
-    setPendingBoost(null);
-  }, [userId]);
-
-  useEffect(() => {
     if (!showBoostOptions || !authReady || !/^\d{1,20}$/.test(userId)) {
-      setDiscoverBoostOptionsLoaded(false);
-      setDiscoverBoostOptions([]);
       return;
     }
     let cancelled = false;
-    setDiscoverBoostOptionsLoaded(false);
-    setDiscoverBoostOptionsError('');
-    setDiscoverBoostOptions([]);
     void fetchDiscoverBoostOptions(userId).then((result) => {
       if (cancelled) return;
       setDiscoverBoostOptions(result.options);
@@ -874,19 +821,18 @@ function ProfilePageContent() {
   }, [currentUser.id]);
 
   useEffect(() => {
-    setBoostRecords([]);
     if (!authReady || !userId) return;
     return listenUserDiscoverBoosts(userId, records => { setBoostRecords(records); setBoostNow(Date.now()); }, () => setBoostPurchaseError('Aktiv Boost məlumatı yüklənmədi.'));
   }, [userId, authReady]);
 
-  useEffect(() => {
-    if (!showWalletModal) return;
+  const openWallet = () => {
+    setShowWalletModal(true);
     const email = auth.currentUser?.email || '';
     setAccountEmail(email);
     setWithdrawEmail(email);
     setAccountEmailVerified(auth.currentUser?.emailVerified === true);
     void loadWalletReferralProgress();
-  }, [showWalletModal, loadWalletReferralProgress]);
+  };
 
   const handleLinkAndVerifyEmail = async () => {
     setAccountSecurityBusy(true);
@@ -1034,15 +980,13 @@ function ProfilePageContent() {
     return () => { if (timer !== undefined) window.clearTimeout(timer); document.removeEventListener('visibilitychange', tick); };
   }, [discoverBoostUntil, showBoostOptions]);
 
-  const [showProfileComments, setShowProfileComments] = useState(false);
+  const [showProfileComments, setShowProfileComments] = useState(!!viewPostId && openPostComments);
   const [isUploadModalOpen, setIsUploadModalOpen] = useState(false);
   const [newPostTitle, setNewPostTitle] = useState('');
   const postTitleTextareaRef = useRef<HTMLTextAreaElement>(null);
   const [newPostType, setNewPostType] = useState<'video' | 'image'>('image');
   const [postPreviewMuted, setPostPreviewMuted] = useState(true);
-  const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
-  const [uploadReadyFile, setUploadReadyFile] = useState<File | null>(null);
   const [uploadReadyFiles, setUploadReadyFiles] = useState<File[]>([]);
   const [isPreparingFile, setIsPreparingFile] = useState(false);
   const [filePreviewUrl, setFilePreviewUrl] = useState('');
@@ -1064,18 +1008,10 @@ function ProfilePageContent() {
 
   useEffect(() => {
     if (!currentUser.id || !isRegistered) return;
-    setPosts((prev) =>
-      prev.map((p) => ({ ...p, isLiked: likedPostIds.has(p.id) }))
-    );
-  }, [likedPostIds, currentUser.id, isRegistered]);
-
-  useEffect(() => {
-    if (!currentUser.id || !isRegistered) return;
-    setPostsLoadError('');
-    setPostsLoading(true);
     return listenUserPosts(
       currentUser.id,
       (firebasePosts: SocialPost[]) => {
+        setPostsLoadError('');
         setPostsLoading(false);
         setPosts(firebasePosts.map((p) => ({
           id: p.id,
@@ -1105,7 +1041,6 @@ function ProfilePageContent() {
     if (!currentUser.id || !isRegistered) return;
     const live = posts.reduce((sum, post) => sum + (Number(post.likes) || 0), 0);
     if (live <= 0) return;
-    setStats((prev) => (live > prev.likes ? { ...prev, likes: live } : prev));
     const stored = readCachedLikesReceived(currentUser.id);
     if (live > stored) {
       writeCachedLikesReceived(currentUser.id, live);
@@ -1125,22 +1060,8 @@ function ProfilePageContent() {
 
 
 
-  const openedLink = useRef('');
-  const activePost = posts.find(p => p.id === selectedPostId);
-
-  useEffect(() => {
-    if (!viewPostId || viewUserId || !isRegistered) { openedLink.current = ''; return; }
-    const key = JSON.stringify([currentUser.id, viewPostId, openPostComments]);
-    if (openedLink.current === key) return;
-    const targetPost = posts.find((post) => post.id === viewPostId);
-    if (!targetPost) return;
-
-    openedLink.current = key;
-    // Open the exact image/video in the profile viewer. For comment
-    // notifications, open its comment sheet; for likes, keep comments closed.
-    setSelectedPostId(targetPost.id);
-    setShowProfileComments(openPostComments);
-  }, [viewPostId, viewUserId, currentUser.id, openPostComments, posts, isRegistered]);
+  const selectedPost = posts.find(p => p.id === selectedPostId);
+  const activePost = selectedPost && { ...selectedPost, isLiked: likedPostIds.has(selectedPost.id) };
 
   const likeRequests = useRef(new Set<string>());
   const handleLike = async (id: string) => {
@@ -1243,9 +1164,7 @@ function ProfilePageContent() {
 
   const handleOpenUploadModal = () => {
     setNewPostTitle('');
-    setSelectedFile(null);
     setSelectedFiles([]);
-    setUploadReadyFile(null);
     setUploadReadyFiles([]);
     setIsPreparingFile(false);
     setFilePreviewUrl('');
@@ -1279,9 +1198,7 @@ function ProfilePageContent() {
 
     const first = files[0];
     setSelectedFiles(files);
-    setSelectedFile(first);
     setUploadReadyFiles(hasImage ? [] : files);
-    setUploadReadyFile(hasImage ? null : first);
     if (filePreviewUrl) URL.revokeObjectURL(filePreviewUrl);
     setFilePreviewUrl(URL.createObjectURL(first));
     setNewPostType(hasVideo ? 'video' : 'image');
@@ -1291,7 +1208,6 @@ function ProfilePageContent() {
       void Promise.all(files.map((file) => preparePostMediaFile(file).catch(() => file)))
         .then((prepared) => {
           setUploadReadyFiles(prepared);
-          setUploadReadyFile(prepared[0] || null);
         })
         .finally(() => setIsPreparingFile(false));
     }
@@ -1363,9 +1279,7 @@ function ProfilePageContent() {
 
       if (filePreviewUrl) URL.revokeObjectURL(filePreviewUrl);
       setNewPostTitle('');
-      setSelectedFile(null);
       setSelectedFiles([]);
-      setUploadReadyFile(null);
       setUploadReadyFiles([]);
       setFilePreviewUrl('');
       setIsUploadModalOpen(false);
@@ -1460,7 +1374,7 @@ function ProfilePageContent() {
               variant="bolt"
               label="Videonu Kəşf etə çıxart"
               className={isDiscoverBoostActive(discoverBoostUntil, boostNow) ? profileStyles.profileAdBoltOn : undefined}
-              onClick={() => { setBoostNow(Date.now()); if (!retryPendingBoost) setSelectedBoostPostId(''); setShowBoostOptions(true); }}
+              onClick={() => { setBoostNow(Date.now()); if (!retryPendingBoost) setSelectedBoostPostId(''); setDiscoverBoostOptionsLoaded(false); setDiscoverBoostOptionsError(''); setDiscoverBoostOptions([]); setShowBoostOptions(true); }}
             />
             {isDiscoverBoostActive(discoverBoostUntil, boostNow) ? (
               <span className={profileStyles.profileAdBoltTimer}>
@@ -1473,7 +1387,7 @@ function ProfilePageContent() {
           <button
             type="button"
             className={profileStyles.walletPill}
-            onClick={() => setShowWalletModal(true)}
+            onClick={openWallet}
             title={t.wallet}
           >
             <span className={profileStyles.walletBalanceAmount}>{isBalanceVisible ? manat.toLocaleString('az-AZ') : '•••'}</span>
@@ -1523,7 +1437,7 @@ function ProfilePageContent() {
             <span className={profileStyles.statPillLabel}>{t.following}</span>
           </button>
           <div className={profileStyles.statPill}>
-            <span className={profileStyles.statPillValue}>{stats.likes}</span>
+            <span className={profileStyles.statPillValue}>{Math.max(stats.likes, posts.reduce((sum, post) => sum + (Number(post.likes) || 0), 0))}</span>
             <span className={profileStyles.statPillLabel}>{t.likes}</span>
           </div>
           <div className={profileStyles.statPill}>
@@ -1668,7 +1582,7 @@ function ProfilePageContent() {
                       priority={index < 3}
                     />
                   ) : (
-                    <img src={post.mediaUrl} alt={post.title} />
+                    <NextImage unoptimized width={640} height={640} src={post.mediaUrl} alt={post.title} />
                   )) : <span className={profileStyles.postMediaPending}>Media yüklənir...</span>}
                   {post.moderationStatus === 'pending' && (
                     <span className={profileStyles.pendingPostBadge}>Yüklənir...</span>
@@ -1719,7 +1633,7 @@ function ProfilePageContent() {
               {activePost.mediaUrl ? activePost.mediaType === 'video' ? (
                 <video src={activePost.mediaUrl} controls playsInline />
               ) : (
-                <img src={activePost.mediaUrl} alt={activePost.title} />
+                <NextImage unoptimized width={640} height={640} src={activePost.mediaUrl} alt={activePost.title} />
               ) : <span className={profileStyles.postMediaPending}>Media yüklənir...</span>}
             </div>
 
@@ -2161,7 +2075,7 @@ function ProfilePageContent() {
                       </button>
                     </>
                   ) : (
-                    <img src={filePreviewUrl} alt="Paylaşım önizləməsi" style={{ width: '100%', maxHeight: '42dvh', minHeight: 190, objectFit: 'contain', display: 'block' }} />
+                    <NextImage unoptimized width={640} height={640} src={filePreviewUrl} alt="Paylaşım önizləməsi" style={{ height: 'auto', width: '100%', maxHeight: '42dvh', minHeight: 190, objectFit: 'contain', display: 'block' }} />
                   )}
                 </div>
               ) : (

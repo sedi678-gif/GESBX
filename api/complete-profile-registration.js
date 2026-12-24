@@ -2,13 +2,11 @@ const {
   ApiError,
   FieldValue,
   applyCors,
-  enforceClientRateLimits,
-  getAdminAuth,
   getAdminFirestore,
-  getClientIp,
-  header,
+  verifySecureRequest,
   sendJson,
 } = require('../services/apiSecurity');
+const { claimDevice } = require('../services/deviceBinding');
 const { allocateUserId } = require('../services/userIdAllocator');
 
 const EMPTY_CARDS = { zombi: 0, yarasa: 0, duman: 0, mutant: 0, standing: 0, it: 0 };
@@ -21,25 +19,22 @@ module.exports = async function completeProfileRegistration(req, res) {
   }
 
   try {
-    const authorization = header(req, 'authorization').match(/^Bearer\s+(.+)$/i);
-    const installationId = header(req, 'x-firebase-installation-id').trim();
-    if (!authorization || !/^[A-Za-z0-9_-]{8,200}$/.test(installationId)) {
-      throw new ApiError(401, 'AUTH_HEADERS_REQUIRED');
-    }
-
-    let identity;
-    try {
-      identity = await getAdminAuth().verifyIdToken(authorization[1], true);
-    } catch (error) {
-      const code = typeof error?.code === 'string' ? error.code : '';
-      if (code.startsWith('auth/')) throw new ApiError(401, 'AUTH_TOKEN_INVALID');
-      throw new ApiError(503, 'FIREBASE_AUTH_VERIFIER_UNAVAILABLE');
-    }
-    if (!identity?.uid || identity.firebase?.sign_in_provider === 'anonymous') {
-      throw new ApiError(401, 'EMAIL_ACCOUNT_REQUIRED');
-    }
-
     const body = req.body || {};
+    const bindOnly = req.query?.operation === 'bindAndroidDevice';
+    const identity = await verifySecureRequest(req, bindOnly ? 'bindAndroidDevice' : 'completeProfileRegistration', body, {
+      requireIdempotency: true, uidLimit: { max: 5, windowMs: 60_000 },
+    });
+    if (!identity.provider || identity.provider === 'anonymous') throw new ApiError(401, 'EMAIL_ACCOUNT_REQUIRED');
+    const db = getAdminFirestore();
+    if (bindOnly) {
+      if (!/^\d{1,20}$/.test(body.userId)) throw new ApiError(400, 'INVALID_PLAYER_ID');
+      await db.runTransaction(async tx => {
+        const profile = await tx.get(db.doc('users/' + body.userId));
+        if (!profile.exists || profile.data().firebaseUid !== identity.uid) throw new ApiError(403, 'PROFILE_OWNER_MISMATCH');
+        await claimDevice(tx, db, identity);
+      });
+      return sendJson(res, 200, { bound: true });
+    }
     const name = String(body.name || '').trim().slice(0, 50);
     const surname = String(body.surname || '').trim().slice(0, 50);
     const handleInput = String(body.handle || '').trim().slice(0, 40);
@@ -50,13 +45,7 @@ module.exports = async function completeProfileRegistration(req, res) {
       throw new ApiError(400, 'PROFILE_FIELDS_INVALID');
     }
 
-    await enforceClientRateLimits(
-      identity.uid, installationId, getClientIp(req),
-      'completeProfileRegistration', { max: 5, windowMs: 10 * 60_000 },
-    );
-
     const { userId } = await allocateUserId(identity.uid);
-    const db = getAdminFirestore();
     const userRef = db.doc(`users/${userId}`);
     const privateRef = db.doc(`private_user_profiles/${identity.uid}`);
     const playerRef = db.doc(`players/${userId}`);
@@ -92,6 +81,7 @@ module.exports = async function completeProfileRegistration(req, res) {
       if (privateSnap.exists && privateSnap.data().birthDate !== birthDate) {
         throw new ApiError(409, 'PRIVATE_PROFILE_ALREADY_EXISTS');
       }
+      await claimDevice(tx, db, identity);
       if (!userSnap.exists) tx.create(userRef, publicUser);
       if (!privateSnap.exists) {
         tx.create(privateRef, { birthDate, updatedAt: Date.now() });

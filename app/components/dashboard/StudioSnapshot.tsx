@@ -1,23 +1,26 @@
 'use client';
 
+import { useRouter } from 'next/navigation';
+import NextImage from 'next/image';
 import { useChannelStudio, formatStudioCount, formatStudioAge } from './useChannelStudio';
 import { useAppStrings } from '@/app/lib/useAppStrings';
 import styles from './studioDashboard.module.css';
 
 export default function StudioSnapshot({ userId }: { userId?: string | null }) {
+  const router = useRouter();
   const data = useChannelStudio(userId);
   const t = useAppStrings();
   const latest = data.latest;
   const openStudio = () => {
     if (!userId) return;
-    window.location.href = '/dashboard/';
+    router.push('/dashboard/');
   };
 
   return (
     <section className={styles.snapshot} aria-label={t.studio.panel}>
       <div className={styles.snapshotHead}>
         {data.avatar ? (
-          <img className={styles.avatar} src={data.avatar} alt="" />
+          <NextImage unoptimized width={64} height={64} className={styles.avatar} src={data.avatar} alt="" />
         ) : (
           <div className={styles.brandMark} aria-hidden>
             <svg width="16" height="16" viewBox="0 0 24 24" fill="#fff">
@@ -51,7 +54,7 @@ export default function StudioSnapshot({ userId }: { userId?: string | null }) {
           {latest.mediaType === 'video' ? (
             <video src={latest.mediaUrl} muted playsInline preload="metadata" />
           ) : (
-            <img src={latest.mediaUrl} alt="" />
+            <NextImage unoptimized width={640} height={640} src={latest.mediaUrl} alt="" />
           )}
           <div>
             <p>{latest.title || t.studio.latestResult}</p>

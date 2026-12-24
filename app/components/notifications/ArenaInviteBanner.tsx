@@ -13,30 +13,27 @@ import styles from './ArenaInviteBanner.module.css';
 
 export default function ArenaInviteBanner() {
   const { user, userId } = useUser();
+  if (!user?.uid || !/^\d{1,20}$/.test(userId)) return null;
+  return <AccountArenaInviteBanner key={user.uid + ":" + userId} uid={user.uid} userId={userId} />;
+}
+
+function AccountArenaInviteBanner({ uid, userId }: { uid: string; userId: string }) {
   const router = useRouter();
   const [invite, setInvite] = useState<IncomingSoloArenaInvite | null>(null);
-  const [remaining, setRemaining] = useState(0);
+  const [now, setNow] = useState(0);
+  const remaining = invite ? Math.max(0, Math.ceil((invite.expiresAt - now) / 1000)) : 0;
   const [busy, setBusy] = useState(false);
   const touchStartY = useRef<number | null>(null);
 
   useEffect(() => {
-    if (!user?.uid || !/^\\d{1,20}$/.test(userId)) {
-      setInvite(null);
-      return undefined;
-    }
-    return listenIncomingSoloArenaInvite(user.uid, setInvite, (error) => {
+    return listenIncomingSoloArenaInvite(uid, next => { setNow(Date.now()); setInvite(next); }, (error) => {
       console.warn('[Arena invite] listener failed:', error);
     });
-  }, [user?.uid, userId]);
+  }, [uid]);
 
   useEffect(() => {
-    if (!invite) {
-      setRemaining(0);
-      return undefined;
-    }
-    const tick = () => setRemaining(Math.max(0, Math.ceil((invite.expiresAt - Date.now()) / 1000)));
-    tick();
-    const timer = window.setInterval(tick, 150);
+    if (!invite) return;
+    const timer = window.setInterval(() => setNow(Date.now()), 150);
     return () => window.clearInterval(timer);
   }, [invite]);
 

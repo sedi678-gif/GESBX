@@ -137,7 +137,7 @@ function AllianceProfileCardInner({ title = 'İTTİFAQ (ALLIANCE)' }: AlliancePr
     try {
       await handleJoinAlliance(item);
       setMode('none');
-      showStatus(`"${item.name}" ittifaqına qoşuldunuz!`);
+      showStatus(`"${item.name}" ittifaqına müraciət göndərildi.`);
     } catch (error: unknown) {
       alert(error instanceof Error ? error.message : 'Qoşulma xətası');
     }
@@ -201,7 +201,7 @@ function AllianceProfileCardInner({ title = 'İTTİFAQ (ALLIANCE)' }: AlliancePr
               ➕ İttifaq Yarat
             </button>
             <button type="button" style={secondaryBtn} onClick={() => setMode('join')}>
-              🔍 Qoşul
+              🔍 Müraciət et
             </button>
           </div>
         ) : mode === 'create' ? (
@@ -251,7 +251,7 @@ function AllianceProfileCardInner({ title = 'İTTİFAQ (ALLIANCE)' }: AlliancePr
                       <div style={{ fontSize: '10px', color: '#64748b' }}>📍 {item.region}</div>
                     </button>
                     <button type="button" style={{ ...primaryBtn, flex: 'none', padding: '6px 12px', fontSize: '11px' }} onClick={() => handleJoin(item.id)}>
-                      Qoşul
+                      Müraciət et
                     </button>
                   </div>
                 ))

@@ -49,11 +49,11 @@ export default function CastlePeasantPatrol({ containerRef, imageRef }: CastlePe
     }
   }, []);
 
-  const drawFrame = useCallback((timestamp: number) => {
+  const drawFrame = useCallback(function animateFrame(timestamp: number) {
     const canvas = canvasRef.current;
     const sheet = sheetRef.current;
     if (!canvas || !sheet || sheet.naturalWidth <= 0) {
-      rafRef.current = requestAnimationFrame(drawFrame);
+      rafRef.current = requestAnimationFrame(animateFrame);
       return;
     }
 
@@ -78,7 +78,7 @@ export default function CastlePeasantPatrol({ containerRef, imageRef }: CastlePe
       PEASANT_DISPLAY_SIZE
     );
 
-    rafRef.current = requestAnimationFrame(drawFrame);
+    rafRef.current = requestAnimationFrame(animateFrame);
   }, []);
 
   const measure = useCallback(() => {

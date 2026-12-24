@@ -23,13 +23,18 @@ interface VoiceMessagePlayerProps {
   waveform?: number[];
 }
 
-export default function VoiceMessagePlayer({ src, durationMs, waveform: savedWaveform }: VoiceMessagePlayerProps) {
+export default function VoiceMessagePlayer(props: VoiceMessagePlayerProps) {
+  return <VoiceMessageSource key={props.src} {...props} />;
+}
+
+function VoiceMessageSource({ src, durationMs, waveform: savedWaveform }: VoiceMessagePlayerProps) {
   const audioRef = useRef<HTMLAudioElement>(null);
   const [playing, setPlaying] = useState(false);
   const [progress, setProgress] = useState(0);
   const [currentSec, setCurrentSec] = useState(0);
   const [playbackRate, setPlaybackRate] = useState<1 | 1.5 | 2>(1);
-  const [waveform, setWaveform] = useState<number[]>(() => savedWaveform?.length ? savedWaveform : Array(36).fill(5));
+  const [decodedWaveform, setWaveform] = useState<number[]>(() => Array(36).fill(5));
+  const waveform = savedWaveform?.length ? savedWaveform : decodedWaveform;
 
   const syncProgress = useCallback(() => {
     const el = audioRef.current;
@@ -39,17 +44,7 @@ export default function VoiceMessagePlayer({ src, durationMs, waveform: savedWav
   }, []);
 
   useEffect(() => {
-    setPlaying(false);
-    setProgress(0);
-    setCurrentSec(0);
-    setPlaybackRate(1);
-  }, [src]);
-
-  useEffect(() => {
-    if (savedWaveform && savedWaveform.length > 0) {
-      setWaveform(savedWaveform);
-      return;
-    }
+    if (savedWaveform && savedWaveform.length > 0) return;
     let cancelled = false;
     let audioContext: AudioContext | null = null;
 
@@ -91,7 +86,6 @@ export default function VoiceMessagePlayer({ src, durationMs, waveform: savedWav
       }
     };
 
-    setWaveform(Array(36).fill(5));
     void loadWaveform();
     return () => {
       cancelled = true;

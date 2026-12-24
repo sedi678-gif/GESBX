@@ -112,15 +112,17 @@ export function AllianceBrainProvider({ userId, userName, firebaseUid = null, en
   const [activeAlliance, setActiveAlliance] = useState<AllianceData | null>(null);
   const [myProfile, setMyProfile] = useState<PlayerProfile | null>(null);
   const [globalMessages, setGlobalMessages] = useState<MessageData[]>([]);
-  const [allianceMessages, setAllianceMessages] = useState<MessageData[]>([]);
+  const [thread, setThread] = useState<{id:string;owner:string;rows:MessageData[]} | null>(null);
   const [connected, setConnected] = useState(false);
   const [onlineCount, setOnlineCount] = useState(0);
   const [focusAllianceId, setFocusAllianceId] = useState<string | null>(null);
   const [realtimeHub, setRealtimeHub] = useState<RealtimeHubState>(EMPTY_REALTIME_HUB);
-  const [alliancesReady, setAlliancesReady] = useState(false);
+  const [readyOwner, setReadyOwner] = useState<string | null>(null);
   const [allianceNotifyToast, setAllianceNotifyToast] = useState<string | null>(null);
   const [backgroundReady, setBackgroundReady] = useState(false);
   const listenersEnabled = enabled && backgroundReady;
+  const alliancesReady = listenersEnabled && readyOwner === userId;
+  const allianceMessages = alliancesReady && thread && thread.id === activeAlliance?.id && thread.owner === userId ? thread.rows : [];
 
   useEffect(() => {
     // Give Explore and its first video the network/CPU priority on cold start.
@@ -161,7 +163,6 @@ export function AllianceBrainProvider({ userId, userName, firebaseUid = null, en
   // Firebase: ittifaqlar — only subscribe while alliance/arena UI is active.
   useEffect(() => {
     if (!listenersEnabled) {
-      setAlliancesReady(false);
       return;
     }
     const unsub = onSnapshot(query(collection(db, 'alliances')), (snapshot) => {
@@ -176,7 +177,7 @@ export function AllianceBrainProvider({ userId, userName, firebaseUid = null, en
           item.leaderId === userId || (item.members && item.members.includes(userId))
       );
       setActiveAlliance(mine || null);
-      setAlliancesReady(true);
+      setReadyOwner(userId);
 
       if (mine) {
         localStorage.setItem('app_user_alliance_name', mine.name);
@@ -274,7 +275,6 @@ export function AllianceBrainProvider({ userId, userName, firebaseUid = null, en
   // Firebase: ittifaq daxili çat (yalnız həmin ittifaq üzvləri)
   useEffect(() => {
     if (!listenersEnabled || !activeAlliance?.id) {
-      setAllianceMessages([]);
       return;
     }
 
@@ -296,7 +296,7 @@ export function AllianceBrainProvider({ userId, userName, firebaseUid = null, en
         msgList.push({ id: docSnap.id, ...docSnap.data() } as MessageData);
       });
       msgList.sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
-      setAllianceMessages(msgList.length > 0 ? msgList.slice(-80) : welcome);
+      setThread({id:allianceId, owner:userId, rows:msgList.length > 0 ? msgList.slice(-80) : welcome});
     };
 
     const scoped = query(
@@ -316,7 +316,7 @@ export function AllianceBrainProvider({ userId, userName, firebaseUid = null, en
       unsub();
       fallbackUnsub?.();
     };
-  }, [activeAlliance?.id, activeAlliance?.name, listenersEnabled]);
+  }, [activeAlliance?.id, activeAlliance?.name, listenersEnabled, userId]);
 
   useEffect(() => {
     if (!listenersEnabled || !activeAlliance?.id) return;
@@ -402,9 +402,7 @@ export function AllianceBrainProvider({ userId, userName, firebaseUid = null, en
 
     if (!socket.connected) socket.connect();
 
-    if (typeof navigator !== 'undefined' && navigator.onLine) {
-      setOnlineCount((c) => Math.max(c, 1));
-    }
+    if (socket.connected) onConnect();
 
     void ensurePlayerProfile(userId, userName, firebaseUid);
 
@@ -421,7 +419,7 @@ export function AllianceBrainProvider({ userId, userName, firebaseUid = null, en
       socket.off('hub_stats_updated', onHubRefresh);
       socket.emit('leave_alliance_hub', { userId });
     };
-  }, [userId, userName, listenersEnabled]);
+  }, [userId, userName, listenersEnabled, firebaseUid]);
 
   // Tətbiq Socket.io — mesaj, zəng, onlayn status (vahid hub)
   useEffect(() => {
@@ -512,7 +510,7 @@ export function AllianceBrainProvider({ userId, userName, firebaseUid = null, en
   const onlineInAlliance = useMemo(() => {
     if (!activeAlliance?.members?.length) return 0;
     return activeAlliance.members.filter((m) => Boolean(realtimeHub.onlineUserIds[m])).length;
-  }, [activeAlliance?.members, realtimeHub.onlineUserIds]);
+  }, [activeAlliance, realtimeHub.onlineUserIds]);
 
   const fortressLevel = normalizeFortressLevel(activeAlliance?.fortressLevel ?? 1);
   const fortressMarkerUrl = getFortressMarkerUrl(fortressLevel);
@@ -580,7 +578,6 @@ export function AllianceBrainProvider({ userId, userName, firebaseUid = null, en
     };
   }, [
     activeAlliance,
-    canManageFortress,
     connected,
     fortressLevel,
     fortressMarkerUrl,
@@ -618,11 +615,9 @@ export function AllianceBrainProvider({ userId, userName, firebaseUid = null, en
 
   const handleJoinAlliance = useCallback(
     async (alliance: AllianceData) => {
-      const updated = await joinAlliance(alliance, userId, userName);
-      setActiveAlliance(updated);
-      emitAllianceHubEvent('alliance_joined', { allianceId: updated.id, userId });
+      await joinAlliance(alliance, userId);
     },
-    [userId, userName]
+    [userId]
   );
 
   const handleLeaveAlliance = useCallback(async () => {
@@ -647,7 +642,7 @@ export function AllianceBrainProvider({ userId, userName, firebaseUid = null, en
       }
       emitAllianceHubEvent('chat_message', { userId, channel });
     },
-    [userId, userName, activeAlliance?.id, myProfile?.avatarUrl]
+    [userId, userName, activeAlliance, myProfile]
   );
 
   const handleRenameAlliance = useCallback(

@@ -2867,26 +2867,8 @@ service cloud.firestore {
             'email', 'birthDate', 'parentalConsentVerified', 'punishedUntil',
             'bannedBy', 'punishedBy', 'frozenBy', 'punishReason', 'isModerator'
           ])));
-      allow create: if isSignedIn()
-        && request.resource.data.id == userId
-        && request.resource.data.firebaseUid == request.auth.uid
-        && request.resource.data.role == 'user'
-        && (!('banned' in request.resource.data) || request.resource.data.banned == false)
-        && (!('frozen' in request.resource.data) || request.resource.data.frozen == false)
-        && (!('isModerator' in request.resource.data) || request.resource.data.isModerator == false)
-        && !request.resource.data.keys().hasAny(['email', 'birthDate', 'parentalConsentVerified'])
-        && (!('manat' in request.resource.data) || request.resource.data.manat == 0)
-        && (!('coins' in request.resource.data) || request.resource.data.coins == 0)
-        && (!('likesReceived' in request.resource.data) || request.resource.data.likesReceived == 0)
-        && (!('viewsReceived' in request.resource.data) || request.resource.data.viewsReceived == 0)
-        && request.resource.data.keys().hasOnly([
-          'id', 'name', 'surname', 'handle', 'gender', 'birthDate', 'role', 'avatar',
-          'bannerImage', 'bannerGradient', 'bio', 'allianceName', 'createdAt',
-          'likesReceived', 'viewsReceived', 'banned', 'frozen', 'isModerator', 'punishedUntil',
-          'firebaseUid', 'email', 'updatedAt', 'equippedCosmetics', 'vipTier',
-          'vipExpiresAt', 'frozenAt', 'frozenBy', 'unfrozenAt', 'bannedBy',
-          'punishReason', 'punishedBy', 'region', 'manat', 'coins'
-        ]);
+      // Profile creation must atomically claim the verified device on the server.
+      allow create: if false;
       allow update: if isSignedIn()
         // Document path is the profile ID; legacy profiles may store id as a number.
         // Ownership is enforced by the immutable Firebase UID, not the id field type.
@@ -3116,6 +3098,22 @@ service cloud.firestore {
 
     match /alliance_members/{allianceId}/members/{authUid} {
       allow read, write: if false;
+    }
+
+    match /account_device_locks/{lockId} {
+      allow read, write: if false;
+    }
+
+    match /alliance_membership_requests/{requestId} {
+      function manager(id) {
+        let alliance = get(/databases/$(database)/documents/alliances/$(id)).data;
+        let member = get(/databases/$(database)/documents/alliance_members/$(id)/members/$(request.auth.uid)).data;
+        return member.playerId in alliance.members
+          && (member.playerId == alliance.leaderId || member.playerId in alliance.get('assistantLeaderIds', []));
+      }
+      allow read: if isSignedIn() && (ownsProfileId(resource.data.playerId)
+        || ownsProfileId(resource.data.createdBy) || manager(resource.data.allianceId));
+      allow write: if false;
     }
 
     match /alliance_notifications/{notificationId} {

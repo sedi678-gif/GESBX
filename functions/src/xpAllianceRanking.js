@@ -18,6 +18,6 @@ async function readAllianceXpRanking(db, weekKey = bakuWeekKey()) {
     return [{ id: doc.id, name: String(alliance.data().name || row.name || doc.id),
       score: roundXp(Number(row.score) / count), rawScore: roundXp(row.score),
       earnedXp: roundXp(row.earnedXp), lostXp: roundXp(row.lostXp), activeUsers: count }];
-  }).sort((a,b) => b.score-a.score || a.id.localeCompare(b.id)).map((row,i)=>({...row,rank:i+1}));
+  }).sort((a,b) => b.score-a.score || a.id.localeCompare(b.id)).map((row, i, all) => ({ ...row, rank: all.findIndex(item => item.score === row.score) + 1 }));
 }
 module.exports = { readAllianceXpRanking };

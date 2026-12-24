@@ -62,7 +62,7 @@ export default function AllianceFinder({ alliances, activeAlliance, regions, onJ
                                         onClick={() => onJoinAlliance(item)}
                                         style={{ backgroundColor: '#10b981', color: '#fff', border: 'none', padding: '6px 12px', borderRadius: '8px', fontWeight: 800, fontSize: '11px', cursor: 'pointer' }}
                                     >
-                                        Qoşul ➕
+                                        Müraciət et
                                     </button>
                                 )}
                             </div>

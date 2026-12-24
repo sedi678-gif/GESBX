@@ -1,5 +1,6 @@
 "use client";
 
+import NextImage from 'next/image';
 import React, { useEffect, useState, useSyncExternalStore } from 'react';
 import { useRouter } from 'next/navigation';
 import { signOut, EmailAuthProvider, reauthenticateWithCredential, updatePassword } from 'firebase/auth';
@@ -50,8 +51,12 @@ function Toggle({
 }
 
 export default function SettingsPageClient() {
-  const { settings, language, setLanguage, updateSettings, saveError } = useSettings();
   const { userId } = useUser();
+  return <AccountSettings key={userId} userId={userId} />;
+}
+
+function AccountSettings({ userId }: { userId: string }) {
+  const { settings, language, setLanguage, updateSettings, saveError } = useSettings();
   const router = useRouter();
   const t = getSettingsStrings(language);
 
@@ -72,7 +77,7 @@ export default function SettingsPageClient() {
   const [loggingOut, setLoggingOut] = useState(false);
   const [aboutOpen, setAboutOpen] = useState(false);
   const [blockedUsers, setBlockedUsers] = useState<AppUserProfile[]>([]);
-  const [blockedLoading, setBlockedLoading] = useState(true);
+  const [blockedLoading, setBlockedLoading] = useState(Boolean(userId));
   const [unblockingId, setUnblockingId] = useState<string | null>(null);
   const canManageAccount = isRealAccountId(userId);
 
@@ -82,10 +87,7 @@ export default function SettingsPageClient() {
   };
 
   useEffect(() => {
-    if (!canManageAccount) {
-      setFrozen(false);
-      return;
-    }
+    if (!canManageAccount) return;
     return listenAccountStatus(userId, (status) => {
       setFrozen(status.frozen);
     });
@@ -93,13 +95,11 @@ export default function SettingsPageClient() {
 
 
   useEffect(() => {
-    if (!userId) {
-      setBlockedUsers([]);
-      setBlockedLoading(false);
-      return;
-    }
-    setBlockedLoading(true);
-    return listenBlockedUsers(userId, (ids) => {
+    if (!userId) return;
+    let active = true;
+    let generation = 0;
+    const unsubscribe = listenBlockedUsers(userId, (ids) => {
+      const request = ++generation;
       if (!ids.length) {
         setBlockedUsers([]);
         setBlockedLoading(false);
@@ -107,11 +107,12 @@ export default function SettingsPageClient() {
       }
       void Promise.all(ids.map((id) => getUserProfile(id)))
         .then((profiles) => {
-          setBlockedUsers(profiles.filter((profile): profile is AppUserProfile => Boolean(profile)));
+          if (active && request === generation) setBlockedUsers(profiles.filter((profile): profile is AppUserProfile => Boolean(profile)));
         })
-        .catch(() => notify('Əngəllənmiş hesabları yükləmək mümkün olmadı.'))
-        .finally(() => setBlockedLoading(false));
+        .catch(() => { if (active && request === generation) notify('Əngəllənmiş hesabları yükləmək mümkün olmadı.'); })
+        .finally(() => { if (active && request === generation) setBlockedLoading(false); });
     });
+    return () => { active = false; unsubscribe(); };
   }, [userId]);
 
   const handleUnblock = async (blockedId: string) => {
@@ -451,7 +452,7 @@ export default function SettingsPageClient() {
                 <div key={profile.id} className={styles.settingsRow} style={{ gap: 12 }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0, flex: 1 }}>
                     {profile.avatar ? (
-                      <img src={profile.avatar} alt="" style={{ width: 42, height: 42, borderRadius: '50%', objectFit: 'cover' }} />
+                      <NextImage unoptimized width={42} height={42} src={profile.avatar} alt="" style={{ width: 42, height: 42, borderRadius: '50%', objectFit: 'cover' }} />
                     ) : (
                       <div style={{ width: 42, height: 42, borderRadius: '50%', background: '#334155', display: 'grid', placeItems: 'center' }}>👤</div>
                     )}

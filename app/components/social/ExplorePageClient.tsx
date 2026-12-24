@@ -1,5 +1,6 @@
 "use client";
 
+import NextImage from 'next/image';
 import { loadHistory, preservePosition, rankExplore, remember } from '@/app/lib/reelsForYou/explore';
 import { buildUserInterests } from '@/app/lib/reelsForYou/forYou';
 import { readExploreInterests } from '@/app/lib/reelsForYou/forYouService';
@@ -153,7 +154,10 @@ export default function ExplorePageClient() {
   const [commentPostId, setCommentPostId] = useState<string | null>(null);
   const [commentPostTitle, setCommentPostTitle] = useState('');
   const [showShareSheet, setShowShareSheet] = useState(false);
-  const [soundEnabled, setSoundEnabled] = useState(false);
+  const [soundEnabled, setSoundEnabled] = useState(() => {
+    try { return typeof window !== 'undefined' && window.localStorage.getItem('gesbx_explore_sound_enabled') === '1'; }
+    catch { return false; }
+  });
   const [playbackFeedback, setPlaybackFeedback] = useState<'play' | 'pause' | null>(null);
   const playbackFeedbackTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const singleVideoTapTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -180,7 +184,6 @@ export default function ExplorePageClient() {
   useEffect(() => {
     let active = true;
     if (!myId || myId === 'anonim_user_id') {
-      setCurrentUserAvatar(user?.photoURL || undefined);
       return;
     }
     void getUserProfile(myId).then((profile) => {
@@ -195,7 +198,7 @@ export default function ExplorePageClient() {
   useEffect(() => {
     if (!myId || myId === 'anonim_user_id') return;
     return listenUserLikedPostIds(myId, (serverIds) => {
-      setLikedPostIds((previous) => new Set([...serverIds, ...pendingLikesRef.current]));
+      setLikedPostIds(new Set([...serverIds, ...pendingLikesRef.current]));
     });
   }, [myId]);
 
@@ -215,6 +218,7 @@ export default function ExplorePageClient() {
       const next = rankExplore(candidates, history, interests, Date.now(), myId);
       const anchor = visibleId.current;
       setFeed(previous => preservePosition(previous, next, anchor));
+      setFeedError('');
       setFeedLoading(false);
     };
     signal.current = (author, item, action) => {
@@ -228,7 +232,6 @@ export default function ExplorePageClient() {
         if (active) { interests = value; refresh(); }
       }).catch(() => { /* Local preferences work offline too. */ });
     }
-    setFeedError('');
     const unsubscribe = listenExploreFeed(
       items => { candidates = items; refresh(); },
       blockedIds,
@@ -247,15 +250,21 @@ export default function ExplorePageClient() {
   ), [showFeatured, featuredFeed, feed, filters]);
   const current = filtered[userIndex];
   const media = current?.mediaList[mediaIndex];
-  useEffect(() => {
-    if (!current || !media) {
-      setUserIndex(i => Math.min(i, Math.max(0, filtered.length - 1)));
-      setMediaIndex(0);
-    }
-  }, [current, media, filtered.length]);
+  if (!current && userIndex > 0) setUserIndex(Math.max(0, filtered.length - 1));
+  if (!media && mediaIndex !== 0) setMediaIndex(0);
+  const [lastAuthor, setLastAuthor] = useState(current?.userId);
+  if (lastAuthor !== current?.userId) {
+    setLastAuthor(current?.userId);
+    setIsFollowingAuthor(false);
+  }
+  const [lastMedia, setLastMedia] = useState(media?.id);
+  if (lastMedia !== media?.id) {
+    setLastMedia(media?.id);
+    setPlaybackFeedback(null); setCaptionExpanded(false);
+    setTapHeartNonce(null); setPostMenuOpen(false); setLiveCommentCount(0);
+  }
 
   useEffect(() => {
-    setIsFollowingAuthor(false);
     if (!myId || myId === 'anonim_user_id' || myId === 'guest' || !current?.userId || current.userId === myId) return;
     return listenIsFollowing(myId, current.userId, setIsFollowingAuthor);
   }, [myId, current?.userId]);
@@ -287,15 +296,11 @@ export default function ExplorePageClient() {
       clearTimeout(playbackFeedbackTimer.current);
       playbackFeedbackTimer.current = null;
     }
-    setPlaybackFeedback(null);
   }, [media?.id]);
 
   useEffect(() => {
-    setCaptionExpanded(false);
     lastVideoTapAt.current = 0;
     if (singleVideoTapTimer.current) clearTimeout(singleVideoTapTimer.current);
-    setTapHeartNonce(null);
-    setPostMenuOpen(false);
   }, [media?.id]);
 
   // Warm only the next two image thumbnails while the device is idle.
@@ -347,12 +352,6 @@ export default function ExplorePageClient() {
   }, [filtered, userIndex, media?.id]);
 
   useEffect(() => {
-    try {
-      setSoundEnabled(window.localStorage.getItem('gesbx_explore_sound_enabled') === '1');
-    } catch { /* storage may be unavailable */ }
-  }, []);
-
-  useEffect(() => {
     // Keep the user's sound choice for every next video in this Explore session.
     const video = videoRef.current;
     if (!video) return;
@@ -369,7 +368,7 @@ export default function ExplorePageClient() {
   useEffect(() => { activeMedia.current = media; }, [media]);
   useEffect(() => {
     visibleId.current = mediaId;
-    enteredAt.current = Date.now();
+    enteredAt.current = performance.now();
     const item = activeMedia.current;
     if (!item || !currentUserId) return;
     signal.current?.(currentUserId, item, 'opened');
@@ -384,7 +383,6 @@ export default function ExplorePageClient() {
   const trackVideo = useVideoViewReward(myId, mediaType === 'video' ? mediaId : undefined, currentUserId);
 
   useEffect(() => {
-    setLiveCommentCount(0);
     if (!mediaId) return;
     return listenPostCommentCount(mediaId, setLiveCommentCount);
   }, [mediaId]);
@@ -437,8 +435,8 @@ export default function ExplorePageClient() {
     // A single tap on a video shows the branded heart and toggles its like.
     if (Math.max(Math.abs(dx), Math.abs(dy)) < 44) {
       if (videoRef.current && media?.mediaType === 'video') {
-        const now = Date.now();
-        if (now - lastVideoTapAt.current <= 320) {
+        const now = e.timeStamp;
+        if (lastVideoTapAt.current > 0 && now - lastVideoTapAt.current <= 320) {
           lastVideoTapAt.current = 0;
           if (singleVideoTapTimer.current) clearTimeout(singleVideoTapTimer.current);
           setTapHeartNonce(++tapHeartCounter.current);
@@ -470,7 +468,7 @@ export default function ExplorePageClient() {
     // Ignore diagonal movement; only deliberate vertical swipes change feed items.
     if (Math.abs(dx) >= Math.abs(dy)) return;
     if (dy > 0) {
-      if (media && current && Date.now() - enteredAt.current < 3000 &&
+      if (media && current && e.timeStamp - enteredAt.current < 3000 &&
         (mediaIndex + 1 < current.mediaList.length || userIndex + 1 < filtered.length)) {
         signal.current?.(current.userId, media, 'skipped');
       }
@@ -790,7 +788,7 @@ playsInline
                 )}
               </>
             ) : (
-              <img src={media.mediaUrl} alt={media.title} className={styles.mediaFullPremium} loading="eager" fetchPriority="high" decoding="async" />
+              <NextImage unoptimized width={640} height={640} src={media.mediaUrl} alt={media.title} className={styles.mediaFullPremium} loading="eager" fetchPriority="high" decoding="async" />
             )}
             {current.mediaList.length > 1 && (
               <>
@@ -938,7 +936,7 @@ playsInline
             <div className={styles.searchResultsList}>
               {searchResults.map((u) => (
                 <div key={u.id} className={styles.userResult}>
-                  <img src={u.avatar || "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=100"} alt="" className={styles.avatar} />
+                  <NextImage unoptimized width={44} height={44} src={u.avatar || "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=100"} alt="" className={styles.avatar} />
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <div style={{ fontWeight: 800 }}>{u.name} {u.surname}</div>
                     <div style={{ fontSize: 12, color: "#94a3b8" }}>{u.handle}</div>

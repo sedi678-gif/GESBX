@@ -1,5 +1,7 @@
 "use client";
 
+import NextImage from 'next/image';
+import { useBrowserReady } from '@/app/lib/useBrowserReady';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
@@ -28,17 +30,15 @@ export default function ProfilePhotoEditorModal({
   onClose,
   onConfirm,
 }: ProfilePhotoEditorModalProps) {
-  const [previewUrl, setPreviewUrl] = useState('');
+  const [preview, setPreview] = useState<{ file: File; kind: ProfileCropKind; url: string } | null>(null);
+  const previewUrl = open && preview?.file === file && preview?.kind === kind ? preview.url : '';
   const [imageSize, setImageSize] = useState({ w: 0, h: 0 });
   const [scale, setScale] = useState(1);
   const [pan, setPan] = useState({ x: 0, y: 0 });
   const [busy, setBusy] = useState(false);
-  const [portalTarget, setPortalTarget] = useState<HTMLElement | null>(null);
+  const portalTarget = useBrowserReady() ? document.body : null;
   const dragRef = useRef<{ x: number; y: number; panX: number; panY: number } | null>(null);
 
-  useEffect(() => {
-    setPortalTarget(document.body);
-  }, []);
 
   const frame = useMemo(() => {
     if (kind === 'avatar') {
@@ -50,19 +50,14 @@ export default function ProfilePhotoEditorModal({
   const viewH = kind === 'avatar' ? 300 : 200;
 
   useEffect(() => {
-    if (!open || !file) {
-      setPreviewUrl('');
-      setImageSize({ w: 0, h: 0 });
-      setScale(1);
-      setPan({ x: 0, y: 0 });
-      return;
-    }
-
+    if (!open || !file) return;
+    let active = true;
     const url = URL.createObjectURL(file);
-    setPreviewUrl(url);
 
     const img = new Image();
     img.onload = () => {
+      if (!active) return;
+      setPreview({ file, kind, url });
       const minScale = getMinCoverScale(img.naturalWidth, img.naturalHeight, frame.w, frame.h);
       setImageSize({ w: img.naturalWidth, h: img.naturalHeight });
       setScale(minScale);
@@ -70,8 +65,8 @@ export default function ProfilePhotoEditorModal({
     };
     img.src = url;
 
-    return () => URL.revokeObjectURL(url);
-  }, [open, file, frame.w, frame.h]);
+    return () => { active = false; img.onload = null; URL.revokeObjectURL(url); };
+  }, [open, file, kind, frame.w, frame.h]);
 
   const minScale = useMemo(() => {
     if (!imageSize.w || !imageSize.h) return 1;
@@ -194,7 +189,7 @@ export default function ProfilePhotoEditorModal({
           onPointerUp={onPointerUp}
           onPointerLeave={onPointerUp}
         >
-          <img
+          <NextImage unoptimized width={Math.max(1, Math.round(displayW))} height={Math.max(1, Math.round(displayH))} loading="eager"
             src={previewUrl}
             alt=""
             draggable={false}

@@ -1,5 +1,6 @@
 'use client';
 
+import { deviceHasAccount } from '@/app/lib/secureFunctions';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
@@ -45,12 +46,16 @@ export default function RegisterPage() {
 
       let user;
       try {
+        if (await deviceHasAccount()) {
+          user = (await signInWithEmailAndPassword(auth, normalizedEmail, password)).user;
+        } else {
         const userCredential = await withTimeout(
           createUserWithEmailAndPassword(auth, normalizedEmail, password),
           15_000,
           'Firebase hesab yaratma sorğusu 15 saniyədə cavab vermədi. Firebase Authentication və internet bağlantısını yoxlayın.'
         );
         user = userCredential.user;
+        }
       } catch (caught) {
       const createError = caught instanceof Error ? caught as Error & { code?: string } : new Error(String(caught)) as Error & { code?: string };
         // A previous attempt may have created the account before the

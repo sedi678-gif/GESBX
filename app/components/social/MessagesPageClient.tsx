@@ -1,5 +1,7 @@
 "use client";
 
+import NextImage from 'next/image';
+import { useBrowserReady } from '@/app/lib/useBrowserReady';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useAppConfirm } from '@/context/AppConfirmContext';
 import { Capacitor, registerPlugin } from '@capacitor/core';
@@ -328,7 +330,7 @@ function MessageBubble({
           }}
         >
           {m.type === 'image' ? (
-            <img src={m.mediaUrl} alt="Şəkil" className={styles.mediaMessageImage} />
+            <NextImage unoptimized width={640} height={640} style={{ width: 'auto', height: 'auto' }} src={m.mediaUrl} alt="Şəkil" className={styles.mediaMessageImage} />
           ) : (
             <video src={m.mediaUrl} controls playsInline className={styles.mediaMessageVideo} preload="metadata" />
           )}
@@ -371,7 +373,7 @@ function MessageBubble({
         <ReplyQuote m={m} myId={myId} />
         {m.forwardedFrom && <div className={styles.messageForwarded}>↗️ Ötürülüb</div>}
         <a href={mapsUrl} target="_blank" rel="noopener noreferrer" className={styles.waLocationCard}>
-          <img src={staticMapUrl(m.locationLat, m.locationLng)} alt="Xəritə" className={styles.waLocationMap} />
+          <NextImage unoptimized width={280} height={140} src={staticMapUrl(m.locationLat, m.locationLng)} alt="Xəritə" className={styles.waLocationMap} />
           <span className={styles.waLocationLabel}>📍 {m.text || 'Konum'}</span>
           <span className={styles.waLocationMeta}>Xəritədə aç · {timeLabel} {statusMark && <span className={statusClass} title={statusMark} aria-label={statusMark} />}</span>
         </a>
@@ -398,6 +400,11 @@ function MessageBubble({
 }
 
 export default function MessagesPageClient() {
+  const {userId} = useUser();
+  return <Inbox key={userId} />;
+}
+
+function Inbox() {
   const confirmAction = useAppConfirm();
   const searchParams = useSearchParams();
   const { userId, playerProfile } = useUser();
@@ -407,7 +414,10 @@ export default function MessagesPageClient() {
   const chatWallpaper = resolveBannerImage(playerProfile?.cosmetics);
   const { relayPrivateMessage, subscribePrivateMessages, realtimeHub, ensureAppSocket } = useAppBrain();
 
-  const [chats, setChats] = useState<ChatItem[]>([]);
+  const [storedChats, setChats] = useState<ChatItem[]>([]);
+  const chats = React.useMemo(() => storedChats.map(chat => ({
+    ...chat, isOnline: realtimeHub.onlineUserIds[chat.id] ?? chat.isOnline,
+  })), [storedChats, realtimeHub.onlineUserIds]);
   const [messageCounts, setMessageCounts] = useState<Record<string, number>>({});
   const processedIncomingMessageIdsRef = useRef(new Set<string>());
   const readReconciledChatIdsRef = useRef(new Set<string>());
@@ -439,32 +449,31 @@ export default function MessagesPageClient() {
   const [messageContacts, setMessageContacts] = useState<MessageContact[]>([]);
   const [callHistory, setCallHistory] = useState<CallHistoryItem[]>([]);
   const [selectedCallForDelete, setSelectedCallForDelete] = useState<string | null>(null);
-  const [callSwipeDrag, setCallSwipeDrag] = useState<{ id: string; progress: number } | null>(null);
+  const [callSwipeDrag, setCallSwipeDrag] = useState<{ id: string; width: number; progress: number } | null>(null);
   const callSwipeStartRef = useRef<{ id: string; x: number; width: number } | null>(null);
   const [selectedChatForDelete, setSelectedChatForDelete] = useState<string | null>(null);
-  const [chatSwipeDrag, setChatSwipeDrag] = useState<{ id: string; progress: number } | null>(null);
+  const [chatSwipeDrag, setChatSwipeDrag] = useState<{ id: string; width: number; progress: number } | null>(null);
   const chatSwipeStartRef = useRef<{ id: string; x: number; width: number } | null>(null);
   const [callFriends, setCallFriends] = useState<AppUserProfile[]>([]);
   const [listSearch, setListSearch] = useState('');
   const [listFilter, setListFilter] = useState<'all' | 'unread' | 'frequent'>('all');
   const [showArchived, setShowArchived] = useState(false);
-  const [isAndroidApp, setIsAndroidApp] = useState(false);
+  const browserReady = useBrowserReady();
+  const isAndroidApp = browserReady && /Android/i.test(navigator.userAgent) && /GesbxNative/i.test(navigator.userAgent);
 
   const [showSearch, setShowSearch] = useState(false);
   const [showActions, setShowActions] = useState(false);
   const [showWallpaperPicker, setShowWallpaperPicker] = useState(false);
-  const [wallpaperByChat, setWallpaperByChat] = useState<Record<string, string>>({});
-  const [draftWallpaperId, setDraftWallpaperId] = useState('default');
-
-  useEffect(() => {
+  const [wallpaperByChat, setWallpaperByChat] = useState<Record<string, string>>(() => {
     try {
       const raw = localStorage.getItem(`gesbx_chat_wallpapers_v1:${myId}`);
       const parsed = raw ? JSON.parse(raw) : {};
-      setWallpaperByChat(parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {});
+      return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {};
     } catch {
-      setWallpaperByChat({});
+      return {};
     }
-  }, [myId]);
+  });
+  const [draftWallpaperId, setDraftWallpaperId] = useState('default');
 
   const activeWallpaperId = selectedChat ? (wallpaperByChat[selectedChat.chatId] || 'default') : 'default';
   const activeWallpaper = CHAT_WALLPAPERS.find((item) => item.id === activeWallpaperId) || CHAT_WALLPAPERS[0];
@@ -495,10 +504,6 @@ export default function MessagesPageClient() {
     fileName?: string;
   } | null>(null);
 
-  useEffect(() => {
-    const ua = typeof navigator !== 'undefined' ? navigator.userAgent : '';
-    setIsAndroidApp(/Android/i.test(ua) && /GesbxNative/i.test(ua));
-  }, []);
 
   const scrollRef = useRef<HTMLDivElement>(null);
   const keepChatAtBottomRef = useRef(true);
@@ -509,6 +514,7 @@ export default function MessagesPageClient() {
   const recordChunksRef = useRef<Blob[]>([]);
   const recordStartRef = useRef(0);
   const recordPendingStopRef = useRef(false);
+  const recordCancelledRef = useRef(false);
   const recordTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const recordingAudioContextRef = useRef<AudioContext | null>(null);
   const recordingAnalyserRef = useRef<AnalyserNode | null>(null);
@@ -519,15 +525,20 @@ export default function MessagesPageClient() {
   const cameraVideoInputRef = useRef<HTMLInputElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  useEffect(() => {
-    selectedChatRef.current = selectedChat;
+  useEffect(() => { selectedChatRef.current = selectedChat; }, [selectedChat]);
+  useEffect(() => { keepChatAtBottomRef.current = true; }, [selectedChat?.chatId]);
+  const [previousChatId, setPreviousChatId] = useState(selectedChat?.chatId);
+  if (previousChatId !== selectedChat?.chatId) {
+    setPreviousChatId(selectedChat?.chatId);
+    setMessages([]);
+    setReplyTarget(null);
+    setPeerPresence({ userId: selectedChat?.id || '', isOnline: false, lastSeenAt: 0 });
     if (selectedChat?.chatId) setChats((prev) => prev.map((chat) => chat.chatId === selectedChat.chatId ? { ...chat, unreadCount: 0 } : chat));
-    keepChatAtBottomRef.current = true;
     setSelectionMode(false);
     setSelectedIds([]);
     setContextMenu(null);
     setEditingMessage(null);
-  }, [selectedChat?.chatId]);
+  }
 
   // Refresh the peer photo whenever a chat is opened, even when old chat
   // metadata contains a non-empty but stale/broken placeholder URL.
@@ -546,7 +557,7 @@ export default function MessagesPageClient() {
     }).catch((error) => {
       console.debug('[Message] profile photo lookup deferred:', error);
     });
-    void prepareZegoCallInvitee(peerId, selectedChat.name, avatarCacheRef.current.get(peerId) || selectedChat.avatar)
+    void prepareZegoCallInvitee(peerId, selectedChat.name, avatarCacheRef.current.get(peerId) || selectedChatRef.current?.avatar || '')
       .catch((error) => console.debug('[Call] invitee warm-up deferred:', error));
   }, [selectedChat?.id, selectedChat?.name, myId]);
 
@@ -607,7 +618,6 @@ export default function MessagesPageClient() {
   useEffect(() => {
     let active = true;
     if (!myId || myId === 'guest') {
-      setCallFriends([]);
       return () => { active = false; };
     }
     void Promise.all([getFollowerProfiles(myId), getFollowingProfiles(myId)])
@@ -689,7 +699,6 @@ export default function MessagesPageClient() {
   useEffect(() => {
     const activeChatId = selectedChat?.chatId;
     if (!activeChatId) {
-      setMessages([]);
       return;
     }
     return listenChatMessages(activeChatId, String(myId), (nextMessages) => {
@@ -728,7 +737,7 @@ export default function MessagesPageClient() {
       // istifadəçini popup ilə narahat etmə; listener avtomatik yenidən cəhd edir.
       console.warn('[Message] history load will retry automatically:', error);
     });
-  }, [selectedChat?.chatId]);
+  }, [selectedChat?.chatId, myId]);
 
   const applyIncomingMessage = useCallback((message: StoredMessage) => {
     const preview = messagePreview(message);
@@ -1092,15 +1101,6 @@ export default function MessagesPageClient() {
   }, [myId, applyIncomingMessage, subscribePrivateMessages, ensureAppSocket]);
 
   useEffect(() => {
-    setChats((prev) =>
-      prev.map((c) => ({
-        ...c,
-        isOnline: realtimeHub.onlineUserIds[c.id] ?? c.isOnline,
-      }))
-    );
-  }, [realtimeHub.onlineUserIds]);
-
-  useEffect(() => {
     const applyStatus = (payload: { userId: string; isOnline: boolean; lastSeenAt?: number }) => {
       const userId = String(payload.userId || '');
       if (!userId) return;
@@ -1118,10 +1118,43 @@ export default function MessagesPageClient() {
 
   useEffect(() => {
     if (!selectedChat?.id || !myId || myId === 'guest') return;
-    setPeerPresence({ userId: String(selectedChat.id), isOnline: false, lastSeenAt: 0 });
     ensureAppSocket();
     requestUserStatus(String(selectedChat.id));
   }, [selectedChat?.id, myId, ensureAppSocket]);
+
+  const startChatWithUser = useCallback(async (u: AppUserProfile) => {
+    const chatId = buildChatId(myId, u.id);
+    const chat: ChatItem = {
+      chatId,
+      id: u.id,
+      name: [u.name, u.surname].filter(Boolean).join(' '),
+      username: u.handle,
+      avatar: u.avatar || '',
+      isOnline: false,
+      lastMsg: 'Yeni söhbət',
+      time: 'İndi',
+    };
+    const myMeta = getMyProfileMeta();
+    try {
+      await ensurePrivateChat({
+      senderId: String(myId),
+      recipientId: String(u.id),
+      senderName: myMeta.name,
+      senderHandle: myMeta.handle,
+      senderAvatar: myMeta.avatar,
+      recipientName: chat.name,
+      recipientHandle: chat.username,
+      recipientAvatar: chat.avatar,
+      });
+      setChats((prev) => (prev.some((c) => c.chatId === chat.chatId) ? prev : [chat, ...prev]));
+    } catch (err) {
+      console.error('[Message] chat creation failed:', err);
+      alert('Söhbət açılmadı: ' + (err instanceof Error ? err.message : 'SERVER_ERROR'));
+      return;
+    }
+    setSelectedChat(chat);
+    setShowSearch(false);
+  }, [myId, setShowSearch]);
 
   useEffect(() => {
     const targetId = String(searchParams.get('user') || '').trim();
@@ -1157,7 +1190,7 @@ export default function MessagesPageClient() {
         console.error('[Message] keçid söhbəti açıla bilmədi:', error);
       }
     })();
-  }, [searchParams, blockedIds, myId]);
+  }, [searchParams, blockedIds, myId, startChatWithUser]);
 
   useEffect(() => {
     const el = scrollRef.current;
@@ -1167,7 +1200,6 @@ export default function MessagesPageClient() {
 
   useEffect(() => {
     if (!recording) {
-      setRecordElapsed(0);
       if (recordTimerRef.current) {
         clearInterval(recordTimerRef.current);
         recordTimerRef.current = null;
@@ -1190,40 +1222,6 @@ export default function MessagesPageClient() {
       recordStreamRef.current?.getTracks().forEach((t) => t.stop());
     };
   }, []);
-
-  const startChatWithUser = async (u: AppUserProfile) => {
-    const chatId = buildChatId(myId, u.id);
-    const chat: ChatItem = {
-      chatId,
-      id: u.id,
-      name: [u.name, u.surname].filter(Boolean).join(' '),
-      username: u.handle,
-      avatar: u.avatar || '',
-      isOnline: false,
-      lastMsg: 'Yeni söhbət',
-      time: 'İndi',
-    };
-    const myMeta = getMyProfileMeta();
-    try {
-      await ensurePrivateChat({
-      senderId: String(myId),
-      recipientId: String(u.id),
-      senderName: myMeta.name,
-      senderHandle: myMeta.handle,
-      senderAvatar: myMeta.avatar,
-      recipientName: chat.name,
-      recipientHandle: chat.username,
-      recipientAvatar: chat.avatar,
-      });
-      setChats((prev) => (prev.some((c) => c.chatId === chat.chatId) ? prev : [chat, ...prev]));
-    } catch (err) {
-      console.error('[Message] chat creation failed:', err);
-      alert('Söhbət açılmadı: ' + (err instanceof Error ? err.message : 'SERVER_ERROR'));
-      return;
-    }
-    setSelectedChat(chat);
-    setShowSearch(false);
-  };
 
   const handleSend = async () => {
     if (!messageText.trim() || !selectedChat || sending) return;
@@ -1396,6 +1394,7 @@ export default function MessagesPageClient() {
 
       mediaRecorderRef.current = recorder;
       recorder.start(200);
+      setRecordElapsed(0);
       setRecording(true);
 
       if (recordPendingStopRef.current) {
@@ -1411,7 +1410,6 @@ export default function MessagesPageClient() {
   const micPressStartedAtRef = useRef(0);
   const micPointerStartXRef = useRef<number | null>(null);
   const micPointerStartYRef = useRef<number | null>(null);
-  const recordCancelledRef = useRef(false);
   const micGestureHandledRef = useRef(false);
 
   const onMicHoldStart = (e: React.PointerEvent) => {
@@ -1602,13 +1600,13 @@ export default function MessagesPageClient() {
 
   // Only show requests that were genuinely initiated by the other person.
   // This excludes the sender's own accepted contact record and malformed/stale self entries.
-  const chatCountQueryKey = chats.map((chat) => `${chat.chatId}:${chat.time}:${chat.lastMsg}`).join('|');
+  const chatCountQueryKey = JSON.stringify(chats.map(chat => [chat.chatId, chat.time, chat.lastMsg]));
 
   useEffect(() => {
     let active = true;
-    const chatIds = [...new Set(chats.map((chat) => chat.chatId).filter(Boolean))];
+    const rows: string[][] = JSON.parse(chatCountQueryKey);
+    const chatIds = [...new Set(rows.map(row => row[0]).filter(Boolean))];
     if (!chatIds.length) {
-      setMessageCounts({});
       return () => { active = false; };
     }
 
@@ -1640,6 +1638,71 @@ export default function MessagesPageClient() {
     && c.contactId !== String(myId)
     && c.initiatedBy === c.contactId
   );
+  const handleChatTouchStart = (chat: ChatItem, event: React.TouchEvent<HTMLDivElement>) => {
+    const touch = event.touches[0];
+    if (!touch) return;
+    chatSwipeStartRef.current = { id: chat.chatId, x: touch.clientX, width: event.currentTarget.getBoundingClientRect().width };
+  };
+  const handleChatTouchMove = (chat: ChatItem, event: React.TouchEvent<HTMLDivElement>) => {
+    const start = chatSwipeStartRef.current;
+    const touch = event.touches[0];
+    if (!start || start.id !== chat.chatId || !touch) return;
+    const delta = touch.clientX - start.x;
+    if (delta >= 12) setChatSwipeDrag({ id: chat.chatId, width: start.width, progress: Math.min(start.width, delta) });
+    else if (delta <= -12 && selectedChatForDelete === chat.chatId) setChatSwipeDrag({ id: chat.chatId, width: start.width, progress: Math.max(0, start.width + delta) });
+  };
+  const handleChatTouchEnd = (chat: ChatItem, event: React.TouchEvent<HTMLDivElement>) => {
+    const start = chatSwipeStartRef.current;
+    const endX = event.changedTouches[0]?.clientX ?? start?.x;
+    chatSwipeStartRef.current = null;
+    setChatSwipeDrag(null);
+    if (!start || start.id !== chat.chatId || endX == null) return;
+    const delta = endX - start.x;
+    if (delta > 65) setSelectedChatForDelete(chat.chatId);
+    else if (delta < -65 && selectedChatForDelete === chat.chatId) setSelectedChatForDelete(null);
+  };
+  const handleChatTouchCancel = () => {
+    chatSwipeStartRef.current = null; setChatSwipeDrag(null);
+  };
+  const handleCallTouchStart = (call: CallHistoryItem, event: React.TouchEvent<HTMLDivElement>) => {
+    const touch = event.touches[0];
+    if (!touch) return;
+    callSwipeStartRef.current = {
+      id: call.documentId,
+      x: touch.clientX,
+      width: event.currentTarget.getBoundingClientRect().width,
+    };
+  };
+  const handleCallTouchMove = (call: CallHistoryItem, event: React.TouchEvent<HTMLDivElement>) => {
+    const start = callSwipeStartRef.current;
+    const touch = event.touches[0];
+    if (!start || start.id !== call.documentId || !touch) return;
+    const delta = touch.clientX - start.x;
+    // Do not reveal the delete panel on touch/tap; wait for a deliberate horizontal swipe.
+    if (delta >= 12) {
+      setCallSwipeDrag({ id: call.documentId, width: start.width, progress: Math.min(start.width, delta) });
+    } else if (delta <= -12 && selectedCallForDelete === call.documentId) {
+      setCallSwipeDrag({ id: call.documentId, width: start.width, progress: Math.max(0, start.width + delta) });
+    }
+  };
+  const handleCallTouchEnd = (call: CallHistoryItem, event: React.TouchEvent<HTMLDivElement>) => {
+    const start = callSwipeStartRef.current;
+    const endX = event.changedTouches[0]?.clientX ?? start?.x;
+    callSwipeStartRef.current = null;
+    setCallSwipeDrag(null);
+    if (!start || start.id !== call.documentId || endX == null) return;
+    const delta = endX - start.x;
+    if (delta > 65) {
+      setSelectedCallForDelete(call.documentId);
+    } else if (delta < -65 && selectedCallForDelete === call.documentId) {
+      setSelectedCallForDelete(null);
+    }
+  };
+  const handleCallTouchCancel = () => {
+    callSwipeStartRef.current = null;
+    setCallSwipeDrag(null);
+  };
+
   const mainChats = chats.filter((c) => {
     if (isBlocked(blockedIds, c.id)) return false;
     if (listFilter === 'unread' && !(c.unreadCount && c.unreadCount > 0 && c.lastMessageSenderId !== String(myId))) return false;
@@ -1702,24 +1765,24 @@ export default function MessagesPageClient() {
     setShowActions(false);
   };
 
-  const handleOpenMedia = useCallback((m: StoredMessage) => {
+  const handleOpenMedia = (m: StoredMessage) => {
     if ((m.type === 'image' || m.type === 'video') && m.mediaUrl) {
       setMediaViewer({ url: m.mediaUrl, type: m.type, fileName: m.fileName });
       return;
     }
     openMessageAsset(m);
-  }, []);
+  };
 
   const clearSelection = useCallback(() => {
     setSelectionMode(false);
     setSelectedIds([]);
   }, []);
 
-  const enterSelection = useCallback((m: StoredMessage) => {
+  const enterSelection = (m: StoredMessage) => {
     setSelectionMode(true);
     setSelectedIds((prev) => (prev.includes(m.id) ? prev : [...prev, m.id]));
     setContextMenu(null);
-  }, []);
+  };
 
   const toggleSelect = useCallback((m: StoredMessage) => {
     setSelectedIds((prev) =>
@@ -1761,7 +1824,7 @@ export default function MessagesPageClient() {
     }
     setMessages((prev) => prev.filter((m) => !selectedIds.includes(m.id)));
     clearSelection();
-  }, [selectedChat, selectedIds, messages, ensureAppSocket, clearSelection, confirmAction]);
+  }, [selectedChat, selectedIds, messages, ensureAppSocket, clearSelection, confirmAction, myId]);
 
   const handleDeleteMessage = async (m: StoredMessage) => {
     if (!selectedChat) return;
@@ -2046,7 +2109,7 @@ export default function MessagesPageClient() {
             </button>
             <div className={styles.androidChatIdentity}>
               <AppLink href={`/profile?user=${selectedChat.id}`} className={styles.chatHeaderProfile}>
-                <img src={selectedChat.avatar || DEFAULT_AVATAR} alt="" className={styles.msgHubAvatarSm} onError={(e) => { e.currentTarget.onerror = null; e.currentTarget.src = DEFAULT_AVATAR; }} />
+                <NextImage unoptimized width={48} height={48} src={selectedChat.avatar || DEFAULT_AVATAR} alt="" className={styles.msgHubAvatarSm} onError={(e) => { e.currentTarget.onerror = null; e.currentTarget.src = DEFAULT_AVATAR; }} />
                 <div>
                   <h1 className={styles.msgHubChatTitle}>{selectedChat.name}</h1>
                   <p className={styles.msgHubChatSub}>{peerPresence.userId === String(selectedChat.id) && peerPresence.isOnline ? 'Online' : (peerPresence.userId === String(selectedChat.id) ? formatPresenceTime(peerPresence.lastSeenAt) : '')}</p>
@@ -2190,34 +2253,14 @@ export default function MessagesPageClient() {
                     key={chat.chatId}
                     className={`${styles.msgChatRow} ${(chat.unreadCount || 0) > 0 ? styles.msgChatUnread : ""} ${(selectedChat as ChatItem | null)?.chatId === chat.chatId ? styles.msgChatActive : ""}`}
                    
-                    onTouchStart={(event) => {
-                      const touch = event.touches[0];
-                      if (!touch) return;
-                      chatSwipeStartRef.current = { id: chat.chatId, x: touch.clientX, width: event.currentTarget.getBoundingClientRect().width };
-                    }}
-                    onTouchMove={(event) => {
-                      const start = chatSwipeStartRef.current;
-                      const touch = event.touches[0];
-                      if (!start || start.id !== chat.chatId || !touch) return;
-                      const delta = touch.clientX - start.x;
-                      if (delta >= 12) setChatSwipeDrag({ id: chat.chatId, progress: Math.min(start.width, delta) });
-                      else if (delta <= -12 && selectedChatForDelete === chat.chatId) setChatSwipeDrag({ id: chat.chatId, progress: Math.max(0, start.width + delta) });
-                    }}
-                    onTouchEnd={(event) => {
-                      const start = chatSwipeStartRef.current;
-                      const endX = event.changedTouches[0]?.clientX ?? start?.x;
-                      chatSwipeStartRef.current = null;
-                      setChatSwipeDrag(null);
-                      if (!start || start.id !== chat.chatId || endX == null) return;
-                      const delta = endX - start.x;
-                      if (delta > 65) setSelectedChatForDelete(chat.chatId);
-                      else if (delta < -65 && selectedChatForDelete === chat.chatId) setSelectedChatForDelete(null);
-                    }}
-                    onTouchCancel={() => { chatSwipeStartRef.current = null; setChatSwipeDrag(null); }}
+                    onTouchStart={event => handleChatTouchStart(chat, event)}
+                    onTouchMove={event => handleChatTouchMove(chat, event)}
+                    onTouchEnd={event => handleChatTouchEnd(chat, event)}
+                    onTouchCancel={handleChatTouchCancel}
                     onClick={() => { if (selectedChatForDelete === chat.chatId) return; setSelectedChat(chat); }}
                   >
 
-                    <img src={chat.avatar || DEFAULT_AVATAR} alt="" className={styles.msgHubAvatar} onError={(e) => { e.currentTarget.onerror = null; e.currentTarget.src = DEFAULT_AVATAR; }} />
+                    <NextImage unoptimized width={56} height={56} src={chat.avatar || DEFAULT_AVATAR} alt="" className={styles.msgHubAvatar} onError={(e) => { e.currentTarget.onerror = null; e.currentTarget.src = DEFAULT_AVATAR; }} />
                     <div className={styles.msgChatBody}>
                       <div className={styles.msgChatTop}>
                         <span className={styles.msgChatName}>{chat.name}</span>
@@ -2235,7 +2278,7 @@ export default function MessagesPageClient() {
                     {(selectedChatForDelete === chat.chatId || chatSwipeDrag?.id === chat.chatId) && (
                       <div
                         className={styles.msgCallDeleteConfirm}
-                        style={{ width: `${selectedChatForDelete === chat.chatId ? 100 : Math.min(100, (chatSwipeDrag?.progress || 0) / Math.max(1, chatSwipeStartRef.current?.width || 1) * 100)}%`, right: 'auto', maskImage: selectedChatForDelete === chat.chatId ? 'none' : 'linear-gradient(90deg, #000 0%, #000 calc(100% - 36px), transparent 100%)', WebkitMaskImage: selectedChatForDelete === chat.chatId ? 'none' : 'linear-gradient(90deg, #000 0%, #000 calc(100% - 36px), transparent 100%)' }}
+                        style={{ width: `${selectedChatForDelete === chat.chatId ? 100 : Math.min(100, (chatSwipeDrag?.progress || 0) / Math.max(1, chatSwipeDrag?.width || 1) * 100)}%`, right: 'auto', maskImage: selectedChatForDelete === chat.chatId ? 'none' : 'linear-gradient(90deg, #000 0%, #000 calc(100% - 36px), transparent 100%)', WebkitMaskImage: selectedChatForDelete === chat.chatId ? 'none' : 'linear-gradient(90deg, #000 0%, #000 calc(100% - 36px), transparent 100%)' }}
                         role="group"
                         aria-label="Söhbəti silmək istəyirsiniz?"
                       >
@@ -2269,7 +2312,7 @@ export default function MessagesPageClient() {
                   };
                   return (
                     <div key={friend.id} className={styles.msgCallRow}>
-                      <img src={chat.avatar || DEFAULT_AVATAR} alt="" className={styles.avatar} />
+                      <NextImage unoptimized width={44} height={44} src={chat.avatar || DEFAULT_AVATAR} alt="" className={styles.avatar} />
                       <div className={styles.msgChatBody}>
                         <span className={styles.msgChatName}>{chat.name}</span>
                         <p className={styles.msgChatPreview}>GESBX əlaqəsi</p>
@@ -2296,46 +2339,12 @@ export default function MessagesPageClient() {
                       <div
                         key={call.documentId}
                         className={styles.msgCallRow}
-                        onTouchStart={(event) => {
-                          const touch = event.touches[0];
-                          if (!touch) return;
-                          callSwipeStartRef.current = {
-                            id: call.documentId,
-                            x: touch.clientX,
-                            width: event.currentTarget.getBoundingClientRect().width,
-                          };
-                        }}
-                        onTouchMove={(event) => {
-                          const start = callSwipeStartRef.current;
-                          const touch = event.touches[0];
-                          if (!start || start.id !== call.documentId || !touch) return;
-                          const delta = touch.clientX - start.x;
-                          // Do not reveal the delete panel on touch/tap; wait for a deliberate horizontal swipe.
-                          if (delta >= 12) {
-                            setCallSwipeDrag({ id: call.documentId, progress: Math.min(start.width, delta) });
-                          } else if (delta <= -12 && selectedCallForDelete === call.documentId) {
-                            setCallSwipeDrag({ id: call.documentId, progress: Math.max(0, start.width + delta) });
-                          }
-                        }}
-                        onTouchEnd={(event) => {
-                          const start = callSwipeStartRef.current;
-                          const endX = event.changedTouches[0]?.clientX ?? start?.x;
-                          callSwipeStartRef.current = null;
-                          setCallSwipeDrag(null);
-                          if (!start || start.id !== call.documentId || endX == null) return;
-                          const delta = endX - start.x;
-                          if (delta > 65) {
-                            setSelectedCallForDelete(call.documentId);
-                          } else if (delta < -65 && selectedCallForDelete === call.documentId) {
-                            setSelectedCallForDelete(null);
-                          }
-                        }}
-                        onTouchCancel={() => {
-                          callSwipeStartRef.current = null;
-                          setCallSwipeDrag(null);
-                        }}
+                        onTouchStart={event => handleCallTouchStart(call, event)}
+                        onTouchMove={event => handleCallTouchMove(call, event)}
+                        onTouchEnd={event => handleCallTouchEnd(call, event)}
+                        onTouchCancel={handleCallTouchCancel}
                       >
-                        <img
+                        <NextImage unoptimized width={44} height={44}
                           src={chats.find((chat) => chat.id === call.peerId)?.avatar || callFriends.find((friend) => friend.id === call.peerId)?.avatar || DEFAULT_AVATAR}
                           alt=""
                           className={styles.avatar}
@@ -2366,7 +2375,7 @@ export default function MessagesPageClient() {
                         {(selectedCallForDelete === call.documentId || callSwipeDrag?.id === call.documentId) && (
                           <div
                             className={styles.msgCallDeleteConfirm}
-                            style={{ width: `${selectedCallForDelete === call.documentId ? 100 : Math.min(100, (callSwipeDrag?.progress || 0) / Math.max(1, callSwipeStartRef.current?.width || 1) * 100)}%`, right: 'auto', maskImage: selectedCallForDelete === call.documentId ? 'none' : 'linear-gradient(90deg, #000 0%, #000 calc(100% - 36px), transparent 100%)', WebkitMaskImage: selectedCallForDelete === call.documentId ? 'none' : 'linear-gradient(90deg, #000 0%, #000 calc(100% - 36px), transparent 100%)' }}
+                            style={{ width: `${selectedCallForDelete === call.documentId ? 100 : Math.min(100, (callSwipeDrag?.progress || 0) / Math.max(1, callSwipeDrag?.width || 1) * 100)}%`, right: 'auto', maskImage: selectedCallForDelete === call.documentId ? 'none' : 'linear-gradient(90deg, #000 0%, #000 calc(100% - 36px), transparent 100%)', WebkitMaskImage: selectedCallForDelete === call.documentId ? 'none' : 'linear-gradient(90deg, #000 0%, #000 calc(100% - 36px), transparent 100%)' }}
                             role="group"
                             aria-label="Zəng qeydini silmək istəyirsiniz?"
                           >
@@ -2592,7 +2601,7 @@ export default function MessagesPageClient() {
             <p className={styles.msgSafetyIntro}>Instagram tipli — qəbul et və ya rədd et</p>
             {pendingRequests.map((req) => (
               <div key={req.id} className={styles.msgRequestRow}>
-                <img src={req.contactAvatar || DEFAULT_AVATAR} alt="" className={styles.msgHubAvatarSm} />
+                <NextImage unoptimized width={48} height={48} src={req.contactAvatar || DEFAULT_AVATAR} alt="" className={styles.msgHubAvatarSm} />
                 <div className={styles.msgChatBody}>
                   <strong>{req.contactName || 'İstifadəçi'}</strong>
                   <p className={styles.msgChatPreview}>Yeni mesaj</p>
@@ -2624,7 +2633,7 @@ export default function MessagesPageClient() {
             <button type="button" className={styles.primaryBtn} onClick={runSearch}>{t.messages.searchBtn}</button>
             {searchResults.map((u) => (
               <div key={u.id} className={styles.userResult} onClick={() => forwardingMessage ? void handleForwardToUser(u) : void startChatWithUser(u)}>
-                <img src={u.avatar || DEFAULT_AVATAR} alt="" className={styles.avatar} />
+                <NextImage unoptimized width={44} height={44} src={u.avatar || DEFAULT_AVATAR} alt="" className={styles.avatar} />
                 <div>
                   <div style={{ fontWeight: 800 }}>{u.name} {u.surname}</div>
                   <div style={{ fontSize: 12, color: '#94a3b8' }}>{u.handle}</div>
@@ -2749,7 +2758,7 @@ export default function MessagesPageClient() {
             ✕
           </button>
           {mediaViewer.type === 'image' ? (
-            <img
+            <NextImage unoptimized width={640} height={640} style={{ width: 'auto', height: 'auto' }}
               src={mediaViewer.url}
               alt={mediaViewer.fileName || 'Şəkil'}
               className={styles.mediaLightboxImage}

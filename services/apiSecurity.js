@@ -11,8 +11,9 @@ const {
 
 
 const PLAY_INTEGRITY_SCOPE = 'https://www.googleapis.com/auth/playintegrity';
-// Temporary site-testing switch. Auth, App Check, and rate limits remain enforced.
-const PLAY_INTEGRITY_ENABLED = false;
+// These actions always require a fresh Google verdict, including web-origin requests.
+const protectedActions = new Set(['completeProfileRegistration', 'getMyReferralCode', 'applyReferral', 'bindAndroidDevice']);
+const PLAY_INTEGRITY_ENABLED = process.env.PLAY_INTEGRITY_ALL_ACTIONS === '1';
 let cachedRiskHashKeyId = '';
 let cachedRiskHashKey = null;
 
@@ -240,7 +241,10 @@ async function verifyPlayIntegrity(integrityToken, packageName, expectedHash) {
   );
   if (!response.ok) throw new ApiError(403, 'PLAY_INTEGRITY_REJECTED');
   const decoded = await response.json();
-  const verdict = decoded.tokenPayloadExternal || decoded;
+  return validatePlayVerdict(decoded.tokenPayloadExternal || decoded, packageName, expectedHash);
+}
+
+function validatePlayVerdict(verdict, packageName, expectedHash) {
   const request = verdict.requestDetails || {};
   const app = verdict.appIntegrity || {};
   const device = verdict.deviceIntegrity || {};
@@ -250,7 +254,7 @@ async function verifyPlayIntegrity(integrityToken, packageName, expectedHash) {
   const deviceVerdicts = Array.isArray(device.deviceRecognitionVerdict) ? device.deviceRecognitionVerdict : [];
   if (request.requestPackageName !== packageName || request.requestHash !== expectedHash
     || !Number.isFinite(sentAt) || sentAt > now + 30_000 || now - sentAt > 120_000
-    || app.appRecognitionVerdict !== 'PLAY_RECOGNIZED'
+    || app.packageName !== packageName || app.appRecognitionVerdict !== 'PLAY_RECOGNIZED'
     || !deviceVerdicts.some((value) => value === 'MEETS_DEVICE_INTEGRITY' || value === 'MEETS_STRONG_INTEGRITY')
     || account.appLicensingVerdict !== 'LICENSED') {
     throw new ApiError(403, 'PLAY_INTEGRITY_REJECTED');
@@ -284,7 +288,12 @@ async function verifySecureRequest(req, action, payload, {
   }
   if (!decoded.uid || !appCheck?.appId) throw new ApiError(403, 'AUTH_OR_APP_CHECK_REQUIRED');
   const integrityToken = header(req, 'x-play-integrity').trim();
-  if (PLAY_INTEGRITY_ENABLED && String(appCheck.appId).includes(':android:')) {
+  const needsDevice = protectedActions.has(action);
+  if (needsDevice && (appCheck.appId !== (process.env.ANDROID_FIREBASE_APP_ID || '1:810938425668:android:c77397b67d2f0b44d6f711')
+    || typeof payload.deviceKey !== 'string' || !/^[A-Za-z0-9_-]{43}$/.test(payload.deviceKey))) {
+    throw new ApiError(403, 'DEVICE_PROOF_REQUIRED');
+  }
+  if (needsDevice || (PLAY_INTEGRITY_ENABLED && String(appCheck.appId).includes(':android:'))) {
     const packageName = String(process.env.PLAY_INTEGRITY_PACKAGE_NAME || 'az.gesbx.app').trim();
     const requestHash = actionRequestHash(decoded.uid, action, operationId, payload, installationId);
     await verifyPlayIntegrity(integrityToken, packageName, requestHash);
@@ -292,6 +301,11 @@ async function verifySecureRequest(req, action, payload, {
   await enforceClientRateLimits(decoded.uid, installationId, getClientIp(req), action, uidLimit);
   return {
     uid: decoded.uid,
+    provider: decoded.firebase?.sign_in_provider,
+    ...(needsDevice ? {
+      deviceHash: hmacRiskHash(payload.deviceKey, 'android-device-v1'),
+      installationHash: hmacRiskHash(installationId, 'installation'),
+    } : {}),
     authTime: Number(decoded.auth_time) || 0,
     email: String(decoded.email || '').trim().toLowerCase(),
     emailVerified: decoded.email_verified === true,
@@ -329,6 +343,7 @@ async function verifyIdentityAndAppCheck(req) {
 }
 
 module.exports = {
+  validatePlayVerdict,
   ApiError,
   FieldValue,
   Timestamp: require('firebase-admin/firestore').Timestamp,

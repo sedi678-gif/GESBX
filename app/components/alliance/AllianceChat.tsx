@@ -29,6 +29,11 @@ export default function AllianceChat({
   onClose,
 }: AllianceChatProps) {
   const [open, setOpen] = useState(startOpen);
+  const [previousStartOpen, setPreviousStartOpen] = useState(startOpen);
+  if (previousStartOpen !== startOpen) {
+    setPreviousStartOpen(startOpen);
+    if (startOpen) setOpen(true);
+  }
   const [channel, setChannel] = useState<ChatChannel>('global');
   const [chatMessage, setChatMessage] = useState('');
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -36,9 +41,6 @@ export default function AllianceChat({
   const messages = channel === 'global' ? globalMessages : allianceMessages;
   const recentPreview = [...globalMessages.slice(-1), ...(activeAlliance ? allianceMessages.slice(-1) : [])];
 
-  useEffect(() => {
-    if (startOpen) setOpen(true);
-  }, [startOpen]);
 
   const closeChat = () => {
     setOpen(false);

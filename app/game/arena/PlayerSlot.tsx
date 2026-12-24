@@ -1,5 +1,6 @@
 "use client";
 
+import NextImage from 'next/image';
 import type { ArenaSlotPlayer } from './types';
 import { ARENA_ROLE_LABEL } from './types';
 import styles from '../table/gameTable.module.css';
@@ -20,7 +21,7 @@ export default function PlayerSlot({ player, current }: PlayerSlotProps) {
         className={`${styles.avatar} ${current ? styles.avatarCurrent : ''} ${empty ? styles.avatarEmpty : ''}`}
       >
         {player?.avatarUrl ? (
-          <img src={player.avatarUrl} alt="" className="h-full w-full object-cover" />
+          <NextImage unoptimized width={64} height={64} loading="eager" src={player.avatarUrl} alt="" className="h-full w-full object-cover" />
         ) : (
           <span>{initial}</span>
         )}

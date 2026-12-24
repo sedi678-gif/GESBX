@@ -1,5 +1,6 @@
 "use client";
 
+import NextImage from 'next/image';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { addPostComment, listenPostComments, listenPostCommentLikes, togglePostCommentLike, editOwnPostComment, deleteOwnPostComment, reportPostComment, setPostCommentAuthorSelection } from '@/app/lib/postsService';
@@ -34,6 +35,11 @@ function formatCommentAge(timestamp: number) {
 }
 
 export default function PostCommentsSheet(props: PostCommentsSheetProps) {
+  if (!props.open || !props.postId) return null;
+  return <CommentSheetContent key={JSON.stringify([props.postId, props.currentUserId])} {...props} />;
+}
+
+function CommentSheetContent(props: PostCommentsSheetProps) {
   const { open, postId, postOwnerId, onClose, currentUserId, currentUserName, currentUserAvatar } = props;
   const confirmAction = useAppConfirm();
   const [comments, setComments] = useState<PostComment[]>([]);
@@ -53,13 +59,10 @@ export default function PostCommentsSheet(props: PostCommentsSheetProps) {
   const pendingCommentLikesRef = useRef<Set<string>>(new Set());
 
   useEffect(() => {
-    if (!open || !postId) { setComments([]); setText(''); setReplyTo(null); setError(''); return; }
+    if (!open || !postId) return;
     return listenPostComments(postId, setComments, setError);
   }, [open, postId]);
 
-  useEffect(() => {
-    setLikes({});
-  }, [postId, currentUserId]);
 
   useEffect(() => {
     if (replyTo || editingComment) {
@@ -164,7 +167,7 @@ export default function PostCommentsSheet(props: PostCommentsSheetProps) {
           onContextMenu={(event) => { event.preventDefault(); clearCommentHoldTimer(); setActiveCommentMenu(comment.id); }}>
           {comment.userAvatar ? (
             <>
-              <img src={comment.userAvatar} alt="" className={styles.commentAvatar}
+              <NextImage unoptimized width={36} height={36} src={comment.userAvatar} alt="" className={styles.commentAvatar}
                 onError={(event) => {
                   event.currentTarget.style.display = 'none';
                   const fallback = event.currentTarget.nextElementSibling as HTMLElement | null;
@@ -324,7 +327,7 @@ export default function PostCommentsSheet(props: PostCommentsSheetProps) {
           <form className={styles.commentForm} onSubmit={handleSubmit}>
             <div className={styles.commentComposerRow}>
               {currentUserAvatar
-                ? <img src={currentUserAvatar} alt="" className={styles.commentComposerAvatar} />
+                ? <NextImage unoptimized width={36} height={36} src={currentUserAvatar} alt="" className={styles.commentComposerAvatar} />
                 : <div className={styles.commentComposerAvatarFallback}>{(currentUserName || 'S').charAt(0).toUpperCase()}</div>}
               <input ref={commentInputRef} type="text" value={text} onChange={(e) => setText(e.target.value.slice(0, 500))} placeholder={replyTo ? 'Cavabını yaz...' : 'Şərh yaz...'} className={styles.commentInput} maxLength={500} disabled={loading} />
               <button type="submit" className={styles.commentSubmit} aria-label={replyTo ? 'Cavabı göndər' : 'Şərhi göndər'} title={replyTo ? 'Cavabı göndər' : 'Şərhi göndər'} disabled={loading || !text.trim()}>{loading ? '…' : '➤'}</button>

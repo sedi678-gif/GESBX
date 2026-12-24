@@ -9,10 +9,15 @@ import styles from './history.module.css';
 
 export default function ArenaBattleHistoryScreen() {
   const { userId } = useUser();
+  return <BattleHistory key={userId} userId={userId} />;
+}
+
+function BattleHistory({userId}: {userId: string}) {
+  const valid = !!userId && userId !== 'anonim_user_id';
   const [entries, setEntries] = useState<ArenaHistoryEntry[]>([]);
   const [cursor, setCursor] = useState<ArenaHistoryCursor | null>(null);
-  const [error, setError] = useState('');
-  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(valid ? '' : 'Hesab tapılmadı');
+  const [loading, setLoading] = useState(valid);
   const [loadingMore, setLoadingMore] = useState(false);
 
   const load = useCallback(
@@ -40,8 +45,17 @@ export default function ArenaBattleHistoryScreen() {
   );
 
   useEffect(() => {
-    void load(null, false);
-  }, [load]);
+    if (!valid) return;
+    let active = true;
+    void listArenaBattleHistory({playerId: userId, cursor: null}).then(page => {
+      if (!active) return;
+      setEntries(page.entries);
+      setCursor(page.nextCursor);
+    }).catch(err => {
+      if (active) setError(err instanceof Error ? err.message : 'Tarixçə yüklənmədi');
+    }).finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, [valid, userId]);
 
   return (
     <div className={styles.page}>

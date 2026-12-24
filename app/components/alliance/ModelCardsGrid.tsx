@@ -1,5 +1,7 @@
 "use client";
 
+import NextImage from 'next/image';
+import { useBrowserReady } from '@/app/lib/useBrowserReady';
 import React, { useMemo, useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import {
@@ -32,7 +34,7 @@ function ModelCardFace({ card }: { card: LoadedCard }) {
   }
 
   return (
-    <img
+    <NextImage unoptimized width={180} height={240}
       src={card.image}
       alt={card.title}
       className={styles.modelCardImg}
@@ -49,11 +51,8 @@ function ModelCardInfoModal({
   card: LoadedCard;
   onClose: () => void;
 }) {
-  const [target, setTarget] = useState<HTMLElement | null>(null);
+  const target = useBrowserReady() ? document.body : null;
 
-  useEffect(() => {
-    setTarget(document.body);
-  }, []);
 
   if (!target) return null;
   const match3Rule = getMatch3CardRule(card.def.id);

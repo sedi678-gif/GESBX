@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useEffect, useState } from 'react';
+import { useBrowserReady } from '@/app/lib/useBrowserReady';
+import React, { useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import styles from './alliance.module.css';
 import { useAllianceScreenHold } from './AllianceScreenBusy';
@@ -24,10 +25,9 @@ export default function AllianceMapSheet({
   wide = false,
   children,
 }: AllianceMapSheetProps) {
-  const [portalReady, setPortalReady] = useState(false);
+  const portalReady = useBrowserReady();
   useAllianceScreenHold(open);
 
-  useEffect(() => setPortalReady(true), []);
 
   useEffect(() => {
     if (!open) return;

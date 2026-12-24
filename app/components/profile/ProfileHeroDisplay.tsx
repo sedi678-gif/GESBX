@@ -2,6 +2,7 @@
 
 
 
+import NextImage from 'next/image';
 import React from 'react';
 
 import { PlayerCosmetics } from '@/app/components/alliance/types';
@@ -92,15 +93,10 @@ export default function ProfileHeroDisplay({
 
   editable = false,
 
-  uploadingAvatar = false,
 
-  uploadingBanner = false,
 
-  onEditAvatar,
-  onRemoveAvatar,
 
   onEditBanner,
-  onRemoveBanner,
   onEditName,
 
   bannerActions,
@@ -235,11 +231,11 @@ export default function ProfileHeroDisplay({
               }}
             >
 
-              <img src={avatar} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+              <NextImage unoptimized width={128} height={128} src={avatar} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
 
             </div>
 
-            {frameImage && <img className={profileStyles.avatarFrameArtwork} src={frameImage} alt="" aria-hidden="true" />}
+            {frameImage && <NextImage unoptimized width={160} height={160} className={profileStyles.avatarFrameArtwork} src={frameImage} alt="" aria-hidden="true" />}
 
 
             {vipActive && <span className={profileStyles.vipRingPulse} aria-hidden="true" />}
@@ -309,7 +305,7 @@ export default function ProfileHeroDisplay({
             >
               ✕
             </button>
-            <img
+            <NextImage unoptimized width={640} height={640}
               className={profileStyles.avatarPreviewImage}
               src={avatar}
               alt={`${name} ${surname || ''} profil şəkli`}

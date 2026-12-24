@@ -1,5 +1,6 @@
 "use client";
 
+import NextImage from 'next/image';
 import React, { useEffect, useRef, useState } from 'react';
 import { AllianceData, ChatChannel, MessageData, PlayerProfile } from './types';
 import { AllianceHubMessage } from '@/app/components/chat/ChatUiParts';
@@ -99,7 +100,7 @@ export default function AllianceMapEmbeddedChat({
           {channel === 'alliance' ? (
             <>
               <span className={styles.epChatAllianceEmblem} aria-hidden="true">
-                <img src={getAllianceIconSrc(activeAlliance?.iconId ?? 'viking-01')} alt="" draggable={false} />
+                <NextImage unoptimized width={40} height={40} src={getAllianceIconSrc(activeAlliance?.iconId ?? 'viking-01')} alt="" draggable={false} />
               </span>
               <div>
                 <strong>{activeAlliance?.name ?? 'İttifaq söhbəti'}</strong>

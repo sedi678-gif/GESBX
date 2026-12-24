@@ -1,5 +1,6 @@
 "use client";
 
+import NextImage from 'next/image';
 import { useState } from 'react';
 import { Check, ChevronLeft, X, Sparkles, Shield, Crown, Landmark, Swords } from 'lucide-react';
 import { useAllianceBrain } from './AllianceBrainContext';
@@ -54,7 +55,7 @@ export default function AllianceIconPicker() {
         title={canEdit ? 'İttifaq ikonunu dəyiş' : 'İttifaq ikonu'}
       >
         <span className={styles.allianceIconHeadImage}>
-          <img src={getAllianceIconSrc(currentId)} alt="" draggable={false} />
+          <NextImage unoptimized width={128} height={128} src={getAllianceIconSrc(currentId)} alt="" draggable={false} />
           <span className={styles.allianceIconHeadGlow} />
         </span>
       </button>
@@ -64,7 +65,7 @@ export default function AllianceIconPicker() {
           <div className={styles.allianceIconPickerTop}>
             <div className={styles.allianceIconCurrent}>
               <span className={styles.allianceIconCurrentImage}>
-                <img src={getAllianceIconSrc(currentId)} alt="" />
+                <NextImage unoptimized width={128} height={128} src={getAllianceIconSrc(currentId)} alt="" />
               </span>
               <span><strong>Hazırkı ikon</strong><small>Seçilmiş nişan</small></span>
             </div>
@@ -88,7 +89,7 @@ export default function AllianceIconPicker() {
                       onClick={() => setOpenGroup(group.id)}
                     >
                       <span className={styles.allianceThemeArtwork}>
-                        <img src={getAllianceIconSrc(group.icons[0].id)} alt="" />
+                        <NextImage unoptimized width={128} height={128} src={getAllianceIconSrc(group.icons[0].id)} alt="" />
                         <span className={styles.allianceThemeEmblem}><ThemeIcon size={19} /></span>
                       </span>
                       <span className={styles.allianceThemeText}>
@@ -123,7 +124,7 @@ export default function AllianceIconPicker() {
                           aria-label={`${item.label}${selected ? ', seçilib' : ''}`}
                         >
                           <span className={styles.allianceIconOptionImage}>
-                            <img src={getAllianceIconSrc(item.id)} alt="" draggable={false} />
+                            <NextImage unoptimized width={128} height={128} src={getAllianceIconSrc(item.id)} alt="" draggable={false} />
                             {selected ? <span className={styles.allianceIconSelectedMark}><Check size={16} /></span> : null}
                           </span>
                           <span className={styles.allianceIconOptionName}>{item.label}</span>

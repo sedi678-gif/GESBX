@@ -1,5 +1,6 @@
 "use client";
 
+import NextImage from 'next/image';
 import React, { useEffect, useState } from 'react';
 import AppLink from '@/app/components/AppLink';
 import {
@@ -21,7 +22,12 @@ interface FollowListSheetProps {
   emptyText: string;
 }
 
-export default function FollowListSheet({
+export default function FollowListSheet(props: FollowListSheetProps) {
+  if (!props.open || !props.userId) return null;
+  return <FollowListContent key={JSON.stringify([props.userId, props.mode])} {...props} />;
+}
+
+function FollowListContent({
   open,
   onClose,
   userId,
@@ -35,7 +41,6 @@ export default function FollowListSheet({
   useEffect(() => {
     if (!open || !userId) return;
 
-    setLoading(true);
     const listen = mode === 'followers' ? listenFollowerIds : listenFollowingIds;
 
     let active = true;
@@ -95,7 +100,7 @@ export default function FollowListSheet({
                 style={{ textDecoration: 'none', color: 'inherit' }}
                 onClick={onClose}
               >
-                <img
+                <NextImage unoptimized width={44} height={44}
                   src={user.avatar || DEFAULT_AVATAR}
                   alt=""
                   className={styles.avatar}

@@ -1,17 +1,14 @@
 "use client";
 
+import { useBrowserReady } from '@/app/lib/useBrowserReady';
 import { createPortal } from 'react-dom';
-import { useEffect, useState } from 'react';
 import ArenaScreen from '../arena/ArenaScreen';
 import type { GameTableProps } from './types';
 import styles from './gameTable.module.css';
 
 export default function GameTable({ open, onClose, matchId, playerId, allianceId, voiceOwnerPlayerId, viewerName }: GameTableProps) {
-  const [mounted, setMounted] = useState(false);
+  const mounted = useBrowserReady();
 
-  useEffect(() => {
-    setMounted(true);
-  }, []);
 
   if (!open || !mounted) return null;
 

@@ -540,7 +540,7 @@ export function listenFeaturedExploreFeed(
     if (!active) return;
     if (timer) { clearTimeout(timer); timer = null; }
     const now = Date.now();
-    const live = new Map([...boosts].filter(([id, boost]) => !blocked.has(boost.userId) && boost.until > now));
+    const live = new Map([...boosts].filter(([, boost]) => !blocked.has(boost.userId) && boost.until > now));
     const videos = [...new Map([...posts.values()].flat().map(post => [post.id, post])).values()].filter(post =>
       post.mediaType === 'video' && post.expiresAt > now &&
       [...live.values()].some(boost => boost.userId === post.userId && (!boost.postId || boost.postId === post.id)));

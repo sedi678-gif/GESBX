@@ -13,23 +13,18 @@ export default function ArenaMatchDetailsScreen() {
   const search = useSearchParams();
   const matchId = search.get('matchId') ?? '';
   const resultId = search.get('resultId') ?? '';
+  return <MatchDetails key={JSON.stringify([userId, matchId, resultId])} userId={userId} matchId={matchId} resultId={resultId} />;
+}
+
+function MatchDetails({ userId, matchId, resultId }: { userId: string; matchId: string; resultId: string }) {
+  const valid = Boolean(matchId && userId && userId !== 'anonim_user_id');
   const [details, setDetails] = useState<ArenaMatchDetails | null>(null);
-  const [error, setError] = useState('');
-  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(!matchId ? 'Döyüş tapılmadı' : !valid ? 'Hesab tapılmadı' : '');
+  const [loading, setLoading] = useState(valid);
 
   useEffect(() => {
-    if (!matchId) {
-      setLoading(false);
-      setError('Match tapılmadı');
-      return;
-    }
-    if (!userId || userId === 'anonim_user_id') {
-      setLoading(false);
-      setError('Hesab tapılmadı');
-      return;
-    }
+    if (!valid) return;
     let cancelled = false;
-    setLoading(true);
     void getArenaMatchDetails({ matchId, playerId: userId, resultId: resultId || undefined })
       .then((next) => {
         if (!cancelled) {
@@ -46,7 +41,7 @@ export default function ArenaMatchDetailsScreen() {
     return () => {
       cancelled = true;
     };
-  }, [matchId, resultId, userId]);
+  }, [matchId, resultId, userId, valid]);
 
   const completed = details?.kind === 'completed' ? details : null;
   const title = useMemo(() => {

@@ -1,5 +1,7 @@
 "use client";
 
+import { MembershipInbox } from '@/app/components/alliance/MembershipActions';
+import NextImage from 'next/image';
 import React, { useState } from 'react';
 import { Pencil } from 'lucide-react';
 import { useAllianceBrain } from './AllianceBrainContext';
@@ -90,6 +92,7 @@ export default function AllianceMapSidebar({ onOpenAllianceLocation }: AllianceM
           ) : (
             <p className={styles.allianceMapSidebarMeta}>İttifaq seçilməyib</p>
           )}
+          <MembershipInbox />
         </div>
       </div>
 
@@ -106,7 +109,7 @@ export default function AllianceMapSidebar({ onOpenAllianceLocation }: AllianceM
           {allianceMembers.length ? allianceMembers.map((member) => (
             <div className={styles.allianceHubMemberRow} key={member.odId}>
               <span className={styles.allianceHubMemberAvatar}>
-                {member.avatarUrl ? <img src={member.avatarUrl} alt="" /> : member.displayName.trim().slice(0, 1).toUpperCase()}
+                {member.avatarUrl ? <NextImage unoptimized width={40} height={40} src={member.avatarUrl} alt="" /> : member.displayName.trim().slice(0, 1).toUpperCase()}
               </span>
               <span className={styles.allianceHubMemberName}>{member.displayName}</span>
               {member.odId === activeAlliance?.leaderId ? <b className={styles.allianceHubMemberRole}>LİDER</b> : null}

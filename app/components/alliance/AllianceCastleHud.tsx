@@ -13,7 +13,7 @@ interface AllianceCastleHudProps {
   onAdReward?: () => void;
 }
 
-export default function AllianceCastleHud(_props: AllianceCastleHudProps) {
+const AllianceCastleHud: React.FC<AllianceCastleHudProps> = () => {
   return (
     <div className={styles.castleHudLayer}>
       <div className={styles.castleHudLeft}>
@@ -22,3 +22,5 @@ export default function AllianceCastleHud(_props: AllianceCastleHudProps) {
     </div>
   );
 }
+
+export default AllianceCastleHud;

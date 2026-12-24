@@ -1,3 +1,4 @@
+const { claimDevice } = require('../deviceBinding');
 const crypto = require('node:crypto');
 const {
   ApiError,
@@ -53,7 +54,7 @@ module.exports = async function getMyReferralCodeHandler(req, res) {
       uidLimit: { max: 10, windowMs: 60_000 },
     });
     const userId = String(payload.userId || '').trim();
-    if (!USER_ID_PATTERN.test(userId) || Object.keys(payload).length !== 1) {
+    if (!USER_ID_PATTERN.test(userId) || Object.keys(payload).length !== 2) {
       throw new ApiError(400, 'INVALID_REQUEST');
     }
 
@@ -89,6 +90,12 @@ module.exports = async function getMyReferralCodeHandler(req, res) {
       if (String(previousData.playerId || '') !== userId) {
         throw new ApiError(409, 'REFERRAL_PROFILE_MISMATCH');
       }
+      await db.runTransaction(async tx => {
+        const snap = await tx.get(previous.ref);
+        if (snap.data()?.authUid !== identity.uid) throw new ApiError(409, 'REFERRAL_PROFILE_MISMATCH');
+        await claimDevice(tx, db, identity);
+        tx.update(previous.ref, {deviceHash: identity.deviceHash});
+      });
       return sendJson(res, 200, { code: previous.id });
     }
 
@@ -101,7 +108,9 @@ module.exports = async function getMyReferralCodeHandler(req, res) {
       if (existing.exists && existing.data()?.authUid !== identity.uid) {
         throw new ApiError(409, 'REFERRAL_CODE_COLLISION');
       }
+      await claimDevice(tx, db, identity);
       tx.set(codeRef, {
+        deviceHash: identity.deviceHash,
         authUid: identity.uid,
         playerId: userId,
         installationHash: installationHash || null,
@@ -115,6 +124,7 @@ module.exports = async function getMyReferralCodeHandler(req, res) {
   } catch (error) {
     const status = error instanceof ApiError ? error.status : 500;
     const knownCodes = new Set([
+      'DEVICE_PROOF_REQUIRED', 'DEVICE_ALREADY_BOUND', 'PLAY_INTEGRITY_REQUIRED', 'PLAY_INTEGRITY_REJECTED', 'PLAY_INTEGRITY_UNAVAILABLE',
       'AUTH_HEADERS_REQUIRED', 'AUTH_TOKEN_INVALID', 'APP_CHECK_INVALID',
       'APP_CHECK_PROJECT_MISMATCH', 'AUTH_OR_APP_CHECK_REQUIRED',
       'FIREBASE_SERVICE_ACCOUNT_MISSING', 'FIREBASE_SERVICE_ACCOUNT_INVALID',

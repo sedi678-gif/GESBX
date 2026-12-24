@@ -1,4 +1,5 @@
 const crypto = require('node:crypto');
+const { changeAllianceMembership, validateMembershipPayload } = require('../services/allianceMembership');
 const {
   ApiError,
   FieldValue,
@@ -10,7 +11,7 @@ const {
 
 const PLAYER_ID = /^\d{1,20}$/;
 
-async function bindPlayerIdentity(req, res) {
+async function bindPlayerIdentity(req) {
   const payload = req.body && typeof req.body === 'object' ? req.body : {};
   if (typeof payload.userId !== 'string' || !PLAYER_ID.test(payload.userId)) {
     throw new ApiError(400, 'INVALID_PLAYER_ID');
@@ -81,7 +82,7 @@ async function bindPlayerIdentity(req, res) {
   });
 }
 
-async function createAlliance(req, res) {
+async function createAlliance(req) {
   const payload = req.body && typeof req.body === 'object' ? req.body : {};
   const name = typeof payload.name === 'string' ? payload.name.trim() : '';
   const region = typeof payload.region === 'string' ? payload.region.trim() : '';
@@ -166,19 +167,25 @@ module.exports = async function allianceApi(req, res) {
     return sendJson(res, 405, { error: 'METHOD_NOT_ALLOWED' });
   }
   const operation = String(req.query?.operation || 'create');
-  if (operation !== 'bind' && operation !== 'create') {
+  if (!['bind', 'create', 'request', 'invite', 'respond'].includes(operation)) {
     return sendJson(res, 400, { error: 'INVALID_OPERATION' });
   }
   try {
-    const result = operation === 'bind'
-      ? await bindPlayerIdentity(req, res)
-      : await createAlliance(req, res);
+    let result;
+    if (operation === 'bind') result = await bindPlayerIdentity(req);
+    else if (operation === 'create') result = await createAlliance(req);
+    else {
+      const payload = req.body;
+      validateMembershipPayload(operation, payload);
+      const identity = await verifySecureRequest(req, 'allianceMembership:' + operation, payload, { requireIdempotency: true, uidLimit: { max: 12, windowMs: 60_000 } });
+      result = await changeAllianceMembership({ db: getAdminFirestore(), uid: identity.uid, operation, payload, operationId: identity.operationId });
+    }
     return sendJson(res, 200, result);
   } catch (error) {
     const status = error instanceof ApiError ? error.status : 500;
     const code = error instanceof ApiError
       ? error.code
-      : operation === 'bind' ? 'IDENTITY_BIND_FAILED' : 'ALLIANCE_CREATE_FAILED';
+      : operation === 'bind' ? 'IDENTITY_BIND_FAILED' : operation === 'create' ? 'ALLIANCE_CREATE_FAILED' : 'ALLIANCE_MEMBERSHIP_FAILED';
     if (status >= 500) console.error('Alliance API failed:', error);
     return sendJson(res, status, { error: code });
   }

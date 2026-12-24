@@ -84,12 +84,7 @@ export function unlimitedLoadoutInventory(): Record<BattleLoadoutCardId, number>
 }
 
 /** Bütün oyunçular üçün bütün kartlar limitsizdir. */
-export function resolveLoadoutInventory(
-  _userId?: string,
-  _raw?: Record<string, unknown> | null
-): Record<BattleLoadoutCardId, number> {
-  return unlimitedLoadoutInventory();
-}
+export const resolveLoadoutInventory: (userId?: string, raw?: Record<string, unknown> | null) => Record<BattleLoadoutCardId, number> = unlimitedLoadoutInventory;
 
 export function countSelected(cardIds: string[]): Record<string, number> {
   const counts: Record<string, number> = {};

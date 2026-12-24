@@ -59,8 +59,9 @@ const firebaseConfig = {
   ...pinnedFirebaseConfig,
 };
 
-// Temporary testing switch: Play Integrity is OFF; Firebase Auth and App Check stay ON.
-export const PLAY_INTEGRITY_ENABLED = false;
+// Optional blanket enforcement. Registration, device binding and referral
+// requests always require their own Play verdict in secureFunctions.ts.
+export const PLAY_INTEGRITY_ENABLED = process.env.NEXT_PUBLIC_PLAY_INTEGRITY_ALL_ACTIONS === '1';
 
 // Web uses same-origin API requests; native Android/iOS must call the deployed Vercel host.
 export const apiBaseUrl = (
@@ -72,7 +73,7 @@ export const app = !getApps().length
   ? initializeApp(firebaseConfig)
   : getApp();
 
-const PlayIntegrity = registerPlugin("PlayIntegrity");
+export const PlayIntegrity = registerPlugin("PlayIntegrity");
 
 async function sha256Base64Url(value) {
   const bytes = new TextEncoder().encode(value);

@@ -15,6 +15,10 @@ const AUTH_PREFIXES = ['/login', '/register', '/forgot-password'];
 
 export default function AccountAccessGate() {
   const { userId } = useUser();
+  return <AccountStatusGate key={userId} userId={userId} />;
+}
+
+function AccountStatusGate({ userId }: { userId: string }) {
   const { language } = useSettings();
   const pathname = usePathname() ?? '';
   const router = useRouter();
@@ -24,8 +28,6 @@ export default function AccountAccessGate() {
 
   useEffect(() => {
     if (!isRealAccountId(userId)) {
-      setBanned(false);
-      setFrozen(false);
       return;
     }
     return listenAccountStatus(userId, (status) => {

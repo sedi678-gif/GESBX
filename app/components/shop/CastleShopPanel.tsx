@@ -1,5 +1,6 @@
 'use client';
 
+import NextImage from 'next/image';
 import { useState } from 'react';
 import { useAllianceBrain } from '@/app/components/alliance/AllianceBrainContext';
 import { FORTRESS_SHOP_PRODUCTS, getFortressHubBgUrl } from '@/app/lib/allianceFortressConfig';
@@ -63,7 +64,7 @@ export default function CastleShopPanel({ userId, manat, onNotify, onSpend, onRe
             <article key={product.level} className={`${styles.productCard} ${styles.vipProductCard}`}>
               <div className={styles.productArt}>
                 <div className={styles.castlePreview}>
-                  <img src={getFortressHubBgUrl(product.level)} alt="" loading="lazy" />
+                  <NextImage unoptimized width={640} height={640} src={getFortressHubBgUrl(product.level)} alt="" loading="lazy" />
                   <span>Lv.{product.level}</span>
                 </div>
               </div>

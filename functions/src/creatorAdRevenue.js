@@ -204,7 +204,7 @@ async function aggregateEligibleReelView(event) {
   });
 }
 
-async function creditCreatorPayout({ monthId, pool, currency, payout, rpm }) {
+async function creditCreatorPayout({ monthId, pool, currency, payout }) {
   if (!payout.authUid) throw new Error(`Creator ${payout.creatorId} has no verified Firebase UID.`);
   if (currency !== 'AZN') throw new Error('Only reconciled AZN revenue is supported.');
   const legacyRef = db.doc(`user_wallets/${payout.creatorId}/payouts/${monthId}_${pool}`);
@@ -214,13 +214,13 @@ async function creditCreatorPayout({ monthId, pool, currency, payout, rpm }) {
 
 }
 
-async function creditPoolPayouts({ monthId, pool, currency, payouts, rpm }) {
+async function creditPoolPayouts({ monthId, pool, currency, payouts }) {
   const batchSize = 20;
   let creditedUnits = 0;
   for (let offset = 0; offset < payouts.length; offset += batchSize) {
     const batch = payouts.slice(offset, offset + batchSize);
     const results = await Promise.allSettled(batch.map((payout) =>
-      creditCreatorPayout({ monthId, pool, currency, payout, rpm }),
+      creditCreatorPayout({ monthId, pool, currency, payout }),
     ));
     for (const result of results) {
       if (result.status === 'fulfilled') creditedUnits = addUnits(creditedUnits, toUnits(result.value.amount));
@@ -288,8 +288,8 @@ async function settleCreatorAdRevenue(monthId) {
     });
 
     const [vipCreditedUnits, standardCreditedUnits] = await Promise.all([
-      creditPoolPayouts({ monthId, pool: 'vip', currency, payouts: payoutPlan.vip.payouts, rpm: payoutPlan.vip.rpm }),
-      creditPoolPayouts({ monthId, pool: 'standard', currency, payouts: payoutPlan.standard.payouts, rpm: payoutPlan.standard.rpm }),
+      creditPoolPayouts({ monthId, pool: 'vip', currency, payouts: payoutPlan.vip.payouts }),
+      creditPoolPayouts({ monthId, pool: 'standard', currency, payouts: payoutPlan.standard.payouts }),
     ]);
 
     const rolloverApplied = await db.runTransaction(async (tx) => {

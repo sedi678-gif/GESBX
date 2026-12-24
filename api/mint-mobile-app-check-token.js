@@ -14,8 +14,8 @@ const {
   verifyPlayIntegrity,
 } = require('../services/apiSecurity');
 
-// Temporary testing switch; App Check token creation still requires Firebase Auth.
-const PLAY_INTEGRITY_ENABLED = false;
+// Optional blanket verification in addition to per-action attestation.
+const PLAY_INTEGRITY_ENABLED = process.env.PLAY_INTEGRITY_ALL_ACTIONS === '1';
 
 function digest(value) {
   return crypto.createHash('sha256').update(value).digest('hex');

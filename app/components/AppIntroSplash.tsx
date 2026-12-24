@@ -1,5 +1,6 @@
 'use client';
 
+import NextImage from 'next/image';
 import { useEffect, useState } from 'react';
 
 export default function AppIntroSplash() {
@@ -17,7 +18,7 @@ export default function AppIntroSplash() {
       <div className="gesbx-intro-mark">
         <span className="gesbx-intro-pulse gesbx-intro-pulse-one" />
         <span className="gesbx-intro-pulse gesbx-intro-pulse-two" />
-        <img src="/gesbx-icon.png" alt="GESBX" />
+        <NextImage unoptimized width={160} height={160} loading="eager" src="/gesbx-icon.png" alt="GESBX" />
       </div>
       <div className="gesbx-intro-wordmark">GESBX</div>
     </div>

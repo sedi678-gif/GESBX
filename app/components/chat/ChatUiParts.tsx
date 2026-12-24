@@ -1,5 +1,8 @@
 "use client";
 
+import { useRouter } from 'next/navigation';
+import { MembershipAction } from '@/app/components/alliance/MembershipActions';
+import NextImage from 'next/image';
 import React from 'react';
 import { MessageData } from '@/app/components/alliance/types';
 import styles from './chatUi.module.css';
@@ -34,6 +37,7 @@ export function AllianceHubMessage({
   conversationStyle?: boolean;
   currentUserId?: string;
 }) {
+  const router = useRouter();
   const [menuOpen, setMenuOpen] = useState(false);
   const [actionBusy, setActionBusy] = useState(false);
   const liveWatchMatch = msg.text.match(/\[\[LIVE_ARENA_WATCH\|([^|]+)\|([^\]]+)\]\]/);
@@ -68,7 +72,7 @@ export function AllianceHubMessage({
 
   const openProfile = () => {
     if (!msg.userId) return;
-    window.location.href = `/profile?user=${encodeURIComponent(msg.userId)}`;
+    router.push(`/profile?user=${encodeURIComponent(msg.userId)}`);
   };
 
   const handleReport = async () => {
@@ -101,7 +105,7 @@ export function AllianceHubMessage({
   return (
     <div className={`${styles.hubRow} ${conversationStyle ? styles.hubConversationRow : ''}`}>
       <button type="button" className={`${styles.hubAvatar} ${canOpenUserMenu ? styles.hubAvatarAction : ''}`} aria-label={`${msg.user} profil menyusunu aç`} onClick={() => canOpenUserMenu && setMenuOpen((open) => !open)} disabled={!canOpenUserMenu}>
-        {avatarUrl ? <img className={styles.hubAvatarImage} src={avatarUrl} alt="" /> : msg.user.charAt(0).toUpperCase()}
+        {avatarUrl ? <NextImage unoptimized width={40} height={40} className={styles.hubAvatarImage} src={avatarUrl} alt="" /> : msg.user.charAt(0).toUpperCase()}
       </button>
       <div className={`${styles.hubBody} ${conversationStyle ? styles.hubConversationBody : ''}`}>
         <div className={styles.hubHead}>
@@ -113,6 +117,7 @@ export function AllianceHubMessage({
       {menuOpen && canOpenUserMenu ? (
         <div className={styles.hubUserMenu} role="menu" aria-label={`${msg.user} üçün əməliyyatlar`}>
           <button type="button" role="menuitem" onClick={openProfile}>👤 Profilə bax</button>
+          {msg.userId && <MembershipAction target={msg.userId} />}
           <button type="button" role="menuitem" onClick={handleReport} disabled={actionBusy}>⚑ Şikayət et</button>
           <button type="button" role="menuitem" className={styles.hubUserMenuDanger} onClick={handleBlock} disabled={actionBusy}>⊘ İstifadəçini blokla</button>
         </div>

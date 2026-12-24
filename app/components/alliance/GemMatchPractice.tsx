@@ -1,5 +1,6 @@
 "use client";
 
+import NextImage from 'next/image';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { CSSProperties, PointerEvent } from 'react';
 import { createPortal } from 'react-dom';
@@ -42,7 +43,7 @@ function Profile({p,now,enemy=false}:{p:Fighter;now:number;enemy?:boolean}) {
     last.current=p.score;
   },[p.score]);
   return <div className={s.profile} data-enemy={enemy}>
-    <div className={s.avatar}>{p.avatar&&!broken?<img src={p.avatar} alt="" onError={()=>setBroken(true)}/>:p.name.slice(0,1)}</div>
+    <div className={s.avatar}>{p.avatar&&!broken?<NextImage unoptimized width={64} height={64} loading="eager" src={p.avatar} alt="" onError={()=>setBroken(true)}/>:p.name.slice(0,1)}</div>
     <div className={s.identity}><b>{p.name}</b><span>{p.alliance||'İttifaqsız'}</span></div>
     <div className={s.buffs}>
       {p.shield>0&&<span><Shield size={13}/>{p.shield}</span>}
@@ -57,8 +58,9 @@ function Profile({p,now,enemy=false}:{p:Fighter;now:number;enemy?:boolean}) {
 }
 
 function Board({p,now,onMove,hit}:{p:Fighter;now:number;hit?:Fighter['event'];onMove?:(a:number,b:number)=>void}) {
-  const [selected,select]=useState<number|null>(null);
-  useEffect(()=>{select(null);},[p.rev]);
+  const [selection,setSelection]=useState<{rev:number;index:number|null}>({rev:p.rev,index:null});
+  const selected=selection.rev===p.rev?selection.index:null;
+  const select=(index:number|null)=>setSelection({rev:p.rev,index});
   const drag=useRef<{x:number;y:number;i:number;rev:number}|null>(null);
   const stopped=p.times.wave>now||p.times.quake>now;
   const active=Object.keys(p.times).filter(k=>p.times[k]>now&&k!=='casus');
@@ -96,7 +98,7 @@ function Board({p,now,onMove,hit}:{p:Fighter;now:number;hit?:Fighter['event'];on
             onMove(selected,i);select(null);
           } else select(selected===i?null:i);
         }}>
-        {mist?<i className={s.smoke}/> : <span key={p.changed?.includes(i)?p.rev:0}><img src={art(id)} style={portrait(id)} alt="" draggable={false}/></span>}
+        {mist?<i className={s.smoke}/> : <span key={p.changed?.includes(i)?p.rev:0}><NextImage unoptimized width={64} height={64} loading="eager" src={art(id)} style={portrait(id)} alt="" draggable={false}/></span>}
       </button>;
     })}
     {p.times.duman>now&&<div className={s.vapor} aria-hidden="true"><i/><i/><i/></div>}
@@ -105,8 +107,8 @@ function Board({p,now,onMove,hit}:{p:Fighter;now:number;hit?:Fighter['event'];on
     </div>}
     {p.times.wave>now&&<div className={s.tide} aria-hidden="true"><i/><i/>{Array.from({length:20},(_,i)=><span key={i} style={{left:(i*31%98)+'%',animationDelay:-(i%11)*.13+'s'}}/>)}</div>}
     {cast&&<div className={s.cast} key={'cast'+cast.at} data-card={cast.id} aria-hidden="true" style={tint(cast.id)}>
-      <img src={art(cast.id)} alt=""/>
-      {cast.id==='joker'&&<img src={art(({fire:'qutb',ice:'qutb',wave:'felaket',quake:'felaket',blocked:'qaya'} as Record<string,string>)[cast.effect]||cast.effect)} alt=""/>}
+      <NextImage unoptimized width={128} height={128} loading="eager" src={art(cast.id)} alt=""/>
+      {cast.id==='joker'&&<NextImage unoptimized width={128} height={128} loading="eager" src={art(({fire:'qutb',ice:'qutb',wave:'felaket',quake:'felaket',blocked:'qaya'} as Record<string,string>)[cast.effect]||cast.effect)} alt=""/>}
     </div>}
     {impact&&<div key={hit?.at} className={s.impact} data-kind={impact} aria-hidden="true">
       <b/>
@@ -128,7 +130,7 @@ function Hand({p,show,activate}:{p:Fighter;show:boolean;activate?:(id:string)=>v
       const total=p.bars[id]||0, stock=count(p,id);
       return <button key={id} style={tint(id)} data-ready={show&&stock>0}
         aria-label={stones[id][0]+(show?' · '+stock+' istifadə':'')} disabled={!activate||!stock} onClick={()=>activate?.(id)}>
-        <span><img src={art(id)} alt="" style={portrait(id)} draggable={false}/></span>
+        <span><NextImage unoptimized width={64} height={64} loading="eager" src={art(id)} alt="" style={portrait(id)} draggable={false}/></span>
         {activate&&<b>{stones[id][0]}</b>}
         {show&&<><div className={s.track} key={stock}><i style={{width:(stock&&total%need===0?100:total%need/need*100)+'%'}}/></div>
           <em key={'count'+stock}>{stock>0?'×'+stock:total+'/'+need}</em></>}
@@ -219,8 +221,8 @@ function Duel({close}:{close:()=>void}) {
       if(alive.current&&queue.current.length) window.setTimeout(()=>pump.current(),200);
     }
   },[userId,updatePractice]);
-  pump.current=()=>{if(alive.current&&!busy.current&&queue.current.length) void request(queue.current.shift()!);};
   useEffect(()=>{
+    pump.current=()=>{if(alive.current&&!busy.current&&queue.current.length) void request(queue.current.shift()!);};
     alive.current=true;
     const tick=window.setInterval(()=>{
       const m=state.current;
@@ -266,7 +268,7 @@ function Duel({close}:{close:()=>void}) {
       {!match&&<div className={s.lobby}>
         <button className={s.close} onClick={exit} aria-label="Bağla"><X/></button>
         <div className={s.orbit} data-spin={waiting}>
-          {['qutb','ogru','joker','felaket','2x'].map((id,i)=><div key={id} style={{...tint(id),'--i':i} as CSSProperties}><img src={art(id)} alt=""/></div>)}
+          {['qutb','ogru','joker','felaket','2x'].map((id,i)=><div key={id} style={{...tint(id),'--i':i} as CSSProperties}><NextImage unoptimized width={64} height={64} loading="eager" src={art(id)} alt=""/></div>)}
         </div>
         <h1>{waiting?'Rəqib axtarılır…':'Match-3'}</h1>
         <p>{myProfile?.displayName||'Sən'} · {activeAlliance?.name||myProfile?.allianceName||'İttifaqsız'}</p>
@@ -293,7 +295,7 @@ function Duel({close}:{close:()=>void}) {
               setDraft(deck);
               void request({op:'pick',deck});
             }}>
-            <img src={art(c.id)} alt=""/><div><b>{on?'✓ ':''}{c.title}</b><small>{match3RuleStats(rule)}</small>{rule.description}</div>
+            <NextImage unoptimized width={96} height={96} loading="eager" src={art(c.id)} alt=""/><div><b>{on?'✓ ':''}{c.title}</b><small>{match3RuleStats(rule)}</small>{rule.description}</div>
           </button>;
         })}</section>
       </div>}
@@ -321,7 +323,7 @@ function Duel({close}:{close:()=>void}) {
         <button className={match.practice?s.practiceButton:s.primary} onClick={close}>İttifaqa qayıt</button>
       </div>}
       {(choice||confirm)&&<div className={s.scrim}><section>
-        {!confirm&&choice&&<img className={s.choiceArt} src={art(choice)} alt=""/>}
+        {!confirm&&choice&&<NextImage unoptimized width={128} height={128} loading="eager" className={s.choiceArt} src={art(choice)} alt=""/>}
         <h3>{confirm?'Döyüşdən çıxırsan?':'Təsiri seç'}</h3>
         {confirm?<><p>{match?.practice?'Sınağı bitirə bilərsən. Real XP balansın dəyişməyəcək.':'10 saniyəyə qayıtmasan, 500 XP-yə qədər itirə bilərsən.'}</p><button onClick={close}>Çıx</button></>:
           variants[choice].map(v=><button key={v} data-power={v} onClick={()=>activate(choice,v)}>{effects[v]}</button>)}

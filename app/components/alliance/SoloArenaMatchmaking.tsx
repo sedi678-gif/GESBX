@@ -1,5 +1,6 @@
 "use client";
 
+import NextImage from 'next/image';
 import { useCallback, useEffect, useState } from 'react';
 import { useAllianceBrain } from './AllianceBrainContext';
 import GameTable from '@/app/game/table/GameTable';
@@ -61,9 +62,14 @@ export default function SoloArenaMatchmaking() {
 
   useEffect(() => {
     if (!userId || !searchEnabled || localPracticeOpen || queue.state !== 'waiting') return undefined;
-    void refreshOfflineOpponents();
+    let active = true;
+    void listOfflineSoloArenaOpponents(userId).then(rows => {
+      if (active) setOfflineOpponents(rows);
+    }).catch(reason => {
+      if (active) setError(reason instanceof Error ? reason.message : 'Offline rəqiblər yüklənmədi.');
+    });
     const timer = window.setInterval(() => void refreshOfflineOpponents(), 90_000);
-    return () => window.clearInterval(timer);
+    return () => { active = false; window.clearInterval(timer); };
   }, [localPracticeOpen, searchEnabled, queue.state, refreshOfflineOpponents, userId]);
 
   useEffect(() => {
@@ -80,9 +86,14 @@ export default function SoloArenaMatchmaking() {
     return () => window.clearInterval(timer);
   }, [localPracticeOpen, offlineBusyId, queue.state, searchEnabled, userId]);
 
+  const matchKey = searchEnabled && !localPracticeOpen ? queue.matchId : null;
+  const [lastMatchKey, setLastMatchKey] = useState(matchKey);
+  if (lastMatchKey !== matchKey) {
+    setLastMatchKey(matchKey);
+    setMatch(null);
+  }
   useEffect(() => {
     if (!searchEnabled || localPracticeOpen || !queue.matchId) {
-      setMatch(null);
       return undefined;
     }
     return listenArenaMatch(queue.matchId, (next) => {
@@ -305,7 +316,7 @@ export default function SoloArenaMatchmaking() {
               <div style={{ display: 'grid', gap: 8 }}>
                 {offlineOpponents.map((opponent) => (
                   <div key={opponent.playerId} style={{ display: 'flex', alignItems: 'center', gap: 9, padding: 8, borderRadius: 9, background: 'rgba(30,41,59,.7)' }}>
-                    {opponent.avatar ? <img src={opponent.avatar} alt="" width={34} height={34} style={{ borderRadius: '50%', objectFit: 'cover' }} /> : <span aria-hidden="true">👤</span>}
+                    {opponent.avatar ? <NextImage unoptimized src={opponent.avatar} alt="" width={34} height={34} style={{ borderRadius: '50%', objectFit: 'cover' }} /> : <span aria-hidden="true">👤</span>}
                     <span style={{ flex: 1, minWidth: 0 }}>
                       <strong style={{ display: 'block', fontSize: 13 }}>{opponent.displayName}</strong>
                       <small style={{ opacity: .7 }}>Reytinq: {opponent.score} · {opponent.hasDefenseLoadout ? 'Müdafiə ardıcıllığı var' : 'Standart müdafiə dəsti'}</small>

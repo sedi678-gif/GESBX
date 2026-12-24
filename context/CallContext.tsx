@@ -1,5 +1,6 @@
 "use client";
 
+import NextImage from 'next/image';
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useUser } from '@/context/UserContext';
@@ -125,6 +126,11 @@ export function CallProvider({ children }: { children: React.ReactNode }) {
   const [inviteError, setInviteError] = useState('');
   const [followingIds, setFollowingIds] = useState<string[]>([]);
 
+  const [sessionOwner, setSessionOwner] = useState(myId);
+  if (sessionOwner !== myId) {
+    setSessionOwner(myId); setInviteFollowers([]); setInviteFollowing([]); setFollowingIds([]);
+    setShowInvite(false); setZegoReady(false); setInviteError('');
+  }
   const activeCallRef = useRef<ActiveCallState | null>(null);
   const followingIdsRef = useRef<string[]>([]);
   const myIdRef = useRef(myId);
@@ -152,8 +158,6 @@ export function CallProvider({ children }: { children: React.ReactNode }) {
     if (!showInvite) return;
     let alive = true;
     if (!myId || myId === 'guest' || myId === 'anonim_user_id') {
-      setInviteFollowers([]);
-      setInviteFollowing([]);
       return;
     }
     void Promise.all([getFollowerProfiles(myId, 60), getFollowingProfiles(myId, 60)])
@@ -207,7 +211,6 @@ export function CallProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     if (!myId || myId === 'guest' || myId === 'anonim_user_id') {
-      setZegoReady(false);
       destroyZegoCallKit();
       return;
     }
@@ -419,7 +422,7 @@ export function CallProvider({ children }: { children: React.ReactNode }) {
                   <h3 style={{ color: '#e2e8f0', fontSize: 14, fontWeight: 700, margin: '8px 0' }}>Səni izləyənlər</h3>
                   {inviteFollowers.length ? inviteFollowers.map((u) => (
                     <div key={'follower-' + u.id} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '9px 2px', borderBottom: '1px solid rgba(148,163,184,.16)' }}>
-                      <img src={u.avatar || DEFAULT_AVATAR} alt="" style={{ width: 38, height: 38, borderRadius: '50%', objectFit: 'cover' }} />
+                      <NextImage unoptimized width={38} height={38} src={u.avatar || DEFAULT_AVATAR} alt="" style={{ width: 38, height: 38, borderRadius: '50%', objectFit: 'cover' }} />
                       <div style={{ minWidth: 0, flex: 1, color: '#fff', textAlign: 'left' }}>
                         <strong style={{ display: 'block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{[u.name, u.surname].filter(Boolean).join(' ') || u.handle || 'İstifadəçi'}</strong>
                         <small style={{ color: '#94a3b8' }}>{u.handle ? '@' + u.handle : 'Səni izləyir'}</small>
@@ -430,7 +433,7 @@ export function CallProvider({ children }: { children: React.ReactNode }) {
                   <h3 style={{ color: '#e2e8f0', fontSize: 14, fontWeight: 700, margin: '16px 0 8px' }}>Sənin izlədiklərin</h3>
                   {inviteFollowing.length ? inviteFollowing.map((u) => (
                     <div key={'following-' + u.id} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '9px 2px', borderBottom: '1px solid rgba(148,163,184,.16)' }}>
-                      <img src={u.avatar || DEFAULT_AVATAR} alt="" style={{ width: 38, height: 38, borderRadius: '50%', objectFit: 'cover' }} />
+                      <NextImage unoptimized width={38} height={38} src={u.avatar || DEFAULT_AVATAR} alt="" style={{ width: 38, height: 38, borderRadius: '50%', objectFit: 'cover' }} />
                       <div style={{ minWidth: 0, flex: 1, color: '#fff', textAlign: 'left' }}>
                         <strong style={{ display: 'block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{[u.name, u.surname].filter(Boolean).join(' ') || u.handle || 'İstifadəçi'}</strong>
                         <small style={{ color: '#94a3b8' }}>{u.handle ? '@' + u.handle : 'Sənin izlədiyin'}</small>

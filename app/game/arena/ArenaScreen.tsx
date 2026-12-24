@@ -1,5 +1,6 @@
 "use client";
 
+import NextImage from 'next/image';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { listenServerClock } from '@/app/lib/battlePlay/battleServerClock';
 import { callSecureApi } from '@/app/lib/secureFunctions';
@@ -44,26 +45,24 @@ interface ArenaScreenProps {
   viewerName?: string | null;
 }
 
-export default function ArenaScreen({ onClose, view, matchId, playerId: suppliedPlayerId, allianceId, voiceOwnerPlayerId: requestedVoiceOwnerId, viewerName }: ArenaScreenProps) {
+export default function ArenaScreen(props: ArenaScreenProps) {
+  return <ArenaSession key={props.matchId || (props.view ? 'preview' : 'local')} {...props} />;
+}
+
+function ArenaSession({ onClose, view, matchId, playerId: suppliedPlayerId, allianceId, voiceOwnerPlayerId: requestedVoiceOwnerId, viewerName }: ArenaScreenProps) {
   const localMode = !matchId && !view;
   const playerId = localMode ? LOCAL_ARENA_HUMAN_ID : suppliedPlayerId;
   const [localSelected, setLocalSelected] = useState<string[]>([]);
-  const [localDraftStart, setLocalDraftStart] = useState(0);
+  const [localDraftStart] = useState(() => localMode ? Date.now() : 0);
   const [match, setMatch] = useState<ArenaMatchState | null>(null);
   const [presence, setPresence] = useState<Record<string, ArenaPresenceState>>({});
-  const [serverNow, setServerNow] = useState(0);
+  const [serverNow, setServerNow] = useState(localDraftStart);
   const [pendingModeCard, setPendingModeCard] = useState<string | null>(null);
   const timeoutLock = useRef(false);
   const reactionLock = useRef(false);
   const offlineLoadoutLocks = useRef(new Set<string>());
   const xpSettleRequestLocks = useRef(new Set<string>());
   const latestScoreTick = match?.scoreHistory?.[match.scoreHistory.length - 1] || null;
-
-  useEffect(() => {
-    if (!localMode) return;
-    setLocalDraftStart(Date.now());
-    setServerNow(Date.now());
-  }, [localMode]);
 
   function startLocalMatch() {
     if (localSelected.length !== 5) return;
@@ -96,7 +95,7 @@ export default function ArenaScreen({ onClose, view, matchId, playerId: supplied
       });
     }, 850);
     return () => window.clearTimeout(timer);
-  }, [localMode, match?.currentTurn, match?.turnSeq, match?.status]);
+  }, [localMode, match]);
 
   const proxyTargetId = useMemo(() => {
     if (!match || !playerId || serverNow <= 0) return null;
@@ -123,15 +122,15 @@ export default function ArenaScreen({ onClose, view, matchId, playerId: supplied
     return listenServerClock((now) => setServerNow(now));
   }, [matchId, view]);
 
+  const canSettle = !view && !!playerId && !!match?.players[playerId] &&
+    match.matchType === 'solo_random' && match.gameMode === '1v1';
+  const requestKey = latestScoreTick && matchId ? [
+    matchId, latestScoreTick.id || '', Number(latestScoreTick.at) || 0,
+    latestScoreTick.side, Number(latestScoreTick.score) || 0,
+  ].join(':') : '';
+
   useEffect(() => {
-    if (
-      view || !match || !matchId || !playerId || !match.players[playerId] || !latestScoreTick
-      || match.matchType !== 'solo_random' || match.gameMode !== '1v1'
-    ) return;
-    const tickAt = Number(latestScoreTick.at) || 0;
-    const tickSide = latestScoreTick.side;
-    const tickScore = Number(latestScoreTick.score) || 0;
-    const requestKey = [matchId, latestScoreTick.id || '', tickAt, tickSide, tickScore].join(':');
+    if (!canSettle || !requestKey || !matchId) return;
     if (xpSettleRequestLocks.current.has(requestKey)) return;
     xpSettleRequestLocks.current.add(requestKey);
     let retryTimer: number | undefined;
@@ -156,10 +155,7 @@ export default function ArenaScreen({ onClose, view, matchId, playerId: supplied
       cancelled = true;
       if (retryTimer !== undefined) window.clearTimeout(retryTimer);
     };
-  }, [
-    latestScoreTick?.id, latestScoreTick?.at, latestScoreTick?.side, latestScoreTick?.score,
-    match?.status, match?.matchType, match?.gameMode, matchId, playerId, view,
-  ]);
+  }, [canSettle, requestKey, matchId]);
 
 
   useEffect(() => {
@@ -218,7 +214,7 @@ export default function ArenaScreen({ onClose, view, matchId, playerId: supplied
           timeoutLock.current = false;
         }, 750);
       });
-  }, [match, matchId, serverNow, view]);
+  }, [match, matchId, serverNow, view, playerId]);
 
   useEffect(() => {
     if (view || !match || !matchId || !playerId || !match.players[playerId] || serverNow <= 0) return;
@@ -235,7 +231,7 @@ export default function ArenaScreen({ onClose, view, matchId, playerId: supplied
           reactionLock.current = false;
         }, 750);
       });
-  }, [match, matchId, serverNow, view]);
+  }, [match, matchId, serverNow, view, playerId]);
 
   const liveView = useMemo(() => {
     if (!match || !playerId) return null;
@@ -425,7 +421,7 @@ export default function ArenaScreen({ onClose, view, matchId, playerId: supplied
             {ARENA_1V1_CARD_CATALOG.map(card => {
               const on = localSelected.includes(card.id);
               return <button key={card.id} type="button" aria-pressed={on} className={styles.loadoutCard + (on ? ' ' + styles.loadoutCardOn : '')} onClick={() => setLocalSelected(prev => prev.includes(card.id) ? prev.filter(id => id !== card.id) : prev.length < 5 ? [...prev,card.id] : prev)}>
-                <div className={styles.loadoutArt}>{card.image ? <img src={card.image} alt="" draggable={false}/> : <span>{card.emoji}</span>}</div>
+                <div className={styles.loadoutArt}>{card.image ? <NextImage unoptimized width={96} height={120} src={card.image} alt="" draggable={false}/> : <span>{card.emoji}</span>}</div>
                 <span className={styles.loadoutName}>{card.title}</span><span className={styles.loadoutCost}>⚡ {card.cost}</span>
               </button>;
             })}
@@ -451,7 +447,7 @@ export default function ArenaScreen({ onClose, view, matchId, playerId: supplied
       return (
         <section className={styles.fighter} data-rival={side === rival} data-active={active}>
           <div className={styles.crest}>
-            {person?.avatarUrl ? <img src={person.avatarUrl} alt="" /> : name.slice(0, 1).toLocaleUpperCase('az')}
+            {person?.avatarUrl ? <NextImage unoptimized width={56} height={56} loading="eager" src={person.avatarUrl} alt="" /> : name.slice(0, 1).toLocaleUpperCase('az')}
           </div>
           <div className={styles.identity}>
             <small>{id === playerId ? 'SƏN' : isSpectator ? 'DÖYÜŞÇÜ' : localMode ? 'AI RƏQİB' : 'RƏQİB'}</small>
@@ -497,7 +493,7 @@ export default function ArenaScreen({ onClose, view, matchId, playerId: supplied
                       <div key={match.lastActionId || match.turnSeq} className={styles.strike} data-above={last.side === rival}>
                         {hideLast ? <div aria-label="Dumanla gizlədilib" style={{display:'grid',placeItems:'center',width:94,height:126,borderRadius:12,border:'2px solid #a78bfa',background:'radial-gradient(ellipse at 30% 35%, #64748b99, transparent 65%), radial-gradient(ellipse at 75% 65%, #7c3aed88, #111827 75%)',boxShadow:'0 0 18px #8b5cf6, inset 0 0 16px #60a5fa66',color:'#fff'}}><strong style={{fontSize:54,lineHeight:1,textShadow:'0 0 14px #93c5fd'}}>?</strong><small style={{textAlign:'center',fontWeight:800}}>Dumanla gizlədilib</small></div> : (
                           <>
-                            {lastMeta?.image && <img src={lastMeta.image} alt={lastMeta.title} />}
+                            {lastMeta?.image && <NextImage unoptimized width={96} height={120} loading="eager" src={lastMeta.image} alt={lastMeta.title} />}
                             <b>{lastMeta?.title}{last.damage > 0 && !last.cancelled ? ' · ' + last.damage + ' XP' : ''}</b>
                           </>
                         )}
@@ -520,7 +516,7 @@ export default function ArenaScreen({ onClose, view, matchId, playerId: supplied
                         {ui.spyReveal.filter(id => id !== 'duman').slice(0,2).map(id => {
                           if (!isArenaCardId(id)) return null;
                           const card = arenaCardMeta(id);
-                          return <div key={id} style={{display:'grid',justifyItems:'center',fontSize:11}}>{card.image && <img src={card.image} alt={card.title} style={{width:48,height:62,objectFit:'cover',borderRadius:6}}/>}<span>{card.title}</span></div>;
+                          return <div key={id} style={{display:'grid',justifyItems:'center',fontSize:11}}>{card.image && <NextImage unoptimized width={48} height={62} loading="eager" src={card.image} alt={card.title} style={{width:48,height:62,objectFit:'cover',borderRadius:6}}/>}<span>{card.title}</span></div>;
                         })}
                       </div>
                     </section>
@@ -578,7 +574,7 @@ export default function ArenaScreen({ onClose, view, matchId, playerId: supplied
                     {hideLast ? 'Gizli' : lastMeta?.emoji ?? '🃏'}
                   </div>
                 ) : (
-                  <img src={lastMeta.image} alt="" />
+                  <NextImage unoptimized width={96} height={120} loading="eager" src={lastMeta.image} alt="" />
                 )}
               </div>
             ) : (

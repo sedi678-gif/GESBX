@@ -45,7 +45,7 @@ if (process.env.VERCEL === '1') {
 const REGION = 'us-central1';
 const OPERATION_ID = /^[A-Za-z0-9_-]{16,80}$/;
 // Temporary testing switch; callable Firebase App Check remains enforced.
-const PLAY_INTEGRITY_ENABLED = false;
+const PLAY_INTEGRITY_ENABLED = process.env.PLAY_INTEGRITY_ALL_ACTIONS === '1';
 
 function stableValue(value) {
   if (Array.isArray(value)) return value.map(stableValue);

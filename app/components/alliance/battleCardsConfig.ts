@@ -147,11 +147,6 @@ export function formatCardTotal(cards: Array<{ count: number }>): string {
   return formatCardCount(cards.reduce((sum, card) => sum + card.count, 0));
 }
 
-export function resolveBattleCardsForUser(
-  _userId?: string,
-  _raw?: Partial<BattleCardsMap> | Record<string, number> | null
-): BattleCardsMap {
-  return unlimitedBattleCards();
-}
+export const resolveBattleCardsForUser: (userId?: string, raw?: Partial<BattleCardsMap> | Record<string, number> | null) => BattleCardsMap = unlimitedBattleCards;
 
 

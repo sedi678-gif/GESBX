@@ -1,5 +1,6 @@
 "use client";
 
+import { MembershipAction } from '@/app/components/alliance/MembershipActions';
 import { useMemo } from 'react';
 import AllianceMapSheet from './AllianceMapSheet';
 import AllianceIconAvatar from './AllianceIconAvatar';
@@ -45,6 +46,7 @@ export default function AllianceInfoHost({
               <p>⚡ XP: {(Number(alliance.score) || 0).toLocaleString('az-AZ')}</p>
             </div>
           </div>
+          <MembershipAction key={alliance.id} allianceId={alliance.id} />
           <h4>İttifaq üzvləri</h4>
           {members.length ? (
             <ul>

@@ -5,7 +5,7 @@ import {
   assertSucceeds,
   initializeTestEnvironment,
 } from '@firebase/rules-unit-testing';
-import { doc, getDoc, serverTimestamp, setDoc, updateDoc, writeBatch } from 'firebase/firestore';
+import { collection, query, where, getDocs, doc, getDoc, serverTimestamp, setDoc, updateDoc, writeBatch } from 'firebase/firestore';
 import { ref, uploadBytes } from 'firebase/storage';
 
 let env;
@@ -492,4 +492,33 @@ test('arena invitations are readable only by inviter and target and cannot be cl
   await assertFails(getDoc(doc(unrelated, 'solo_arena_incoming/target-uid')));
   await assertFails(updateDoc(doc(target, 'solo_arena_incoming/target-uid'), { status: 'accepted' }));
   await assertFails(setDoc(doc(target, 'solo_arena_invites/fake-invite'), { status: 'accepted' }));
+});
+
+test('alliance applications are private and only server can grant membership', async () => {
+  const path = 'alliance_membership_requests/club_333';
+  await env.withSecurityRulesDisabled(async ctx => {
+    const db = ctx.firestore();
+    await setDoc(doc(db,'users/333'),{firebaseUid:'applicant'});
+    await setDoc(doc(db,'alliances/club'),{leaderId:'111',members:['111','222']});
+    await setDoc(doc(db,'alliance_members/club/members/manager'),{playerId:'111'});
+    await setDoc(doc(db,path),{allianceId:'club',playerId:'333',createdBy:'333',status:'pending'});
+  });
+  for(const uid of ['applicant','manager']){
+    const db = env.authenticatedContext(uid).firestore();
+    for (const field of uid === 'manager' ? ['allianceId'] : ['playerId', 'createdBy']) {
+      await assertSucceeds(getDocs(query(collection(db, 'alliance_membership_requests'),
+        where(field, '==', uid === 'manager' ? 'club' : '333'), where('status', '==', 'pending'))));
+    }
+    await assertSucceeds(getDoc(doc(db,path)));
+    await assertFails(updateDoc(doc(db,path),{status:'accepted'}));
+    await assertFails(updateDoc(doc(db,'alliances/club'),{members:['111','222','333']}));
+  }
+  await assertFails(getDoc(doc(env.authenticatedContext('outsider').firestore(),path)));
+});
+
+test('device locks and new profiles can only be created by the backend', async () => {
+  const db = env.authenticatedContext('phone-user').firestore();
+  await assertFails(setDoc(doc(db,'users/77889'), {id:'77889', firebaseUid:'phone-user', role:'user'}));
+  await assertFails(setDoc(doc(db,'account_device_locks/android_test'), {uid:'phone-user'}));
+  await assertFails(getDoc(doc(db,'account_device_locks/android_test')));
 });

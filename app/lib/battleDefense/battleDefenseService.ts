@@ -56,7 +56,7 @@ export async function setPlayerDefenseLoadout(
   playerId: string,
   cardIds: unknown
 ): Promise<BattleLoadoutCardId[]> {
-  const user = await requireFirebaseAuth();
+  await requireFirebaseAuth();
   const id = sanitizePlayerId(playerId);
   return runTransaction(db, async (tx) => {
     const ref = playerRef(id);

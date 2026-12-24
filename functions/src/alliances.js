@@ -13,6 +13,7 @@ const allianceSchema = z.object({
   userId: playerIdSchema,
   allianceId: z.string().regex(/^[A-Za-z0-9_-]{1,128}$/),
 }).strict();
+const updateNameSchema = allianceSchema.extend({ name: z.string().trim().min(2).max(32) }).strict();
 const assistantLeaderSchema = allianceSchema.extend({
   assistantLeaderId: playerIdSchema,
   promote: z.boolean(),
@@ -60,28 +61,8 @@ async function createAlliance({ uid, payload }) {
   }
 }
 
-async function joinAlliance({ uid, payload }) {
-  return db.runTransaction(async (tx) => {
-    const owned = await getOwnedPlayer(uid, payload.userId, tx);
-    const allianceRef = db.doc(`alliances/${payload.allianceId}`);
-    const allianceSnap = await tx.get(allianceRef);
-    if (!allianceSnap.exists) throw new HttpsError('not-found', 'İttifaq tapılmadı.');
-    if (owned.player.allianceId) throw new HttpsError('failed-precondition', 'Əvvəl mövcud ittifaqdan çıxın.');
-    const alliance = allianceSnap.data();
-    const members = Array.isArray(alliance.members) ? alliance.members : [];
-    if (members.includes(owned.playerId)) throw new HttpsError('already-exists', 'Siz artıq bu ittifaqdasınız.');
-    if (members.length >= 50) throw new HttpsError('resource-exhausted', 'İttifaq doludur.');
-    const updatedMembers = [...members, owned.playerId];
-    const score = (Number(alliance.score) || 50) + 15;
-    tx.update(allianceRef, { members: updatedMembers, score });
-    tx.create(db.doc(`alliance_members/${payload.allianceId}/members/${uid}`), {
-      playerId: owned.playerId, createdAt: Date.now(),
-    });
-    tx.update(owned.playerRef, {
-      allianceId: payload.allianceId, allianceName: alliance.name || '', isLeader: false, score, updatedAt: Date.now(),
-    });
-    return { id: payload.allianceId, members: updatedMembers, score };
-  });
+async function joinAlliance() {
+  throw new HttpsError('failed-precondition', 'İttifaqlara yalnız təsdiqlənmiş müraciət və ya dəvətlə qoşulmaq mümkündür. Tətbiqi yeniləyin.');
 }
 
 async function leaveAlliance({ uid, payload }) {

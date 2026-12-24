@@ -46,7 +46,9 @@ async function settle(tx,db,match,result,now) {
 function view(m,i,now,accepted=true) {
   const me=m.players[i],other=m.players[1-i];
   const clean=p=>{
-    const {uid,allianceId,...visible}=p;
+    const visible = {...p};
+    delete visible.uid;
+    delete visible.allianceId;
     return visible;
   };
   const opponent=clean(other);

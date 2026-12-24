@@ -4,7 +4,9 @@
 
 import React, { createContext, useContext, useEffect, useState, useCallback, useRef } from 'react';
 
-import { onAuthStateChanged, User } from 'firebase/auth';
+import { verifyAndroidSession } from '@/app/lib/secureFunctions';
+import { Capacitor } from '@capacitor/core';
+import { onAuthStateChanged, signOut, User } from 'firebase/auth';
 
 import { collection, doc, getDocs, limit, onSnapshot, query, runTransaction, where } from 'firebase/firestore';
 
@@ -141,6 +143,8 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
   const [playerProfile, setPlayerProfile] = useState<PlayerProfile | null>(null);
 
   const [profileReady, setProfileReady] = useState(false);
+  const [deviceError, setDeviceError] = useState('');
+  const [retryDevice, setRetryDevice] = useState(0);
 
   const [authInitialized, setAuthInitialized] = useState(false);
 
@@ -245,39 +249,16 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
 
 
 
+  const accountKey = JSON.stringify([authInitialized, user?.uid, userId]);
+  const [previousAccount, setPreviousAccount] = useState(accountKey);
+  if (previousAccount !== accountKey) {
+    const guest = authInitialized && (!user || !userId || userId === 'anonim_user_id');
+    setPreviousAccount(accountKey);
+    setDeviceError('');
+    setManat(0); setPlayerProfile(null); setManatReady(guest); setProfileReady(guest);
+  }
   useEffect(() => {
-
-    // A local profile ID is not proof that Firebase Auth has finished
-    // restoring the account. Wait first, or this read can be denied.
-    if (!authInitialized) {
-      setManatReady(false);
-      return;
-    }
-
-    if (!user) {
-      setPlayerProfile(null);
-      setManat(0);
-      setManatReady(true);
-      setProfileReady(true);
-      return;
-    }
-
-    if (!userId || userId === 'anonim_user_id') {
-
-      setManat(0);
-
-      setManatReady(true);
-
-      setProfileReady(true);
-
-      return;
-
-    }
-
-
-
-    setManatReady(false);
-
+    if (!authInitialized || !user || !userId || userId === 'anonim_user_id') return;
     const displayName = resolveDisplayName(user);
 
     let cancelled = false;
@@ -285,6 +266,15 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
 
     const startPlayerProfile = async () => {
       try {
+        if (!user.isAnonymous && Capacitor.getPlatform() === 'android') {
+          try {
+            await verifyAndroidSession(user.uid, userId);
+          } catch (error) {
+            if (!cancelled) setDeviceError(error instanceof Error && !error.message.includes('not implemented') ? error.message : 'Tətbiqi son versiyaya yeniləyin.');
+            return;
+          }
+          if (cancelled) return;
+        }
         // Sənəd yaradılmadan onSnapshot qoşulmasın.
         await ensurePlayerProfile(userId, displayName, user?.uid ?? null);
         if (cancelled) return;
@@ -330,7 +320,7 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
       unsub?.();
     };
 
-  }, [authInitialized, userId, user?.displayName, user?.email, user?.uid]);
+  }, [authInitialized, userId, user, retryDevice]);
 
 
 
@@ -354,7 +344,7 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
 
     });
 
-  }, [userId, user?.uid, user?.displayName, user?.email]);
+  }, [userId, user]);
 
 
 
@@ -472,13 +462,15 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
 
 
 
-  if (!profileReady && userId !== 'anonim_user_id') {
-
-    return <UserContext.Provider value={value}>{children}</UserContext.Provider>;
-
+  if (user && !user.isAnonymous && userId !== 'anonim_user_id' && !profileReady && Capacitor.getPlatform() === 'android') {
+    return <main style={{padding: '18vh 24px', textAlign: 'center', color: 'white', background: '#080c20', minHeight: '100dvh'}}>
+      <p role="status">{deviceError || 'Cihaz yoxlanılır…'}</p>
+      {deviceError && <>
+        <button onClick={() => {setDeviceError(''); setRetryDevice(value => value + 1);}}>Yenidən yoxla</button>
+        <button onClick={() => void signOut(auth)}>Çıxış</button>
+      </>}
+    </main>;
   }
-
-
 
   return <UserContext.Provider value={value}>{children}</UserContext.Provider>;
 

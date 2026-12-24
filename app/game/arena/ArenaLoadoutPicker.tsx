@@ -1,5 +1,6 @@
 "use client";
 
+import NextImage from 'next/image';
 import { useEffect, useMemo, useState } from 'react';
 import { ARENA_1V1_CARD_CATALOG, ARENA_CARD_CATALOG, ARENA_LOADOUT_SIZE } from './match/catalog';
 import { lockArenaLoadout } from './match/matchService';
@@ -84,7 +85,7 @@ export default function ArenaLoadoutPicker({
             >
               <div className={styles.loadoutArt}>
                 {card.image ? (
-                  <img src={card.image} alt="" draggable={false} />
+                  <NextImage unoptimized width={96} height={120} src={card.image} alt="" draggable={false} />
                 ) : (
                   <span>{card.emoji}</span>
                 )}

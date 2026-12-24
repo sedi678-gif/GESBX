@@ -1,5 +1,6 @@
 "use client";
 
+import NextImage from 'next/image';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   IconCallHangup,
@@ -130,6 +131,8 @@ export default function CallOverlay({
   const remoteVideoRef = useRef<HTMLVideoElement>(null);
   const remoteAudioRef = useRef<HTMLAudioElement>(null);
   const [elapsed, setElapsed] = useState(0);
+  const [previousMode, setPreviousMode] = useState(mode);
+  if (previousMode !== mode) { setPreviousMode(mode); setElapsed(0); }
   const [remoteVideoLive, setRemoteVideoLive] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
 
@@ -163,10 +166,7 @@ export default function CallOverlay({
   }, [bind]);
 
   useEffect(() => {
-    if (mode !== 'active') {
-      setElapsed(0);
-      return;
-    }
+    if (mode !== 'active') return;
     const startedAt = Date.now();
     const tick = setInterval(() => setElapsed(Math.floor((Date.now() - startedAt) / 1000)), 1000);
     return () => clearInterval(tick);
@@ -177,7 +177,7 @@ export default function CallOverlay({
       <div className={`${styles.overlay} ${styles.minimized}`} role="dialog" aria-label={peerName}>
         <button type="button" className={styles.chromeHit} onClick={onToggleMinimize} aria-label={statusText} />
         <div className={styles.miniRow}>
-          <img src={avatar} alt="" className={styles.miniAvatar} />
+          <NextImage unoptimized width={48} height={48} loading="eager" src={avatar} alt="" className={styles.miniAvatar} />
           <div className={styles.miniMeta}>
             <p className={styles.miniName}>{peerName}</p>
             <p className={styles.miniStatus}>{mode === 'active' ? formatTimer(elapsed) : statusText}</p>
@@ -225,7 +225,7 @@ export default function CallOverlay({
       </header>
 
       <main className={styles.main}>
-        {!showVideo && !(cameraOn && localStream) ? <img src={avatar} alt="" className={styles.avatar} /> : null}
+        {!showVideo && !(cameraOn && localStream) ? <NextImage unoptimized width={144} height={144} loading="eager" src={avatar} alt="" className={styles.avatar} /> : null}
         <h2 className={styles.peerName}>{peerName}</h2>
         <p className={styles.status}>{statusText}</p>
         {errorMessage ? <p className={styles.hint}>{errorMessage}</p> : null}

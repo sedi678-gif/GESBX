@@ -82,13 +82,19 @@ function buildSeries(posts: SocialPost[], now: number): { series: StudioDayPoint
 
 export function useChannelStudio(contextUserId?: string | null): ChannelStudioData {
   const userId = getAppUserId(contextUserId);
-  const local = useMemo(() => readLocalChannel(), [userId]);
+  const local = useMemo(() => userId ? readLocalChannel() : { name: 'Kanal', handle: '', avatar: '' }, [userId]);
   const [followers, setFollowers] = useState(0);
   const [following, setFollowing] = useState(0);
   const [likesReceived, setLikesReceived] = useState(() => readCachedLikesReceived(userId));
   const [posts, setPosts] = useState<SocialPost[]>([]);
-  const [comments, setComments] = useState<PostComment[]>([]);
-  const [ready, setReady] = useState(false);
+  const [thread, setThread] = useState<{id:string;rows:PostComment[]} | null>(null);
+  const [ready, setReady] = useState(!userId);
+  const [owner, setOwner] = useState(userId);
+  if (owner !== userId) {
+    setOwner(userId);
+    setFollowers(0); setFollowing(0); setLikesReceived(userId ? readCachedLikesReceived(userId) : 0);
+    setPosts([]); setReady(!userId);
+  }
 
   useEffect(() => {
     if (!userId) return undefined;
@@ -99,20 +105,12 @@ export function useChannelStudio(contextUserId?: string | null): ChannelStudioDa
   }, [userId]);
 
   useEffect(() => {
-    if (!userId) {
-      setLikesReceived(0);
-      return undefined;
-    }
+    if (!userId) return;
     return listenUserLikesReceived(userId, setLikesReceived);
   }, [userId]);
 
   useEffect(() => {
-    setReady(false);
-    if (!userId) {
-      setPosts([]);
-      setReady(true);
-      return undefined;
-    }
+    if (!userId) return;
     return listenUserPosts(userId, (next) => {
       setPosts(next);
       setReady(true);
@@ -121,12 +119,11 @@ export function useChannelStudio(contextUserId?: string | null): ChannelStudioDa
 
   const latest = posts[0] ?? null;
 
+  const comments = thread && thread.id === latest?.id ? thread.rows : [];
   useEffect(() => {
-    if (!latest?.id) {
-      setComments([]);
-      return undefined;
-    }
-    return listenPostComments(latest.id, setComments);
+    const id = latest?.id;
+    if (!id) return;
+    return listenPostComments(id, rows => setThread({id,rows}));
   }, [latest?.id]);
 
   const now = useClock();

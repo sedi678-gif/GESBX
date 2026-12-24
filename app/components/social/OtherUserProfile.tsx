@@ -1,7 +1,9 @@
 "use client";
 
+import NextImage from 'next/image';
+import { MembershipAction } from '@/app/components/alliance/MembershipActions';
 import { useVideoViewReward } from "@/app/lib/useVideoViewReward";
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { privateMessagesRequest } from '@/app/lib/messageService';
 import { useAppConfirm } from '@/context/AppConfirmContext';
 import { doc, getDoc } from 'firebase/firestore';
@@ -51,7 +53,11 @@ interface OtherUserProfileProps {
   openComments?: boolean;
 }
 
-export default function OtherUserProfile({ targetUserId, myId, linkedPostId, openComments }: OtherUserProfileProps) {
+export default function OtherUserProfile(props: OtherUserProfileProps) {
+  return <ViewedProfile key={JSON.stringify([props.myId, props.targetUserId, props.linkedPostId, props.openComments])} {...props} />;
+}
+
+function ViewedProfile({ targetUserId, myId, linkedPostId, openComments }: OtherUserProfileProps) {
   const confirmAction = useAppConfirm();
   const { activeCall, startCall, inviteUser } = useCall();
   const [profilePrivate, setProfilePrivate] = useState(false);
@@ -73,28 +79,28 @@ export default function OtherUserProfile({ targetUserId, myId, linkedPostId, ope
   const [posts, setPosts] = useState<SocialPost[]>([]);
   const [followers, setFollowers] = useState(0);
   const [following, setFollowing] = useState(0);
-  const [likesReceived, setLikesReceived] = useState(0);
-  const [viewsReceived, setViewsReceived] = useState(0);
+  const [storedLikes, setLikesReceived] = useState(() => readCachedLikesReceived(targetUserId));
+  const likesReceived = Math.max(storedLikes, posts.reduce((sum, post) => sum + (Number(post.likes) || 0), 0));
+  const [viewsReceived, setViewsReceived] = useState(() => readCachedViewsReceived(targetUserId));
   const [isFollowing, setIsFollowing] = useState(false);
   const [followBusy, setFollowBusy] = useState(false);
   const [showReport, setShowReport] = useState(false);
   const [reportReason, setReportReason] = useState('');
   const [loading, setLoading] = useState(true);
   const [followListMode, setFollowListMode] = useState<'followers' | 'following' | null>(null);
-  const [selectedPost, setSelectedPost] = useState<SocialPost | null>(null);
-  const [selectedPostCommentCount, setSelectedPostCommentCount] = useState(0);
-  const [showPostComments, setShowPostComments] = useState(false);
+  const [selectedId, setSelectedId] = useState<string | null>(linkedPostId || null);
+  const selectedPost = posts.find(post => post.id === selectedId) ?? null;
+  const setSelectedPost = (post: SocialPost | null) => setSelectedId(post?.id ?? null);
+  const [commentCount, setCommentCount] = useState<{id:string; count:number} | null>(null);
+  const selectedPostCommentCount = commentCount && commentCount.id === selectedPost?.id ? commentCount.count : Math.max(0, Number(selectedPost?.commentsCount) || 0);
+  const [showPostComments, setShowPostComments] = useState(Boolean(openComments && linkedPostId));
   const [postMenuOpen, setPostMenuOpen] = useState(false);
   const [deletingPost, setDeletingPost] = useState(false);
   const [viewerProfile, setViewerProfile] = useState<{ name: string; surname?: string; avatar?: string } | null>(null);
-  const openedLink = useRef(false);
+
 
   useEffect(() => {
     void (async () => {
-      setLoading(true);
-      setProfile(null);
-      setProfilePrivate(false);
-      setPublicPlayer(null);
       try {
         if (myId && myId !== targetUserId && /^\d+$/.test(myId)) {
           const privacy = await privateMessagesRequest<{ profilePublic: boolean; showActivity: boolean }>('profile-privacy', myId, 'GET', { targetId: targetUserId });
@@ -145,13 +151,13 @@ export default function OtherUserProfile({ targetUserId, myId, linkedPostId, ope
   }, [targetUserId, myId]);
 
   useEffect(() => {
-    if (loading || !profile || profile.frozen || profile.banned || profilePrivate || !showActivity) { setPosts([]); return; }
+    if (loading || !profile || profile.frozen || profile.banned || profilePrivate || !showActivity) return;
     return listenUserPosts(targetUserId, setPosts);
   }, [targetUserId, loading, profile, profilePrivate, showActivity]);
 
   useEffect(() => {
     let active = true;
-    if (!myId || myId === 'anonim_user_id' || myId === 'guest') { setViewerProfile(null); return; }
+    if (!myId || myId === 'anonim_user_id' || myId === 'guest') return;
     void getUserProfile(myId).then((user) => {
       if (active && user) setViewerProfile({ name: user.name || 'İstifadəçi', surname: user.surname || '', avatar: user.avatar || '' });
     }).catch((error) => console.warn('[OtherUserProfile] viewer profile unavailable:', error));
@@ -159,10 +165,6 @@ export default function OtherUserProfile({ targetUserId, myId, linkedPostId, ope
   }, [myId]);
 
   useEffect(() => {
-    const cached = readCachedLikesReceived(targetUserId);
-    if (cached > 0) {
-      setLikesReceived((prev) => Math.max(prev, cached));
-    }
     return listenUserLikesReceived(targetUserId, (likes) => {
       writeCachedLikesReceived(targetUserId, likes);
       setLikesReceived(likes);
@@ -170,22 +172,11 @@ export default function OtherUserProfile({ targetUserId, myId, linkedPostId, ope
   }, [targetUserId]);
 
   useEffect(() => {
-    const cached = readCachedViewsReceived(targetUserId);
-    if (cached > 0) setViewsReceived(cached);
     return listenUserViewsReceived(targetUserId, (views) => {
       writeCachedViewsReceived(targetUserId, views);
       setViewsReceived(views);
     });
   }, [targetUserId]);
-
-  useEffect(() => {
-    if (loading || profilePrivate || !profile || !showActivity || !linkedPostId || openedLink.current) return;
-    const post = posts.find(item => item.id === linkedPostId);
-    if (!post) return;
-    openedLink.current = true;
-    setSelectedPost(post);
-    setShowPostComments(Boolean(openComments));
-  }, [loading, profilePrivate, profile, showActivity, linkedPostId, posts, openComments]);
 
   const visiblePostId = selectedPost?.id;
   const visiblePostType = selectedPost?.mediaType;
@@ -197,16 +188,8 @@ export default function OtherUserProfile({ targetUserId, myId, linkedPostId, ope
   }, [visiblePostId, visiblePostType, myId, targetUserId, profilePrivate, showActivity]);
 
   useEffect(() => {
-    if (selectedPost && !posts.some(post => post.id === selectedPost.id)) {
-      setSelectedPost(null);
-      setShowPostComments(false);
-    }
-  }, [posts, selectedPost]);
-
-  useEffect(() => {
     const live = posts.reduce((sum, post) => sum + (Number(post.likes) || 0), 0);
     if (live <= 0) return;
-    setLikesReceived((prev) => Math.max(prev, live));
     if (live > readCachedLikesReceived(targetUserId)) {
       writeCachedLikesReceived(targetUserId, live);
     }
@@ -225,13 +208,9 @@ export default function OtherUserProfile({ targetUserId, myId, linkedPostId, ope
   }, [myId, targetUserId]);
 
   useEffect(() => {
-    if (!selectedPost) {
-      setSelectedPostCommentCount(0);
-      return;
-    }
-    setSelectedPostCommentCount(Math.max(0, Number(selectedPost.commentsCount) || 0));
-    return listenPostCommentCount(selectedPost.id, setSelectedPostCommentCount);
-  }, [selectedPost?.id]);
+    if (!visiblePostId) return;
+    return listenPostCommentCount(visiblePostId, count => setCommentCount({id:visiblePostId, count}));
+  }, [visiblePostId]);
 
   const handleFollow = async () => {
     if (!myId || myId === 'anonim_user_id' || myId === 'guest' || followBusy) {
@@ -369,6 +348,7 @@ export default function OtherUserProfile({ targetUserId, myId, linkedPostId, ope
         </div>
 
         <div className={styles.profileActionRow} style={{ position: 'relative', zIndex: 1, margin: '14px 16px 18px' }}>
+          <MembershipAction target={targetUserId} />
           <Link href={`/messages?user=${targetUserId}`} className={styles.profileActionBtn}>
             💬 Mesaj yaz
           </Link>
@@ -419,7 +399,7 @@ export default function OtherUserProfile({ targetUserId, myId, linkedPostId, ope
                 {post.mediaType === 'video' ? (
                   <VideoPostPreview src={post.mediaUrl} thumbnailUrl={post.thumbnailUrl} priority={index < 3} />
                 ) : (
-                  <img src={post.mediaUrl} alt={post.title} />
+                  <NextImage unoptimized width={640} height={640} src={post.mediaUrl} alt={post.title} />
                 )}
               </button>
             ))}
@@ -441,7 +421,7 @@ export default function OtherUserProfile({ targetUserId, myId, linkedPostId, ope
             <div style={{ width: '100%', maxHeight: '58dvh', marginTop: 10, background: '#000', borderRadius: 12, overflow: 'hidden', display: 'grid', placeItems: 'center' }}>
               {selectedPost.mediaType === 'video'
                 ? <video key={selectedPost.id} onTimeUpdate={event => trackVideo(event.currentTarget)} src={selectedPost.mediaUrl} poster={selectedPost.thumbnailUrl} controls autoPlay playsInline style={{ width: '100%', maxHeight: '58dvh', objectFit: 'contain' }} />
-                : <img src={selectedPost.mediaUrl} alt={selectedPost.title} style={{ width: '100%', maxHeight: '58dvh', objectFit: 'contain' }} />}
+                : <NextImage unoptimized width={640} height={640} src={selectedPost.mediaUrl} alt={selectedPost.title} style={{ height: 'auto', width: '100%', maxHeight: '58dvh', objectFit: 'contain' }} />}
             </div>
             <button type="button" className={styles.primaryBtn} onClick={() => setShowPostComments(true)} style={{ marginTop: 12 }}>
               💬 Şərhlər ({selectedPostCommentCount}) · Şərh yaz / Cavab ver

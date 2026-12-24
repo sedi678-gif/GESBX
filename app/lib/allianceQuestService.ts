@@ -29,11 +29,7 @@ export async function getQuestProgress(allianceId: string): Promise<AllianceQues
   };
 }
 
-export async function incrementQuestProgress(
-  allianceId: string,
-  _type: QuestType,
-  _amount = 1
-): Promise<void> {
+export const incrementQuestProgress: (allianceId: string, type: QuestType, amount?: number) => Promise<void> = async (allianceId) => {
   const firebaseUid = auth.currentUser?.uid;
   const userId = firebaseUid ? getLocalProfileUserId(firebaseUid) : null;
   if (!userId) return;

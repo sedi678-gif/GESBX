@@ -26,7 +26,7 @@ const Icons = {
       <path d="M9.1 14.2c.7 1.2 2.3 1.9 4.9 1.9s4.2-.7 4.9-1.9" className={active ? styles.iconActive : styles.searchCircle} />
     </svg>
   ),
-  Explore: ({ active }: IconProps) => (
+  Explore: () => (
     <svg className={styles.navIcon} viewBox="0 0 28 28" fill="none" aria-hidden="true">
       <circle cx="12.2" cy="12.2" r="7.3" fill="none" className={`${styles.searchCircle} ${styles.exploreOutline}`} />
       <path d="m17.6 17.6 6 6" className={`${styles.searchCircle} ${styles.exploreOutline}`} />
@@ -59,18 +59,18 @@ export default function AppBottomNav({ activeTab }: AppBottomNavProps) {
   const t = useAppStrings();
   const { userId } = useUser();
   const myId = getAppUserId(userId);
-  const [unreadMessages, setUnreadMessages] = useState(0);
+  const [unreadSnapshot, setUnreadSnapshot] = useState<{ userId: string; count: number } | null>(null);
+  const unreadMessages = activeTab !== 'messages' && unreadSnapshot?.userId === myId ? unreadSnapshot.count : 0;
 
   useEffect(() => {
     // The messages screen owns its list subscription; elsewhere the bottom nav
     // reads the same server-reconciled unread total for the badge.
     if (!myId || activeTab === 'messages') {
-      setUnreadMessages(0);
       return;
     }
     return listenUserChats(myId, (chats) => {
       const total = chats.filter((chat) => Math.max(0, Number(chat.unreadCount) || 0) > 0).length;
-      setUnreadMessages(total);
+      setUnreadSnapshot({ userId: myId, count: total });
     }, (error) => {
       console.warn('[Message badge] Oxunmamış mesaj sayı yüklənmədi:', error);
     });
@@ -87,7 +87,7 @@ export default function AppBottomNav({ activeTab }: AppBottomNavProps) {
         <span className={styles.navLabel}>{t.nav.shop}</span>
       </AppLink>
       <AppLink href="/explore" className={`${styles.navItem} ${styles.navItemCenter} ${activeTab === 'explore' ? styles.navItemCenterActive : ''}`} title={t.nav.explore} aria-current={activeTab === 'explore' ? 'page' : undefined}>
-        <span className={styles.centerIconWrap}><Icons.Explore active={activeTab === 'explore'} /></span>
+        <span className={styles.centerIconWrap}><Icons.Explore /></span>
         <span className={styles.navLabel}>{t.nav.explore}</span>
       </AppLink>
       <AppLink href="/messages" className={`${styles.navItem} ${activeTab === 'messages' ? styles.navItemActive : ''}`} title={t.nav.messages} aria-current={activeTab === 'messages' ? 'page' : undefined}>

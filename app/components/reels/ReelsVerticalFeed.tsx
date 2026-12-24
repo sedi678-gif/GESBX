@@ -1,5 +1,6 @@
 "use client";
 
+import NextImage from 'next/image';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useAppConfirm } from '@/context/AppConfirmContext';
 import PostCommentsSheet from '@/app/components/social/PostCommentsSheet';
@@ -22,7 +23,9 @@ type ReelsVerticalFeedProps = {
   userId: string;
 };
 
-export default function ReelsVerticalFeed({ userId }: ReelsVerticalFeedProps) {
+export default function ReelsVerticalFeed(props: ReelsVerticalFeedProps) { return <FeedSession key={props.userId} {...props} />; }
+
+function FeedSession({ userId }: ReelsVerticalFeedProps) {
   const confirmAction = useAppConfirm();
   const { user } = useUser();
   const scrollerRef = useRef<HTMLDivElement | null>(null);
@@ -30,8 +33,9 @@ export default function ReelsVerticalFeed({ userId }: ReelsVerticalFeedProps) {
   const [items, setItems] = useState<ForYouFeedItem[]>([]);
   const [cursor, setCursor] = useState<string | null>(null);
   const [activeIndex, setActiveIndex] = useState(0);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
+  const canTrack = Boolean(userId && userId !== 'anonim_user_id' && userId !== 'guest');
+  const [loading, setLoading] = useState(canTrack);
+  const [error, setError] = useState(canTrack ? '' : 'Reels üçün profil qeydiyyatı lazımdır.');
   const [likedIds, setLikedIds] = useState<Set<string>>(new Set());
   const [suggestions, setSuggestions] = useState<AppUserProfile[]>([]);
   const [followedSuggestionIds, setFollowedSuggestionIds] = useState<Set<string>>(new Set());
@@ -42,7 +46,7 @@ export default function ReelsVerticalFeed({ userId }: ReelsVerticalFeedProps) {
   const rewardSessions = useRef<Map<string, Promise<string | null>>>(new Map());
   const rewardHeartbeats = useRef<Map<string, Promise<number>>>(new Map());
 
-  const canTrack = Boolean(userId && userId !== 'anonim_user_id' && userId !== 'guest');
+
   useEffect(() => {
     if (!items.length) return;
     const next = Math.min(...items.map(item => item.createdAt + 86400000));
@@ -57,16 +61,10 @@ export default function ReelsVerticalFeed({ userId }: ReelsVerticalFeedProps) {
   const activeAuthorId = items[activeIndex]?.authorId;
 
   const loadPage = useCallback(
-    async (nextCursor: string | null, replace: boolean) => {
-      if (!canTrack) {
-        setLoading(false);
-        setError('Reels üçün profil qeydiyyatı lazımdır.');
-        return;
-      }
-      if (loadingMore.current) return;
+    (nextCursor: string | null, replace: boolean) => {
+      if (!canTrack || loadingMore.current) return;
       loadingMore.current = true;
-      try {
-        const page = await getReelsForYou(userId, { cursor: nextCursor, limit: 8 });
+      return getReelsForYou(userId, { cursor: nextCursor, limit: 8 }).then(page => {
         setItems(prev => {
           if (replace) return page.items;
           const shown = new Set(prev.map(item => item.videoId));
@@ -74,12 +72,12 @@ export default function ReelsVerticalFeed({ userId }: ReelsVerticalFeedProps) {
         });
         setCursor(page.nextCursor);
         setError('');
-      } catch (err) {
+      }).catch(err => {
         setError(err instanceof Error ? err.message : 'Reels yüklənmədi.');
-      } finally {
+      }).finally(() => {
         loadingMore.current = false;
         setLoading(false);
-      }
+      });
     },
     [canTrack, userId]
   );
@@ -91,16 +89,13 @@ export default function ReelsVerticalFeed({ userId }: ReelsVerticalFeedProps) {
   }, [canTrack, userId]);
 
   useEffect(() => {
-    setItems([]);
-    setCursor(null);
-    setActiveIndex(0);
     void loadPage(null, true);
   }, [loadPage]);
 
   useEffect(() => {
     if (!canTrack) return;
     return listenUserLikedPostIds(userId, (serverIds) => {
-      setLikedIds((previous) => new Set([...serverIds, ...pendingLikesRef.current]));
+      setLikedIds(new Set([...serverIds, ...pendingLikesRef.current]));
     });
   }, [canTrack, userId]);
 
@@ -370,7 +365,7 @@ export default function ReelsVerticalFeed({ userId }: ReelsVerticalFeedProps) {
                       return (
                         <div key={profile.id} className="flex items-center gap-3 rounded-2xl border border-white/10 bg-white/10 p-3">
                           <a href={`/profile?user=${encodeURIComponent(profile.id)}`} className="flex min-w-0 flex-1 items-center gap-3 text-white no-underline">
-                            <img src={profile.avatar || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=100'} alt="" className="h-12 w-12 rounded-full object-cover" />
+                            <NextImage unoptimized width={48} height={48} src={profile.avatar || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=100'} alt="" className="h-12 w-12 rounded-full object-cover" />
                             <span className="min-w-0"><strong className="block truncate text-sm">{profile.name} {profile.surname || ''}</strong><small className="block truncate text-white/60">{profile.handle ? '@' + profile.handle : 'GESBX istifadəçisi'}</small></span>
                           </a>
                           <button type="button" onClick={() => void handleFollowSuggestion(profile)} disabled={followed} className="rounded-full bg-white px-4 py-2 text-xs font-extrabold text-black disabled:bg-white/20 disabled:text-white">{followed ? 'İzlənilir' : 'İzlə'}</button>

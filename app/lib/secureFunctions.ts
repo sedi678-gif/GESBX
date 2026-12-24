@@ -2,8 +2,33 @@ import { httpsCallable } from 'firebase/functions';
 import { getToken } from 'firebase/app-check';
 import { getId, getInstallations } from 'firebase/installations';
 import { Capacitor } from '@capacitor/core';
-import { apiBaseUrl, app, appCheck, auth, functions, requestPlayIntegrityToken, PLAY_INTEGRITY_ENABLED } from '@/firebase';
+import { apiBaseUrl, app, appCheck, auth, functions, PlayIntegrity, requestPlayIntegrityToken, PLAY_INTEGRITY_ENABLED } from '@/firebase';
 import { requireFirebaseAuth } from './firebaseAuth';
+
+const androidProof = PlayIntegrity as {
+  deviceKey(): Promise<{key: string}>;
+  checkAccount(options: {uid: string; bind: boolean}): Promise<{allowed: boolean; bound: boolean; debug: boolean}>;
+};
+const deviceActions = new Set(['completeProfileRegistration', 'bindAndroidDevice', 'applyReferral', 'getMyReferralCode']);
+
+export async function deviceHasAccount() {
+  if (Capacitor.getPlatform() !== 'android') return false;
+  return (await androidProof.checkAccount({uid: '', bind: false})).bound;
+}
+
+export async function verifyAndroidSession(uid: string, userId: string) {
+  if (Capacitor.getPlatform() !== 'android') return;
+  const state = await androidProof.checkAccount({uid, bind: false});
+  if (!state.allowed) throw new Error('Bu telefonda yalnız əvvəlki hesabla giriş mümkündür.');
+  // Debug builds can open existing profiles for testing. They cannot register
+  // or earn referral rewards without a licensed Play verdict on the server.
+  if (!state.debug) {
+    await callSecureApi('/api/complete-profile-registration?operation=bindAndroidDevice', 'bindAndroidDevice', {userId});
+  }
+  if (auth.currentUser?.uid !== uid) throw new Error('Giriş sessiyası dəyişdi.');
+  const paired = await androidProof.checkAccount({uid, bind: true});
+  if (!paired.allowed) throw new Error('Bu telefon artıq başqa hesaba bağlıdır.');
+}
 
 type SecureEnvelope<T> = {
   operationId: string;
@@ -118,6 +143,12 @@ async function callSecureApiInternal<TPayload extends Record<string, unknown>, T
   }
   const uid = auth.currentUser?.uid || user.uid;
   const installationId = await getFirebaseInstallationId();
+  const needsDevice = deviceActions.has(action);
+  if (needsDevice) {
+    if (Capacitor.getPlatform() !== 'android') throw new Error('Bu əməliyyat üçün Google Play-dən quraşdırılmış Android tətbiqi lazımdır.');
+    const proof = await androidProof.deviceKey().catch(() => { throw new Error('Cihaz tanınmadı. Tətbiqi yeniləyin.'); });
+    payload = { ...payload, deviceKey: proof.key };
+  }
   const headers: Record<string, string> = {
     Authorization: `Bearer ${await user.getIdToken()}`,
     'Content-Type': 'application/json',
@@ -125,7 +156,7 @@ async function callSecureApiInternal<TPayload extends Record<string, unknown>, T
     'X-Firebase-Installation-Id': installationId,
     'Idempotency-Key': operationId,
   };
-  if (Capacitor.isNativePlatform() && PLAY_INTEGRITY_ENABLED) {
+  if (needsDevice || (Capacitor.isNativePlatform() && PLAY_INTEGRITY_ENABLED)) {
     const requestHash = await hashRequest({ uid, action, operationId, payload, installationId });
     const integrityToken = await requestPlayIntegrityToken(requestHash);
     if (!integrityToken) throw new Error('Play Integrity bu cihazda aktiv deyil.');
@@ -159,6 +190,8 @@ async function callSecureApiInternal<TPayload extends Record<string, unknown>, T
   const result = await response.json().catch(() => ({}));
   if (!response.ok) {
     const code = result && typeof result.error === 'string' ? result.error : 'REQUEST_FAILED';
+    if (code === 'DEVICE_ALREADY_BOUND') throw new Error('Bu telefon artıq başqa hesaba bağlıdır.');
+    if (code === 'DEVICE_PROOF_REQUIRED' || code.startsWith('PLAY_INTEGRITY_')) throw new Error('Google Play cihazı və ya tətbiqi təsdiqləmədi. Rəsmi versiyanı yoxlayın.');
     if (code === 'APP_CHECK_PROJECT_MISMATCH') {
       throw new Error(
         'Firebase App Check layihəsi serverlə uyğun gəlmir. gesbx-c4312-dəki Web App üçün App Check-i aktiv edin, Vercel-də FIREBASE_SERVICE_ACCOUNT_JSON-u həmin layihəyə uyğunlaşdırın və yenidən deploy edin.',

@@ -97,7 +97,7 @@ export default function AllianceSearchModal({
                       className={styles.searchJoinBtn}
                       onClick={() => onJoinAlliance(item)}
                     >
-                      Qoşul
+                      Müraciət et
                     </button>
                   )}
                 </div>

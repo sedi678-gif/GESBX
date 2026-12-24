@@ -8,7 +8,8 @@ import { AllianceData, MessageData } from './types';
 export function useAllianceData(currentUserId: string) {
     const [alliances, setAlliances] = useState<AllianceData[]>([]);
     const [activeAlliance, setActiveAlliance] = useState<AllianceData | null>(null);
-    const [messages, setMessages] = useState<MessageData[]>([]);
+    const [thread, setThread] = useState<{id:string;rows:MessageData[]} | null>(null);
+    const messages = thread && thread.id === activeAlliance?.id ? thread.rows : [];
 
     useEffect(() => {
         const q = query(collection(db, 'alliances'));
@@ -32,7 +33,6 @@ export function useAllianceData(currentUserId: string) {
 
     useEffect(() => {
         if (!activeAlliance?.id) {
-            setMessages([]);
             return;
         }
 
@@ -43,9 +43,9 @@ export function useAllianceData(currentUserId: string) {
                 msgList.push({ id: docSnap.id, ...docSnap.data() } as MessageData);
             });
             msgList.sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
-            setMessages(msgList.length > 0 ? msgList.slice(-80) : [
+            setThread({id:allianceId, rows:msgList.length > 0 ? msgList.slice(-80) : [
                 { id: '1', user: 'Sistem', text: 'Canlı ittifaq söhbətinə xoş gəldiniz! 🇦🇿', time: 'İndi', createdAt: Date.now() }
-            ]);
+            ]});
         };
 
         const scoped = query(

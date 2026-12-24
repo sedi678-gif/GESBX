@@ -1,5 +1,6 @@
 "use client";
 
+import NextImage from 'next/image';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { BattleRecord, BattleSide } from '@/app/lib/battleEventLog/battleEventTypes';
 import {
@@ -151,7 +152,7 @@ export default function BattleLoadoutPicker({
               style={{ ['--card-accent' as string]: card.accent }}
             >
               {card.image ? (
-                <img src={card.image} alt={card.title} className={styles.loadoutCardImg} />
+                <NextImage unoptimized width={64} height={42} src={card.image} alt={card.title} className={styles.loadoutCardImg} />
               ) : (
                 <span className={styles.loadoutCardEmoji}>{card.emoji}</span>
               )}

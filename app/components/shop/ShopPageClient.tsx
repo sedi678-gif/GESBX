@@ -1,6 +1,7 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
+import { useBrowserReady } from '@/app/lib/useBrowserReady';
 import AppBottomNav from '@/app/components/AppBottomNav';
 import AppLink from '@/app/components/AppLink';
 import CastleShopPanel from '@/app/components/shop/CastleShopPanel';
@@ -11,14 +12,10 @@ import styles from './shopPage.module.css';
 export default function ShopPageClient() {
   const { user, userId, manat, manatReady, playerProfile, applyManatDelta } = useUser();
   const [notice, setNotice] = useState<string | null>(null);
-  const [shopTab, setShopTab] = useState<'cosmetics' | 'fortress'>('cosmetics');
+  const ready = useBrowserReady();
+  const [chosenTab, setShopTab] = useState<'cosmetics' | 'fortress' | null>(null);
+  const shopTab = chosenTab ?? (ready && new URLSearchParams(window.location.search).get('tab') === 'fortress' ? 'fortress' : 'cosmetics');
   const canUseShop = Boolean(userId && userId !== 'anonim_user_id');
-
-  useEffect(() => {
-    if (new URLSearchParams(window.location.search).get('tab') === 'fortress') {
-      setShopTab('fortress');
-    }
-  }, []);
 
   return (
     <div className={styles.page}>

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { createContext, useCallback, useContext, useEffect, useLayoutEffect, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import { useUser } from '@/context/UserContext';
 import { getLocalProfileUserId } from '@/app/lib/userId';
 import {
@@ -40,17 +40,17 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
       ? (userId !== 'anonim_user_id' ? userId : getLocalProfileUserId(user.uid) || '')
       : '';
 
-  const [settings, setSettings] = useState<UserSettings | null>(null);
-  const [ready, setReady] = useState(false);
-  const [saveError, setSaveError] = useState('');
+  return <SettingsSession key={resolvedId} resolvedId={resolvedId}>{children}</SettingsSession>;
+}
 
-  useLayoutEffect(() => {
-    const lang = bootstrapLanguage();
-    persistAppLanguage(lang);
-    const cached = getCachedSettings(resolvedId || 'guest');
+function SettingsSession({children, resolvedId}: {children: React.ReactNode; resolvedId: string}) {
+  const [cached] = useState(() => getCachedSettings(resolvedId || 'guest'));
+  const [settings, setSettings] = useState<UserSettings | null>(() => {
     const base = cached || DEFAULT_SETTINGS(resolvedId || 'guest');
-    setSettings(resolvedId && cached ? base : withLanguage(base, lang));
-  }, [resolvedId]);
+    return resolvedId && cached ? base : withLanguage(base, bootstrapLanguage());
+  });
+  const [ready, setReady] = useState(!resolvedId || !!cached);
+  const [saveError, setSaveError] = useState('');
 
   useEffect(() => {
     return subscribeAppLanguage((lang) => {
@@ -68,20 +68,7 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
     const lang = bootstrapLanguage();
     persistAppLanguage(lang);
 
-    if (!resolvedId) {
-      const guest = getCachedSettings('guest') || DEFAULT_SETTINGS('guest');
-      setSettings(withLanguage(guest, lang));
-      setReady(true);
-      return;
-    }
-
-    setReady(false);
-    const cached = getCachedSettings(resolvedId);
-    if (cached) {
-      setSettings(cached);
-      setReady(true);
-    }
-
+    if (!resolvedId) return;
     const unsub = listenUserSettings(resolvedId, (remote) => {
       setSettings(remote);
       setReady(true);

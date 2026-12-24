@@ -1,5 +1,6 @@
 "use client";
 
+import NextImage from 'next/image';
 import { useEffect, useMemo, useState } from 'react';
 import { ARENA_1V1_CARD_IDS, arenaCardMeta, ARENA_CARD_MAX_USES } from '@/app/game/arena/match/catalog';
 import { ARENA_DEFENSE_DEFAULT, ARENA_DEFENSE_ENERGY_BUDGET, ARENA_DEFENSE_MAX_SEQUENCE, arenaDefenseEnergyCost, listenArenaDefenseLoadout, setArenaDefenseLoadout } from '@/app/lib/arenaDefense';
@@ -125,7 +126,7 @@ export default function ArenaDefensePicker({ playerId }: { playerId: string }) {
                     }}
                   >
                     {card.image ? (
-                      <img src={card.image} alt={card.title} loading="lazy" style={{ width: '100%', height: 88, objectFit: 'contain', borderRadius: 7, background: 'rgba(2,6,23,.55)' }} />
+                      <NextImage unoptimized width={96} height={88} src={card.image} alt={card.title} loading="lazy" style={{ width: '100%', height: 88, objectFit: 'contain', borderRadius: 7, background: 'rgba(2,6,23,.55)' }} />
                     ) : (
                       <span style={{ fontSize: 21 }}>{card.emoji}</span>
                     )}

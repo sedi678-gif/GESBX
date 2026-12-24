@@ -5,8 +5,6 @@ const { Server } = require('socket.io');
 const { getAdminAuth, getAdminFirestore } = require('./services/firebaseAdmin');
 const pushNotifications = require('./services/pushNotifications');
 
-const FIREBASE_PROJECT_ID = process.env.FIREBASE_PROJECT_ID || process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID;
-const FIREBASE_API_KEY = process.env.FIREBASE_API_KEY || process.env.NEXT_PUBLIC_FIREBASE_API_KEY;
 
 async function verifyFirebaseToken(token) {
   if (typeof token !== 'string' || !token) {

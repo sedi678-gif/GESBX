@@ -1,3 +1,4 @@
+import { membership } from './membership';
 import { db } from '../../../firebase';
 import {
   doc,
@@ -169,17 +170,8 @@ export const createAlliance = async (
   }
 };
 
-export const joinAlliance = async (
-  alliance: AllianceData,
-  currentUserId: string,
-  currentUserName: string
-) => {
-  void currentUserName;
-  const result = await callSecureFunction<
-    { userId: string; allianceId: string },
-    { id: string; members: string[]; score: number }
-  >('joinAlliance', { userId: currentUserId, allianceId: alliance.id });
-  return { ...alliance, members: result.members, score: result.score };
+export const joinAlliance = async (alliance: AllianceData, userId: string) => {
+  return membership('request', { userId, allianceId: alliance.id });
 };
 
 export const leaveOrDeleteAlliance = async (

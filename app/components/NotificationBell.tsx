@@ -9,11 +9,15 @@ import { fetchNotificationInbox } from '@/app/lib/pushNotifications';
 export default function NotificationBell() {
   const { userId } = useUser();
   const profileId = getAppUserId(userId);
+  if (!profileId || !/^\d{1,20}$/.test(profileId)) return null;
+  return <AccountNotificationBell key={profileId} profileId={profileId} />;
+}
+
+function AccountNotificationBell({ profileId }: { profileId: string }) {
   const [unread, setUnread] = useState(0);
 
   useEffect(() => {
     if (!profileId || !/^\d{1,20}$/.test(profileId)) {
-      setUnread(0);
       return;
     }
     let active = true;

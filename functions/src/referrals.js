@@ -250,7 +250,7 @@ async function reviewReferral({ uid, payload, operationId, rateLimit }) {
   });
 }
 
-async function checkReferralActivation({ uid, payload, operationId, rateLimit, ip }) {
+async function checkReferralActivation({ uid, payload, operationId, rateLimit }) {
   const now = Date.now();
   const referralRef = db.doc(`referrals/${payload.referralId}`);
   const operationRef = db.doc(`operation_ledger/${operationDocId(uid, operationId)}`);
@@ -353,7 +353,7 @@ async function checkReferralActivation({ uid, payload, operationId, rateLimit, i
   });
 }
 
-async function getMyReferrals({ uid, payload, operationId, rateLimit, ip }) {
+async function getMyReferrals({ uid, payload, operationId, rateLimit }) {
   const now = Date.now();
   const operationRef = db.doc(`operation_ledger/${operationDocId(uid, operationId)}`);
 
@@ -393,7 +393,7 @@ async function getMyReferrals({ uid, payload, operationId, rateLimit, ip }) {
         lifetimeXpEarned: item.referredXp, xpLifetimeVersion: 1, lifetimeXpBackfilledAt: FieldValue.serverTimestamp(),
       }, { merge: true });
     });
-    const enriched = enrichedWithBackfill.map(({ needsBackfill, ...item }) => item);
+    const enriched = enrichedWithBackfill.map(row => { const item = { ...row }; delete item.needsBackfill; return item; });
 
     enriched.sort((a, b) => (b.createdAtMillis || 0) - (a.createdAtMillis || 0));
 
@@ -425,6 +425,7 @@ async function settleThresholdReferral(referralId) {
     const referralSnap = await tx.get(referralRef);
     if (!referralSnap.exists) return { settled: false, reason: 'referral_missing' };
     const referral = referralSnap.data() || {};
+    if (referral.riskFlags?.includes('shared_installation')) return { settled: false, reason: 'shared_installation' };
     if (referral.status !== 'pending') return { settled: false, reason: 'not_pending' };
 
     const inviteeRef = db.doc(`players/${referral.referredPlayerId}`);

@@ -1,5 +1,6 @@
 "use client";
 
+import NextImage from 'next/image';
 import { useState } from 'react';
 import type { ArenaHandCardView } from './types';
 import styles from '../table/gameTable.module.css';
@@ -31,7 +32,7 @@ export default function CardPlaceholder({ card, onPlay }: CardPlaceholderProps) 
       >
         <div className={styles.cardArt}>
           {card.image ? (
-            <img src={card.image} alt="" draggable={false} />
+            <NextImage unoptimized width={96} height={120} loading="eager" src={card.image} alt="" draggable={false} />
           ) : (
             <div className="flex h-full items-center justify-center text-xl">{card.emoji ?? '🃏'}</div>
           )}

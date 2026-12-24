@@ -249,7 +249,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
     const onChange = () => applyTheme('system');
     media.addEventListener('change', onChange);
     return () => media.removeEventListener('change', onChange);
-  }, [settings?.userId, settings?.appearance.theme]);
+  }, [settings]);
 
 
   useEffect(() => {
