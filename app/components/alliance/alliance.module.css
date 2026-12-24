@@ -7064,15 +7064,15 @@
 .epChatTitleIcon {
   display: grid;
   place-items: center;
-  width: 34px;
-  height: 34px;
-  flex: 0 0 34px;
+  width: 40px;
+  height: 40px;
+  flex: 0 0 40px;
   border: 1px solid rgba(103, 232, 249, .48);
   border-radius: 12px;
   color: #a5f3fc;
   background: linear-gradient(145deg, rgba(34, 211, 238, .2), rgba(99, 102, 241, .28));
   box-shadow: 0 0 16px rgba(34, 211, 238, .14);
-  font-size: 17px;
+  font-size: 20px;
 }
 
 .epChatSubtitle {
