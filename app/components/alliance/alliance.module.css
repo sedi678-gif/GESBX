@@ -9506,3 +9506,17 @@
 .worldCastleHub .allianceHubNameColumn .allianceMapSidebarMeta {
   margin-top: -5px !important;
 }
+
+
+/* Soft gradient label chips for alliance name and city metadata. */
+.worldCastleHub .allianceHubNameColumn .allianceHubFieldLabel {
+  display: inline-block;
+  padding: 2px 6px;
+  margin-right: 3px;
+  border: 1px solid rgba(129, 140, 248, 0.28);
+  border-radius: 6px;
+  background: linear-gradient(110deg, rgba(59, 130, 246, 0.22), rgba(147, 51, 234, 0.22));
+  color: #dbeafe;
+  line-height: 1.25;
+  vertical-align: baseline;
+}
