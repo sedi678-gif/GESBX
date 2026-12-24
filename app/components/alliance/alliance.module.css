@@ -9686,3 +9686,25 @@
   text-overflow: ellipsis !important;
   white-space: nowrap !important;
 }
+
+
+/* Alliance chat header: slightly enlarge the members-only gradient label and theme the close control. */
+.worldCastleHub .mapChatPanel .epChatMembersOnly {
+  padding: 6px 11px !important;
+  border: 1px solid rgba(191, 219, 254, .72) !important;
+  border-radius: 999px !important;
+  color: #ffffff !important;
+  background: linear-gradient(135deg, #3b82f6 0%, #6366f1 52%, #9333ea 100%) !important;
+  font-size: 9px !important;
+  line-height: 1.2 !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.2), 0 3px 10px rgba(30, 41, 105, .22) !important;
+}
+.worldCastleHub .mapChatPanel .epChatClose {
+  background: linear-gradient(135deg, #3b82f6 0%, #6366f1 52%, #9333ea 100%) !important;
+  border: 1px solid rgba(191, 219, 254, .72) !important;
+  color: #ffffff !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.2), 0 3px 10px rgba(30, 41, 105, .22) !important;
+}
+.worldCastleHub .mapChatPanel .epChatClose:active {
+  background: linear-gradient(135deg, #3b82f6 0%, #6366f1 52%, #9333ea 100%) !important;
+}
