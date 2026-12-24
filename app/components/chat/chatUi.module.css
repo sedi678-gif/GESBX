@@ -224,3 +224,42 @@
 .hubConversationText.hubText {
   color: #fff !important;
 }
+
+
+/* Compact user actions opened from alliance/global chat avatars or names. */
+.hubAvatarAction { cursor: pointer; padding: 0; }
+.hubAvatarAction:focus-visible, .hubAuthorAction:focus-visible { outline: 2px solid #a78bfa; outline-offset: 2px; }
+.hubAuthorAction { padding: 0; border: 0; background: transparent; text-align: left; cursor: pointer; }
+.hubUserMenu {
+  position: absolute;
+  z-index: 40;
+  left: 38px;
+  top: 42px;
+  display: flex;
+  flex-direction: column;
+  min-width: 178px;
+  padding: 6px;
+  border: 1px solid rgba(129, 140, 248, .55);
+  border-radius: 13px;
+  background: linear-gradient(145deg, rgba(30, 41, 90, .98), rgba(58, 32, 105, .98));
+  box-shadow: 0 10px 28px rgba(0, 0, 0, .42), 0 0 14px rgba(99, 102, 241, .18);
+}
+.hubUserMenu button {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  min-height: 36px;
+  padding: 7px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #fff;
+  text-align: left;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.hubUserMenu button:active { background: rgba(129, 140, 248, .22); }
+.hubUserMenu .hubUserMenuDanger { color: #fca5a5; }
+.hubUserMenu button:disabled { opacity: .55; cursor: wait; }
