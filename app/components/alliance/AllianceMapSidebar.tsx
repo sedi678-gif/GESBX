@@ -72,7 +72,7 @@ export default function AllianceMapSidebar({ onOpenAllianceLocation }: AllianceM
                     aria-label="İttifaq adını dəyiş"
                     title="İttifaq adını dəyiş"
                   >
-                    <Pencil size={14} />
+                    <Pencil size={11} />
                   </button>
                 </div>
                 <button
