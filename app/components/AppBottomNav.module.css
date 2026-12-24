@@ -1,6 +1,5 @@
-:global(html.keyboard-open) .bottomNav { transform: translateY(120%); pointer-events: none; opacity: 0; }
 .bottomNav {
- position:fixed; left:10px; right:10px; bottom:max(10px,env(safe-area-inset-bottom,0px)); z-index:100;
+ position:fixed; left:10px; right:10px; bottom:calc(max(10px,env(safe-area-inset-bottom,0px)) - var(--keyboard-inset,0px)); z-index:100;
  display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); align-items:center; gap:2px; min-height:70px; padding:4px 8px;
  border:1px solid transparent; border-radius:25px;
  background:linear-gradient(155deg,rgba(5,15,48,.97),rgba(10,8,38,.98)) padding-box,linear-gradient(105deg,#08c9ef 0%,#245cff 48%,#a52cff 100%) border-box;
