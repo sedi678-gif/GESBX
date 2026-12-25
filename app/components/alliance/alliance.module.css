@@ -9803,13 +9803,13 @@
   gap: 4px;
 }
 .epChatGlobalTitleGroup .epChatTitleIcon {
-  width: 30px;
-  height: 30px;
-  flex: 0 0 30px;
+  width: 34px;
+  height: 34px;
+  flex: 0 0 34px;
 }
 .epChatGlobalTitleGroup .epChatTitleIcon svg {
-  width: 25px;
-  height: 25px;
+  width: 29px;
+  height: 29px;
 }
 
 /* GESBX FIX: remove the reserved bottom-navigation gap while an alliance chat
