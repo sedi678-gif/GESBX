@@ -7068,18 +7068,19 @@
   width: 40px;
   height: 40px;
   flex: 0 0 40px;
-  border: 1px solid rgba(103, 232, 249, .48);
-  border-radius: 12px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
   color: #a5f3fc;
-  background: linear-gradient(145deg, rgba(34, 211, 238, .2), rgba(99, 102, 241, .28));
-  box-shadow: 0 0 16px rgba(34, 211, 238, .14);
+  background: transparent;
+  box-shadow: none;
   font-size: 20px;
 }
 
 .epChatTitleIcon svg {
   display: block;
-  width: 23px;
-  height: 23px;
+  width: 27px;
+  height: 27px;
 }
 
 .epChatSubtitle {
