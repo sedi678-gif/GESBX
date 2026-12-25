@@ -1525,14 +1525,14 @@
 .rankingPage {
   min-height: 100dvh;
   background:
-    radial-gradient(1200px 480px at 50% -80px, rgba(251, 191, 36, 0.16), transparent 55%),
+    radial-gradient(1200px 480px at 50% -80px, rgba(85, 106, 248, 0.16), transparent 55%),
     #0b1220;
   color: #e2e8f0;
-  padding: max(16px, env(safe-area-inset-top, 0px)) 16px max(20px, env(safe-area-inset-bottom, 0px));
+  padding: max(16px, env(safe-area-inset-top, 0px)) 16px calc(108px + env(safe-area-inset-bottom, 0px));
 }
 
 .rankingPageHead {
-  max-width: 1100px;
+  max-width: 680px;
   margin: 0 auto 16px;
 }
 
@@ -1542,14 +1542,14 @@
   font-weight: 800;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: #fbbf24;
+  color: #a2dfff;
 }
 
 .rankingPageTitle {
   margin: 4px 0 0;
   font-size: 28px;
   font-weight: 900;
-  color: #fff7ed;
+  color: #f5f6ff;
 }
 
 .rankingPage .rankTablesSplit {

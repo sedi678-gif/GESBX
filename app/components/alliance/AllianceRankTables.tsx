@@ -363,6 +363,8 @@ interface AlliancePlayerRankTableProps {
 }
 
 export function useServerLeaderboards() {
+  const [attempt, setAttempt] = useState(0);
+  const [timeoutAttempt, setTimeoutAttempt] = useState(-1);
   const [period, setPeriod] = useState<{ dayKey: string; weekKey: string } | null>(null);
   type Snapshot<T> = { key: string; rows: T[]; status: 'ready' | 'error' };
   type AllianceRow = { id: string; rank: number; name: string; score: number; activeUsers?: number };
@@ -372,7 +374,8 @@ export function useServerLeaderboards() {
   const weeklyCurrent = weekly?.key === period?.weekKey ? weekly : null;
 
   useEffect(() => {
-    return listenServerClock(now => {
+    const timer = setTimeout(() => setTimeoutAttempt(attempt), 12000);
+    const stop = listenServerClock(now => {
       if (!now) return;
       const date = new Date(now + 4 * 60 * 60 * 1000);
       const dayKey = date.toISOString().slice(0, 10);
@@ -380,40 +383,55 @@ export function useServerLeaderboards() {
       const weekKey = date.toISOString().slice(0, 10);
       setPeriod(previous => previous?.dayKey === dayKey && previous?.weekKey === weekKey ? previous : { dayKey, weekKey });
     });
-  }, []);
+    return () => { clearTimeout(timer); stop(); };
+  }, [attempt]);
 
   useEffect(() => {
     if (!period?.dayKey) return;
     const key = period.dayKey;
     return listenXpLeaderboardEntries(key, rows => setDaily({ key, rows, status: 'ready' }), () => setDaily({ key, rows: [], status: 'error' }));
-  }, [period?.dayKey]);
+  }, [period?.dayKey, attempt]);
 
   useEffect(() => {
     if (!period?.weekKey) return;
     const key = period.weekKey;
     return listenAllianceXpLeaderboardEntries(key, rows => setWeekly({ key, rows, status: 'ready' }), () => setWeekly({ key, rows: [], status: 'error' }));
-  }, [period?.weekKey]);
+  }, [period?.weekKey, attempt]);
 
-  return { period, xpPlayers: dailyCurrent?.rows ?? [], xpAlliances: weeklyCurrent?.rows ?? [], dailyStatus: dailyCurrent?.status ?? 'loading' as const, weeklyStatus: weeklyCurrent?.status ?? 'loading' as const };
+  const waiting = timeoutAttempt === attempt ? 'error' as const : 'loading' as const;
+  const retry = () => {
+    setDaily(value => value?.status === 'error' ? null : value);
+    setWeekly(value => value?.status === 'error' ? null : value);
+    setAttempt(value => value + 1);
+  };
+  return { period, xpPlayers: dailyCurrent?.rows ?? [], xpAlliances: weeklyCurrent?.rows ?? [],
+    dailyStatus: dailyCurrent?.status ?? waiting, weeklyStatus: weeklyCurrent?.status ?? waiting, retry };
 }
 
+type Board = ReturnType<typeof useServerLeaderboards>;
+export function AllianceRankingBoard() {
+  const board = useServerLeaderboards();
+  return <BoardView board={board} />;
+}
 
-export function AllianceRankingBoard({ sheetMode = false }: { sheetMode?: boolean }) {
-  const { period, xpPlayers, xpAlliances, dailyStatus, weeklyStatus } = useServerLeaderboards();
+function BoardView({board, onLocate}: {board: Board; onLocate?: (id: string) => void}) {
+  const { period, xpPlayers, xpAlliances, dailyStatus, weeklyStatus, retry } = board;
   return (
     <AllianceLeaderboardShowcase
       weekly={{ rows: xpAlliances }}
       xpPlayers={xpPlayers}
       weekKey={period?.weekKey}
       dayKey={period?.dayKey}
-      sheetMode={sheetMode}
+      sheetMode={!!onLocate}
+      onLocate={onLocate}
+      retry={retry}
       dailyStatus={dailyStatus}
       weeklyStatus={weeklyStatus}
     />
   );
 }
 
-export function AllianceCombinedRankButton() {
+export function AllianceCombinedRankButton({board, onLocate}: {board: Board; onLocate: (id: string) => void}) {
   const [open, setOpen] = useState(false);
   return (
     <>
@@ -431,7 +449,7 @@ export function AllianceCombinedRankButton() {
         icon={<IconMapRank />}
         wide
       >
-        <AllianceRankingBoard sheetMode />
+        <BoardView board={board} onLocate={id => { setOpen(false); onLocate(id); }} />
       </AllianceMapSheet>
     </>
   );

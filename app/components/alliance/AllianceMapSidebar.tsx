@@ -16,7 +16,8 @@ interface AllianceMapSidebarProps {
 
 export default function AllianceMapSidebar({ onOpenAllianceLocation }: AllianceMapSidebarProps) {
   const { activeAlliance, hubVisuals, handleRenameAlliance, players } = useAllianceBrain();
-  const { xpAlliances } = useServerLeaderboards();
+  const board = useServerLeaderboards();
+  const { xpAlliances } = board;
   const allianceXpRank = activeAlliance ? xpAlliances.find((row) => row.id === activeAlliance.id)?.rank : undefined;
   const [membersOpen, setMembersOpen] = useState(false);
   const allianceMembers = activeAlliance?.members?.map((memberId) => players.find((player) => player.odId === memberId) ?? {
@@ -97,7 +98,7 @@ export default function AllianceMapSidebar({ onOpenAllianceLocation }: AllianceM
       </div>
 
       <div className={styles.mapRoundBtnRow}>
-        <AllianceCombinedRankButton />
+        <AllianceCombinedRankButton board={board} onLocate={onOpenAllianceLocation} />
       </div>
 
       <AllianceMapSheet

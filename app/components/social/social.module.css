@@ -2706,9 +2706,19 @@
   pointer-events: none;
 }
 
+.storyArrow {
+  position:absolute;z-index:5;top:38%;transform:translateY(-50%);
+  width:46px;height:46px;border-radius:50%;display:grid;place-items:center;
+  color:#fff;border:1px solid #c8dfff88;background:#0b14359c;
+  backdrop-filter:blur(12px);touch-action:manipulation;
+}
+.storyArrow:active{background:linear-gradient(125deg,#1479e9,#c83a91)}
+.storyArrow:disabled{visibility:hidden}
 .storyDotsPremium {
   position: absolute;
-  top: 12px;
+  pointer-events:none;
+  align-items:center;
+  top: calc(max(12px, var(--app-safe-top, 0px)) + 52px);
   left: 12px;
   right: 12px;
   display: flex;
@@ -2716,6 +2726,7 @@
   z-index: 10;
 }
 
+.storyDotPremium.storyDone {background:#dbedff}
 .storyDotPremium {
   flex: 1;
   height: 3px;

@@ -734,10 +734,10 @@ export default function ExplorePageClient() {
           )
         ) : (
           <div key={`${current.userId}:${media.id}`} className={styles.mediaFramePremium}>
-            {current.mediaList.length > 1 && current.mediaList.every((entry) => entry.mediaType !== 'video') ? (
+            {current.mediaList.length > 1 ? (
               <div className={styles.storyDotsPremium}>
                 {current.mediaList.map((_, i) => (
-                  <div key={i} className={`${styles.storyDotPremium} ${i === mediaIndex ? styles.storyDotPremiumActive : ''}`} />
+                  <div key={i} className={`${styles.storyDotPremium} ${i === mediaIndex ? styles.storyDotPremiumActive : i < mediaIndex ? styles.storyDone : ''}`} />
                 ))}
                 <span style={{ color: '#fff', fontSize: 12, fontWeight: 700, textShadow: '0 1px 4px #000' }}>
                   {mediaIndex + 1}/{current.mediaList.length}
@@ -794,17 +794,17 @@ playsInline
               <>
                 <button
                   type="button"
-                  aria-label="Əvvəlki şəkil"
+                  aria-label="Əvvəlki paylaşım"
                   onClick={() => setMediaIndex((i) => Math.max(0, i - 1))}
                   disabled={mediaIndex === 0}
-                  style={{ position: 'absolute', zIndex: 4, left: 12, top: '50%', transform: 'translateY(-50%)', display: 'grid', placeItems: 'center', width: 38, height: 38, padding: 0, border: '1px solid rgba(167,139,250,.72)', borderRadius: 12, color: '#fff', background: 'linear-gradient(145deg, rgba(91,33,182,.96), rgba(49,46,129,.97))', boxShadow: '0 4px 16px rgba(76,29,149,.38), inset 0 1px 0 rgba(255,255,255,.16)', opacity: mediaIndex === 0 ? .4 : 1 }}
+                  className={styles.storyArrow} style={{ left: 12 }}
                 ><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M19 12H5" /><path d="m12 5-7 7 7 7" /></svg></button>
                 <button
                   type="button"
-                  aria-label="Növbəti şəkil"
+                  aria-label="Növbəti paylaşım"
                   onClick={() => setMediaIndex((i) => Math.min(current.mediaList.length - 1, i + 1))}
                   disabled={mediaIndex === current.mediaList.length - 1}
-                  style={{ position: 'absolute', zIndex: 4, right: 12, top: '40%', transform: 'translateY(-50%)', display: 'grid', placeItems: 'center', width: 38, height: 38, padding: 0, border: '1px solid rgba(167,139,250,.72)', borderRadius: 12, color: '#fff', background: 'linear-gradient(145deg, rgba(91,33,182,.96), rgba(49,46,129,.97))', boxShadow: '0 4px 16px rgba(76,29,149,.38), inset 0 1px 0 rgba(255,255,255,.16)', opacity: mediaIndex === current.mediaList.length - 1 ? .4 : 1 }}
+                  className={styles.storyArrow} style={{ right: 12 }}
                 ><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12h14" /><path d="m12 5 7 7-7 7" /></svg></button>
               </>
             )}
