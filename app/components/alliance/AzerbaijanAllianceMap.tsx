@@ -59,6 +59,9 @@ export default function AzerbaijanAllianceMap({
         minZoom: 6,
         maxZoom: 18,
       });
+      // Keep the legally required OpenStreetMap credit, but remove Leaflet's
+      // product prefix from the visible map footer.
+      map.attributionControl.setPrefix(false);
       L.tileLayer(AZ_MAP_TILE.url, {
         attribution: AZ_MAP_TILE.attribution,
         maxZoom: AZ_MAP_TILE.maxZoom,
