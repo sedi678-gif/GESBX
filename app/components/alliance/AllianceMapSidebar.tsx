@@ -67,7 +67,7 @@ export default function AllianceMapSidebar({ onOpenAllianceLocation }: AllianceM
               </div>
               <div className={styles.allianceHubNameColumn}>
                 <div className={styles.allianceMapSidebarTitleRow}>
-                  <h1 className={styles.allianceMapSidebarTitle}><span className={styles.allianceHubFieldLabel}>İttifaq adı</span><span className={styles.allianceHubFieldValue}>{hubVisuals.allianceName}</span></h1>
+                  <h1 className={styles.allianceMapSidebarTitle}><span className={styles.allianceHubFieldLabel}>İttifaq adı</span><span aria-hidden="true"> – </span><span className={styles.allianceHubFieldValue}>{hubVisuals.allianceName}</span></h1>
                   <button
                     type="button"
                     className={styles.allianceRenameBtn}
