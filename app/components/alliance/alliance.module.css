@@ -9729,7 +9729,7 @@
   box-shadow: inset 0 1px 0 rgba(255,255,255,.2), 0 3px 10px rgba(30, 41, 105, .22);
 }
 
-/* Alliance/global channel tabs: app gradient with centered, aligned labels and icons. */
+/* Alliance/global channel tabs: only the selected channel receives the app gradient. */
 .worldCastleHub .mapChatPanel .epChatTabs .epChatTab,
 .worldCastleHub .mapChatPanel .epChatTabs .epChatTabActive {
   display: flex !important;
@@ -9738,15 +9738,23 @@
   gap: 7px !important;
   min-height: 42px !important;
   padding: 8px 10px !important;
-  border: 1px solid rgba(191, 219, 254, .72) !important;
+  border: 1px solid rgba(191, 219, 254, .5) !important;
   border-radius: 13px !important;
   color: #ffffff !important;
-  background: linear-gradient(135deg, #3b82f6 0%, #6366f1 52%, #9333ea 100%) !important;
   font-size: 13px !important;
   font-weight: 900 !important;
   line-height: 1 !important;
   letter-spacing: .02em !important;
-  box-shadow: inset 0 1px 0 rgba(255,255,255,.18), 0 3px 10px rgba(30, 41, 105, .2) !important;
+  box-shadow: none !important;
+  filter: none !important;
+}
+.worldCastleHub .mapChatPanel .epChatTabs .epChatTab {
+  background: rgba(15, 23, 42, .62) !important;
+}
+.worldCastleHub .mapChatPanel .epChatTabs .epChatTabActive {
+  background: linear-gradient(135deg, #3b82f6 0%, #6366f1 52%, #9333ea 100%) !important;
+  border-color: rgba(191, 219, 254, .72) !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.28), 0 0 12px rgba(99,102,241,.24) !important;
 }
 .worldCastleHub .mapChatPanel .epChatTabs .epChatTabIcon {
   display: inline-flex !important;
@@ -9757,8 +9765,4 @@
   flex: 0 0 19px !important;
   font-size: 17px !important;
   line-height: 1 !important;
-}
-.worldCastleHub .mapChatPanel .epChatTabs .epChatTabActive {
-  filter: brightness(1.08);
-  box-shadow: inset 0 1px 0 rgba(255,255,255,.28), 0 0 12px rgba(99,102,241,.24) !important;
 }
