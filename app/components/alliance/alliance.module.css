@@ -5502,6 +5502,12 @@
   transform: translateY(120%) !important;
 }
 
+/* Remove the reserved navigation strip too while the keyboard is open. */
+:global(html.keyboard-open) .worldAllianceMap {
+  --alliance-map-nav: 0px !important;
+  padding-bottom: 0 !important;
+}
+
 .epNavItem {
   display: flex;
   flex-direction: column;
