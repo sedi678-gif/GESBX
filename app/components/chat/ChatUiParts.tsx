@@ -140,7 +140,7 @@ export function AllianceHubMessage({
             <div className={styles.hubDialogActions}>
               <button type="button" className={styles.hubDialogCancel} onClick={() => { setDialog(null); setDialogMessage(''); }} disabled={actionBusy}>İmtina</button>
               {dialog === 'report' ? (
-                <button type="button" className={styles.hubDialogPrimary} onClick={handleReport} disabled={actionBusy || !reportReason.trim()}>{actionBusy ? 'Göndərilir…' : 'Şikayət et və göndər'}</button>
+                <button type="button" className={styles.hubDialogPrimary} onClick={handleReport} disabled={actionBusy || !reportReason.trim()}>{actionBusy ? 'Göndərilir…' : 'Göndər'}</button>
               ) : (
                 <button type="button" className={styles.hubDialogPrimary} onClick={handleBlock} disabled={actionBusy}>{actionBusy ? 'Bloklanır…' : 'Bəli'}</button>
               )}
