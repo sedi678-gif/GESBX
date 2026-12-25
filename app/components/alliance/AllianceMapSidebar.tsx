@@ -86,7 +86,7 @@ export default function AllianceMapSidebar({ onOpenAllianceLocation }: AllianceM
                   aria-label={`${activeAlliance.region} lokasiyasını xəritədə aç`}
                   style={{ display: 'block', marginTop: 0, padding: 0, border: 0, background: 'transparent', textAlign: 'left', cursor: 'pointer', font: 'inherit', color: 'inherit' }}
                 >
-                  <span className={styles.allianceHubFieldLabel}>Şəhər</span><span className={styles.allianceHubFieldValue}>{activeAlliance.region}</span>
+                  <span className={styles.allianceHubFieldValue}>{activeAlliance.region}</span>
                 </button>
               </div>
             </div>
