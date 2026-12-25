@@ -4,14 +4,11 @@ import NextImage from 'next/image';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   IconCallHangup,
-  IconCallInvite,
-  IconCallLock,
   IconCallMic,
   IconCallMicOff,
   IconCallMinimize,
   IconCallMore,
   IconCallPhone,
-  IconCallShare,
   IconCallSpeaker,
   IconCallSpeakerOff,
   IconCallVideo,
@@ -37,7 +34,6 @@ interface CallOverlayProps {
   onToggleMute?: () => void;
   onToggleSpeaker?: () => void;
   onToggleCamera?: () => Promise<void> | void;
-  onOpenInvite?: () => void;
   onShare?: () => void;
   onFlipCamera?: () => void;
   micMuted?: boolean;
@@ -86,7 +82,7 @@ function PadBtn({
   children: React.ReactNode;
 }) {
   return (
-    <button type="button" className={styles.controlBtn} aria-label={label} onClick={onClick}>
+    <button type="button" className={styles.controlBtn} aria-label={label} aria-pressed={danger ? undefined : isOn} disabled={!onClick} onClick={onClick}>
       <span
         className={[
           styles.circle,
@@ -116,7 +112,6 @@ export default function CallOverlay({
   onToggleMute,
   onToggleSpeaker,
   onToggleCamera,
-  onOpenInvite,
   onShare,
   onFlipCamera,
   micMuted = false,
@@ -137,7 +132,7 @@ export default function CallOverlay({
   const [moreOpen, setMoreOpen] = useState(false);
 
   const avatar = peerAvatar || DEFAULT_AVATAR;
-  const showVideo = (callType === 'video' || cameraOn || remoteVideoLive) && Boolean(remoteStream || (cameraOn && localStream));
+  const showVideo = (remoteVideoLive && Boolean(remoteStream)) || (cameraOn && Boolean(localStream));
   const statusText =
     mode === 'incoming'
       ? t.messages.callIncoming
@@ -149,21 +144,24 @@ export default function CallOverlay({
           ? t.messages.callConnecting
           : t.messages.callInProgress;
 
+  const callTitle = callType === 'video' ? t.messages.videoCall : t.messages.voiceCall;
+  const showHint = errorMessage && !(mode === 'outgoing' && errorMessage === 'Zəng göndərilir…');
+
   const bind = useCallback(async () => {
     await unlockCallAudio();
     await playMedia(remoteAudioRef.current, remoteStream ?? null, false);
     if (remoteAudioRef.current) {
       remoteAudioRef.current.muted = false;
-      remoteAudioRef.current.volume = speakerOn ? 1 : 0.45;
+      remoteAudioRef.current.volume = 1;
     }
     await playMedia(remoteVideoRef.current, remoteStream ?? null, true);
     await playMedia(localVideoRef.current, cameraOn ? localStream ?? null : null, true);
-  }, [remoteStream, localStream, cameraOn, speakerOn]);
+  }, [remoteStream, localStream, cameraOn]);
 
   useEffect(() => watchVideoTrackActivity(remoteStream, setRemoteVideoLive), [remoteStream]);
   useEffect(() => {
     void bind();
-  }, [bind]);
+  }, [bind, minimized, showVideo, remoteVideoLive]);
 
   useEffect(() => {
     if (mode !== 'active') return;
@@ -172,68 +170,54 @@ export default function CallOverlay({
     return () => clearInterval(tick);
   }, [mode]);
 
-  if (minimized) {
-    return (
-      <div className={`${styles.overlay} ${styles.minimized}`} role="dialog" aria-label={peerName}>
-        <button type="button" className={styles.chromeHit} onClick={onToggleMinimize} aria-label={statusText} />
-        <div className={styles.miniRow}>
-          <NextImage unoptimized width={48} height={48} loading="eager" src={avatar} alt="" className={styles.miniAvatar} />
-          <div className={styles.miniMeta}>
-            <p className={styles.miniName}>{peerName}</p>
-            <p className={styles.miniStatus}>{mode === 'active' ? formatTimer(elapsed) : statusText}</p>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
   return (
-    <div className={styles.overlay} role="dialog" aria-modal="true" aria-label={`${peerName} — ${statusText}`}>
-      <audio
-        ref={remoteAudioRef}
-        autoPlay
-        playsInline
-        style={{ position: 'fixed', width: 1, height: 1, opacity: 0.01, pointerEvents: 'none' }}
-      />
-
-      {showVideo ? (
-        <div className={styles.videoStage}>
-          {remoteStream ? <video ref={remoteVideoRef} autoPlay playsInline className={styles.remoteVideo} /> : null}
-          {cameraOn && localStream ? (
-            <video ref={localVideoRef} autoPlay playsInline muted className={styles.localPip} />
-          ) : null}
+    <div className={`${styles.overlay} ${minimized ? styles.minimized : ''} ${showVideo ? styles.videoCall : ''}`}
+      role="dialog" aria-modal={!minimized} aria-label={`${peerName} — ${statusText}`}>
+      <audio ref={remoteAudioRef} autoPlay playsInline className={styles.srOnly} />
+      {minimized ? (
+        <div className={styles.miniRow}>
+          <button type="button" className={styles.chromeHit} onClick={onToggleMinimize} aria-label={statusText}>
+            <NextImage unoptimized width={42} height={42} src={avatar} alt="" className={styles.miniAvatar} />
+            <span className={styles.miniMeta}><span className={styles.miniName}>{peerName}</span>
+              <span className={styles.miniStatus}>{mode === 'active' ? formatTimer(elapsed) : statusText}</span></span>
+          </button>
+          <button type="button" className={styles.miniEnd} aria-label={mode === 'incoming' ? t.messages.callDecline : t.messages.callEnd}
+            onClick={mode === 'incoming' ? onReject : onEnd}><IconCallHangup size={20}/></button>
         </div>
-      ) : cameraOn && localStream ? (
-        <div className={styles.videoStage}>
-          <video ref={localVideoRef} autoPlay playsInline muted className={styles.remoteVideo} />
-        </div>
-      ) : null}
+      ) : <>
+      {showVideo && <div className={styles.videoStage}>
+        {remoteVideoLive && remoteStream ? <video ref={remoteVideoRef} autoPlay playsInline muted className={styles.remoteVideo} /> : null}
+        {cameraOn && localStream ? <video ref={localVideoRef} autoPlay playsInline muted
+          className={remoteVideoLive ? styles.localPip : styles.remoteVideo} /> : null}
+      </div>}
 
       <header className={styles.topBar}>
         <button type="button" className={styles.roundIcon} aria-label={t.messages.callMinimize} onClick={onToggleMinimize}>
-          <IconCallMinimize />
+          <IconCallMinimize size={22} />
         </button>
-        <div className={styles.encryptWrap}>
-          {mode === 'active' ? <p className={styles.timer}>{formatTimer(elapsed)}</p> : null}
-          <p className={styles.encrypt}>
-            <IconCallLock /> {t.messages.callEncrypt}
-          </p>
+        <div className={styles.callType}>
+          {callType === 'video' ? <IconCallVideo size={16}/> : <IconCallPhone size={16}/>}
+          <span>{callTitle}</span>
         </div>
-        <button type="button" className={styles.roundIcon} aria-label={t.messages.callAdd} onClick={onOpenInvite}>
-          <IconCallInvite size={22} />
-        </button>
+        <span className={styles.headerSpacer} aria-hidden="true" />
       </header>
 
       <main className={styles.main}>
-        {!showVideo && !(cameraOn && localStream) ? <NextImage unoptimized width={144} height={144} loading="eager" src={avatar} alt="" className={styles.avatar} /> : null}
+        {!showVideo && <div className={`${styles.portrait} ${mode !== 'active' ? styles.calling : ''}`}>
+          <div className={styles.portraitRing}>
+            <NextImage unoptimized width={192} height={192} loading="eager" src={avatar} alt="" className={styles.avatar} />
+          </div>
+        </div>}
         <h2 className={styles.peerName}>{peerName}</h2>
-        <p className={styles.status}>{statusText}</p>
-        {errorMessage ? <p className={styles.hint}>{errorMessage}</p> : null}
+        <p className={styles.status} role="status"><span className={`${styles.statusDot} ${mode === 'active' ? styles.connected : ''}`}/>
+          {mode === 'active' ? <span className={styles.timer}>{formatTimer(elapsed)}</span> : statusText}
+        </p>
+        {showHint ? <p className={styles.hint} role="status">{errorMessage}</p> : null}
       </main>
 
       {moreOpen ? (
         <div className={styles.moreSheet}>
-          <button
+          {cameraOn && <button
             type="button"
             className={styles.moreItem}
             onClick={() => {
@@ -242,7 +226,9 @@ export default function CallOverlay({
             }}
           >
             {t.messages.callFlip}
-          </button>
+          </button>}
+          <button type="button" className={styles.moreItem} onClick={() => {setMoreOpen(false); onShare?.();}}>{t.messages.callShare}</button>
+          <button type="button" className={styles.moreItem} onClick={() => setMoreOpen(false)}>{t.messages.callCancel}</button>
         </div>
       ) : null}
 
@@ -282,18 +268,16 @@ export default function CallOverlay({
             >
               {micMuted ? <IconCallMicOff /> : <IconCallMic />}
             </PadBtn>
-            <PadBtn label={t.messages.callMore} onClick={() => setMoreOpen((v) => !v)}>
+            <PadBtn label={t.messages.callMore} on={moreOpen} onClick={() => setMoreOpen((v) => !v)}>
               <IconCallMore />
             </PadBtn>
-            <PadBtn label={t.messages.callShare} onClick={onShare}>
-              <IconCallShare />
-            </PadBtn>
-            <PadBtn label={t.messages.callEnd} danger onClick={onEnd}>
+            <PadBtn label={mode === 'active' ? t.messages.callEnd : t.messages.callCancel} danger onClick={onEnd}>
               <IconCallHangup size={26} />
             </PadBtn>
           </div>
         )}
       </footer>
+      </>}
     </div>
   );
 }

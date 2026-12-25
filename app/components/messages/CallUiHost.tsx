@@ -11,7 +11,6 @@ import { startCallPulse, startRingtone, startRingback, stopCallPulse, stopRingto
 import {
   getCallUiState,
   listenCallUiState,
-  requestCallInvite,
 } from '@/app/lib/callUiBridge';
 import {
   setJoinWithCamera,
@@ -111,7 +110,6 @@ export default function CallUiHost() {
         setJoinWithCamera(next);
         zegoEnableCamera(next);
       }}
-      onOpenInvite={() => requestCallInvite()}
       onShare={() => {
         const text = `${ui.peerName} — GESBX zəng`;
         if (navigator.share) {
