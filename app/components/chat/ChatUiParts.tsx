@@ -118,9 +118,9 @@ export function AllianceHubMessage({
       {menuOpen && canOpenUserMenu ? createPortal(
         <div className={styles.hubMenuBackdrop} onClick={() => setMenuOpen(false)}>
         <div className={styles.hubUserMenu} role="menu" onClick={event => event.stopPropagation()} aria-label={`${msg.user} üçün əməliyyatlar`}>
-          <button type="button" onClick={() => setMenuOpen(false)}>{msg.user} · Bağla ×</button>
-          <button type="button" role="menuitem" onClick={openProfile}>👤 Profilə bax</button>
+          <button type="button" className={styles.hubUserMenuClose} aria-label="Pəncərəni bağla" onClick={() => setMenuOpen(false)}>×</button>
           {msg.userId && <MembershipAction target={msg.userId} />}
+          <button type="button" role="menuitem" onClick={openProfile}>👤 Profilə bax</button>
           <button type="button" role="menuitem" onClick={handleReport} disabled={actionBusy}>⚑ Şikayət et</button>
           <button type="button" role="menuitem" className={styles.hubUserMenuDanger} onClick={handleBlock} disabled={actionBusy}>⊘ İstifadəçini blokla</button>
         </div>
