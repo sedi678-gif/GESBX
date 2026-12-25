@@ -9811,3 +9811,28 @@
   width: 25px;
   height: 25px;
 }
+
+/* GESBX FIX: remove the reserved bottom-navigation gap while an alliance chat
+   input is focused and the Android keyboard is visible. */
+@supports selector(:has(*)) {
+  .mapSheetOverlay:has(.epChatForm input:focus),
+  .chatModalOverlay:has(.chatModalForm input:focus) {
+    padding-bottom: max(8px, env(safe-area-inset-bottom, 0px)) !important;
+  }
+
+  .mapSheetPage:has(.epChatForm input:focus),
+  .chatModal:has(.chatModalForm input:focus) {
+    max-height: calc(100dvh - env(safe-area-inset-top, 0px) - 8px) !important;
+  }
+
+  .epChatPanel:has(.epChatForm input:focus) {
+    height: min(56dvh, calc(100dvh - env(safe-area-inset-top, 0px) - 16px)) !important;
+    min-height: 0 !important;
+  }
+
+  .epChatPanel:has(.epChatForm input:focus) .epChatMessages,
+  .chatModal:has(.chatModalForm input:focus) .chatModalMessages {
+    min-height: 0 !important;
+    max-height: none !important;
+  }
+}
