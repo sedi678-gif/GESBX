@@ -14,7 +14,7 @@ export default function HomePage() {
       if (user) {
         router.replace('/explore');
       } else {
-        router.replace('/register/');
+        router.replace('/login/');
       }
     });
     return () => unsub();

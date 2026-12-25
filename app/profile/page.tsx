@@ -55,7 +55,8 @@ import ProfilePhotoEditorModal from '@/app/components/profile/ProfilePhotoEditor
 import { ProfileCropKind } from '@/app/lib/profileImageCrop';
 import socialStyles from '@/app/components/social/social.module.css';
 import profileStyles from '@/app/components/profile/profile.module.css';
-import { collection, doc, getDoc, getDocsFromServer, limit, onSnapshot, query, setDoc, where } from 'firebase/firestore';
+import { doc, onSnapshot, setDoc } from 'firebase/firestore';
+import { recoverOwnProfile } from '@/app/lib/profileRecovery';
 import { auth, db } from '@/firebase';
 
 import { callSecureApi, createSecureOperationId } from '@/app/lib/secureFunctions';
@@ -351,65 +352,33 @@ function AccountProfile() {
   const bannerInputRef = useRef<HTMLInputElement>(null);
   const mediaSyncPausedRef = useRef(false);
 
-  const restoreExistingProfile = async (signal: AbortSignal, expectedFirebaseUid?: string) => {
-    const signedInUser = await ensureFirebaseAuth();
-    if (signal.aborted) return;
-    if (!signedInUser || (expectedFirebaseUid && signedInUser.uid !== expectedFirebaseUid)) {
-      throw new Error('PROFILE_SESSION_UNAVAILABLE');
-    }
-    if (signedInUser.isAnonymous) return;
-
-    // Query users only: Firestore rules intentionally restrict listing the
-    // private players collection to moderators. Public user docs are UID-filtered.
-    const snap = await getDocsFromServer(
-      query(collection(db, 'users'), where('firebaseUid', '==', signedInUser.uid), limit(1))
-    );
-    if (signal.aborted) return;
-
-    if (!snap.empty) {
-      const docSnap = snap.docs[0];
-      const data = docSnap.data() as Record<string, unknown>;
-      const playerId = docSnap.id;
-      const privateProfile = await withTimeout(getDoc(doc(db, 'private_user_profiles', signedInUser.uid)), 3000, 'PRIVATE_PROFILE_TIMEOUT').catch(() => null);
-      const privateData = privateProfile?.exists() ? privateProfile.data() : {};
-
-      const savedAlliance = ''; // Account-specific alliance data comes from Firestore, never another account's local cache.
-
-      const restoredUser = {
-        id: playerId,
-        firebaseUid: signedInUser.uid,
-        name: (data.name || data.displayName || '') as string,
-        surname: (data.surname || '') as string,
-        handle: (data.handle || '') as string,
-        gender: (data.gender || 'Kişi') as string,
-        birthDate: (privateData.birthDate || data.birthDate || '') as string,
-        avatar: (data.avatar || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=300&q=80') as string,
-        bannerImage: (data.bannerImage || '') as string,
-        bannerGradient: (data.bannerGradient || 'linear-gradient(135deg, #ec4899 0%, #8b5cf6 45%, #06b6d4 100%)') as string,
-        bio: (data.bio || 'Yeni başlayançı 🚀') as string,
-        allianceName: (savedAlliance || (data.allianceName || '') as string) as string,
-        role: (data.role || 'user') as string,
-        createdAt: (data.createdAt || Date.now()) as number,
-      };
-
-      if (signal.aborted || auth.currentUser?.uid !== signedInUser.uid) return;
-      return restoredUser;
-    }
-  };
+  const [confirmedMissing, setConfirmedMissing] = useState(false);
+  const [createProfile, setCreateProfile] = useState(false);
 
   useEffect(() => {
     if (viewUserId || stored) return;
     const controller = new AbortController();
-    void withTimeout(restoreExistingProfile(controller.signal, firebaseUser?.uid), 18000, 'PROFILE_TIMEOUT').then(restoredUser => {
-      if (!restoredUser && !controller.signal.aborted && /^\d{1,20}$/.test(userId)) setRestoreFailed(true);
-      if (restoredUser && !controller.signal.aborted) {
-        setCurrentUser(restoredUser);
-        setIsRegistered(true);
-        try {
-          localStorage.setItem('app_current_user_v6', JSON.stringify(restoredUser));
-          notifyUserIdChanged();
-        } catch { /* The loaded profile remains available in memory. */ }
+    const restore = async () => {
+      const signedInUser = await ensureFirebaseAuth();
+      if (!signedInUser || signedInUser.uid !== firebaseUser?.uid) throw new Error('PROFILE_SESSION_UNAVAILABLE');
+      return recoverOwnProfile(signedInUser);
+    };
+    void withTimeout(restore(), 22000, 'PROFILE_TIMEOUT').then(result => {
+      if (controller.signal.aborted) return;
+      if (result.status === 'missing') {
+        if (/^\d{1,20}$/.test(userId) || firebaseUser?.isAnonymous) setRestoreFailed(true);
+        else setConfirmedMissing(true);
+        return;
       }
+      const data = result.profile;
+      const restoredUser = {...DEFAULT_PROFILE_USER, ...data, id: data.id,
+        name: String(data.name || data.displayName || ''), surname: String(data.surname || '')};
+      setCurrentUser(restoredUser);
+      setIsRegistered(true);
+      try {
+        localStorage.setItem('app_current_user_v6', JSON.stringify(restoredUser));
+        notifyUserIdChanged();
+      } catch { /* Keep the profile in memory. */ }
     }).catch(error => {
       if (!controller.signal.aborted) {
         setRestoreFailed(true);
@@ -421,7 +390,7 @@ function AccountProfile() {
       setResolvedProfileRoute('self');
     });
     return () => controller.abort();
-  }, [viewUserId, stored, firebaseUser?.uid, attempt, userId]);
+  }, [viewUserId, stored, firebaseUser?.uid, firebaseUser?.isAnonymous, attempt, userId]);
 
   useEffect(() => {
     if (isRegistered) void ensureFirebaseAuth();
@@ -1304,11 +1273,13 @@ function AccountProfile() {
     return <OtherUserProfile key={JSON.stringify([userId, viewUserId, viewPostId, openPostComments])} targetUserId={viewUserId} myId={userId} linkedPostId={viewPostId} openComments={openPostComments} />;
   }
 
-  if (restoreFailed && !isRegistered) return (
+  if (!isRegistered && (restoreFailed || !confirmedMissing || !createProfile)) return (
     <div className={profileStyles.registerWorld}>
       <div className={profileStyles.registerCard} role="alert">
-        <p>Profil məlumatları serverdən yüklənmədi. Yenidən qeydiyyatdan keçməyə ehtiyac yoxdur.</p>
-        <button type="button" onClick={() => { setRestoreFailed(false); setProfileBooting(true); setAttempt(n => n + 1); }}>Yenidən yoxla</button>
+        <p>{confirmedMissing && !restoreFailed ? 'Bu hesab üçün profil hələ tamamlanmayıb.' : 'Mövcud profil məlumatları yüklənmədi. Yenidən qeydiyyatdan keçməyə ehtiyac yoxdur.'}</p>
+        {confirmedMissing && !restoreFailed && firebaseUser && !firebaseUser.isAnonymous && <button type="button" className={profileStyles.registerSubmit} onClick={() => setCreateProfile(true)}>Profilimi tamamla</button>}
+        <button type="button" onClick={() => { setRestoreFailed(false); setConfirmedMissing(false); setProfileBooting(true); setAttempt(n => n + 1); }}>Yenidən yoxla</button>
+        <a href="/login/">Mövcud hesabımla daxil ol</a>
       </div>
     </div>
   );

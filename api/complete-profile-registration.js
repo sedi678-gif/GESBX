@@ -3,9 +3,12 @@ const {
   FieldValue,
   applyCors,
   getAdminFirestore,
+  getAdminAuth,
+  header,
   verifySecureRequest,
   sendJson,
 } = require('../services/apiSecurity');
+const { readOwnProfile } = require('../services/profileRecovery');
 const { claimDevice } = require('../services/deviceBinding');
 const { allocateUserId } = require('../services/userIdAllocator');
 
@@ -19,6 +22,18 @@ module.exports = async function completeProfileRegistration(req, res) {
   }
 
   try {
+    if (req.query?.operation === 'restoreProfile') {
+      const bearer = header(req, 'authorization').match(/^Bearer\s+(.+)$/i);
+      if (!bearer) throw new ApiError(401, 'AUTH_HEADERS_REQUIRED');
+      let decoded;
+      try { decoded = await getAdminAuth().verifyIdToken(bearer[1], true); }
+      catch (error) {
+        if (String(error?.code || '').startsWith('auth/')) throw new ApiError(401, 'AUTH_TOKEN_INVALID');
+        throw error;
+      }
+      if (!decoded?.uid) throw new ApiError(401, 'AUTH_TOKEN_INVALID');
+      return sendJson(res, 200, await readOwnProfile(getAdminFirestore(), decoded.uid));
+    }
     const body = req.body || {};
     const bindOnly = req.query?.operation === 'bindAndroidDevice';
     const identity = await verifySecureRequest(req, bindOnly ? 'bindAndroidDevice' : 'completeProfileRegistration', body, {

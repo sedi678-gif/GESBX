@@ -8,12 +8,13 @@ import { verifyAndroidSession } from '@/app/lib/secureFunctions';
 import { Capacitor } from '@capacitor/core';
 import { onAuthStateChanged, signOut, User } from 'firebase/auth';
 
-import { collection, doc, getDocs, limit, onSnapshot, query, runTransaction, where } from 'firebase/firestore';
+import { doc, onSnapshot, runTransaction } from 'firebase/firestore';
 
 import { auth, db } from '@/firebase';
 
 import { ensurePlayerProfile, reconcilePlayerIdentity } from '@/app/components/alliance/allianceService';
 
+import { recoverOwnProfile } from '@/app/lib/profileRecovery';
 import { ensureFirebaseAuth } from '@/app/lib/firebaseAuth';
 
 import { PlayerProfile } from '@/app/components/alliance/types';
@@ -96,30 +97,13 @@ async function recoverProfileUserIdOnce(firebaseUser: User): Promise<string | nu
   const cached = getLocalProfileUserId(firebaseUser.uid);
   if (cached && /^\d{1,20}$/.test(cached)) return cached;
 
-  const profiles = await getDocs(query(
-    collection(db, 'users'),
-    where('firebaseUid', '==', firebaseUser.uid),
-    limit(1)
-  ));
-  const profile = profiles.docs.find((item) => /^\d{1,20}$/.test(item.id));
-  if (!profile) return null;
-
-  const profileId = profile.id;
+  const result = await recoverOwnProfile(firebaseUser);
+  if (result.status !== 'found') return null;
+  const profileId = result.profile.id;
+  if (auth.currentUser?.uid !== firebaseUser.uid) return null;
   try {
-    // Do not overwrite a fully restored profile with an ID-only placeholder.
-    if (auth.currentUser?.uid !== firebaseUser.uid) return null;
-    const current = JSON.parse(localStorage.getItem('app_current_user_v6') || 'null');
-    if (current?.firebaseUid !== firebaseUser.uid || String(current?.id) !== profileId) {
-      const data = profile.data();
-      localStorage.setItem('app_current_user_v6', JSON.stringify({
-        id: profileId, firebaseUid: firebaseUser.uid,
-        name: data.name || data.displayName || '', surname: data.surname || '',
-        profileNeedsHydration: true,
-      }));
-    }
-  } catch {
-    // The in-memory identity remains usable if browser storage is unavailable.
-  }
+    localStorage.setItem('app_current_user_v6', JSON.stringify(result.profile));
+  } catch { /* Keep the resolved ID in memory. */ }
   return profileId;
 }
 
