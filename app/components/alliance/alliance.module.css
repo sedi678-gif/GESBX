@@ -9790,3 +9790,18 @@
   margin: 0 !important;
   text-align: left !important;
 }
+
+
+/* Keep the global chat shield close to its title, matching the alliance heading. */
+.epChatGlobalTitleGroup {
+  gap: 4px;
+}
+.epChatGlobalTitleGroup .epChatTitleIcon {
+  width: 30px;
+  height: 30px;
+  flex: 0 0 30px;
+}
+.epChatGlobalTitleGroup .epChatTitleIcon svg {
+  width: 25px;
+  height: 25px;
+}
