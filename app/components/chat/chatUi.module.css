@@ -173,8 +173,8 @@
 .hubConversationRow {
   position: relative;
   align-items: flex-start;
-  gap: 9px;
-  padding: 7px 0 11px;
+  gap: 7px;
+  padding: 4px 0 7px;
 }
 
 .hubConversationRow:not(:last-child)::after {
@@ -195,15 +195,16 @@
   width: 34px;
   height: 34px;
   margin-top: 0;
+  padding: 0;
   overflow: hidden;
   border: 1px solid rgba(196, 181, 253, .5);
-  border-radius: 11px;
+  border-radius: 50%;
   box-shadow: 0 3px 10px rgba(49, 46, 129, .28);
 }
 
 .hubConversationBody {
   min-width: 0;
-  padding: 0 11px 0;
+  padding: 0;
   border: 1px solid transparent;
   border-radius: 5px 14px 14px 14px;
   background: transparent;
