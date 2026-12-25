@@ -9837,15 +9837,3 @@
   }
 }
 
-
-/* Align the city name with the start of the alliance-name value, not its label. */
-.worldCastleHub .allianceHubNameColumn .allianceMapSidebarTitle .allianceHubFieldLabel {
-  display: inline-block !important;
-  width: 74px !important;
-  box-sizing: border-box !important;
-  margin-right: 3px !important;
-}
-.worldCastleHub .allianceHubNameColumn .allianceMapSidebarMeta {
-  margin-left: 77px !important;
-  width: calc(100% - 77px) !important;
-}
