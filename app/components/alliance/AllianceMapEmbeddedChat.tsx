@@ -96,7 +96,7 @@ export default function AllianceMapEmbeddedChat({
   return (
     <section className={styles.mapChatPanel} aria-label="Söhbət">
       <header className={styles.epChatHeader}>
-        <div className={styles.epChatTitleGroup}>
+        <div className={`${styles.epChatTitleGroup} ${channel === 'global' ? styles.epChatGlobalTitleGroup : ''}`}>
           {channel === 'alliance' ? (
             <>
               <span className={styles.epChatAllianceEmblem} aria-hidden="true">
