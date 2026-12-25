@@ -117,22 +117,48 @@ function syncViewportMetrics() {
 
 function listenNativeKeyboard() {
   const viewport = window.visualViewport;
-  if (!viewport) return () => {};
+  let editableFocused = false;
+
+  const isEditable = (target: EventTarget | null) => {
+    if (!(target instanceof HTMLElement)) return false;
+    return target.matches('input, textarea, select, [contenteditable="true"], [role="textbox"]');
+  };
 
   const sync = () => {
-    const inset = Math.max(0, window.innerHeight - viewport.height - viewport.offsetTop);
-    const open = inset > 80;
+    const inset = viewport
+      ? Math.max(0, window.innerHeight - viewport.height - viewport.offsetTop)
+      : 0;
+    const open = editableFocused || inset > 80;
     document.documentElement.classList.toggle('keyboard-open', open);
     document.documentElement.style.setProperty('--keyboard-inset', `${open ? inset : 0}px`);
-    document.documentElement.style.setProperty('--vv-height', `${viewport.height}px`);
+    if (viewport) {
+      document.documentElement.style.setProperty('--vv-height', `${viewport.height}px`);
+    }
+  };
+
+  const onFocusIn = (event: FocusEvent) => {
+    if (isEditable(event.target)) {
+      editableFocused = true;
+      sync();
+    }
+  };
+  const onFocusOut = () => {
+    window.setTimeout(() => {
+      editableFocused = isEditable(document.activeElement);
+      sync();
+    }, 0);
   };
 
   sync();
-  viewport.addEventListener('resize', sync);
-  viewport.addEventListener('scroll', sync);
+  document.addEventListener('focusin', onFocusIn, true);
+  document.addEventListener('focusout', onFocusOut, true);
+  viewport?.addEventListener('resize', sync);
+  viewport?.addEventListener('scroll', sync);
   return () => {
-    viewport.removeEventListener('resize', sync);
-    viewport.removeEventListener('scroll', sync);
+    document.removeEventListener('focusin', onFocusIn, true);
+    document.removeEventListener('focusout', onFocusOut, true);
+    viewport?.removeEventListener('resize', sync);
+    viewport?.removeEventListener('scroll', sync);
   };
 }
 
