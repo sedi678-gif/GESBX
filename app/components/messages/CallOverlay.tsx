@@ -172,7 +172,7 @@ export default function CallOverlay({
 
   return (
     <div className={`${styles.overlay} ${minimized ? styles.minimized : ''} ${showVideo ? styles.videoCall : ''}`}
-      role="dialog" aria-modal={!minimized} aria-label={`${peerName} — ${statusText}`}>
+      data-call-layout="compact-v2" role="dialog" aria-modal={!minimized} aria-label={`${peerName} — ${statusText}`}>
       <audio ref={remoteAudioRef} autoPlay playsInline className={styles.srOnly} />
       {minimized ? (
         <div className={styles.miniRow}>
@@ -247,33 +247,36 @@ export default function CallOverlay({
           </div>
         ) : (
           <div className={styles.pad}>
-            <PadBtn
-              label={speakerOn ? t.messages.callSpeaker : t.messages.callSpeakerOff}
-              on={speakerOn}
-              onClick={onToggleSpeaker}
-            >
-              {speakerOn ? <IconCallSpeaker /> : <IconCallSpeakerOff />}
-            </PadBtn>
-            <PadBtn
-              label={t.messages.callCamera}
-              on={cameraOn}
-              onClick={() => void onToggleCamera?.()}
-            >
-              {cameraOn ? <IconCallVideo /> : <IconCallVideoOff />}
-            </PadBtn>
-            <PadBtn
-              label={micMuted ? t.messages.callMuted : t.messages.callMute}
-              on={micMuted}
-              onClick={onToggleMute}
-            >
-              {micMuted ? <IconCallMicOff /> : <IconCallMic />}
-            </PadBtn>
-            <PadBtn label={t.messages.callMore} on={moreOpen} onClick={() => setMoreOpen((v) => !v)}>
-              <IconCallMore />
-            </PadBtn>
-            <PadBtn label={mode === 'active' ? t.messages.callEnd : t.messages.callCancel} danger onClick={onEnd}>
-              <IconCallHangup size={26} />
-            </PadBtn>
+            <div className={styles.primaryControls}>
+              <PadBtn
+                label={speakerOn ? t.messages.callSpeaker : t.messages.callSpeakerOff}
+                on={speakerOn}
+                onClick={onToggleSpeaker}
+              >
+                {speakerOn ? <IconCallSpeaker /> : <IconCallSpeakerOff />}
+              </PadBtn>
+              <PadBtn
+                label={t.messages.callCamera}
+                on={cameraOn}
+                onClick={() => void onToggleCamera?.()}
+              >
+                {cameraOn ? <IconCallVideo /> : <IconCallVideoOff />}
+              </PadBtn>
+              <PadBtn
+                label={micMuted ? t.messages.callMuted : t.messages.callMute}
+                on={micMuted}
+                onClick={onToggleMute}
+              >
+                {micMuted ? <IconCallMicOff /> : <IconCallMic />}
+              </PadBtn>
+              <PadBtn label={t.messages.callMore} on={moreOpen} onClick={() => setMoreOpen((v) => !v)}>
+                <IconCallMore />
+              </PadBtn>
+            </div>
+            <button type="button" className={styles.endCall} onClick={onEnd} disabled={!onEnd}>
+              <IconCallHangup size={24} />
+              <span>{mode === 'active' ? t.messages.callEnd : t.messages.callCancel}</span>
+            </button>
           </div>
         )}
       </footer>
