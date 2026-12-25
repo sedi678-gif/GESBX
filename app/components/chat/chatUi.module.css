@@ -41,26 +41,31 @@
 .hubConversationBody .hubHead,
 .hubConversationBody .hubConversationHead {
   display: flex;
-  flex-direction: column;
+  flex-direction: row;
   flex-wrap: nowrap;
-  align-items: flex-start;
-  gap: 4px;
-  min-height: 30px;
+  align-items: baseline;
+  justify-content: flex-start;
+  gap: 8px;
+  min-height: 0;
   line-height: 1.25;
 }
 .hubConversationBody .hubAuthor {
-  flex: 0 0 auto;
+  flex: 0 1 auto;
+  min-width: 0;
   line-height: 1.25;
 }
 .hubConversationBody .hubText {
   display: block;
-  flex: 0 0 auto;
+  flex: 0 1 auto;
   min-width: 0;
-  margin: 0;
+  margin: 4px 0 0;
   line-height: 1.25;
   overflow-wrap: anywhere;
 }
-.hubConversationBody .hubTime { margin-left: 0; }
+.hubConversationBody .hubTime {
+  margin-left: auto;
+  flex: 0 0 auto;
+}
 
 .hubConversationRow:has(.hubAuthorMine) .hubConversationBody { background: transparent; border-color: transparent; border-radius: 14px 5px 14px 14px; box-shadow: none; }
 .hubConversationText, .hubConversationText.hubAuthor, .hubConversationText.hubAuthorMine, .hubConversationText.hubTime, .hubConversationText.hubText { color: #fff !important; }
