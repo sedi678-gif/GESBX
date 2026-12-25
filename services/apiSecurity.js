@@ -156,7 +156,7 @@ async function enforceClientRateLimits(uid, installationId, ip, action, uidLimit
   const now = Date.now();
   const db = getAdminFirestore();
   await db.runTransaction(async (tx) => {
-    const snapshots = await Promise.all(refs.map(({ ref }) => tx.get(ref)));
+    const snapshots = await tx.getAll(...refs.map(({ ref }) => ref));
     const updates = refs.map((item, index) => {
       if (item.unique) {
         if (snapshots[index].exists) throw new ApiError(409, uniqueDocument.conflictCode || 'REQUEST_ALREADY_PROCESSED');

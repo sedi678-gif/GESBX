@@ -10,7 +10,7 @@ import { IconMapChat } from './AllianceMapIcons';
 import styles from './alliance.module.css';
 
 export default function AllianceChatDock() {
-  const { user } = useUser();
+  const { user, userId } = useUser();
   const busy = useAllianceScreenBusy();
   const [open, setOpen] = useState(false);
   const { activeAlliance, myProfile, players, globalMessages, allianceMessages, handleSendMessage } = useAllianceBrain();
@@ -41,7 +41,7 @@ export default function AllianceChatDock() {
           allianceMessages={allianceMessages}
           activeAlliance={activeAlliance}
           currentUserName={userName}
-          currentUserId={myProfile?.odId}
+          currentUserId={userId}
           players={players}
           onSendMessage={(text, channel) => void handleSendMessage(text, channel)}
           onCollapse={() => setOpen(false)}

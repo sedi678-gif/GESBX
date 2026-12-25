@@ -3,6 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { MembershipAction } from '@/app/components/alliance/MembershipActions';
 import NextImage from 'next/image';
+import { createPortal } from 'react-dom';
 import React from 'react';
 import { MessageData } from '@/app/components/alliance/types';
 import styles from './chatUi.module.css';
@@ -114,13 +115,16 @@ export function AllianceHubMessage({
         </div>
         <span className={`${styles.hubText} ${conversationStyle ? styles.hubConversationText : ''}`}>{msg.text}</span>
       </div>
-      {menuOpen && canOpenUserMenu ? (
-        <div className={styles.hubUserMenu} role="menu" aria-label={`${msg.user} üçün əməliyyatlar`}>
+      {menuOpen && canOpenUserMenu ? createPortal(
+        <div className={styles.hubMenuBackdrop} onClick={() => setMenuOpen(false)}>
+        <div className={styles.hubUserMenu} role="menu" onClick={event => event.stopPropagation()} aria-label={`${msg.user} üçün əməliyyatlar`}>
+          <button type="button" onClick={() => setMenuOpen(false)}>{msg.user} · Bağla ×</button>
           <button type="button" role="menuitem" onClick={openProfile}>👤 Profilə bax</button>
           {msg.userId && <MembershipAction target={msg.userId} />}
           <button type="button" role="menuitem" onClick={handleReport} disabled={actionBusy}>⚑ Şikayət et</button>
           <button type="button" role="menuitem" className={styles.hubUserMenuDanger} onClick={handleBlock} disabled={actionBusy}>⊘ İstifadəçini blokla</button>
         </div>
+        </div>, document.body
       ) : null}
     </div>
   );

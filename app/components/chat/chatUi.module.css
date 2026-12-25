@@ -230,11 +230,18 @@
 .hubAvatarAction { cursor: pointer; padding: 0; }
 .hubAvatarAction:focus-visible, .hubAuthorAction:focus-visible { outline: 2px solid #a78bfa; outline-offset: 2px; }
 .hubAuthorAction { padding: 0; border: 0; background: transparent; text-align: left; cursor: pointer; }
+.hubMenuBackdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483646;
+  background: rgba(3, 5, 22, .65);
+  display: grid;
+  place-items: center;
+}
 .hubUserMenu {
-  position: absolute;
-  z-index: 40;
-  left: 38px;
-  top: 42px;
+  width: min(88vw, 320px);
+  max-height: 80dvh;
+  overflow: auto;
   display: flex;
   flex-direction: column;
   min-width: 178px;

@@ -28,11 +28,30 @@ module.exports = async function mintMobileAppCheckTokenHandler(req, res) {
     return sendJson(res, 405, { error: 'method_not_allowed' });
   }
 
+  // The WebView cancels after 15s. Fail before that deadline without
+  // issuing any token when verification or nonce reservation stalls.
+  const deadline = Date.now() + 12000;
+  async function withinDeadline(stage, operation) {
+    const remaining = deadline - Date.now();
+    if (remaining <= 0) throw new ApiError(503, 'TIMEOUT_' + stage);
+    let timer;
+    try {
+      return await Promise.race([
+        operation(),
+        new Promise((_, reject) => {
+          timer = setTimeout(() => reject(new ApiError(503, 'TIMEOUT_' + stage)), remaining);
+        }),
+      ]);
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
   try {
     const authorization = String(req.headers.authorization || '');
     const tokenMatch = authorization.match(/^Bearer\s+(.+)$/i);
     if (!tokenMatch) return sendJson(res, 401, { error: 'auth_required' });
-    const decoded = await getAdminAuth().verifyIdToken(tokenMatch[1], true);
+    const decoded = await withinDeadline('AUTH', () => getAdminAuth().verifyIdToken(tokenMatch[1], true));
 
     const body = req.body && typeof req.body === 'object' ? req.body : {};
     const { challenge, integrityToken, installationId } = body;
@@ -56,11 +75,11 @@ module.exports = async function mintMobileAppCheckTokenHandler(req, res) {
     }
 
     if (PLAY_INTEGRITY_ENABLED) {
-      await verifyPlayIntegrity(
+      await withinDeadline('INTEGRITY', () => verifyPlayIntegrity(
         integrityToken,
         packageName,
         appCheckRequestHash(decoded.uid, challenge, installationId),
-      );
+      ));
     }
     const uidHash = digest(decoded.uid).slice(0, 32);
     const challengeHash = digest(challenge);
@@ -69,7 +88,7 @@ module.exports = async function mintMobileAppCheckTokenHandler(req, res) {
     // Keep installation, IP, and per-user throttles plus one-time nonce
     // protection in a single Firestore transaction instead of two serial
     // transactions on every App Check token request.
-    await enforceClientRateLimits(decoded.uid, installationId, getClientIp(req), 'mintMobileAppCheckToken', {
+    await withinDeadline('FIRESTORE', () => enforceClientRateLimits(decoded.uid, installationId, getClientIp(req), 'mintMobileAppCheckToken', {
       max: 120,
       windowMs: 60 * 60 * 1000,
     }, {
@@ -81,9 +100,9 @@ module.exports = async function mintMobileAppCheckTokenHandler(req, res) {
         expiresAt: Timestamp.fromMillis(now + 24 * 60 * 60 * 1000),
         createdAt: FieldValue.serverTimestamp(),
       },
-    });
+    }));
 
-    const created = await getAdminAppCheck().createToken(androidAppId, { ttlMillis: 60 * 60 * 1000 });
+    const created = await withinDeadline('APP_CHECK', () => getAdminAppCheck().createToken(androidAppId, { ttlMillis: 60 * 60 * 1000 }));
     return sendJson(res, 200, { token: created.token, expireTimeMillis: Date.now() + created.ttlMillis });
   } catch (error) {
     const authFailure = String(error?.code || '').startsWith('auth/');

@@ -17,6 +17,9 @@ export function MembershipAction({ target, allianceId }: { target?: string; alli
   const [error,setError] = useState('');
   const own = playerProfile?.odId === userId ? playerProfile.allianceId : null;
   const id = target ? own : allianceId;
+  if (target && !own && target !== userId) return <small role="status" style={{color:'#ddd6fe', padding:10}}>
+    {playerProfile?.odId === userId ? 'Dəvət göndərmək üçün ittifaq üzvü olmalısan.' : 'İttifaq məlumatı hələ yüklənməyib.'}
+  </small>;
   if (!id || target === userId || (!target && own) || !/^\d{1,20}$/.test(userId)) return null;
   async function send() {
     if (busy || !id) return;

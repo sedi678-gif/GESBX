@@ -2,7 +2,6 @@ import { membership } from './membership';
 import { db } from '../../../firebase';
 import {
   doc,
-  setDoc,
   getDoc,
   updateDoc,
   collection,
@@ -23,7 +22,7 @@ import {
   normalizeBattleCards,
 } from './battleCardsConfig';
 import { isAllianceLeader, type LeaderCheckOptions } from './allianceLeader';
-import { DEFAULT_MANAT, resolvePlayerManat, readStoredManat, manatWritePatch } from '@/app/lib/manat';
+import { DEFAULT_MANAT, resolvePlayerManat, manatWritePatch } from '@/app/lib/manat';
 import { DEFAULT_USER_PLAN_STATE, normalizeUserPlanState } from '@/app/lib/userPlan';
 import { requireFirebaseAuth, withTimeout } from '@/app/lib/firebaseAuth';
 import { callSecureApi, callSecureFunction } from '@/app/lib/secureFunctions';
@@ -48,28 +47,8 @@ export async function ensurePlayerProfile(
   const snap = await getDoc(ref);
 
   if (snap.exists()) {
-    const data = snap.data() as PlayerProfile & { battleCardsVersion?: number };
-    if (
-      data.battleCardsVersion !== BATTLE_CARDS_SCHEMA_VERSION ||
-      (data.manat == null && data.coins == null) ||
-      !data.cosmetics
-    ) {
-      const mergedCards = normalizeBattleCards(data.battleCards);
-      const storedManat = readStoredManat(data as unknown as Record<string, unknown>);
-      const patch: Record<string, unknown> = {
-        battleCards: mergedCards,
-        battleCardsVersion: BATTLE_CARDS_SCHEMA_VERSION,
-        activeShields: data.activeShields ?? [],
-        cosmetics: data.cosmetics ?? { ...EMPTY_PLAYER_COSMETICS },
-        updatedAt: Date.now(),
-      };
-      if (storedManat != null) {
-        Object.assign(patch, manatWritePatch(storedManat));
-      }
-      await setDoc(ref, patch, { merge: true });
-    }
-    const refreshed = await getDoc(ref);
-    const fresh = refreshed.data() as PlayerProfile;
+    // Reading an older profile must never require a client write to protected fields.
+    const fresh = snap.data() as PlayerProfile;
     const manat = resolvePlayerManat(fresh as unknown as Record<string, unknown>);
     return {
       ...fresh,

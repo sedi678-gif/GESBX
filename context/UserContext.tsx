@@ -106,10 +106,17 @@ async function recoverProfileUserIdOnce(firebaseUser: User): Promise<string | nu
 
   const profileId = profile.id;
   try {
-    localStorage.setItem('app_current_user_v6', JSON.stringify({
-      id: profileId,
-      firebaseUid: firebaseUser.uid,
-    }));
+    // Do not overwrite a fully restored profile with an ID-only placeholder.
+    if (auth.currentUser?.uid !== firebaseUser.uid) return null;
+    const current = JSON.parse(localStorage.getItem('app_current_user_v6') || 'null');
+    if (current?.firebaseUid !== firebaseUser.uid || String(current?.id) !== profileId) {
+      const data = profile.data();
+      localStorage.setItem('app_current_user_v6', JSON.stringify({
+        id: profileId, firebaseUid: firebaseUser.uid,
+        name: data.name || data.displayName || '', surname: data.surname || '',
+        profileNeedsHydration: true,
+      }));
+    }
   } catch {
     // The in-memory identity remains usable if browser storage is unavailable.
   }
@@ -275,16 +282,22 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
           }
           if (cancelled) return;
         }
-        // Sənəd yaradılmadan onSnapshot qoşulmasın.
-        await ensurePlayerProfile(userId, displayName, user?.uid ?? null);
-        if (cancelled) return;
-
+        // Device verification is complete. Independent profile reads can now start.
         setProfileReady(true);
+        let provisionStarted = false;
         const ref = doc(db, 'players', userId);
 
         unsub = onSnapshot(
           ref,
           (snap) => {
+            if (cancelled || auth.currentUser?.uid !== user.uid) return;
+            if (!snap.exists() && snap.metadata.fromCache) return;
+            if (!snap.exists() && !provisionStarted) {
+              provisionStarted = true;
+              void ensurePlayerProfile(userId, displayName, user.uid).catch(error => {
+                console.error('Profilin hazırlanması alınmadı', error);
+              });
+            }
             if (snap.exists()) {
               const raw = snap.data() as Record<string, unknown>;
               const nextManat = resolvePlayerManat(raw);

@@ -9,7 +9,6 @@ import { useSearchParams } from 'next/navigation';
 import AllianceProfileCard from '@/app/components/alliance/AllianceProfileCard';
 import { useUser } from '@/context/UserContext';
 import { useSettings } from '@/context/SettingsContext';
-import { ensurePlayerProfile } from '@/app/components/alliance/allianceService';
 import { notifyUserIdChanged } from '@/app/lib/userId';
 import {
   createPost,
@@ -28,7 +27,7 @@ import {
   preparePostMediaFile,
 } from '@/app/lib/postsService';
 import {
-  ensureFirebaseAuth,
+  ensureFirebaseAuth, withTimeout,
   linkCurrentAccountToEmail,
   refreshEmailVerification,
 } from '@/app/lib/firebaseAuth';
@@ -56,7 +55,7 @@ import ProfilePhotoEditorModal from '@/app/components/profile/ProfilePhotoEditor
 import { ProfileCropKind } from '@/app/lib/profileImageCrop';
 import socialStyles from '@/app/components/social/social.module.css';
 import profileStyles from '@/app/components/profile/profile.module.css';
-import { collection, doc, getDoc, getDocs, onSnapshot, query, setDoc, where } from 'firebase/firestore';
+import { collection, doc, getDoc, getDocsFromServer, limit, onSnapshot, query, setDoc, where } from 'firebase/firestore';
 import { auth, db } from '@/firebase';
 
 import { callSecureApi, createSecureOperationId } from '@/app/lib/secureFunctions';
@@ -280,8 +279,9 @@ function readStoredProfile(firebaseUid: string | null) {
     const parsed = JSON.parse(savedUser);
     // Never reuse another Firebase account's cached profile (for example ID 98).
     if (!firebaseUid || parsed?.firebaseUid !== firebaseUid) return null;
-    const savedAlliance = localStorage.getItem('app_user_alliance_name') || '';
-    return { ...parsed, allianceName: savedAlliance || parsed.allianceName || '' };
+    if (!/^\d{1,20}$/.test(String(parsed.id)) || parsed.profileNeedsHydration ||
+        typeof parsed.name !== 'string' || !parsed.name.trim()) return null;
+    return { ...DEFAULT_PROFILE_USER, ...parsed, id: String(parsed.id) };
   } catch {
     return null;
   }
@@ -329,6 +329,8 @@ function AccountProfile() {
   const [stored] = useState(() => viewUserId ? null : readStoredProfile(firebaseUser?.uid ?? null));
   const [currentUser, setCurrentUser] = useState<typeof DEFAULT_PROFILE_USER>(stored || DEFAULT_PROFILE_USER);
   const [isRegistered, setIsRegistered] = useState(!!stored);
+  const [restoreFailed, setRestoreFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const [profileBooting, setProfileBooting] = useState(!viewUserId && !stored);
   const [resolvedProfileRoute, setResolvedProfileRoute] = useState(viewUserId ? `user:${viewUserId}` : stored ? 'self' : '');
   const [inputName, setInputName] = useState('');
@@ -350,73 +352,76 @@ function AccountProfile() {
   const mediaSyncPausedRef = useRef(false);
 
   const restoreExistingProfile = async (signal: AbortSignal, expectedFirebaseUid?: string) => {
-    try {
-      const signedInUser = await ensureFirebaseAuth();
-      if (
-        signal.aborted || !signedInUser ||
-        signedInUser.isAnonymous ||
-        (expectedFirebaseUid && signedInUser.uid !== expectedFirebaseUid)
-      ) return;
+    const signedInUser = await ensureFirebaseAuth();
+    if (signal.aborted) return;
+    if (!signedInUser || (expectedFirebaseUid && signedInUser.uid !== expectedFirebaseUid)) {
+      throw new Error('PROFILE_SESSION_UNAVAILABLE');
+    }
+    if (signedInUser.isAnonymous) return;
 
-      // Query users only: Firestore rules intentionally restrict listing the
-      // private players collection to moderators. Public user docs are UID-filtered.
-      const snap = await getDocs(
-        query(collection(db, 'users'), where('firebaseUid', '==', signedInUser.uid))
-      );
+    // Query users only: Firestore rules intentionally restrict listing the
+    // private players collection to moderators. Public user docs are UID-filtered.
+    const snap = await getDocsFromServer(
+      query(collection(db, 'users'), where('firebaseUid', '==', signedInUser.uid), limit(1))
+    );
+    if (signal.aborted) return;
 
-      if (!snap.empty) {
-        const docSnap = snap.docs[0];
-        const data = docSnap.data() as Record<string, unknown>;
-        const playerId = docSnap.id;
-        const privateProfile = await getDoc(doc(db, 'private_user_profiles', signedInUser.uid));
-        const privateData = privateProfile.exists() ? privateProfile.data() : {};
+    if (!snap.empty) {
+      const docSnap = snap.docs[0];
+      const data = docSnap.data() as Record<string, unknown>;
+      const playerId = docSnap.id;
+      const privateProfile = await withTimeout(getDoc(doc(db, 'private_user_profiles', signedInUser.uid)), 3000, 'PRIVATE_PROFILE_TIMEOUT').catch(() => null);
+      const privateData = privateProfile?.exists() ? privateProfile.data() : {};
 
-        const savedAlliance = ''; // Account-specific alliance data comes from Firestore, never another account's local cache.
+      const savedAlliance = ''; // Account-specific alliance data comes from Firestore, never another account's local cache.
 
-        const restoredUser = {
-          id: playerId,
-          firebaseUid: signedInUser.uid,
-          name: (data.name || data.displayName || '') as string,
-          surname: (data.surname || '') as string,
-          handle: (data.handle || '') as string,
-          gender: (data.gender || 'Kişi') as string,
-          birthDate: (privateData.birthDate || data.birthDate || '') as string,
-          avatar: (data.avatar || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=300&q=80') as string,
-          bannerImage: (data.bannerImage || '') as string,
-          bannerGradient: (data.bannerGradient || 'linear-gradient(135deg, #ec4899 0%, #8b5cf6 45%, #06b6d4 100%)') as string,
-          bio: (data.bio || 'Yeni başlayançı 🚀') as string,
-          allianceName: (savedAlliance || (data.allianceName || '') as string) as string,
-          role: (data.role || 'user') as string,
-          createdAt: (data.createdAt || Date.now()) as number,
-        };
+      const restoredUser = {
+        id: playerId,
+        firebaseUid: signedInUser.uid,
+        name: (data.name || data.displayName || '') as string,
+        surname: (data.surname || '') as string,
+        handle: (data.handle || '') as string,
+        gender: (data.gender || 'Kişi') as string,
+        birthDate: (privateData.birthDate || data.birthDate || '') as string,
+        avatar: (data.avatar || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=300&q=80') as string,
+        bannerImage: (data.bannerImage || '') as string,
+        bannerGradient: (data.bannerGradient || 'linear-gradient(135deg, #ec4899 0%, #8b5cf6 45%, #06b6d4 100%)') as string,
+        bio: (data.bio || 'Yeni başlayançı 🚀') as string,
+        allianceName: (savedAlliance || (data.allianceName || '') as string) as string,
+        role: (data.role || 'user') as string,
+        createdAt: (data.createdAt || Date.now()) as number,
+      };
 
-        if (signal.aborted) return;
-        await ensurePlayerProfile(playerId, `${restoredUser.name} ${restoredUser.surname}`.trim(), signedInUser.uid);
-        if (signal.aborted || auth.currentUser?.uid !== signedInUser.uid) return;
-        return restoredUser;
-      }
-    } catch (err) {
-      console.error('Profil bərpası xətası:', err);
+      if (signal.aborted || auth.currentUser?.uid !== signedInUser.uid) return;
+      return restoredUser;
     }
   };
 
   useEffect(() => {
     if (viewUserId || stored) return;
     const controller = new AbortController();
-    void restoreExistingProfile(controller.signal, firebaseUser?.uid).then(restoredUser => {
+    void withTimeout(restoreExistingProfile(controller.signal, firebaseUser?.uid), 18000, 'PROFILE_TIMEOUT').then(restoredUser => {
+      if (!restoredUser && !controller.signal.aborted && /^\d{1,20}$/.test(userId)) setRestoreFailed(true);
       if (restoredUser && !controller.signal.aborted) {
         setCurrentUser(restoredUser);
         setIsRegistered(true);
-        localStorage.setItem('app_current_user_v6', JSON.stringify(restoredUser));
-        notifyUserIdChanged();
+        try {
+          localStorage.setItem('app_current_user_v6', JSON.stringify(restoredUser));
+          notifyUserIdChanged();
+        } catch { /* The loaded profile remains available in memory. */ }
       }
-    }).catch(error => console.warn('Profil yaddaşa yazılmadı', error)).finally(() => {
+    }).catch(error => {
+      if (!controller.signal.aborted) {
+        setRestoreFailed(true);
+        console.warn('Profil yüklənmədi', error);
+      }
+    }).finally(() => {
       if (controller.signal.aborted) return;
       setProfileBooting(false);
       setResolvedProfileRoute('self');
     });
     return () => controller.abort();
-  }, [viewUserId, stored, firebaseUser?.uid]);
+  }, [viewUserId, stored, firebaseUser?.uid, attempt, userId]);
 
   useEffect(() => {
     if (isRegistered) void ensureFirebaseAuth();
@@ -1298,6 +1303,15 @@ function AccountProfile() {
   if (viewUserId && viewUserId !== currentUser.id) {
     return <OtherUserProfile key={JSON.stringify([userId, viewUserId, viewPostId, openPostComments])} targetUserId={viewUserId} myId={userId} linkedPostId={viewPostId} openComments={openPostComments} />;
   }
+
+  if (restoreFailed && !isRegistered) return (
+    <div className={profileStyles.registerWorld}>
+      <div className={profileStyles.registerCard} role="alert">
+        <p>Profil məlumatları serverdən yüklənmədi. Yenidən qeydiyyatdan keçməyə ehtiyac yoxdur.</p>
+        <button type="button" onClick={() => { setRestoreFailed(false); setProfileBooting(true); setAttempt(n => n + 1); }}>Yenidən yoxla</button>
+      </div>
+    </div>
+  );
 
   if (!isRegistered) {
     return (

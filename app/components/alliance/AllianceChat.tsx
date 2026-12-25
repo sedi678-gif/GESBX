@@ -1,5 +1,6 @@
 "use client";
 
+import { useUser } from '@/context/UserContext';
 import React, { useEffect, useRef, useState } from 'react';
 import { AllianceData, ChatChannel, MessageData } from './types';
 import { AllianceHubMessage } from '@/app/components/chat/ChatUiParts';
@@ -34,6 +35,7 @@ export default function AllianceChat({
     setPreviousStartOpen(startOpen);
     if (startOpen) setOpen(true);
   }
+  const { userId } = useUser();
   const [channel, setChannel] = useState<ChatChannel>('global');
   const [chatMessage, setChatMessage] = useState('');
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -142,7 +144,7 @@ export default function AllianceChat({
 
             <div ref={scrollRef} className={styles.chatModalMessages}>
               {messages.map((msg) => (
-                <AllianceHubMessage key={msg.id} msg={msg} currentUserName={currentUserName} />
+                <AllianceHubMessage key={msg.id} msg={msg} currentUserName={currentUserName} currentUserId={userId} conversationStyle />
               ))}
             </div>
 
