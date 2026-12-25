@@ -134,6 +134,7 @@ module.exports = async function completeProfileRegistration(req, res) {
 
     return sendJson(res, 200, { userId: String(userId), profile: publicUser, birthDate });
   } catch (error) {
+    if (require('../services/firestoreQuota').respondToQuota(error, res, sendJson)) return;
     const status = error instanceof ApiError ? error.status : 500;
     const code = error instanceof ApiError
       ? error.code

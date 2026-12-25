@@ -54,9 +54,10 @@ import VideoPostPreview from '@/app/components/profile/VideoPostPreview';
 import ProfilePhotoEditorModal from '@/app/components/profile/ProfilePhotoEditorModal';
 import { ProfileCropKind } from '@/app/lib/profileImageCrop';
 import socialStyles from '@/app/components/social/social.module.css';
+import { profilePreview } from '@/app/lib/profilePreview';
 import profileStyles from '@/app/components/profile/profile.module.css';
 import { doc, onSnapshot, setDoc } from 'firebase/firestore';
-import { recoverOwnProfile } from '@/app/lib/profileRecovery';
+import { cachedOwnProfile, recoverOwnProfile } from '@/app/lib/profileRecovery';
 import { auth, db } from '@/firebase';
 
 import { callSecureApi, createSecureOperationId } from '@/app/lib/secureFunctions';
@@ -330,6 +331,8 @@ function AccountProfile() {
   const [stored] = useState(() => viewUserId ? null : readStoredProfile(firebaseUser?.uid ?? null));
   const [currentUser, setCurrentUser] = useState<typeof DEFAULT_PROFILE_USER>(stored || DEFAULT_PROFILE_USER);
   const [isRegistered, setIsRegistered] = useState(!!stored);
+  const [preview, setPreview] = useState<ReturnType<typeof profilePreview>>(null);
+  const [quota, setQuota] = useState(false);
   const [restoreFailed, setRestoreFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [profileBooting, setProfileBooting] = useState(!viewUserId && !stored);
@@ -354,6 +357,13 @@ function AccountProfile() {
 
   const [confirmedMissing, setConfirmedMissing] = useState(false);
   const [createProfile, setCreateProfile] = useState(false);
+  useEffect(() => {
+    if (!quota || !restoreFailed || attempt > 0) return;
+    const timer = window.setTimeout(() => {
+      if (!document.hidden && navigator.onLine) setAttempt(1);
+    }, 61000);
+    return () => window.clearTimeout(timer);
+  }, [quota, restoreFailed, attempt]);
 
   useEffect(() => {
     if (viewUserId || stored) return;
@@ -365,6 +375,9 @@ function AccountProfile() {
     };
     void withTimeout(restore(), 22000, 'PROFILE_TIMEOUT').then(result => {
       if (controller.signal.aborted) return;
+      setRestoreFailed(false);
+      setQuota(false);
+      setPreview(null);
       if (result.status === 'missing') {
         if (/^\d{1,20}$/.test(userId) || firebaseUser?.isAnonymous) setRestoreFailed(true);
         else setConfirmedMissing(true);
@@ -379,7 +392,16 @@ function AccountProfile() {
         localStorage.setItem('app_current_user_v6', JSON.stringify(restoredUser));
         notifyUserIdChanged();
       } catch { /* Keep the profile in memory. */ }
-    }).catch(error => {
+    }).catch(async error => {
+      const uid = firebaseUser?.uid;
+      if (uid && (!error?.definitive || error.message === 'FIRESTORE_QUOTA_EXCEEDED')) {
+        let saved = null;
+        try { saved = JSON.parse(localStorage.getItem('app_current_user_v6') || 'null'); } catch {}
+        const cached = await cachedOwnProfile(uid).catch(() => null);
+        if (controller.signal.aborted) return;
+        setPreview(profilePreview(cached, uid, userId) || profilePreview(saved, uid, userId));
+        setQuota(error.message === 'FIRESTORE_QUOTA_EXCEEDED');
+      }
       if (!controller.signal.aborted) {
         setRestoreFailed(true);
         console.warn('Profil yüklənmədi', error);
@@ -456,13 +478,17 @@ function AccountProfile() {
     });
     // Köhnə post_likes tarixçəsini profilin daimi sayğacına bərpa et.
     let active = true;
-    void reconcileUserLikesReceived(currentUser.id).then((likes) => {
+    const checkedKey = 'likesHistoryChecked:' + currentUser.id;
+    let checked = false;
+    try { checked = sessionStorage.getItem(checkedKey) === '1'; } catch {}
+    if (!checked && firebaseUser && !firebaseUser.isAnonymous) void reconcileUserLikesReceived(currentUser.id).then((likes) => {
+      try { sessionStorage.setItem(checkedKey, '1'); } catch {}
       if (!active) return;
       writeCachedLikesReceived(currentUser.id, likes);
       setStats((prev) => ({ ...prev, likes }));
     }).catch((error) => console.warn('Profil bəyənmələri bərpa edilmədi:', error));
     return () => { active = false; unsubscribe(); };
-  }, [currentUser.id, isRegistered]);
+  }, [currentUser.id, isRegistered, firebaseUser]);
 
   useEffect(() => {
     if (!currentUser.id || !isRegistered) return;
@@ -1275,11 +1301,20 @@ function AccountProfile() {
 
   if (!isRegistered && (restoreFailed || !confirmedMissing || !createProfile)) return (
     <div className={profileStyles.registerWorld}>
-      <div className={profileStyles.registerCard} role="alert">
-        <p>{confirmedMissing && !restoreFailed ? 'Bu hesab üçün profil hələ tamamlanmayıb.' : 'Mövcud profil məlumatları yüklənmədi. Yenidən qeydiyyatdan keçməyə ehtiyac yoxdur.'}</p>
+      <div className={profileStyles.registerCard} role="status" style={{display:'grid', gap:16, textAlign:'center', color:'#e2e8f0'}}>
+        <h2 className={profileStyles.registerTitle}>{preview?.name || firebaseUser?.displayName || 'Profilim'}</h2>
+        {preview && <div>
+          <p>{preview.handle} · ID {preview.id}</p>
+          <p style={{overflowWrap:'anywhere'}}>{preview.bio}</p>
+          <small>Son saxlanmış məlumatlar · Yalnız baxış</small>
+        </div>}
+        <p>{confirmedMissing && !restoreFailed ? 'Bu hesab üçün profil hələ tamamlanmayıb.' :
+          quota ? 'Serverin sorğu limiti dolub. Profil məlumatları hazırda yenilənmir. Yenidən qeydiyyata ehtiyac yoxdur.' :
+          'Profil məlumatları hazırda yüklənmir. Bir az sonra yenidən yoxlayın.'}</p>
         {confirmedMissing && !restoreFailed && firebaseUser && !firebaseUser.isAnonymous && <button type="button" className={profileStyles.registerSubmit} onClick={() => setCreateProfile(true)}>Profilimi tamamla</button>}
-        <button type="button" onClick={() => { setRestoreFailed(false); setConfirmedMissing(false); setProfileBooting(true); setAttempt(n => n + 1); }}>Yenidən yoxla</button>
-        <a href="/login/">Mövcud hesabımla daxil ol</a>
+        <button type="button" className={profileStyles.registerSubmit} onClick={() => { setPreview(null); setQuota(false); setRestoreFailed(false); setConfirmedMissing(false); setProfileBooting(true); setAttempt(n => n + 1); }}>Yenidən yoxla</button>
+        <Link href="/explore/" style={{padding:12}}>Kəşf et bölməsinə qayıt</Link>
+        {!quota && <Link href="/login/" style={{padding:12}}>Mövcud hesabımla daxil ol</Link>}
       </div>
     </div>
   );

@@ -1168,6 +1168,7 @@ module.exports = async function privateMessages(req, res) {
     res.setHeader('Allow', 'GET, POST, OPTIONS');
     return sendJson(res, 405, { error: 'METHOD_NOT_ALLOWED' });
   } catch (error) {
+    if (require('./firestoreQuota').respondToQuota(error, res, sendJson)) return;
     const status = error instanceof ApiError ? error.status : 500;
     const code = error instanceof ApiError ? error.code : 'PRIVATE_MESSAGES_FAILED';
     if (status >= 500) console.error('[PrivateMessages API]', error);

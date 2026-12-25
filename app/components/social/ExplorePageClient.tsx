@@ -751,8 +751,8 @@ export default function ExplorePageClient() {
                   ref={videoRef}
                   onTimeUpdate={event => {
                     const v = event.currentTarget;
-                    trackVideo(v);
-                    if (!document.hidden && !v.seeking && v.duration > 0 && v.currentTime >= v.duration * 0.7 &&
+                    const watchedSeconds = trackVideo(v) ?? 0;
+                    if (!document.hidden && !v.seeking && v.duration > 0 && watchedSeconds >= v.duration * 0.7 &&
                         watchedVideo.current !== media.id) {
                       watchedVideo.current = media.id;
                       signal.current?.(current.userId, media, 'watched');

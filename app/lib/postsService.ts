@@ -431,7 +431,7 @@ export function rankExploreFeed(
   return items.map(item => {
     const until = Math.max(0, ...[...boosts.values()].filter(boost =>
       boost.userId === item.userId && boost.until > now && item.mediaList.some(media =>
-        media.mediaType === 'video' && (!boost.postId || boost.postId === media.id))).map(boost => boost.until));
+        media.mediaType === 'video' && boost.postId === media.id)).map(boost => boost.until));
     return { ...item, boostedUntil: until };
   }).sort((a,b) => Number(Boolean(b.boostedUntil)) - Number(Boolean(a.boostedUntil)) ||
     (b.mediaList[0]?.createdAt ?? 0) - (a.mediaList[0]?.createdAt ?? 0));
@@ -522,8 +522,6 @@ export function listenExploreFeed(
   };
 }
 
-/** Active selected videos only. Legacy purchases without a target are honored
- *  until expiry; new purchases never promote all of a user's posts. */
 export function listenFeaturedExploreFeed(
   callback: (feed: UserFeedItem[]) => void, blockedUserIds: string[] = [],
   onError?: (message: string) => void
@@ -543,7 +541,7 @@ export function listenFeaturedExploreFeed(
     const live = new Map([...boosts].filter(([, boost]) => !blocked.has(boost.userId) && boost.until > now));
     const videos = [...new Map([...posts.values()].flat().map(post => [post.id, post])).values()].filter(post =>
       post.mediaType === 'video' && post.expiresAt > now &&
-      [...live.values()].some(boost => boost.userId === post.userId && (!boost.postId || boost.postId === post.id)));
+      [...live.values()].some(boost => boost.userId === post.userId && boost.postId === post.id));
     if (hasEmitted || videos.length || !pending.size) { hasEmitted = true; callback(rankExploreFeed(postsToFeed(videos), live, now).filter(item => item.boostedUntil)); }
     const expiries = [...live.values()].map(boost => boost.until).concat(videos.map(post => post.expiresAt));
     const next = Math.min(...expiries);
@@ -554,12 +552,13 @@ export function listenFeaturedExploreFeed(
     const now = Date.now();
     for (const [id, watch] of watchers) {
       const boost = boosts.get(id);
-      if (boost && boost.until > now && !blocked.has(boost.userId) && watch.key === (boost.postId || 'legacy')) continue;
+      if (boost && boost.until > now && !blocked.has(boost.userId) && watch.key === boost.postId) continue;
       watch.unsubscribe(); watchers.delete(id); posts.delete(id); pending.delete(id);
     }
     for (const [id, boost] of boosts) {
       if (boost.until <= now || blocked.has(boost.userId) || watchers.has(id)) continue;
-      const key = boost.postId || 'legacy';
+      const key = boost.postId;
+      if (!key) continue;
       pending.add(id);
       const receive = (rows: SocialPost[]) => {
         if (!active || watchers.get(id)?.key !== key) return;
@@ -571,14 +570,10 @@ export function listenFeaturedExploreFeed(
         onError?.('Önə çıxan video yüklənmədi. Yenidən yoxlayın.');
         receive([]);
       };
-      const unsubscribe = boost.postId
-        ? onSnapshot(doc(db, 'posts', boost.postId), snap => {
-          const post = snap.exists() && !isExpired(snap.data()) ? mapPostDoc(snap.id, snap.data()) : null;
-          receive(post ? [post] : []);
-        }, fail)
-        : onSnapshot(query(collection(db, 'posts'), where('userId', '==', boost.userId), where('moderationStatus', '==', 'approved'), where('mediaType', '==', 'video'), limit(12)), snap => {
-          receive(snap.docs.flatMap(d => { const post = mapPostDoc(d.id, d.data()); return post ? [post] : []; }));
-        }, fail);
+      const unsubscribe = onSnapshot(doc(db, 'posts', key), snap => {
+        const post = snap.exists() && !isExpired(snap.data()) ? mapPostDoc(snap.id, snap.data()) : null;
+        receive(post ? [post] : []);
+      }, fail);
       watchers.set(id, {key, unsubscribe});
     }
     emit();

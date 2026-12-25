@@ -110,6 +110,7 @@ export async function privateMessagesRequest<T = unknown>(
         response = await send(true);
         result = await response.json().catch(() => ({}));
       }
+      if (result.error === 'FIRESTORE_QUOTA_EXCEEDED') break;
       const retryableStatus = response.status === 408
         || response.status === 425
         || response.status === 429
@@ -125,6 +126,7 @@ export async function privateMessagesRequest<T = unknown>(
   if (!response) {
     throw lastNetworkError instanceof Error ? lastNetworkError : new Error('Şəbəkə bağlantısı qurulmadı.');
   }
+  if (result.error === 'FIRESTORE_QUOTA_EXCEEDED') throw new Error('Mesaj xidməti müvəqqəti əlçatan deyil. Bir az sonra yenidən yoxlayın.');
   if (!response.ok) throw new Error(String(result.error || 'PRIVATE_MESSAGES_FAILED'));
   return result as T;
 }

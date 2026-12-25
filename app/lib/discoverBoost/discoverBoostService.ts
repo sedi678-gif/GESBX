@@ -39,7 +39,8 @@ function mapBoost(documentId: string, raw: Record<string, unknown> | undefined):
   if (!Number.isFinite(until) || until <= 0) return null;
   const userId = typeof raw?.userId === 'string' ? raw.userId : documentId;
   if (!/^\d{1,20}$/.test(userId)) return null;
-  return { userId, until, postId: typeof raw?.postId === 'string' && raw.postId ? raw.postId : null };
+  if (typeof raw?.postId !== 'string' || !raw.postId.trim() || raw.postId.includes('/')) return null;
+  return { userId, until, postId: raw.postId };
 }
 // One shared observer of active boosts, instead of scanning every historical
 // record separately for the standard and featured feeds.

@@ -48,7 +48,7 @@ export function useVideoViewReward(userId: string, videoId?: string, ownerId?: s
     const current = video.currentTime;
     const last = state.lastTime;
     const elapsed = (now - state.lastAt) / 1000;
-    state.lastTime = current;
+    state.lastTime = document.hidden || video.seeking ? null : current;
     state.lastAt = now;
     if (document.hidden || video.seeking || video.paused || last === null) return;
     const advance = current - last;
@@ -70,5 +70,6 @@ export function useVideoViewReward(userId: string, videoId?: string, ownerId?: s
         '/api/referrals?action=heartbeatReelRewardView', 'heartbeatReelRewardView', { userId, sessionId },
       )).catch(() => null);
     }
+    return state.playedSeconds;
   };
 }
