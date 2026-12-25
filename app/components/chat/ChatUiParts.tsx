@@ -111,9 +111,9 @@ export function AllianceHubMessage({
       <div className={`${styles.hubBody} ${conversationStyle ? styles.hubConversationBody : ''}`}>
         <div className={`${styles.hubHead} ${conversationStyle ? styles.hubConversationHead : ''}`}>
           <button type="button" className={`${styles.hubAuthor} ${mine ? styles.hubAuthorMine : ''} ${conversationStyle ? styles.hubConversationText : ''} ${canOpenUserMenu ? styles.hubAuthorAction : ''}`} onClick={() => canOpenUserMenu && setMenuOpen((open) => !open)} disabled={!canOpenUserMenu}>{msg.user}</button>
-          <span className={`${styles.hubText} ${conversationStyle ? styles.hubConversationText : ''}`}>{msg.text}</span>
           <span className={`${styles.hubTime} ${conversationStyle ? styles.hubConversationText : ''}`}>{msg.time}</span>
         </div>
+        <span className={`${styles.hubText} ${conversationStyle ? styles.hubConversationText : ''}`}>{msg.text}</span>
       </div>
       {menuOpen && canOpenUserMenu ? createPortal(
         <div className={styles.hubMenuBackdrop} onClick={() => setMenuOpen(false)}>
