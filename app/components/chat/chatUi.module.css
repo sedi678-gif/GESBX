@@ -38,9 +38,24 @@
 .hubConversationRow:not(:last-child)::after { content: ""; position: absolute; left: 0; right: 11px; bottom: 0; height: 1px; border-radius: 999px; background: linear-gradient(90deg, rgba(59, 130, 246, .72) 0%, rgba(99, 102, 241, .78) 52%, rgba(147, 51, 234, .72) 100%); -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 9%, #000 91%, transparent 100%); mask-image: linear-gradient(90deg, transparent 0%, #000 9%, #000 91%, transparent 100%); opacity: .8; }
 .hubConversationRow .hubAvatar { width: 30px; height: 30px; min-width: 30px; min-height: 30px; margin-top: 0; padding: 0; overflow: hidden; border: 1px solid rgba(196, 181, 253, .5); border-radius: 50%; box-shadow: 0 3px 10px rgba(49, 46, 129, .28); }
 .hubConversationBody { min-width: 0; padding: 0; border: 1px solid transparent; border-radius: 5px 14px 14px 14px; background: transparent; box-shadow: none; }
-.hubConversationBody .hubHead { align-items: center; gap: 6px; min-height: 14px; line-height: 1.15; }
-.hubConversationBody .hubAuthor { line-height: 1.15; }
-.hubConversationBody .hubText { margin-top: 3px; line-height: 1.25; }
+.hubConversationBody .hubHead,
+.hubConversationBody .hubConversationHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 6px;
+  min-height: 30px;
+  line-height: 1.25;
+}
+.hubConversationBody .hubAuthor { flex: 0 0 auto; line-height: 1.25; }
+.hubConversationBody .hubText {
+  display: inline;
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  line-height: 1.25;
+}
+.hubConversationBody .hubTime { margin-left: auto; }
 .hubConversationRow:has(.hubAuthorMine) .hubConversationBody { background: transparent; border-color: transparent; border-radius: 14px 5px 14px 14px; box-shadow: none; }
 .hubConversationText, .hubConversationText.hubAuthor, .hubConversationText.hubAuthorMine, .hubConversationText.hubTime, .hubConversationText.hubText { color: #fff !important; }
 .hubAvatarAction { cursor: pointer; padding: 0; }
