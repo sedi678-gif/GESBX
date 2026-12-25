@@ -47,15 +47,15 @@
 .hubAvatarAction:focus-visible, .hubAuthorAction:focus-visible { outline: 2px solid #a78bfa; outline-offset: 2px; }
 .hubAuthorAction { padding: 0; border: 0; background: transparent; text-align: left; cursor: pointer; }
 .hubMenuBackdrop { position: fixed; inset: 0; z-index: 2147483646; background: rgba(3, 5, 22, .65); display: grid; place-items: center; }
-.hubUserMenu { width: min(88vw, 320px); max-height: 80dvh; overflow: auto; display: flex; flex-direction: column; min-width: 178px; padding: 6px; border: 1px solid rgba(129, 140, 248, .55); border-radius: 13px; background: linear-gradient(145deg, rgba(30, 41, 90, .98), rgba(58, 32, 105, .98)); box-shadow: 0 10px 28px rgba(0, 0, 0, .42), 0 0 14px rgba(99, 102, 241, .18); }
-.hubUserMenu button { display: flex; align-items: center; gap: 9px; width: 100%; min-height: 36px; padding: 7px 10px; border: 0; border-radius: 8px; background: transparent; color: #fff; text-align: left; font-size: 12px; font-weight: 700; cursor: pointer; }
+.hubUserMenu { width: min(88vw, 320px); max-height: 80dvh; overflow: auto; display: flex; flex-direction: column; gap: 2px; min-width: 178px; padding: 8px; border: 1px solid rgba(129, 140, 248, .55); border-radius: 15px; background: linear-gradient(145deg, rgba(30, 41, 90, .98), rgba(58, 32, 105, .98)); box-shadow: 0 10px 28px rgba(0, 0, 0, .42), 0 0 14px rgba(99, 102, 241, .18); }
+.hubUserMenu button { display: flex; align-items: center; gap: 9px; width: 100%; min-height: 34px; padding: 6px 10px; border: 0; border-radius: 8px; background: transparent; color: #fff; text-align: left; font-size: 12px; font-weight: 700; cursor: pointer; }
 .hubUserMenu button:active { background: rgba(129, 140, 248, .22); }
 .hubUserMenu .hubUserMenuDanger { color: #fca5a5; }
 .hubUserMenu button:disabled { opacity: .55; cursor: wait; }
 
-.hubUserMenu .hubUserMenuClose{align-self:flex-end;justify-content:center;width:32px;min-width:32px;min-height:30px;height:30px;padding:0;border:1px solid rgba(191,219,254,.55);border-radius:11px;background:linear-gradient(135deg,#3b82f6 0%,#6366f1 52%,#9333ea 100%);color:#fff;font-size:23px;line-height:1;box-shadow:0 2px 9px rgba(59,130,246,.25)}
-.hubUserMenu .action{display:grid;grid-column:auto;width:100%;min-width:0;gap:5px;margin-top:4px}
-.hubUserMenu .action .send{display:flex;width:100%;min-height:40px;justify-content:center;box-sizing:border-box}
+.hubUserMenu .hubUserMenuClose{align-self:flex-end;justify-content:center;width:30px;min-width:30px;min-height:28px;height:28px;margin:0 0 2px;padding:0;border:1px solid rgba(191,219,254,.55);border-radius:11px;background:linear-gradient(135deg,#3b82f6 0%,#6366f1 52%,#9333ea 100%);color:#fff;font-size:23px;line-height:1;box-shadow:0 2px 9px rgba(59,130,246,.25)}
+.hubUserMenu .action{display:grid;grid-column:auto;width:100%;min-width:0;gap:2px;margin:0;padding:0}
+.hubUserMenu .action .send{display:flex;width:100%;min-height:35px;padding:6px 9px;justify-content:center;box-sizing:border-box;font-size:12px}\n.hubUserMenu .action small{display:block;margin:0;padding:3px 7px!important;text-align:center;font-size:10px;line-height:1.3;white-space:normal}
 
 .hubDialogBackdrop{position:fixed;inset:0;z-index:2147483647;display:grid;place-items:center;padding:18px;background:rgba(3,5,22,.7);backdrop-filter:blur(5px)}
 .hubConfirmDialog{width:min(88vw,340px);box-sizing:border-box;padding:17px;border:1px solid rgba(191,219,254,.48);border-radius:18px;background:linear-gradient(135deg,#3b82f6 0%,#6366f1 52%,#9333ea 100%);box-shadow:0 12px 34px rgba(0,0,0,.42),0 0 18px rgba(99,102,241,.25);color:#fff}
