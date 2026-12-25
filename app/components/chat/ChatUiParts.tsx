@@ -41,6 +41,9 @@ export function AllianceHubMessage({
   const router = useRouter();
   const [menuOpen, setMenuOpen] = useState(false);
   const [actionBusy, setActionBusy] = useState(false);
+  const [dialog, setDialog] = useState<'report' | 'block' | null>(null);
+  const [reportReason, setReportReason] = useState('');
+  const [dialogMessage, setDialogMessage] = useState('');
   const liveWatchMatch = msg.text.match(/\[\[LIVE_ARENA_WATCH\|([^|]+)\|([^\]]+)\]\]/);
   const visibleSystemText = liveWatchMatch ? msg.text.replace(liveWatchMatch[0], '').trim() : msg.text;
 
@@ -77,29 +80,29 @@ export function AllianceHubMessage({
   };
 
   const handleReport = async () => {
-    if (!msg.userId || !currentUserId || actionBusy) return;
-    const reason = window.prompt('Şikayət səbəbini yazın:');
-    if (!reason?.trim()) return;
+    if (!msg.userId || !currentUserId || actionBusy || !reportReason.trim()) return;
     setActionBusy(true);
+    setDialogMessage('');
     try {
-      await reportContent({ reporterId: currentUserId, targetUserId: msg.userId, reason: reason.trim(), type: 'user' });
-      window.alert('Şikayət göndərildi.');
-      setMenuOpen(false);
+      await reportContent({ reporterId: currentUserId, targetUserId: msg.userId, reason: reportReason.trim(), type: 'user' });
+      setDialogMessage('Şikayət göndərildi.');
+      setReportReason('');
+      setTimeout(() => { setDialog(null); setDialogMessage(''); setMenuOpen(false); }, 900);
     } catch {
-      window.alert('Şikayət göndərilmədi. Bir daha cəhd edin.');
+      setDialogMessage('Şikayət göndərilmədi. Bir daha cəhd edin.');
     } finally { setActionBusy(false); }
   };
 
   const handleBlock = async () => {
     if (!msg.userId || !currentUserId || actionBusy) return;
-    if (!window.confirm(`${msg.user} istifadəçisini bloklamaq istəyirsiniz?`)) return;
     setActionBusy(true);
+    setDialogMessage('');
     try {
       await blockUser(currentUserId, msg.userId);
-      window.alert('İstifadəçi bloklandı.');
-      setMenuOpen(false);
+      setDialogMessage('İstifadəçi bloklandı.');
+      setTimeout(() => { setDialog(null); setDialogMessage(''); setMenuOpen(false); }, 900);
     } catch {
-      window.alert('İstifadəçi bloklanmadı. Bir daha cəhd edin.');
+      setDialogMessage('İstifadəçi bloklanmadı. Bir daha cəhd edin.');
     } finally { setActionBusy(false); }
   };
 
@@ -121,9 +124,28 @@ export function AllianceHubMessage({
           <button type="button" className={styles.hubUserMenuClose} aria-label="Pəncərəni bağla" onClick={() => setMenuOpen(false)}>×</button>
           {msg.userId && <MembershipAction target={msg.userId} />}
           <button type="button" role="menuitem" onClick={openProfile}>👤 Profilə bax</button>
-          <button type="button" role="menuitem" onClick={handleReport} disabled={actionBusy}>⚑ Şikayət et</button>
-          <button type="button" role="menuitem" className={styles.hubUserMenuDanger} onClick={handleBlock} disabled={actionBusy}>⊘ İstifadəçini blokla</button>
+          <button type="button" role="menuitem" onClick={() => { setReportReason(''); setDialogMessage(''); setDialog('report'); }} disabled={actionBusy}>⚑ Şikayət et</button>
+          <button type="button" role="menuitem" className={styles.hubUserMenuDanger} onClick={() => { setDialogMessage(''); setDialog('block'); }} disabled={actionBusy}>⊘ İstifadəçini blokla</button>
         </div>
+        </div>, document.body
+      ) : null}
+      {dialog ? createPortal(
+        <div className={styles.hubDialogBackdrop} onClick={() => !actionBusy && setDialog(null)}>
+          <section className={styles.hubConfirmDialog} role="dialog" aria-modal="true" aria-labelledby="hub-dialog-title" onClick={event => event.stopPropagation()}>
+            <h3 id="hub-dialog-title">{dialog === 'report' ? 'İstifadəçini şikayət et' : 'İstifadəçini blokla'}</h3>
+            {dialog === 'report' ? (
+              <textarea className={styles.hubDialogTextarea} value={reportReason} onChange={event => setReportReason(event.target.value)} placeholder="Şikayət səbəbini yazın..." maxLength={500} />
+            ) : <p>“{msg.user}” istifadəçisini bloklamaq istəyirsiniz?</p>}
+            {dialogMessage ? <p className={styles.hubDialogMessage}>{dialogMessage}</p> : null}
+            <div className={styles.hubDialogActions}>
+              <button type="button" className={styles.hubDialogCancel} onClick={() => { setDialog(null); setDialogMessage(''); }} disabled={actionBusy}>İmtina</button>
+              {dialog === 'report' ? (
+                <button type="button" className={styles.hubDialogPrimary} onClick={handleReport} disabled={actionBusy || !reportReason.trim()}>{actionBusy ? 'Göndərilir…' : 'Şikayət et və göndər'}</button>
+              ) : (
+                <button type="button" className={styles.hubDialogPrimary} onClick={handleBlock} disabled={actionBusy}>{actionBusy ? 'Bloklanır…' : 'Bəli'}</button>
+              )}
+            </div>
+          </section>
         </div>, document.body
       ) : null}
     </div>
