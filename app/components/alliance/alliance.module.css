@@ -9775,3 +9775,18 @@
   font-size: 17px !important;
   line-height: 1 !important;
 }
+
+
+/* Place the city directly beneath the alliance name, sharing its left edge. */
+.worldCastleHub .allianceHubNameColumn .allianceMapSidebarMeta {
+  display: block !important;
+  margin: 2px 0 0 !important;
+  padding: 0 !important;
+  line-height: 1.15;
+  text-align: left !important;
+}
+.worldCastleHub .allianceHubNameColumn .allianceMapSidebarMeta .allianceHubFieldValue {
+  display: block !important;
+  margin: 0 !important;
+  text-align: left !important;
+}
