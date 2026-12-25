@@ -2,6 +2,6 @@
 
 export const AZ_MAP_TILE = {
   url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-  attribution: '© OpenStreetMap · 🇦🇿 Azərbaycan',
+  attribution: '© OpenStreetMap',
   maxZoom: 19,
 } as const;
