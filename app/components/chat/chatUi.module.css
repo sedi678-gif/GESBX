@@ -61,15 +61,7 @@
   overflow-wrap: anywhere;
 }
 .hubConversationBody .hubTime { margin-left: 0; }
-.hubConversationBody .hubAuthor { flex: 0 0 auto; line-height: 1.25; }
-.hubConversationBody .hubText {
-  display: inline;
-  flex: 1 1 auto;
-  min-width: 0;
-  margin: 0;
-  line-height: 1.25;
-}
-.hubConversationBody .hubTime { margin-left: auto; }
+
 .hubConversationRow:has(.hubAuthorMine) .hubConversationBody { background: transparent; border-color: transparent; border-radius: 14px 5px 14px 14px; box-shadow: none; }
 .hubConversationText, .hubConversationText.hubAuthor, .hubConversationText.hubAuthorMine, .hubConversationText.hubTime, .hubConversationText.hubText { color: #fff !important; }
 .hubAvatarAction { cursor: pointer; padding: 0; }
