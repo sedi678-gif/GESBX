@@ -461,7 +461,7 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
 
   if (user && !user.isAnonymous && userId !== 'anonim_user_id' && !profileReady && Capacitor.getPlatform() === 'android') {
     return <main style={{padding: '18vh 24px', textAlign: 'center', color: 'white', background: '#080c20', minHeight: '100dvh'}}>
-      <p role="status">{deviceError || 'Cihaz yoxlanılır…'}</p>
+      <p role="status">{deviceError || 'Server cihaz ID-sini yoxlayır…'}</p>
       {deviceError && <>
         <button onClick={() => {setDeviceError(''); setRetryDevice(value => value + 1);}}>Yenidən yoxla</button>
         <button onClick={() => void signOut(auth)}>Çıxış</button>
