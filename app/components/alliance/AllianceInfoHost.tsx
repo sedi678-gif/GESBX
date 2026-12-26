@@ -39,6 +39,7 @@ export default function AllianceInfoHost({
         <section className={styles.battleTargetInfo} aria-label="İttifaq məlumatları">
           <CastlePreviewScene
             level={alliance.fortressLevel ?? 1}
+            allianceId={alliance.id}
             allianceName={alliance.name}
             region={alliance.region}
             memberCount={(alliance.members ?? []).length}
