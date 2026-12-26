@@ -486,7 +486,7 @@ async function buyFortress({ uid, payload, operationId, rateLimit }) {
     const allianceSnap = await tx.get(allianceRef);
     if (!allianceSnap.exists) throw new HttpsError('not-found', 'İttifaq tapılmadı.');
     const alliance = allianceSnap.data();
-    if (String(alliance.leaderId) !== owned.playerId) throw new HttpsError('permission-denied', 'Yalnız ittifaq lideri qala ala bilər.');
+    if (!FREE_TEST_PURCHASES && String(alliance.leaderId) !== owned.playerId) throw new HttpsError('permission-denied', 'Yalnız ittifaq lideri qala ala bilər.');
     const currentLevel = Math.max(1, Math.min(6, Math.floor(Number(alliance.fortressLevel) || 1)));
     if (targetLevel !== currentLevel + 1) throw new HttpsError('failed-precondition', 'Qala bir səviyyə artırıla bilər.');
     const balance = storedManat(owned.player);
