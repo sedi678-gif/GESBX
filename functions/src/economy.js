@@ -257,7 +257,7 @@ async function buyCosmetic({ uid, payload, operationId, rateLimit }) {
       throw new HttpsError('already-exists', 'Artıq sahibsən.');
     }
     const balance = storedManat(owned.player);
-    if (balance < product.price) throw new HttpsError('failed-precondition', 'Balansda kifayət qədər manat yoxdur.');
+    if (!FREE_TEST_PURCHASES && balance < product.price) throw new HttpsError('failed-precondition', 'Balansda kifayət qədər manat yoxdur.');
 
     const next = {
       ...state,
@@ -271,7 +271,7 @@ async function buyCosmetic({ uid, payload, operationId, rateLimit }) {
       const slot = slotForCategory(product.category);
       if (slot && !next.equipped[slot]) next.equipped = { ...next.equipped, [slot]: payload.productId };
     }
-    const nextBalance = balance - product.price;
+    const nextBalance = FREE_TEST_PURCHASES ? balance : balance - product.price;
     const nextUserPatch = {
       equippedCosmetics: next.equipped,
       vipTier: next.vip.expiresAt > now ? next.vip.tier : 'none',
