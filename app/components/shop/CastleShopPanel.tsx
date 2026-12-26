@@ -23,16 +23,17 @@ export default function CastleShopPanel({ userId, manat, onNotify, onSpend, onRe
   const [loadingLevel, setLoadingLevel] = useState<AllianceFortressLevel | null>(null);
   const [previewProduct, setPreviewProduct] = useState<FortressShopProduct | null>(null);
   const currentLevel = activeAlliance?.fortressLevel ?? 1;
+  const freeTestPurchases = process.env.NEXT_PUBLIC_GESBX_TEST_FREE_PURCHASES === '1';
 
   const handleBuy = async (level: AllianceFortressLevel, price: number) => {
-    if (!activeAlliance || !fortressHub.canManage || level !== currentLevel + 1 || manat < price) return;
+    if (!activeAlliance || !fortressHub.canManage || level !== currentLevel + 1 || (!freeTestPurchases && manat < price)) return;
     setLoadingLevel(level);
-    onSpend(price);
+    if (!freeTestPurchases) onSpend(price);
     try {
       await purchaseFortressLevel(userId, activeAlliance.id, level);
       onNotify(`🏰 ${FORTRESS_SHOP_PRODUCTS.find((product) => product.level === level)?.name} alındı!`);
     } catch (error) {
-      onRefund(price);
+      if (!freeTestPurchases) onRefund(price);
       onNotify(error instanceof Error ? error.message : 'Qala alınmadı. Yenidən cəhd et.');
     } finally {
       setLoadingLevel(null);
@@ -61,7 +62,7 @@ export default function CastleShopPanel({ userId, manat, onNotify, onSpend, onRe
         {FORTRESS_SHOP_PRODUCTS.map((product) => {
           const active = currentLevel >= product.level;
           const next = product.level === currentLevel + 1;
-          const canBuy = Boolean(activeAlliance && fortressHub.canManage && next && manat >= product.price && !loadingLevel);
+          const canBuy = Boolean(activeAlliance && fortressHub.canManage && next && (freeTestPurchases || manat >= product.price) && !loadingLevel);
 
           return (
             <article key={product.level} className={`${styles.productCard} ${styles.vipProductCard}`}>
@@ -80,7 +81,7 @@ export default function CastleShopPanel({ userId, manat, onNotify, onSpend, onRe
                 <div className={styles.productName}>{product.name}</div>
                 <div className={styles.productDesc}>{product.desc}</div>
                 <div className={styles.productFooter}>
-                  <div className={styles.productPrice}>₼ {product.price.toLocaleString('az-AZ')}</div>
+                  <div className={styles.productPrice}>{freeTestPurchases ? 'TEST · PULSUZ' : `₼ ${product.price.toLocaleString('az-AZ')}`}</div>
                   <button
                     type="button"
                     className={`${styles.buyBtn} ${active ? styles.equipBtnActive : ''}`}
@@ -93,7 +94,7 @@ export default function CastleShopPanel({ userId, manat, onNotify, onSpend, onRe
                       : active
                         ? '✓ Aktivdir'
                         : canBuy
-                          ? 'Qalanı al'
+                          ? (freeTestPurchases ? 'Pulsuz al (test)' : 'Qalanı al')
                           : next && fortressHub.canManage && activeAlliance
                             ? 'Balans azdır'
                             : 'Kilidli'}
