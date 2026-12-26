@@ -114,6 +114,7 @@ export default function CastleShopPanel({ userId, manat, onNotify, onSpend, onRe
         {previewProduct ? (
           <CastlePreviewScene
             level={previewProduct.level}
+            allianceId={activeAlliance?.id ?? `preview-${previewProduct.level}`}
             allianceName={activeAlliance?.name ?? 'Sənin ittifaqın'}
             region={activeAlliance?.region ?? 'Azərbaycan'}
             memberCount={activeAlliance?.members?.length ?? 0}
