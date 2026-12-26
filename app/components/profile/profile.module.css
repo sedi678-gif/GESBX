@@ -2301,4 +2301,7 @@
   z-index: 120;
   right: max(16px, env(safe-area-inset-right, 0px));
   bottom: var(--app-fab-bottom, calc(var(--app-nav-total, 84px) + 16px));
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
 }
