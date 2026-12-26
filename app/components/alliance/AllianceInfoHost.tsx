@@ -4,6 +4,7 @@ import { MembershipAction } from '@/app/components/alliance/MembershipActions';
 import { useMemo } from 'react';
 import AllianceMapSheet from './AllianceMapSheet';
 import AllianceIconAvatar from './AllianceIconAvatar';
+import CastlePreviewScene from './CastlePreviewScene';
 import { useAllianceBrain } from './AllianceBrainContext';
 import styles from './alliance.module.css';
 
@@ -32,10 +33,17 @@ export default function AllianceInfoHost({
     <AllianceMapSheet
       open={Boolean(selectedAllianceId)}
       onClose={onClose}
-      title={alliance?.name || 'İttifaq məlumatı'}
+      title={alliance ? `Qala ön izləməsi · ${alliance.name}` : 'Qala ön izləməsi'}
     >
       {alliance ? (
         <section className={styles.battleTargetInfo} aria-label="İttifaq məlumatları">
+          <CastlePreviewScene
+            level={alliance.fortressLevel ?? 1}
+            allianceName={alliance.name}
+            region={alliance.region}
+            memberCount={(alliance.members ?? []).length}
+            score={alliance.score ?? 0}
+          />
           <div className={styles.allianceInfoIdentity}>
             <AllianceIconAvatar iconId={alliance.iconId} size={86} />
             <div className={styles.allianceInfoDetails}>
