@@ -1248,9 +1248,9 @@ function AccountProfile() {
     if (drag.pointerId !== event.pointerId) return;
     if (drag.timer !== null) window.clearTimeout(drag.timer);
     drag.timer = null;
-    if (drag.dragging) {
+    if (drag.dragging || drag.moved) {
       suppressAddButtonClickRef.current = true;
-      if (currentUser.id) {
+      if (drag.dragging && currentUser.id) {
         try {
           const position = {
             left: Math.max(8, Math.min(Math.max(8, window.innerWidth - 42), addButtonPosition?.left ?? 8)),
@@ -1736,7 +1736,7 @@ function AccountProfile() {
 
       <button
         type="button"
-        className={`${profileStyles.postsAddButton} ${profileStyles.postsAddFloating} ${addButtonDragRef.current.dragging ? profileStyles.postsAddDragging : ''}`}
+        className={`${profileStyles.postsAddButton} ${profileStyles.postsAddFloating}`}
         style={addButtonPosition ? { left: addButtonPosition.left, top: addButtonPosition.top, right: 'auto', bottom: 'auto' } : undefined}
         onPointerDown={handleAddButtonPointerDown}
         onPointerMove={handleAddButtonPointerMove}
