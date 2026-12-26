@@ -36,6 +36,8 @@ const shields = {
   '7d': { price: 6000, durationMs: 7 * 24 * 60 * 60 * 1000, name: 'Qalxan — 7 gün' },
 };
 const fortressPrices = { 2: 20, 3: 40, 4: 60, 5: 80, 6: 100 };
+// Explicit opt-in test mode; keep real wallet deductions as the production default.
+const FREE_TEST_PURCHASES = process.env.GESBX_TEST_FREE_PURCHASES === '1';
 const vipPrice = 30;
 
 const cosmetics = {
@@ -164,7 +166,7 @@ async function buyBattleCard({ uid, payload, operationId, rateLimit }) {
     }
 
     const balance = storedManat(owned.player);
-    if (balance < card.price) throw new HttpsError('failed-precondition', 'Balansda kifayət qədər manat yoxdur.');
+    if (!FREE_TEST_PURCHASES && balance < card.price) throw new HttpsError('failed-precondition', 'Balansda kifayət qədər manat yoxdur.');
     const weekId = getWeekId(now);
     const weekly = weeklySnap.exists && weeklySnap.data().weekId === weekId
       ? weeklySnap.data()
@@ -172,7 +174,7 @@ async function buyBattleCard({ uid, payload, operationId, rateLimit }) {
     const cardPurchases = { ...(weekly.cardPurchases || {}) };
     const used = Math.max(0, Number(cardPurchases[payload.cardId]) || 0);
     if (used >= 7) throw new HttpsError('resource-exhausted', 'Kart üçün həftəlik limit dolub.');
-    const nextBalance = balance - card.price;
+    const nextBalance = FREE_TEST_PURCHASES ? balance : balance - card.price;
     const cards = normalizedCards(owned.player.battleCards);
     cards[payload.cardId] += 1;
     cardPurchases[payload.cardId] = used + 1;
@@ -189,7 +191,7 @@ async function buyBattleCard({ uid, payload, operationId, rateLimit }) {
     tx.set(weeklyRef, { weekId, cardPurchases, updatedAt: now }, { merge: true });
     writeWalletLedger(tx, ledger.ref, {
       uid, playerId: owned.playerId, operationId,
-      type: 'shop_battle_card', amount: -card.price,
+      type: 'shop_battle_card', amount: FREE_TEST_PURCHASES ? 0 : -card.price,
       balanceAfter: nextBalance, source: payload.cardId, result,
     });
     writeQuestShopEvent(tx, { uid, playerId: owned.playerId, allianceId, operationId });
@@ -209,7 +211,7 @@ async function buyShield({ uid, payload, operationId, rateLimit }) {
     const rate = await ensureRateLimitTx(tx, uid, 'buyShield', rateLimit, now);
     const owned = await getOwnedPlayer(uid, payload.userId, tx);
     const balance = storedManat(owned.player);
-    if (balance < product.price) throw new HttpsError('failed-precondition', 'Balansda kifayət qədər manat yoxdur.');
+    if (!FREE_TEST_PURCHASES && balance < product.price) throw new HttpsError('failed-precondition', 'Balansda kifayət qədər manat yoxdur.');
     const active = Array.isArray(owned.player.activeShields)
       ? owned.player.activeShields.filter((item) => Number(item.expiresAt) > now)
       : [];
@@ -221,14 +223,14 @@ async function buyShield({ uid, payload, operationId, rateLimit }) {
       protectsAgainst: ['earthquake', 'tsunami', 'fire'],
       purchasedAt: now,
     };
-    const nextBalance = balance - product.price;
+    const nextBalance = FREE_TEST_PURCHASES ? balance : balance - product.price;
     const result = { balance: nextBalance, shield };
     tx.set(owned.playerRef, {
       manat: nextBalance, coins: nextBalance, activeShields: [...active, shield], updatedAt: now,
     }, { merge: true });
     writeWalletLedger(tx, ledger.ref, {
       uid, playerId: owned.playerId, operationId, type: 'shop_shield',
-      amount: -product.price, balanceAfter: nextBalance, source: payload.durationId, result,
+      amount: FREE_TEST_PURCHASES ? 0 : -product.price, balanceAfter: nextBalance, source: payload.durationId, result,
     });
     writeQuestShopEvent(tx, { uid, playerId: owned.playerId, allianceId: owned.player.allianceId, operationId });
     tx.set(rate.ref, rate.next);
@@ -284,7 +286,7 @@ async function buyCosmetic({ uid, payload, operationId, rateLimit }) {
     tx.set(owned.userRef, nextUserPatch, { merge: true });
     writeWalletLedger(tx, ledger.ref, {
       uid, playerId: owned.playerId, operationId, type: 'shop_cosmetic',
-      amount: -product.price, balanceAfter: nextBalance, source: payload.productId, result,
+      amount: FREE_TEST_PURCHASES ? 0 : -product.price, balanceAfter: nextBalance, source: payload.productId, result,
     });
     tx.set(rate.ref, rate.next);
     return result;
@@ -340,8 +342,8 @@ async function buyVipPro({ uid, payload, operationId, rateLimit }) {
     const rate = await ensureRateLimitTx(tx, uid, 'buyVipPro', rateLimit, now);
     const owned = await getOwnedPlayer(uid, payload.userId, tx);
     const balance = storedManat(owned.player);
-    if (balance < vipPrice) throw new HttpsError('failed-precondition', 'VIP Professional üçün 30 AZN lazımdır.');
-    const nextBalance = balance - vipPrice;
+    if (!FREE_TEST_PURCHASES && balance < vipPrice) throw new HttpsError('failed-precondition', 'VIP Professional üçün 30 AZN lazımdır.');
+    const nextBalance = FREE_TEST_PURCHASES ? balance : balance - vipPrice;
     const oldCosmetics = normalizedCosmetics(owned.player.cosmetics);
     const oldPanelUntil = Number(owned.player.creatorPanelExpiresAt) || 0;
     const panelUntil = Math.max(oldPanelUntil, now) + month;
@@ -361,7 +363,7 @@ async function buyVipPro({ uid, payload, operationId, rateLimit }) {
     const result = { ...plan, balance: nextBalance };
     tx.set(owned.playerRef, { manat: nextBalance, coins: nextBalance, ...plan, updatedAt: now }, { merge: true });
     tx.set(owned.userRef, { userPlan: 'VIP_PRO', hasVipPass: true, isVipLifetime: plan.isVipLifetime, creatorPanelExpiresAt: panelUntil, creatorPanelStartedAt: panelStartedAt, freeCreatorPanelClaimedAt: plan.freeCreatorPanelClaimedAt, adFreeUntil, vipTier: tier, vipExpiresAt: vipUntil, equippedCosmetics: cosmeticsState.equipped, updatedAt: now }, { merge: true });
-    writeWalletLedger(tx, ledger.ref, { uid, playerId: owned.playerId, operationId, type: 'vip_pro_purchase', amount: -vipPrice, balanceAfter: nextBalance, source: 'vip_pro', result });
+    writeWalletLedger(tx, ledger.ref, { uid, playerId: owned.playerId, operationId, type: 'vip_pro_purchase', amount: FREE_TEST_PURCHASES ? 0 : -vipPrice, balanceAfter: nextBalance, source: 'vip_pro', result });
     tx.set(rate.ref, rate.next);
     return result;
   });
@@ -488,12 +490,12 @@ async function buyFortress({ uid, payload, operationId, rateLimit }) {
     const currentLevel = Math.max(1, Math.min(6, Math.floor(Number(alliance.fortressLevel) || 1)));
     if (targetLevel !== currentLevel + 1) throw new HttpsError('failed-precondition', 'Qala bir səviyyə artırıla bilər.');
     const balance = storedManat(owned.player);
-    if (balance < price) throw new HttpsError('failed-precondition', 'Balansda kifayət qədər manat yoxdur.');
-    const nextBalance = balance - price;
+    if (!FREE_TEST_PURCHASES && balance < price) throw new HttpsError('failed-precondition', 'Balansda kifayət qədər manat yoxdur.');
+    const nextBalance = FREE_TEST_PURCHASES ? balance : balance - price;
     const result = { balance: nextBalance, fortressLevel: targetLevel };
     tx.set(owned.playerRef, { manat: nextBalance, coins: nextBalance, updatedAt: now }, { merge: true });
     tx.update(allianceRef, { fortressLevel: targetLevel, fortressQualifyingMs: 0, fortressPurchasedAt: now, fortressUpdatedAt: now });
-    writeWalletLedger(tx, ledger.ref, { uid, playerId: owned.playerId, operationId, type: 'fortress_purchase', amount: -price, balanceAfter: nextBalance, source: `level_${targetLevel}`, result });
+    writeWalletLedger(tx, ledger.ref, { uid, playerId: owned.playerId, operationId, type: 'fortress_purchase', amount: FREE_TEST_PURCHASES ? 0 : -price, balanceAfter: nextBalance, source: `level_${targetLevel}`, result });
     tx.set(rate.ref, rate.next);
     return result;
   });
