@@ -354,6 +354,49 @@ function AccountProfile() {
   const avatarInputRef = useRef<HTMLInputElement>(null);
   const bannerInputRef = useRef<HTMLInputElement>(null);
   const mediaSyncPausedRef = useRef(false);
+  const [addButtonPosition, setAddButtonPosition] = useState<{ left: number; top: number } | null>(null);
+  const addButtonDragRef = useRef<{
+    pointerId: number | null;
+    startX: number;
+    startY: number;
+    offsetX: number;
+    offsetY: number;
+    timer: number | null;
+    dragging: boolean;
+    moved: boolean;
+  }>({ pointerId: null, startX: 0, startY: 0, offsetX: 0, offsetY: 0, timer: null, dragging: false, moved: false });
+  const suppressAddButtonClickRef = useRef(false);
+
+  useEffect(() => {
+    if (viewUserId || !currentUser.id) {
+      setAddButtonPosition(null);
+      return;
+    }
+    try {
+      const saved = JSON.parse(localStorage.getItem(`gesbx_profile_add_button_position_v1:${currentUser.id}`) || 'null');
+      if (saved && Number.isFinite(saved.left) && Number.isFinite(saved.top)) {
+        setAddButtonPosition({
+          left: Math.max(8, Math.min(Math.max(8, window.innerWidth - 42), saved.left)),
+          top: Math.max(8, Math.min(Math.max(8, window.innerHeight - 42), saved.top)),
+        });
+      } else {
+        setAddButtonPosition(null);
+      }
+    } catch {
+      setAddButtonPosition(null);
+    }
+  }, [currentUser.id, viewUserId]);
+
+  useEffect(() => {
+    const clampPosition = () => {
+      setAddButtonPosition((position) => position ? ({
+        left: Math.max(8, Math.min(Math.max(8, window.innerWidth - 42), position.left)),
+        top: Math.max(8, Math.min(Math.max(8, window.innerHeight - 42), position.top)),
+      }) : position);
+    };
+    window.addEventListener('resize', clampPosition);
+    return () => window.removeEventListener('resize', clampPosition);
+  }, []);
 
   const [confirmedMissing, setConfirmedMissing] = useState(false);
   const [createProfile, setCreateProfile] = useState(false);
@@ -1162,6 +1205,65 @@ function AccountProfile() {
     }
   };
 
+  const handleAddButtonPointerDown = (event: React.PointerEvent<HTMLButtonElement>) => {
+    if (event.button !== 0 || !event.isPrimary) return;
+    const button = event.currentTarget;
+    const rect = button.getBoundingClientRect();
+    const drag = addButtonDragRef.current;
+    drag.pointerId = event.pointerId;
+    drag.startX = event.clientX;
+    drag.startY = event.clientY;
+    drag.offsetX = event.clientX - rect.left;
+    drag.offsetY = event.clientY - rect.top;
+    drag.dragging = false;
+    drag.moved = false;
+    suppressAddButtonClickRef.current = false;
+    try { button.setPointerCapture(event.pointerId); } catch {}
+    drag.timer = window.setTimeout(() => {
+      if (drag.pointerId !== event.pointerId) return;
+      drag.dragging = true;
+      setAddButtonPosition({ left: rect.left, top: rect.top });
+    }, 380);
+  };
+
+  const handleAddButtonPointerMove = (event: React.PointerEvent<HTMLButtonElement>) => {
+    const drag = addButtonDragRef.current;
+    if (drag.pointerId !== event.pointerId) return;
+    const distance = Math.hypot(event.clientX - drag.startX, event.clientY - drag.startY);
+    if (!drag.dragging && distance > 9) {
+      drag.moved = true;
+      if (drag.timer !== null) window.clearTimeout(drag.timer);
+      drag.timer = null;
+      return;
+    }
+    if (!drag.dragging) return;
+    event.preventDefault();
+    const left = Math.max(8, Math.min(Math.max(8, window.innerWidth - 42), event.clientX - drag.offsetX));
+    const top = Math.max(8, Math.min(Math.max(8, window.innerHeight - 42), event.clientY - drag.offsetY));
+    setAddButtonPosition({ left, top });
+  };
+
+  const finishAddButtonPointer = (event: React.PointerEvent<HTMLButtonElement>) => {
+    const drag = addButtonDragRef.current;
+    if (drag.pointerId !== event.pointerId) return;
+    if (drag.timer !== null) window.clearTimeout(drag.timer);
+    drag.timer = null;
+    if (drag.dragging) {
+      suppressAddButtonClickRef.current = true;
+      if (currentUser.id) {
+        try {
+          const position = {
+            left: Math.max(8, Math.min(Math.max(8, window.innerWidth - 42), addButtonPosition?.left ?? 8)),
+            top: Math.max(8, Math.min(Math.max(8, window.innerHeight - 42), addButtonPosition?.top ?? 8)),
+          };
+          localStorage.setItem(`gesbx_profile_add_button_position_v1:${currentUser.id}`, JSON.stringify(position));
+        } catch { /* Keep the selected position for this session. */ }
+      }
+    }
+    drag.pointerId = null;
+    drag.dragging = false;
+  };
+
   const handleOpenUploadModal = () => {
     setNewPostTitle('');
     setSelectedFiles([]);
@@ -1170,6 +1272,14 @@ function AccountProfile() {
     setFilePreviewUrl('');
     setIsUploadModalOpen(true);
     void ensureFirebaseAuth();
+  };
+
+  const handleAddButtonClick = () => {
+    if (suppressAddButtonClickRef.current) {
+      suppressAddButtonClickRef.current = false;
+      return;
+    }
+    handleOpenUploadModal();
   };
 
   const handlePostFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -1626,8 +1736,13 @@ function AccountProfile() {
 
       <button
         type="button"
-        className={`${profileStyles.postsAddButton} ${profileStyles.postsAddFloating}`}
-        onClick={handleOpenUploadModal}
+        className={`${profileStyles.postsAddButton} ${profileStyles.postsAddFloating} ${addButtonDragRef.current.dragging ? profileStyles.postsAddDragging : ''}`}
+        style={addButtonPosition ? { left: addButtonPosition.left, top: addButtonPosition.top, right: 'auto', bottom: 'auto' } : undefined}
+        onPointerDown={handleAddButtonPointerDown}
+        onPointerMove={handleAddButtonPointerMove}
+        onPointerUp={finishAddButtonPointer}
+        onPointerCancel={finishAddButtonPointer}
+        onClick={handleAddButtonClick}
         aria-label="Yeni paylaşım"
         title="Yeni paylaşım"
       >+</button>
