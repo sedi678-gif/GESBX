@@ -895,15 +895,15 @@
 .postsAddButton {
   display: grid;
   place-items: center;
-  width: 34px;
-  height: 34px;
-  flex: 0 0 34px;
+  width: 42px;
+  height: 42px;
+  flex: 0 0 42px;
   padding: 0 0 2px;
   border: 1px solid rgba(129, 140, 248, .68);
   border-radius: 11px;
   background: linear-gradient(135deg, #06b6d4, #6366f1 58%, #8b5cf6);
   color: #fff;
-  font-size: 25px;
+  font-size: 30px;
   font-weight: 400;
   line-height: 1;
   cursor: pointer;
