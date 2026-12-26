@@ -3,9 +3,11 @@
 import NextImage from 'next/image';
 import { useState } from 'react';
 import { useAllianceBrain } from '@/app/components/alliance/AllianceBrainContext';
+import AllianceMapSheet from '@/app/components/alliance/AllianceMapSheet';
+import CastlePreviewScene from '@/app/components/alliance/CastlePreviewScene';
 import { FORTRESS_SHOP_PRODUCTS, getFortressHubBgUrl } from '@/app/lib/allianceFortressConfig';
 import { purchaseFortressLevel } from '@/app/lib/allianceFortressService';
-import type { AllianceFortressLevel } from '@/app/lib/allianceFortressConfig';
+import type { AllianceFortressLevel, FortressShopProduct } from '@/app/lib/allianceFortressConfig';
 import styles from './shop.module.css';
 
 interface CastleShopPanelProps {
@@ -19,6 +21,7 @@ interface CastleShopPanelProps {
 export default function CastleShopPanel({ userId, manat, onNotify, onSpend, onRefund }: CastleShopPanelProps) {
   const { activeAlliance, fortressHub } = useAllianceBrain();
   const [loadingLevel, setLoadingLevel] = useState<AllianceFortressLevel | null>(null);
+  const [previewProduct, setPreviewProduct] = useState<FortressShopProduct | null>(null);
   const currentLevel = activeAlliance?.fortressLevel ?? 1;
 
   const handleBuy = async (level: AllianceFortressLevel, price: number) => {
@@ -63,10 +66,15 @@ export default function CastleShopPanel({ userId, manat, onNotify, onSpend, onRe
           return (
             <article key={product.level} className={`${styles.productCard} ${styles.vipProductCard}`}>
               <div className={styles.productArt}>
-                <div className={styles.castlePreview}>
+                <button
+                  type="button"
+                  className={styles.castlePreview}
+                  onClick={() => setPreviewProduct(product)}
+                  aria-label={`${product.name} — ön izləməni aç`}
+                >
                   <NextImage unoptimized width={640} height={640} src={getFortressHubBgUrl(product.level)} alt="" loading="lazy" />
-                  <span>Lv.{product.level}</span>
-                </div>
+                  <span>Ön izləmə · Lv.{product.level}</span>
+                </button>
               </div>
               <div className={styles.productBody}>
                 <div className={styles.productName}>{product.name}</div>
@@ -96,6 +104,23 @@ export default function CastleShopPanel({ userId, manat, onNotify, onSpend, onRe
           );
         })}
       </div>
+
+      <AllianceMapSheet
+        open={Boolean(previewProduct)}
+        onClose={() => setPreviewProduct(null)}
+        title={previewProduct ? `Qala ön izləməsi · ${previewProduct.name}` : 'Qala ön izləməsi'}
+        wide
+      >
+        {previewProduct ? (
+          <CastlePreviewScene
+            level={previewProduct.level}
+            allianceName={activeAlliance?.name ?? 'Sənin ittifaqın'}
+            region={activeAlliance?.region ?? 'Azərbaycan'}
+            memberCount={activeAlliance?.members?.length ?? 0}
+            score={activeAlliance?.score ?? 0}
+          />
+        ) : null}
+      </AllianceMapSheet>
     </>
   );
 }
