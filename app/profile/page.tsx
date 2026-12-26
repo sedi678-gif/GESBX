@@ -1568,13 +1568,7 @@ function AccountProfile() {
             <h2 className={profileStyles.postsSectionTitle}>{t.postsTitle}</h2>
             <div className={profileStyles.postsHeaderActions}>
               <span className={profileStyles.postsSectionCount}>{posts.length} paylaşım</span>
-              <button
-                type="button"
-                className={profileStyles.postsAddButton}
-                onClick={handleOpenUploadModal}
-                aria-label="Yeni paylaşım"
-                title="Yeni paylaşım"
-              >+</button>
+
             </div>
           </div>
           <p className={profileStyles.postsSectionSub}>{t.postsSubtitle}</p>
@@ -1629,6 +1623,14 @@ function AccountProfile() {
       {isSuperAdmin(currentUser.id) && (
         <AdminPanel userId={currentUser.id} displayName={`${currentUser.name} ${currentUser.surname}`.trim()} />
       )}
+
+      <button
+        type="button"
+        className={`${profileStyles.postsAddButton} ${profileStyles.postsAddFloating}`}
+        onClick={handleOpenUploadModal}
+        aria-label="Yeni paylaşım"
+        title="Yeni paylaşım"
+      >+</button>
 
       <AppBottomNav activeTab="profile" />
 
