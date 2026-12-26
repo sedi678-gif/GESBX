@@ -87,7 +87,7 @@ export default function CastleShopPanel({ userId, manat, onNotify, onSpend, onRe
                     className={`${styles.buyBtn} ${active ? styles.equipBtnActive : ''}`}
                     disabled={!canBuy}
                     onClick={() => void handleBuy(product.level, product.price)}
-                    title={active ? 'Bu qala artıq aktivdir' : !activeAlliance ? 'Əvvəl ittifaqa qoşul' : !fortressHub.canManage ? 'Yalnız ittifaq lideri ala bilər' : !next ? 'Əvvəlcə əvvəlki səviyyəni aç' : manat < product.price ? 'Balans kifayət etmir' : undefined}
+                    title={active ? 'Bu qala artıq aktivdir' : !activeAlliance ? 'Əvvəl ittifaqa qoşul' : !fortressHub.canManage ? 'Yalnız ittifaq lideri ala bilər' : !next ? 'Əvvəlcə əvvəlki səviyyəni aç' : !freeTestPurchases && manat < product.price ? 'Balans kifayət etmir' : undefined}
                   >
                     {loadingLevel === product.level
                       ? '...'
@@ -96,7 +96,7 @@ export default function CastleShopPanel({ userId, manat, onNotify, onSpend, onRe
                         : canBuy
                           ? (freeTestPurchases ? 'Pulsuz al (test)' : 'Qalanı al')
                           : next && fortressHub.canManage && activeAlliance
-                            ? 'Balans azdır'
+                            ? (freeTestPurchases ? 'Məhdudiyyət var' : 'Balans azdır')
                             : 'Kilidli'}
                   </button>
                 </div>
