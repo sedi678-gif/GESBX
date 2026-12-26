@@ -1,6 +1,8 @@
 "use client";
 
 import React, { useState } from 'react';
+import NextImage from 'next/image';
+import { getFortressMarkerUrl, normalizeFortressLevel } from '@/app/lib/allianceFortressConfig';
 import Link from 'next/link';
 import { useAllianceBrain } from './AllianceBrainContext';
 import { AZ_ALL_REGIONS } from './regionCoords';
@@ -162,7 +164,11 @@ function AllianceProfileCardInner({ title = 'İTTİFAQ (ALLIANCE)' }: AlliancePr
       <div style={cardHeaderStyle}>{title}</div>
       <div style={cardBodyStyle}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-          <div style={iconBoxStyle}>🛡️</div>
+          {activeAlliance ? (
+            <NextImage unoptimized width={58} height={62} src={getFortressMarkerUrl(normalizeFortressLevel(activeAlliance.fortressLevel))} alt={`${activeAlliance.name} qalası`} style={{ width: 58, height: 62, objectFit: 'contain', flex: '0 0 auto' }} />
+          ) : (
+            <div style={iconBoxStyle}>🛡️</div>
+          )}
           <div>
             <div style={{ fontSize: '10px', color: '#64748b', textTransform: 'uppercase', fontWeight: 700 }}>
               {activeAlliance ? 'Aktiv İttifaq' : 'Aktiv İttifaq yoxdur'}
@@ -173,6 +179,7 @@ function AllianceProfileCardInner({ title = 'İTTİFAQ (ALLIANCE)' }: AlliancePr
             {activeAlliance && (
               <div style={{ fontSize: '11px', color: '#64748b', marginTop: '2px' }}>
                 📍 {activeAlliance.region} · Lider: {activeAlliance.leader} · {activeAlliance.score} xal
+                <div style={{ color: '#7c3aed', fontWeight: 800, marginTop: 4 }}>🏰 Qala səviyyəsi: Lv.{normalizeFortressLevel(activeAlliance.fortressLevel)}</div>
               </div>
             )}
           </div>

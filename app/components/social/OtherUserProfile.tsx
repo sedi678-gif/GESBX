@@ -6,7 +6,7 @@ import { useVideoViewReward } from "@/app/lib/useVideoViewReward";
 import React, { useEffect, useState } from 'react';
 import { privateMessagesRequest } from '@/app/lib/messageService';
 import { useAppConfirm } from '@/context/AppConfirmContext';
-import { doc, getDoc } from 'firebase/firestore';
+import { doc, getDoc, onSnapshot } from 'firebase/firestore';
 import { db } from '@/firebase';
 import Link from 'next/link';
 import AppBottomNav from '@/app/components/AppBottomNav';
@@ -43,6 +43,7 @@ import { buildChatId } from '@/app/lib/messageService';
 import styles from './social.module.css';
 import profileStyles from '@/app/components/profile/profile.module.css';
 import { isSuperAdmin } from '@/app/lib/adminConfig';
+import { getFortressMarkerUrl, normalizeFortressLevel } from '@/app/lib/allianceFortressConfig';
 
 const DEFAULT_AVATAR = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='50' fill='%23334155'/%3E%3Ccircle cx='50' cy='37' r='18' fill='%2394a3b8'/%3E%3Cpath d='M18 91c3-20 15-30 32-30s29 10 32 30' fill='%2394a3b8'/%3E%3C/svg%3E";
 
@@ -75,7 +76,8 @@ function ViewedProfile({ targetUserId, myId, linkedPostId, openComments }: Other
     banned?: boolean;
   } | null>(null);
   const [cosmetics, setCosmetics] = useState<PlayerCosmetics | null>(null);
-  const [publicPlayer, setPublicPlayer] = useState<{ allianceName?: string | null; score?: number } | null>(null);
+  const [publicPlayer, setPublicPlayer] = useState<{ allianceId?: string | null; allianceName?: string | null; score?: number } | null>(null);
+  const [allianceFortress, setAllianceFortress] = useState<{ name: string; level: number } | null>(null);
   const [posts, setPosts] = useState<SocialPost[]>([]);
   const [followers, setFollowers] = useState(0);
   const [following, setFollowing] = useState(0);
@@ -125,7 +127,7 @@ function ViewedProfile({ targetUserId, myId, linkedPostId, openComments }: Other
           const publicPlayerSnap = await getDoc(doc(db, 'public_players', targetUserId));
           if (publicPlayerSnap.exists()) {
             const publicData = publicPlayerSnap.data();
-            setPublicPlayer({ allianceName: typeof publicData.allianceName === 'string' ? publicData.allianceName : null, score: Number(publicData.score) || 0 });
+            setPublicPlayer({ allianceId: typeof publicData.allianceId === 'string' ? publicData.allianceId : null, allianceName: typeof publicData.allianceName === 'string' ? publicData.allianceName : null, score: Number(publicData.score) || 0 });
           }
         } catch (publicPlayerError) {
           console.warn('[OtherUserProfile] public player data unavailable:', publicPlayerError);
@@ -154,6 +156,30 @@ function ViewedProfile({ targetUserId, myId, linkedPostId, openComments }: Other
     if (loading || !profile || profile.frozen || profile.banned || profilePrivate || !showActivity) return;
     return listenUserPosts(targetUserId, setPosts);
   }, [targetUserId, loading, profile, profilePrivate, showActivity]);
+
+  // Qala səviyyəsi istifadəçiyə deyil, onun ittifaqına məxsusdur.
+  // Bütün üzvlərin profilləri eyni ittifaq sənədini canlı izləyir.
+  useEffect(() => {
+    const allianceId = publicPlayer?.allianceId;
+    if (!allianceId) {
+      setAllianceFortress(null);
+      return;
+    }
+    return onSnapshot(doc(db, 'alliances', allianceId), (snapshot) => {
+      if (!snapshot.exists()) {
+        setAllianceFortress(null);
+        return;
+      }
+      const data = snapshot.data();
+      setAllianceFortress({
+        name: String(data.name || publicPlayer?.allianceName || 'İttifaq'),
+        level: normalizeFortressLevel(data.fortressLevel),
+      });
+    }, (error) => {
+      console.warn('[OtherUserProfile] alliance fortress unavailable:', error);
+      setAllianceFortress(null);
+    });
+  }, [publicPlayer?.allianceId, publicPlayer?.allianceName]);
 
   useEffect(() => {
     let active = true;
@@ -380,7 +406,13 @@ function ViewedProfile({ targetUserId, myId, linkedPostId, openComments }: Other
         <section aria-label="İttifaq və reytinq" style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 10, marginBottom: 18 }}>
           <div style={{ minWidth: 0, padding: '14px 12px', borderRadius: 16, background: 'rgba(8,12,28,.82)', border: '1px solid rgba(99,102,241,.28)' }}>
             <div style={{ fontSize: 11, color: '#94a3b8', fontWeight: 800, marginBottom: 6 }}>🛡️ İTTİFAQ</div>
-            <div style={{ color: '#f8fafc', fontSize: 14, fontWeight: 800, overflowWrap: 'anywhere' }}>{publicPlayer?.allianceName || 'İttifaqa qoşulmayıb'}</div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+              {allianceFortress && <NextImage unoptimized width={48} height={52} src={getFortressMarkerUrl(allianceFortress.level)} alt={`${allianceFortress.name} qalası`} style={{ width: 48, height: 52, objectFit: 'contain', flex: '0 0 auto' }} />}
+              <div style={{ minWidth: 0 }}>
+                <div style={{ color: '#f8fafc', fontSize: 14, fontWeight: 800, overflowWrap: 'anywhere' }}>{allianceFortress?.name || publicPlayer?.allianceName || 'İttifaqa qoşulmayıb'}</div>
+                {allianceFortress && <div style={{ color: '#c4b5fd', fontSize: 12, fontWeight: 800, marginTop: 4 }}>🏰 Qala səviyyəsi: Lv.{allianceFortress.level}</div>}
+              </div>
+            </div>
           </div>
           <div style={{ minWidth: 0, padding: '14px 12px', borderRadius: 16, background: 'rgba(8,12,28,.82)', border: '1px solid rgba(236,72,153,.28)' }}>
             <div style={{ fontSize: 11, color: '#94a3b8', fontWeight: 800, marginBottom: 6 }}>🏆 REYTİNQ</div>
