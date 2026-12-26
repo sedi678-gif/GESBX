@@ -2313,3 +2313,11 @@
 }
 :global([data-theme="light"]) .profileWorld .walletLabel,
 :global([data-theme="light"]) .profileWorld .walletAmount { color: #422006; }
+
+/* Floating profile post button: keep the existing upload flow, move only its position. */
+.postsAddFloating {
+  position: fixed;
+  z-index: 120;
+  right: max(16px, env(safe-area-inset-right, 0px));
+  bottom: var(--app-fab-bottom, calc(var(--app-nav-total, 84px) + 16px));
+}
