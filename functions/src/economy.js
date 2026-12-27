@@ -37,7 +37,9 @@ const shields = {
 };
 const fortressPrices = { 2: 20, 3: 40, 4: 60, 5: 80, 6: 100 };
 // Explicit opt-in test mode; keep real wallet deductions as the production default.
-const FREE_TEST_PURCHASES = process.env.GESBX_TEST_FREE_PURCHASES === '1';
+// Müvəqqəti test rejimi: Firebase Functions-da dəyişən verilməsə pulsuz test alışları aktivdir.
+// Play Store buraxılışından əvvəl GESBX_TEST_FREE_PURCHASES=0 təyin edilməlidir.
+const FREE_TEST_PURCHASES = process.env.GESBX_TEST_FREE_PURCHASES !== '0';
 const vipPrice = 30;
 
 const cosmetics = {
@@ -486,7 +488,7 @@ async function buyFortress({ uid, payload, operationId, rateLimit }) {
     const allianceSnap = await tx.get(allianceRef);
     if (!allianceSnap.exists) throw new HttpsError('not-found', 'İttifaq tapılmadı.');
     const alliance = allianceSnap.data();
-    if (!FREE_TEST_PURCHASES && String(alliance.leaderId) !== owned.playerId) throw new HttpsError('permission-denied', 'Yalnız ittifaq lideri qala ala bilər.');
+    if (String(alliance.leaderId) !== owned.playerId) throw new HttpsError('permission-denied', 'Yalnız ittifaq lideri qala ala bilər.');
     const currentLevel = Math.max(1, Math.min(6, Math.floor(Number(alliance.fortressLevel) || 1)));
     if (targetLevel !== currentLevel + 1) throw new HttpsError('failed-precondition', 'Qala bir səviyyə artırıla bilər.');
     const balance = storedManat(owned.player);
