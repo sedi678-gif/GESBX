@@ -6,7 +6,6 @@ import React, { useState, useEffect, Suspense, useRef, useCallback } from 'react
 import { useAppConfirm } from '@/context/AppConfirmContext';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import AllianceProfileCard from '@/app/components/alliance/AllianceProfileCard';
 import { useUser } from '@/context/UserContext';
 import { useSettings } from '@/context/SettingsContext';
 import { notifyUserIdChanged } from '@/app/lib/userId';
@@ -1576,10 +1575,6 @@ function AccountProfile() {
           </div>
         </div>
       </ProfileHeroDisplay>
-
-      <div style={{ margin: '12px 0' }}>
-        <AllianceProfileCard title="PROFİLİM · İTTİFAQ QALASI" />
-      </div>
 
       <input
         ref={avatarInputRef}
