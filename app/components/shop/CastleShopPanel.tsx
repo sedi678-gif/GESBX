@@ -23,7 +23,8 @@ export default function CastleShopPanel({ userId, manat, onNotify, onSpend, onRe
   const [loadingLevel, setLoadingLevel] = useState<AllianceFortressLevel | null>(null);
   const [previewProduct, setPreviewProduct] = useState<FortressShopProduct | null>(null);
   const currentLevel = activeAlliance?.fortressLevel ?? 1;
-  const freeTestPurchases = process.env.NEXT_PUBLIC_GESBX_TEST_FREE_PURCHASES === '1';
+  // Müvəqqəti test rejimi: yalnız açıq şəkildə söndürüləndə real ödəniş tələb et.
+  const freeTestPurchases = process.env.NEXT_PUBLIC_GESBX_TEST_FREE_PURCHASES !== '0';
 
   const handleBuy = async (level: AllianceFortressLevel, price: number) => {
     if (!activeAlliance || (!freeTestPurchases && !fortressHub.canManage) || level !== currentLevel + 1 || (!freeTestPurchases && manat < price)) return;
