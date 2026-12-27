@@ -1577,6 +1577,10 @@ function AccountProfile() {
         </div>
       </ProfileHeroDisplay>
 
+      <div style={{ margin: '12px 0' }}>
+        <AllianceProfileCard title="PROFİLİM · İTTİFAQ QALASI" />
+      </div>
+
       <input
         ref={avatarInputRef}
         type="file"
