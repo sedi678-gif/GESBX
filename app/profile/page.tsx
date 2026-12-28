@@ -61,6 +61,7 @@ import { auth, db } from '@/firebase';
 
 import { callSecureApi, createSecureOperationId } from '@/app/lib/secureFunctions';
 import GoogleAdButton from '@/app/components/alliance/GoogleAdButton';
+import AllianceProfileCard from '@/app/components/alliance/AllianceProfileCard';
 import {
   activateDiscoverBoost,
   type DiscoverBoost,
